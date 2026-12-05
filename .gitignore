@@ -1,0 +1,30 @@
+# Build artifacts
+build/
+build-wasm/
+*.o
+*.a
+*.so
+*.dylib
+*.dll
+*.exe
+
+# Local test binaries
+tests/bin/
+
+# Downloaded third-party datasets (reproducible via tests/corpus/ manifest)
+test_data/
+
+# Compiled WASM artifacts (keep wasm/dist/.gitkeep if desired, or track releases explicitly)
+wasm/dist/*.wasm
+wasm/dist/*.js
+wasm/dist/*.wasm.map
+
+# Python / R / Node / OS cruft
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+.Rhistory
+.RData
+.Rproj.user/
+.DS_Store

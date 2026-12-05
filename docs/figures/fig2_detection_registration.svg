@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 330" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+  </defs>
+  <rect width="980" height="330" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="22" y="28" font-size="14.5" font-weight="700" fill="#0f172a">Figure 2. Control-Line-Anchored Registration, Augmented Context Kernel &amp; Stage-2 Corridor Refinement</text>
+
+  <!-- Panel A: Guided Viewfinder & Context Kernel -->
+  <rect x="22" y="44" width="305" height="266" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="34" y="64" font-size="11.5" font-weight="700" fill="#0f172a">A. Guided Viewfinder &amp; Multi-Cue Kernel</text>
+
+  <!-- Simulated frame with tilted cassette -->
+  <rect x="36" y="76" width="276" height="156" rx="6" fill="#334155"/>
+  <!-- Dashed center guideline -->
+  <line x1="46" y1="154" x2="302" y2="154" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <!-- Tilted strip -->
+  <g transform="translate(174 154) rotate(-5)">
+    <rect x="-102" y="-34" width="204" height="68" rx="6" fill="#e2e8f0" stroke="#94a3b8"/>
+    <rect x="-78" y="-17" width="156" height="34" rx="2" fill="#f8fafc" stroke="#475569" stroke-width="1.5"/>
+    <!-- Test line -->
+    <rect x="-24" y="-16" width="8" height="32" fill="#be123c" opacity="0.72"/>
+    <!-- Control line -->
+    <rect x="36" y="-16" width="8" height="32" fill="#9f1239"/>
+    <!-- Flanking white probes -->
+    <rect x="24" y="-13" width="8" height="26" fill="none" stroke="#0284c7" stroke-width="1.4" stroke-dasharray="2 2"/>
+    <rect x="48" y="-13" width="8" height="26" fill="none" stroke="#0284c7" stroke-width="1.4" stroke-dasharray="2 2"/>
+    <!-- Parallel wall arrows -->
+    <line x1="40" y1="-27" x2="40" y2="-18" stroke="#16a34a" stroke-width="1.6" marker-end="url(#arr)"/>
+    <line x1="40" y1="27" x2="40" y2="18" stroke="#16a34a" stroke-width="1.6" marker-end="url(#arr)"/>
+  </g>
+  <!-- Control Guide Dot -->
+  <circle cx="215" cy="154" r="9" fill="none" stroke="#facc15" stroke-width="2.2"/>
+  <circle cx="215" cy="154" r="2.5" fill="#facc15"/>
+  <text x="228" y="146" font-size="10" font-weight="700" fill="#facc15">C guide</text>
+
+  <text x="36" y="250" font-size="9.5" fill="#334155">1. Dual pyramid: 440 px dark-ridge + 280 px chroma</text>
+  <text x="36" y="265" font-size="9.5" fill="#334155">2. Clean neutral-white flanks (±1.6w) reject barcodes</text>
+  <text x="36" y="280" font-size="9.5" fill="#334155">3. Transverse walk discovers H &amp; ±H/2 parallel walls</text>
+  <text x="36" y="295" font-size="9.5" fill="#334155">4. Gaussian tick-mark prior breaks T_A ≥ C ties</text>
+
+  <!-- Panel B: Three Physical Wall Polarities -->
+  <rect x="340" y="44" width="298" height="266" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="352" y="64" font-size="11.5" font-weight="700" fill="#0f172a">B. Bipolar Transverse Wall Polarity Modes</text>
+
+  <!-- Profile 1: Dark/Dark -->
+  <text x="354" y="88" font-size="10" font-weight="700" fill="#1e293b">1. Bare Strip (Dark / Dark Surround)</text>
+  <rect x="354" y="94" width="270" height="44" rx="4" fill="#f8fafc" stroke="#e2e8f0"/>
+  <polyline points="364,130 415,130 423,102 555,102 563,130 614,130" fill="none" stroke="#0284c7" stroke-width="2.2"/>
+  <line x1="419" y1="96" x2="419" y2="136" stroke="#16a34a" stroke-width="1.3" stroke-dasharray="3 2"/>
+  <line x1="559" y1="96" x2="559" y2="136" stroke="#16a34a" stroke-width="1.3" stroke-dasharray="3 2"/>
+  <text x="489" y="122" font-size="9" fill="#0369a1" text-anchor="middle">Bright Membrane (H px)</text>
+
+  <!-- Profile 2: Dark/Bright -->
+  <text x="354" y="156" font-size="10" font-weight="700" fill="#1e293b">2. Directional-Lit Cassette (Shadow + Lit Bevel)</text>
+  <rect x="354" y="162" width="270" height="44" rx="4" fill="#f8fafc" stroke="#e2e8f0"/>
+  <polyline points="364,174 405,174 415,198 424,176 555,176 564,166 614,166" fill="none" stroke="#7c3aed" stroke-width="2.2"/>
+  <line x1="420" y1="164" x2="420" y2="204" stroke="#16a34a" stroke-width="1.3" stroke-dasharray="3 2"/>
+  <line x1="560" y1="164" x2="560" y2="204" stroke="#16a34a" stroke-width="1.3" stroke-dasharray="3 2"/>
+  <text x="489" y="195" font-size="8.8" fill="#6d28d9" text-anchor="middle">Dark wall left • Bright plastic right</text>
+
+  <!-- Profile 3: Bright/Bright -->
+  <text x="354" y="224" font-size="10" font-weight="700" fill="#1e293b">3. Shaded Recessed Window (Bright / Bright Housing)</text>
+  <rect x="354" y="230" width="270" height="44" rx="4" fill="#f8fafc" stroke="#e2e8f0"/>
+  <polyline points="364,238 415,238 424,264 554,264 563,238 614,238" fill="none" stroke="#d97706" stroke-width="2.2"/>
+  <line x1="419" y1="232" x2="419" y2="272" stroke="#16a34a" stroke-width="1.3" stroke-dasharray="3 2"/>
+  <line x1="559" y1="232" x2="559" y2="272" stroke="#16a34a" stroke-width="1.3" stroke-dasharray="3 2"/>
+  <text x="489" y="256" font-size="8.8" fill="#b45309" text-anchor="middle">Shaded inner membrane</text>
+
+  <text x="354" y="294" font-size="9" fill="#475569">Inner-bevel rule snaps to true membrane width H across all 3 optics.</text>
+
+  <!-- Panel C: Stage-2 15-Slice Full-Corridor Refinement -->
+  <rect x="651" y="44" width="307" height="266" rx="8" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="663" y="64" font-size="11.5" font-weight="700" fill="#0f172a">C. Stage-2 15-Slice Wall Refinement</text>
+
+  <rect x="665" y="76" width="279" height="148" rx="6" fill="#0f172a"/>
+  <!-- Full lever arm strip -->
+  <g transform="translate(804 150) rotate(-3)">
+    <rect x="-120" y="-26" width="240" height="52" rx="2" fill="#f1f5f9"/>
+    <!-- Slanted hand-printed Control band -->
+    <polygon points="50,-26 60,-26 54,26 44,26" fill="#be123c"/>
+    <!-- Test band -->
+    <rect x="-52" y="-26" width="10" height="52" fill="#db2777" opacity="0.65"/>
+    <!-- 15 transverse slices (skipping dark C & T bands) -->
+    <g stroke="#38bdf8" stroke-width="1.4" opacity="0.9">
+      <line x1="-102" y1="-36" x2="-102" y2="36"/>
+      <line x1="-84" y1="-36" x2="-84" y2="36"/>
+      <line x1="-68" y1="-36" x2="-68" y2="36"/>
+      <line x1="-30" y1="-36" x2="-30" y2="36"/>
+      <line x1="-12" y1="-36" x2="-12" y2="36"/>
+      <line x1="6" y1="-36" x2="6" y2="36"/>
+      <line x1="24" y1="-36" x2="24" y2="36"/>
+      <line x1="76" y1="-36" x2="76" y2="36"/>
+      <line x1="94" y1="-36" x2="94" y2="36"/>
+    </g>
+    <!-- Joint top & bottom IRLS robust wall fits -->
+    <line x1="-118" y1="-26" x2="118" y2="-26" stroke="#22c55e" stroke-width="2.5"/>
+    <line x1="-118" y1="26" x2="118" y2="26" stroke="#22c55e" stroke-width="2.5"/>
+  </g>
+  <text x="676" y="96" font-size="9.5" fill="#86efac" font-weight="600">Green: Joint IRLS wall fits (v_top, v_bot)</text>
+  <text x="676" y="212" font-size="9.5" fill="#7dd3fc">Cyan: 15 full-res slices across [0.08..0.92]·L</text>
+
+  <text x="665" y="246" font-size="9.5" fill="#334155">• Skips slices landing on dark C / T ink bands</text>
+  <text x="665" y="261" font-size="9.5" fill="#334155">• Locks angle to physical walls when inliers ≥ 6</text>
+  <text x="665" y="276" font-size="9.5" fill="#334155">• Prevents slanted ink from skewing box axis:</text>
+  <text x="675" y="292" font-size="9.5" font-weight="700" fill="#15803d">01_valeri_high: 3.97° → 0.00° | 100-frame: 6.4→3.9 px</text>
+</svg>

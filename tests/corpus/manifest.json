@@ -1,0 +1,112 @@
+{
+  "schema_version": "1.0",
+  "description": "4-Tier LFA Stress-Test Benchmark Corpus Manifest for C-Library-FastImageAnalysis",
+  "storage_dir": "test_data",
+  "tiers": {
+    "tier1_public": {
+      "description": "Open-access real-world LFA / RDT images covering diverse cameras, lighting, orientations, cassettes, and concentrations.",
+      "datasets": [
+        {
+          "id": "valeri_lfa_quant",
+          "name": "Lateral Flow Quantification App Sample Images",
+          "source_url": "https://github.com/jackievaleri/lateral_flow_quantification_app",
+          "api_url": "https://api.github.com/repos/jackievaleri/lateral_flow_quantification_app/contents/sample_images",
+          "license": "MIT / Open Source (verify repo LICENSE)",
+          "auto_fetch": true,
+          "diversity_tags": ["bare_strip", "quantitative", "red_lines", "varied_intensity"]
+        },
+        {
+          "id": "wikimedia_lfa",
+          "name": "Wikimedia Commons Real-World LFA / RDT Photo Subset (Desks, Hands, Cassettes, Strips, Kits)",
+          "source_url": "https://commons.wikimedia.org/",
+          "fetch_type": "wikimedia_files",
+          "thumb_width": 1200,
+          "license": "CC0 / Public Domain / CC-BY / CC-BY-SA (per-file attribution saved to attribution.json)",
+          "auto_fetch": true,
+          "diversity_tags": ["smartphone", "busy_desk", "cassette", "bare_strip", "clutter", "portrait", "landscape", "positive", "negative", "multiplex"],
+          "files": [
+            { "title": "File:Orient Gene rapid covid test strip.jpg", "category": "bare_strip", "notes": "Horizontal bare nitrocellulose COVID-19 strip" },
+            { "title": "File:Orient gene COVID-19 rapid test cassette open.jpg", "category": "bare_strip", "notes": "Exposed bare strip in open blue tray beside white cassette lid & QR code" },
+            { "title": "File:Pregnancy test strip.jpg", "category": "bare_strip_on_surface", "notes": "Horizontal bare hCG dipstick on speckled surface (2 red lines + blue handle)" },
+            { "title": "File:SIEMENS Healthineers CLINITEST Rapid COVID-19 Antigen Test positive.jpg", "category": "single_cassette_landscape", "notes": "Horizontal positive cassette on textured light fabric" },
+            { "title": "File:Orient gene rapid covid-19 self test cassette.jpg", "category": "single_cassette_landscape", "notes": "Horizontal negative Orient Gene cassette on wood desk" },
+            { "title": "File:Positive Covid-19 Rapid Antigen Test.jpg", "filename": "OAB_Positive_Covid19_T_darker.jpg", "category": "single_cassette_landscape", "notes": "Horizontal positive cassette on wood desk where Test line (T) is darker than Control line (C)" },
+            { "title": "File:Positive COVID-19 rapid antigen test.jpg", "category": "busy_desk_clutter", "notes": "Tilted positive cassette lying on white printed manual next to open foil pouch & biohazard bag" },
+            { "title": "File:Rapid SARS-CoV-2 Antigen Test positive result, Poland, 2022, 01.jpg", "category": "busy_desk_clutter", "notes": "Horizontal faint-positive cassette on white/green printed box with barcode (wide)" },
+            { "title": "File:Rapid SARS-CoV-2 Antigen Test positive result, Poland, 2022, 02.jpg", "category": "busy_desk_clutter", "notes": "Horizontal faint-positive cassette on white/green printed box with barcode (closer)" },
+            { "title": "File:Corona positive Rapid Antigen test (50688059186).jpg", "category": "busy_desk_clutter", "notes": "Busy bench: cassette alongside kitchen timer, mask, dropper, swab, and instruction leaflet" },
+            { "title": "File:Combination COVID, flu, and RSV rapid antigen test November 2026.jpg", "category": "single_cassette_landscape", "notes": "Angled (~60 deg) dual-window multiplex cassette on dark gray bench" },
+            { "title": "File:Covid result positive (Rapid Antigen Test).jpg", "category": "single_cassette_portrait", "notes": "Portrait positive cassette on dark wood desk" },
+            { "title": "File:COVID Self Rapid Antigen Test Negative Result.jpg", "category": "single_cassette_portrait", "notes": "Portrait negative cassette on high-contrast striped tablecloth" },
+            { "title": "File:Covid rapid flow test.jpg", "category": "single_cassette_portrait", "notes": "Portrait negative cassette on wood desk (top edge clipped)" },
+            { "title": "File:LFT lateral flow test (positive).jpg", "category": "single_cassette_portrait", "notes": "Portrait positive LFT on dark blue surface" },
+            { "title": "File:Positive COVID-19 rapid antigen test during the Republic of Ireland's sixth wave.jpg", "category": "single_cassette_portrait", "notes": "Portrait positive cassette on white desk under harsh smartphone flash vignetting" },
+            { "title": "File:Hand holds a test device next to a stethoscope and an open book on a wooden desk during morning light.jpg", "category": "busy_desk_clutter", "notes": "Hand holding cassette next to stethoscope & open book on sunlit wooden desk" },
+            { "title": "File:Malaria rapid diagnostic test 3.jpg", "category": "busy_desk_clutter", "notes": "Cassette on printed clinic record book with gloved hand & pipette" },
+            { "title": "File:COVID-19-Antigen-with-Influenza-A-B-Rapid-Antigen-Combo.jpg", "category": "multi_cassette", "notes": "Two cassettes side-by-side on dark wood desk" },
+            { "title": "File:COVID-19 rapid test.jpg", "category": "multi_cassette", "notes": "Two vertical cassettes side-by-side on pale green desk" },
+            { "title": "File:Innova lateral flow testing kit with lid off aug 21.jpg", "category": "busy_desk_clutter", "notes": "Opened cassette housing showing exposed bare strip inside plastic tray on wood desk" },
+            { "title": "File:SARS-CoV-2 Rapid Antigen Test-01ASD.jpg", "category": "negative_distractor", "notes": "Negative distractor (no open strip): sealed foil pouch, swab, and buffer tube on desk" },
+            { "title": "File:NHS COVID-19 Rapid Antigen Test Kit 1.jpg", "category": "negative_distractor", "notes": "Negative distractor (no strip): closed white/blue cardboard test kit box on dark desk" }
+          ]
+        },
+        {
+          "id": "lft_grounding",
+          "name": "LFT-Grounding (COVID-19 Lateral Flow Tests with Hierarchical Bounding Boxes)",
+          "source_url": "https://github.com/iamstuti/lft_grounding_foundation_models",
+          "license": "Research / Open Access (check repo LICENSE)",
+          "auto_fetch": false,
+          "manual_instructions": "Download images and JSON window annotations from the project GitHub/HuggingFace page into test_data/public/lft_grounding/.",
+          "diversity_tags": ["smartphone", "free_hand", "tilted", "unconstrained_lighting", "cassettes", "bbox_annotations"]
+        },
+        {
+          "id": "zenodo_covid_timeseries",
+          "name": "Lateral Flow Assay Time Series Dataset for COVID-19 Standard Samples",
+          "doi": "10.5281/zenodo.10582232",
+          "source_url": "https://doi.org/10.5281/zenodo.10582232",
+          "license": "CC-BY-4.0 (verify Zenodo record)",
+          "auto_fetch": false,
+          "manual_instructions": "Download standard concentration ladder subset from Zenodo DOI 10.5281/zenodo.10582232 into test_data/public/zenodo_covid_timeseries/.",
+          "diversity_tags": ["concentration_ladder", "faint_lod", "time_series", "standard_samples"]
+        },
+        {
+          "id": "lfanalytics_calibration",
+          "name": "LFAnalytics Image Analysis & Calibration",
+          "source_url": "https://github.com/ceeskildsen/LFA-image-analysis-calibration",
+          "license": "Open Source (verify repo LICENSE)",
+          "auto_fetch": false,
+          "manual_instructions": "Clone or download sample strip images from repository / linked Zenodo archive into test_data/public/lfanalytics/.",
+          "diversity_tags": ["calibration", "quantitative", "multi_strip"]
+        },
+        {
+          "id": "roboflow_test_kit_membrane",
+          "name": "Roboflow Universe — Test Kit Membrane & Antigen Test Kits",
+          "source_url": "https://universe.roboflow.com/rapid-test-kit/test-kit-membrane",
+          "license": "CC-BY-4.0 (verify Roboflow export)",
+          "auto_fetch": false,
+          "manual_instructions": "Export a 20-30 image validation subset from Roboflow Universe into test_data/public/roboflow_membrane/.",
+          "diversity_tags": ["smartphone", "glare", "shadows", "varied_resolution", "membrane_window"]
+        }
+      ]
+    },
+    "tier2_simulated_trajectories": {
+      "description": "Non-compounding affine + lighting + CMOS-noise video trajectories generated directly from master images (both real Tier 1/4 photos and Tier 3 phantoms).",
+      "trajectories": [
+        "slide_in_and_lock",
+        "quiet_stationary_noise",
+        "free_hand_jitter_hold",
+        "zoom_and_tilt_arc",
+        "lighting_and_glare_arc",
+        "focus_shake_burst"
+      ]
+    },
+    "tier3_synthetic_ground_truth": {
+      "description": "Deterministic C++17 synthetic LFA master strips with exact sub-pixel ground truth (pose, px_per_mm, Control/Test amplitudes, red/blue/dark line spectra, illumination ramps).",
+      "generator": "tests/corpus/synthetic_lfa.hpp"
+    },
+    "tier4_lab_dinolite": {
+      "description": "Lab-captured ANMO Dino-Lite Edge 3.0 LFA images paired with ReferenceScripts/FlowAnalysisScripts.py golden outputs.",
+      "local_dir": "test_data/lab_dinolite"
+    }
+  }
+}

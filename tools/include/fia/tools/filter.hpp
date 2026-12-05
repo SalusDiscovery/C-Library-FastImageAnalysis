@@ -1,0 +1,134 @@
+#pragma once
+
+#include "fia/tools/types.hpp"
+
+#include <vector>
+
+namespace fia {
+namespace tools {
+
+// Double-precision Summed-Area Table (Integral Image) for exact O(1)/pixel box & stripe filtering.
+class IntegralImage {
+public:
+    IntegralImage() = default;
+    explicit IntegralImage(const ImageF32& img) { build(img); }
+
+    void build(const ImageF32& img);
+
+    bool empty() const { return width_ <= 0 || height_ <= 0; }
+    int width() const { return width_; }
+    int height() const { return height_; }
+
+    // Sum over half-open rectangle [x0, x1) x [y0, y1), clamped safely to [0, width) x [0, height).
+    double rectSum(int x0, int y0, int x1, int y1) const;
+
+    // Mean over clamped half-open rectangle [x0, x1) x [y0, y1). Returns 0 if clamped area is 0.
+    double rectMean(int x0, int y0, int x1, int y1) const;
+
+private:
+    int width_ = 0;
+    int height_ = 0;
+    std::vector<double> sat_; // (width_ + 1) x (height_ + 1)
+};
+
+// O(1)/pixel box blur using IntegralImage.
+ImageF32 boxFilter(const ImageF32& img, int kernel_w, int kernel_h);
+
+// Exact O(1)/pixel 3-band vertical stripe matched filter (matches FlowAnalysisScripts::getStripeKernel).
+// When dark_stripe=true, dark vertical stripes on a bright background yield positive peaks:
+//   response(x, y) = 0.5 * (mean_left_wing + mean_right_wing) - mean_center
+// Both stripe_width and stripe_height are rounded up to odd integers if even.
+ImageF32 stripeMatchedFilter(const ImageF32& img,
+                             int stripe_width,
+                             int stripe_height,
+                             bool dark_stripe = true);
+
+// Separable 2-pass 2D Gaussian blur with edge-replication border padding.
+// If sigma <= 0 and radius > 0, derives OpenCV-compatible sigma from ksize = 2*radius + 1.
+// If radius <= 0 and sigma > 0, uses radius = ceil(3 * sigma).
+ImageF32 gaussianBlur2D(const ImageF32& img,
+                        float sigma_x,
+                        float sigma_y = -1.0f,
+                        int radius_x = 0,
+                        int radius_y = 0);
+
+// Fast O(1)/pixel 3-pass box approximation to a 2D Gaussian blur (Wells/Kovesi).
+// Runtime is independent of sigma — ideal for large smoothing kernels in real-time video.
+ImageF32 fastGaussianBlur2D(const ImageF32& img,
+                            float sigma_x,
+                            float sigma_y = -1.0f);
+
+struct Peak2D {
+    int x = 0;
+    int y = 0;
+    float value = 0.0f;
+};
+
+// Find 2D local maxima separated by at least `min_spacing` pixels (Chebyshev / Euclidean NMS),
+// with value >= min_value, excluding pixels within `border_margin` of image borders.
+// Returned sorted in descending order of `value`.
+std::vector<Peak2D> findLocalMaxima2D(const ImageF32& img,
+                                      int min_spacing,
+                                      float min_value = 0.0f,
+                                      int border_margin = 0);
+
+// Compute global Otsu threshold over [min_val, max_val] with `bins` histogram buckets.
+float computeOtsuThreshold(const ImageF32& img,
+                           float min_val = 0.0f,
+                           float max_val = 255.0f,
+                           int bins = 256);
+
+struct RegionStats {
+    bool valid = false;
+    int area = 0;
+    float centroid_x = 0.0f;      // Geometric centroid X (matches skimage regionprops)
+    float centroid_y = 0.0f;      // Geometric centroid Y
+    float weighted_cx = 0.0f;     // Intensity-weighted sub-pixel centroid X
+    float weighted_cy = 0.0f;     // Intensity-weighted sub-pixel centroid Y
+    Rect bbox;
+    float angle_deg = 0.0f;       // Principal axis orientation in [-90, 90] deg (+x right, +y down)
+    float major_length = 0.0f;    // Extent along principal axis (projected bounding length)
+    float minor_length = 0.0f;    // Extent perpendicular to principal axis (projected width)
+    float mean_value = 0.0f;
+    float max_value = 0.0f;
+};
+
+// Fast single-seed BFS flood-fill starting at (seed_x, seed_y) over pixels >= threshold.
+// Computes exact geometric centroid, intensity-weighted centroid, bbox, and 2nd-moment pose.
+RegionStats measureConnectedRegionBFS(const ImageF32& img,
+                                      int seed_x,
+                                      int seed_y,
+                                      float threshold,
+                                      bool eight_connected = true);
+
+// Full-image connected-component segmentation over pixels >= threshold (or <= threshold if invert=true).
+// Returns regions with area >= min_area, sorted descending by area.
+std::vector<RegionStats> findConnectedRegions(const ImageF32& img,
+                                              float threshold,
+                                              int min_area = 10,
+                                              bool eight_connected = true,
+                                              bool invert = false);
+
+struct RidgeCandidate {
+    float x = 0.0f;
+    float y = 0.0f;
+    float sigma = 1.0f;
+    float angle_deg = 0.0f; // Direction ACROSS the dark ridge (strip flow axis), in (-90, 90]
+    float response = 0.0f;  // Scale-normalized anisotropic ridge strength
+    float anisotropy = 0.0f;
+};
+
+// Multi-scale rotation-invariant 2D Hessian dark-ridge detector.
+// Finds dark linear structures (e.g., LFA control/test lines, fiducial bars) at any orientation
+// across multiple spatial scales `sigmas`. If `flank_brightness_img` is provided, candidates whose
+// flanking pixels (at +/- 2.2*sigma along the normal) fall below `min_flank_brightness` are skipped.
+std::vector<RidgeCandidate> detectDarkRidgesMultiScale(
+    const ImageF32& img,
+    const std::vector<float>& sigmas,
+    float min_response = 6.0f,
+    int max_candidates = 64,
+    const ImageF32* flank_brightness_img = nullptr,
+    float min_flank_brightness = 0.0f);
+
+} // namespace tools
+} // namespace fia

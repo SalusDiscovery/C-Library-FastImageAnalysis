@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>FastImageAnalysis — Live WASM LFA Reader Demo</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --border: #1f2937;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    header h1 { margin: 0; font-size: 18px; font-weight: 600; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #1e293b;
+      border: 1px solid var(--border);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .pill.locked .dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .pill.tracking .dot { background: var(--accent); }
+    .pill.degraded .dot { background: var(--amber); }
+    .pill.error .dot { background: var(--red); }
+
+    main {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 16px;
+      padding: 16px;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .card h2 {
+      margin: 0 0 10px 0;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .controls { display: flex; flex-direction: column; gap: 10px; }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+    select, input[type="text"], input[type="number"], input[type="range"] {
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 13px;
+    }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid #334155;
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: #334155; }
+    button.primary { background: #0284c7; border-color: #0369a1; }
+    button.primary:hover { background: #0369a1; }
+    button.success { background: #16a34a; border-color: #15803d; }
+    button.success:hover { background: #15803d; }
+
+    .viewport-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      max-height: 520px;
+      background: #020617;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    #video, #sim-canvas, #img-preview {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    #overlay-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+    }
+    .hud-bar {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 20;
+    }
+    .hud-msg {
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(255,255,255,0.12);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+    }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .metric-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .metric-box .k { font-size: 11px; color: var(--muted); }
+    .metric-box .v { font-size: 19px; font-weight: 700; margin-top: 2px; }
+    #profile-canvas {
+      width: 100%;
+      height: 170px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-top: 12px;
+      display: block;
+    }
+    pre#capture-json {
+      background: #020617;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 11px;
+      max-height: 180px;
+      overflow: auto;
+      color: #cbd5e1;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>FastImageAnalysis — Live Client-Side WASM LFA Reader</h1>
+    <div id="status-pill" class="pill"><span class="dot"></span><span id="status-label">Initializing WASM...</span></div>
+  </header>
+
+  <main>
+    <section class="card controls">
+      <h2>Input Source</h2>
+      <div class="btn-row">
+        <button id="btn-start-cam" class="primary">Start Camera</button>
+        <button id="btn-start-sim">Live Simulated LFA</button>
+        <button id="btn-stop">Stop</button>
+      </div>
+      <label>
+        Camera Filter Regex (e.g. dino|microscope)
+        <input id="cam-filter" type="text" placeholder="dino|microscope (blank = default)" />
+      </label>
+      <label>
+        Or Drop / Choose Image File
+        <input id="file-input" type="file" accept="image/*" />
+      </label>
+
+      <h2 style="margin-top:6px;">Analyzer Parameters (Hot-Reload)</h2>
+      <label>
+        Registration Mode
+        <select id="cfg-mode">
+          <option value="auto_strip" selected>Free-Hand Auto Strip (Angle + Scale)</option>
+          <option value="fixed_roi">Fixed ROI (ReferenceScripts Parity)</option>
+        </select>
+      </label>
+      <label>
+        Viewfinder Guide Orientation
+        <select id="cfg-guide">
+          <option value="landscape" selected>Landscape (Horizontal Centerline + C Tick)</option>
+          <option value="portrait">Portrait (Vertical Centerline + C Tick)</option>
+          <option value="auto">Auto (No Viewfinder Guide)</option>
+        </select>
+      </label>
+      <label>
+        Channel
+        <select id="cfg-channel">
+          <option value="G" selected>Green (Gold Nanoparticle Red Lines)</option>
+          <option value="R">Red</option>
+          <option value="B">Blue</option>
+          <option value="Luma">Luminance</option>
+          <option value="G/R">G / R Ratio</option>
+          <option value="R/G">R / G Ratio</option>
+        </select>
+      </label>
+      <label>
+        Orientation Rotation
+        <select id="cfg-rot">
+          <option value="0" selected>0°</option>
+          <option value="90">90°</option>
+          <option value="180">180°</option>
+          <option value="270">270°</option>
+        </select>
+      </label>
+      <label>
+        Rolling Window Size (Odd Frames)
+        <select id="cfg-rolling">
+          <option value="1">1 (Single Frame)</option>
+          <option value="3">3 frames</option>
+          <option value="5">5 frames</option>
+          <option value="7">7 frames</option>
+          <option value="9" selected>9 frames (Recommended)</option>
+          <option value="11">11 frames</option>
+          <option value="13">13 frames</option>
+          <option value="15">15 frames</option>
+        </select>
+      </label>
+      <label>
+        Rosner ESD Outlier Culling
+        <select id="cfg-esd">
+          <option value="0" selected>Off (0 — Controlled Bench)</option>
+          <option value="0.95">95% Confidence (N=5..7)</option>
+          <option value="0.99">99% Confidence (N=7..15)</option>
+        </select>
+      </label>
+      <label>
+        Local Peak Method
+        <select id="cfg-local-bg">
+          <option value="als" selected>Two-Step ALS + Warrick Shoulders</option>
+          <option value="warrick">Two-Step ALS + Warrick Method</option>
+        </select>
+      </label>
+      <label>
+        Test Guess Offset (mm) &amp; Gaussian SD (mm)
+        <div class="btn-row">
+          <input id="cfg-test-off" type="number" step="0.5" value="-5.5" style="width:95px;" title="Test line guess (mm)" />
+          <input id="cfg-test-sd" type="number" step="0.25" min="0.5" value="3.15" style="width:95px;" title="Gaussian search SD (mm)" />
+        </div>
+      </label>
+      <label>
+        Noise Peak Pull Threshold (<span id="lbl-mad">3.5</span> MAD)
+        <input id="cfg-mad" type="range" min="1.5" max="8" step="0.5" value="3.5" />
+      </label>
+      <label>
+        ALS Lambda Factor (<span id="lbl-lambda">12</span>)
+        <input id="cfg-lambda" type="range" min="4" max="30" step="1" value="12" />
+      </label>
+      <label>
+        Noise Suppression Factor (<span id="lbl-supp">1.0</span>)
+        <input id="cfg-supp" type="range" min="1" max="5" step="0.5" value="1" />
+      </label>
+
+      <div class="btn-row" style="margin-top:4px;">
+        <button id="btn-capture" class="success">Capture Current Rolling Result</button>
+        <button id="btn-reset">Reset Lock</button>
+      </div>
+    </section>
+
+    <section class="card" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="viewport-wrap">
+        <video id="video" autoplay playsinline muted style="display:none;"></video>
+        <canvas id="sim-canvas" width="960" height="640" style="display:none;"></canvas>
+        <img id="img-preview" alt="Uploaded strip" style="display:none;" />
+        <div id="overlay-layer"></div>
+        <div class="hud-bar">
+          <div id="hud-msg" class="hud-msg">Ready — start camera, simulated LFA, or upload an image</div>
+          <div id="hud-perf" class="hud-msg">-- ms | 0 rolling</div>
+        </div>
+      </div>
+
+      <!-- Fast View #2: Live Rolling Packet Analysis View -->
+      <fia-lfa-plot id="live-plot" title="Live Rolling Analysis View" y-max="150" asinh-cofactor="5"></fia-lfa-plot>
+
+      <!-- Fast View #3: Standalone Captured Result Unit (with Mouseover Crosshair & Aligned Strip Crop) -->
+      <fia-lfa-capture id="capture-view" title="Captured Result (Hover for Crosshair)" y-max="150" asinh-cofactor="5"></fia-lfa-capture>
+
+      <details>
+        <summary style="cursor:pointer;font-size:12px;color:var(--muted);">Raw Captured ResultPacket JSON</summary>
+        <pre id="capture-json" style="margin-top:8px;">Click "Capture Current Rolling Result" while tracking/locked to snapshot the rolling ResultPacket + aligned strip crop.</pre>
+      </details>
+    </section>
+  </main>
+
+  <script src="../../wasm/js/fia-overlay.js"></script>
+  <script src="../../wasm/js/fia-plot.js"></script>
+  <script src="../../wasm/js/fia-camera-source.js"></script>
+  <script src="../../wasm/js/fia-stream.js"></script>
+  <script>
+    const videoEl = document.getElementById('video');
+    const simCanvas = document.getElementById('sim-canvas');
+    const simCtx = simCanvas.getContext('2d');
+    const imgEl = document.getElementById('img-preview');
+    const overlayEl = document.getElementById('overlay-layer');
+    const livePlotEl = document.getElementById('live-plot');
+    const captureViewEl = document.getElementById('capture-view');
+
+    const statusPill = document.getElementById('status-pill');
+    const statusLabel = document.getElementById('status-label');
+    const hudMsg = document.getElementById('hud-msg');
+    const hudPerf = document.getElementById('hud-perf');
+
+    let simRaf = null;
+    let simInFlight = false;
+    let activeSourceEl = null;
+    let latestPacket = null;
+    let latestVectors = null;
+
+    const camera = new FIACameraSource(videoEl, { preferredWidth: 1280, preferredHeight: 960 });
+
+    const stream = new FIAStream({
+      workerUrl: '../../wasm/js/fia-worker.js',
+      wasmJsUrl: '../../wasm/dist/lfa_computer.js',
+      overlayContainerEl: overlayEl,
+      fps: 15,
+      config: {
+        registration_mode: 'auto_strip',
+        guide_orientation: 'landscape',
+        guide_tick_norm: 0.65,
+        channel: 'G',
+        rolling_frames: 9,
+        rolling_outlier_confidence: 0.0,
+        burst_agg_mode: 'profile_mean',
+        local_bg_mode: 'als',
+        test_offset_mm: -5.5,
+        test_search_sigma_mm: 3.15,
+        min_peak_mad_mult: 3.5,
+        als_lambda_factor: 12.0,
+        presmooth_w: 4.0,
+        lock_required_frames: 5
+      },
+      onResult: (pkt, vectors, info) => {
+        updateUI(pkt, vectors, info ? info.burstCount : 0);
+      },
+      onError: (err) => {
+        statusPill.className = 'pill error';
+        statusLabel.textContent = 'Error: ' + err.message;
+      }
+    });
+
+    function updateUI(pkt, vectors, burstCount) {
+      latestPacket = pkt;
+      latestVectors = vectors;
+      const st = pkt.status || {};
+      statusPill.className = 'pill ' + (st.state || 'searching');
+      statusLabel.textContent = (st.state || 'searching').toUpperCase() + (st.stable ? ' (READY)' : '');
+      hudMsg.textContent = st.message || (st.codes && st.codes.length ? st.codes.join(', ') : 'Active');
+      const rCnt = pkt.data?.quality?.rolling_buffer_count ?? burstCount;
+      const rTgt = pkt.data?.quality?.rolling_target ?? Number(document.getElementById('cfg-rolling').value);
+      hudPerf.textContent = `${(pkt.meta.elapsed_ms || 0).toFixed(1)} ms | rolling ${rCnt}/${rTgt}`;
+
+      const liveCrop = (st.ok && activeSourceEl)
+        ? FiaPlot.extractAlignedStripCrop(activeSourceEl, pkt)
+        : null;
+      livePlotEl.update(pkt, vectors, liveCrop);
+    }
+
+    // Built-in live synthetic LFA strip simulator for 1-click zero-camera testing
+    function renderLiveSimFrame(tSec) {
+      const w = simCanvas.width, h = simCanvas.height;
+      simCtx.fillStyle = '#2a2e36';
+      simCtx.fillRect(0, 0, w, h);
+
+      const cx = w * 0.5 + 10 * Math.sin(tSec * 0.9);
+      const cy = h * 0.5 + 6 * Math.cos(tSec * 1.1);
+      const ang = (8 * Math.sin(tSec * 0.5)) * Math.PI / 180;
+      const scale = 1.0 + 0.08 * Math.sin(tSec * 0.35);
+      const ppm = 30 * scale;
+      const stripL = 22 * ppm;
+      const stripW = 4.5 * ppm;
+
+      simCtx.save();
+      simCtx.translate(cx, cy);
+      simCtx.rotate(ang);
+
+      // Membrane with directional lighting gradient
+      const grad = simCtx.createLinearGradient(-stripL / 2, 0, stripL / 2, 0);
+      grad.addColorStop(0, '#dcd8d2');
+      grad.addColorStop(1, '#f0ece6');
+      simCtx.fillStyle = grad;
+      simCtx.fillRect(-stripL / 2, -stripW / 2, stripL, stripW);
+
+      // Draw Control (offset +4mm), Test B (-5.5mm from C), Test A (-7.2mm from C)
+      const ctrlX = 4.0 * ppm;
+      const drawBand = (xPos, alpha) => {
+        const bw = 0.9 * ppm;
+        const g = simCtx.createLinearGradient(xPos - bw, 0, xPos + bw, 0);
+        g.addColorStop(0, 'rgba(180, 30, 50, 0)');
+        g.addColorStop(0.5, `rgba(180, 30, 50, ${alpha})`);
+        g.addColorStop(1, 'rgba(180, 30, 50, 0)');
+        simCtx.fillStyle = g;
+        simCtx.fillRect(xPos - bw, -stripW / 2, bw * 2, stripW);
+      };
+      drawBand(ctrlX, 0.55);
+      drawBand(ctrlX - 5.5 * ppm, 0.22);
+      drawBand(ctrlX - 7.2 * ppm, 0.08);
+      simCtx.restore();
+    }
+
+    function stopAllSources() {
+      stream.stopVideo();
+      camera.stop();
+      if (simRaf) { cancelAnimationFrame(simRaf); simRaf = null; }
+      simInFlight = false;
+      videoEl.style.display = 'none';
+      simCanvas.style.display = 'none';
+      imgEl.style.display = 'none';
+      overlayEl.innerHTML = '';
+    }
+
+    document.getElementById('btn-start-cam').onclick = async () => {
+      stopAllSources();
+      camera.options.filter = document.getElementById('cam-filter').value.trim();
+      videoEl.style.display = 'block';
+      activeSourceEl = videoEl;
+      await camera.start();
+      stream.startVideo(videoEl);
+    };
+
+    document.getElementById('btn-start-sim').onclick = () => {
+      stopAllSources();
+      simCanvas.style.display = 'block';
+      activeSourceEl = simCanvas;
+      let lastSend = 0;
+      const loop = (now) => {
+        renderLiveSimFrame(now / 1000);
+        if (stream.ready && !simInFlight && (now - lastSend) >= 66) {
+          lastSend = now;
+          simInFlight = true;
+          stream.analyzeElementOnce(simCanvas).then((msg) => {
+            updateUI(msg.packet, msg.vectors, msg.burstCount);
+          }).catch(() => {}).finally(() => {
+            simInFlight = false;
+          });
+        }
+        simRaf = requestAnimationFrame(loop);
+      };
+      simRaf = requestAnimationFrame(loop);
+    };
+
+    document.getElementById('btn-stop').onclick = () => { activeSourceEl = null; stopAllSources(); };
+    document.getElementById('btn-reset').onclick = () => stream.reset();
+
+    document.getElementById('btn-capture').onclick = async () => {
+      if (!latestPacket || !latestPacket.status?.ok) {
+        document.getElementById('capture-json').textContent = 'No valid rolling frame yet — start Camera, Live Simulated LFA, or upload an image first.';
+        return;
+      }
+      // Instant capture: use the already-computed current rolling ResultPacket + cropped aligned strip image!
+      const snapPkt = Object.assign({}, latestPacket, {
+        vectors: latestVectors ? Object.fromEntries(Object.entries(latestVectors).map(([k, v]) => [k, Array.from(v)])) : latestPacket.vectors
+      });
+      captureViewEl.setResult(snapPkt, activeSourceEl);
+      const summary = Object.assign({}, snapPkt);
+      if (summary.vectors) summary.vectors = Object.keys(summary.vectors).map(k => `${k}[${summary.vectors[k].length}]`);
+      document.getElementById('capture-json').textContent = JSON.stringify(summary, null, 2);
+    };
+
+    document.getElementById('file-input').onchange = (ev) => {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      stopAllSources();
+      imgEl.onload = async () => {
+        activeSourceEl = imgEl;
+        const msg = await stream.analyzeElementOnce(imgEl);
+        updateUI(msg.packet, msg.vectors, msg.burstCount);
+      };
+      imgEl.src = URL.createObjectURL(file);
+      imgEl.style.display = 'block';
+    };
+
+    const syncConfig = () => {
+      const lam = Number(document.getElementById('cfg-lambda').value);
+      const supp = Number(document.getElementById('cfg-supp').value);
+      const mad = Number(document.getElementById('cfg-mad').value);
+      document.getElementById('lbl-lambda').textContent = lam;
+      document.getElementById('lbl-supp').textContent = supp.toFixed(1);
+      document.getElementById('lbl-mad').textContent = mad.toFixed(1);
+      stream.setOrientation(document.getElementById('cfg-rot').value, false, false);
+      stream.updateConfig({
+        registration_mode: document.getElementById('cfg-mode').value,
+        guide_orientation: document.getElementById('cfg-guide').value,
+        channel: document.getElementById('cfg-channel').value,
+        rolling_frames: Number(document.getElementById('cfg-rolling').value),
+        rolling_outlier_confidence: Number(document.getElementById('cfg-esd').value),
+        local_bg_mode: document.getElementById('cfg-local-bg').value,
+        test_offset_mm: Number(document.getElementById('cfg-test-off').value),
+        test_search_sigma_mm: Number(document.getElementById('cfg-test-sd').value),
+        min_peak_mad_mult: mad,
+        als_lambda_factor: lam,
+        suppression_factor: supp
+      });
+    };
+    ['cfg-mode', 'cfg-guide', 'cfg-channel', 'cfg-rot', 'cfg-rolling', 'cfg-esd', 'cfg-local-bg', 'cfg-test-off', 'cfg-test-sd', 'cfg-mad', 'cfg-lambda', 'cfg-supp'].forEach(id => {
+      document.getElementById(id).addEventListener('change', syncConfig);
+      document.getElementById(id).addEventListener('input', syncConfig);
+    });
+
+    stream.init().then(() => {
+      statusPill.className = 'pill';
+      statusLabel.textContent = 'WASM Ready';
+    }).catch((err) => {
+      statusPill.className = 'pill error';
+      statusLabel.textContent = 'WASM Init Failed: ' + err.message;
+    });
+  </script>
+</body>
+</html>

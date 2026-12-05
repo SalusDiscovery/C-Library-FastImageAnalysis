@@ -1,0 +1,2958 @@
+#include "fia/computers/lfa_computer.hpp"
+
+#include "fia/tools/filter.hpp"
+#include "fia/tools/geometry.hpp"
+#include "fia/tools/signal.hpp"
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <limits>
+#include <sstream>
+
+namespace fia {
+namespace computers {
+
+namespace {
+
+inline float clampf(float v, float lo, float hi) {
+    return v < lo ? lo : (v > hi ? hi : v);
+}
+
+inline int clampi(int v, int lo, int hi) {
+    return v < lo ? lo : (v > hi ? hi : v);
+}
+
+void appendNum(std::string& out, double val, int decimals = 3) {
+    if (!std::isfinite(val)) {
+        out += "null";
+        return;
+    }
+    char buf[64];
+    std::snprintf(buf, sizeof(buf), "%.*f", decimals, val);
+    std::string s(buf);
+    if (decimals > 0 && s.find('.') != std::string::npos) {
+        while (!s.empty() && s.back() == '0') s.pop_back();
+        if (!s.empty() && s.back() == '.') s.pop_back();
+    }
+    if (s == "-0") s = "0";
+    out += s;
+}
+
+// Minimal zero-dependency flat-JSON value extractors for hot-reloading LfaConfig parameters
+bool findJsonNumber(std::string_view json, std::string_view key, double& out_val) {
+    std::string pat = "\"" + std::string(key) + "\"";
+    size_t pos = json.find(pat);
+    if (pos == std::string_view::npos) return false;
+    pos = json.find(':', pos + pat.size());
+    if (pos == std::string_view::npos) return false;
+    ++pos;
+    while (pos < json.size() && (json[pos] == ' ' || json[pos] == '\t' || json[pos] == '\n' || json[pos] == '\r')) ++pos;
+    if (pos >= json.size()) return false;
+    char* endptr = nullptr;
+    std::string tail(json.substr(pos, std::min<size_t>(48, json.size() - pos)));
+    double v = std::strtod(tail.c_str(), &endptr);
+    if (endptr == tail.c_str()) return false;
+    out_val = v;
+    return true;
+}
+
+bool findJsonBool(std::string_view json, std::string_view key, bool& out_val) {
+    std::string pat = "\"" + std::string(key) + "\"";
+    size_t pos = json.find(pat);
+    if (pos == std::string_view::npos) return false;
+    pos = json.find(':', pos + pat.size());
+    if (pos == std::string_view::npos) return false;
+    ++pos;
+    while (pos < json.size() && (json[pos] == ' ' || json[pos] == '\t')) ++pos;
+    if (json.substr(pos, 4) == "true") { out_val = true; return true; }
+    if (json.substr(pos, 5) == "false") { out_val = false; return true; }
+    return false;
+}
+
+bool findJsonString(std::string_view json, std::string_view key, std::string& out_val) {
+    std::string pat = "\"" + std::string(key) + "\"";
+    size_t pos = json.find(pat);
+    if (pos == std::string_view::npos) return false;
+    pos = json.find(':', pos + pat.size());
+    if (pos == std::string_view::npos) return false;
+    pos = json.find('"', pos + 1);
+    if (pos == std::string_view::npos) return false;
+    size_t end = json.find('"', pos + 1);
+    if (end == std::string_view::npos) return false;
+    out_val = std::string(json.substr(pos + 1, end - pos - 1));
+    return true;
+}
+
+// Find sub-pixel rising edge (left/top) and falling edge (right/bottom) via 1D derivative extrema.
+// Completely invariant to lighting gradients and exposure scaling!
+bool findSubpixelEdgesByGradient(const std::vector<float>& prof,
+                                 float& out_rise_idx,
+                                 float& out_fall_idx,
+                                 float& out_edge_sharpness) {
+    const int n = static_cast<int>(prof.size());
+    if (n < 12) return false;
+
+    // Gentle pre-smooth to suppress CMOS read noise before taking derivative
+    auto smooth = tools::rollGaussian1D(prof, 1.5f);
+    auto grad = tools::derivative1D(smooth);
+
+    const int mid = n / 2;
+    const int margin = 3;
+
+    // Rising edge in [margin .. mid]
+    int best_rise = margin;
+    float max_g = -std::numeric_limits<float>::infinity();
+    for (int i = margin; i < mid; ++i) {
+        if (grad[static_cast<size_t>(i)] > max_g) {
+            max_g = grad[static_cast<size_t>(i)];
+            best_rise = i;
+        }
+    }
+
+    // Falling edge in [mid .. n - 1 - margin]
+    int best_fall = mid;
+    float min_g = std::numeric_limits<float>::infinity();
+    for (int i = mid; i < n - margin; ++i) {
+        if (grad[static_cast<size_t>(i)] < min_g) {
+            min_g = grad[static_cast<size_t>(i)];
+            best_fall = i;
+        }
+    }
+
+    // Contrast check
+    const auto mm = std::minmax_element(smooth.begin(), smooth.end());
+    const float contrast = *mm.second - *mm.first;
+    if (contrast < 12.0f || max_g <= 1.0f || min_g >= -1.0f) return false;
+
+    auto pk_rise = tools::refinePeakParabolic1D(grad, best_rise);
+    std::vector<float> neg_grad(grad.size());
+    for (size_t i = 0; i < grad.size(); ++i) neg_grad[i] = -grad[i];
+    auto pk_fall = tools::refinePeakParabolic1D(neg_grad, best_fall);
+
+    out_rise_idx = pk_rise.sub_index;
+    out_fall_idx = pk_fall.sub_index;
+
+    // Exposure-invariant edge sharpness: average peak gradient normalized by total step contrast
+    // Sharp ~1.5px optical edge => ~0.25..0.45; heavily blurred edge => < 0.08
+    out_edge_sharpness = 0.5f * (pk_rise.value + pk_fall.value) / std::max(1.0f, contrast);
+    return (out_fall_idx > out_rise_idx + 6.0f);
+}
+
+// Bilinear sampler with clamped edges for fast local oriented patch probing.
+float sampleBilinearClamped(const ImageF32& img, float fx, float fy) {
+    const int w = img.width;
+    const int h = img.height;
+    if (w <= 0 || h <= 0) return 0.0f;
+    fx = clampf(fx, 0.0f, static_cast<float>(w - 1));
+    fy = clampf(fy, 0.0f, static_cast<float>(h - 1));
+    const int x0 = static_cast<int>(std::floor(fx));
+    const int y0 = static_cast<int>(std::floor(fy));
+    const int x1 = std::min(x0 + 1, w - 1);
+    const int y1 = std::min(y0 + 1, h - 1);
+    const float ax = fx - static_cast<float>(x0);
+    const float ay = fy - static_cast<float>(y0);
+    const float v00 = img.at(x0, y0);
+    const float v10 = img.at(x1, y0);
+    const float v01 = img.at(x0, y1);
+    const float v11 = img.at(x1, y1);
+    return (1.0f - ay) * ((1.0f - ax) * v00 + ax * v10) +
+           ay * ((1.0f - ax) * v01 + ax * v11);
+}
+
+// Fast single-pass area-averaged RGB downsampling directly from ImageView to <= max_dim.
+void downsampleRgbFromView(const ImageView& frame,
+                           const Rect& roi,
+                           int max_dim,
+                           ImageF32& out_r,
+                           ImageF32& out_g,
+                           ImageF32& out_b,
+                           float& out_scale) {
+    const int rx = roi.empty() ? 0 : clampi(roi.x, 0, frame.width - 1);
+    const int ry = roi.empty() ? 0 : clampi(roi.y, 0, frame.height - 1);
+    const int rw = roi.empty() ? frame.width : clampi(roi.width, 1, frame.width - rx);
+    const int rh = roi.empty() ? frame.height : clampi(roi.height, 1, frame.height - ry);
+
+    const int long_side = std::max(rw, rh);
+    out_scale = (long_side > max_dim) ? (static_cast<float>(max_dim) / static_cast<float>(long_side)) : 1.0f;
+    const int dw = std::max(1, static_cast<int>(std::round(static_cast<float>(rw) * out_scale)));
+    const int dh = std::max(1, static_cast<int>(std::round(static_cast<float>(rh) * out_scale)));
+    out_scale = static_cast<float>(dw) / static_cast<float>(rw);
+
+    out_r = ImageF32(dw, dh, 0.0f);
+    out_g = ImageF32(dw, dh, 0.0f);
+    out_b = ImageF32(dw, dh, 0.0f);
+
+    const float inv_sx = static_cast<float>(rw) / static_cast<float>(dw);
+    const float inv_sy = static_cast<float>(rh) / static_cast<float>(dh);
+
+    int r_off = 0, g_off = 1, b_off = 2, step_px = 4;
+    bool is_gray = false;
+    bool is_f32 = false;
+    switch (frame.format) {
+        case PixelFormat::RGBA8: r_off = 0; g_off = 1; b_off = 2; step_px = 4; break;
+        case PixelFormat::RGB8:  r_off = 0; g_off = 1; b_off = 2; step_px = 3; break;
+        case PixelFormat::BGRA8: r_off = 2; g_off = 1; b_off = 0; step_px = 4; break;
+        case PixelFormat::Gray8: is_gray = true; step_px = 1; break;
+        case PixelFormat::GrayF32: is_gray = true; is_f32 = true; step_px = 4; break;
+    }
+
+    for (int y = 0; y < dh; ++y) {
+        const int sy0 = ry + clampi(static_cast<int>(std::floor(static_cast<float>(y) * inv_sy)), 0, rh - 1);
+        const int sy1 = ry + clampi(static_cast<int>(std::ceil(static_cast<float>(y + 1) * inv_sy)), sy0 - ry + 1, rh);
+        float* dr = out_r.row(y);
+        float* dg = out_g.row(y);
+        float* db = out_b.row(y);
+
+        for (int x = 0; x < dw; ++x) {
+            const int sx0 = rx + clampi(static_cast<int>(std::floor(static_cast<float>(x) * inv_sx)), 0, rw - 1);
+            const int sx1 = rx + clampi(static_cast<int>(std::ceil(static_cast<float>(x + 1) * inv_sx)), sx0 - rx + 1, rw);
+            double sr = 0.0, sg = 0.0, sb = 0.0;
+            int cnt = 0;
+            for (int sy = sy0; sy < sy1; ++sy) {
+                const uint8_t* row = frame.data + static_cast<size_t>(sy) * static_cast<size_t>(frame.stride_bytes);
+                for (int sx = sx0; sx < sx1; ++sx) {
+                    const uint8_t* p = row + static_cast<size_t>(sx) * static_cast<size_t>(step_px);
+                    if (is_f32) {
+                        const float v = *reinterpret_cast<const float*>(p);
+                        sr += v; sg += v; sb += v;
+                    } else if (is_gray) {
+                        const float v = static_cast<float>(p[0]);
+                        sr += v; sg += v; sb += v;
+                    } else {
+                        sr += static_cast<float>(p[r_off]);
+                        sg += static_cast<float>(p[g_off]);
+                        sb += static_cast<float>(p[b_off]);
+                    }
+                    ++cnt;
+                }
+            }
+            const float inv_c = (cnt > 0) ? (1.0f / static_cast<float>(cnt)) : 1.0f;
+            dr[x] = static_cast<float>(sr) * inv_c;
+            dg[x] = static_cast<float>(sg) * inv_c;
+            db[x] = static_cast<float>(sb) * inv_c;
+        }
+    }
+}
+
+float normalizeAngle180(float deg) {
+    while (deg <= -180.0f) deg += 360.0f;
+    while (deg > 180.0f) deg -= 360.0f;
+    return deg;
+}
+
+float angleDiffMod180(float a, float b) {
+    float d = std::fmod(std::abs(a - b), 180.0f);
+    return std::min(d, 180.0f - d);
+}
+
+float angleDiffMod360(float a, float b) {
+    float d = std::fmod(std::abs(a - b), 360.0f);
+    return std::min(d, 360.0f - d);
+}
+
+struct ViewfinderGuide {
+    bool active = false;
+    bool portrait = false;
+    float guide_angle_deg = 0.0f; // 0 deg (+X right) for Landscape, -90 deg (-Y up) for Portrait
+    float tick_x = 0.0f;
+    float tick_y = 0.0f;
+    float axis_x1 = 0.0f, axis_y1 = 0.0f;
+    float axis_x2 = 0.0f, axis_y2 = 0.0f;
+    float tick_x1 = 0.0f, tick_y1 = 0.0f;
+    float tick_x2 = 0.0f, tick_y2 = 0.0f;
+};
+
+ViewfinderGuide computeViewfinderGuide(const fia::computers::LfaConfig& cfg, int w, int h) {
+    ViewfinderGuide g;
+    if (cfg.guide_orientation == fia::computers::LfaGuideOrientation::Auto || w <= 0 || h <= 0) {
+        return g;
+    }
+    g.active = true;
+    g.portrait = (cfg.guide_orientation == fia::computers::LfaGuideOrientation::Portrait);
+    const float fw = static_cast<float>(w - 1);
+    const float fh = static_cast<float>(h - 1);
+    const float tick_half = 0.055f * static_cast<float>(std::min(w, h));
+    const float tn = clampf(cfg.guide_tick_norm, 0.15f, 0.85f);
+
+    if (!g.portrait) {
+        // Landscape: horizontal center line, +X flow toward Control on right (tn ~ 0.65)
+        g.guide_angle_deg = 0.0f;
+        g.tick_x = tn * fw;
+        g.tick_y = 0.5f * fh;
+        g.axis_x1 = 0.06f * fw; g.axis_y1 = 0.5f * fh;
+        g.axis_x2 = 0.94f * fw; g.axis_y2 = 0.5f * fh;
+        g.tick_x1 = g.tick_x;   g.tick_y1 = g.tick_y - tick_half;
+        g.tick_x2 = g.tick_x;   g.tick_y2 = g.tick_y + tick_half;
+    } else {
+        // Portrait: vertical center line, -Y flow UP toward Control near top (1 - tn ~ 0.35)
+        g.guide_angle_deg = -90.0f;
+        g.tick_x = 0.5f * fw;
+        g.tick_y = (1.0f - tn) * fh;
+        g.axis_x1 = 0.5f * fw;  g.axis_y1 = 0.06f * fh;
+        g.axis_x2 = 0.5f * fw;  g.axis_y2 = 0.94f * fh;
+        g.tick_x1 = g.tick_x - tick_half; g.tick_y1 = g.tick_y;
+        g.tick_x2 = g.tick_x + tick_half; g.tick_y2 = g.tick_y;
+    }
+    return g;
+}
+
+// Find sub-pixel parallel window/strip edges around expected half-width `half_h_est`
+// from the center of a transverse 1D intensity profile. Supports all 3 real-world LFA wall optics:
+//   1. Bare strip on dark bench        (Dark-Out / Dark-Out : +grad top, -grad bot)
+//   2. Directional-lit cassette window (Dark-Out / Bright-Out)
+//   3. Deeply recessed cassette window (Bright-Out / Bright-Out: shaded membrane inside brighter plastic walls!)
+bool findWindowWallsByGradient(const std::vector<float>& prof,
+                               float half_h_est,
+                               float& out_top_idx,
+                               float& out_bot_idx,
+                               float& out_sharpness) {
+    const int n = static_cast<int>(prof.size());
+    if (n < 14 || half_h_est < 3.0f) return false;
+
+    auto smooth = tools::rollGaussian1D(prof, 1.5f);
+    auto grad = tools::derivative1D(smooth);
+    const float mid = 0.5f * static_cast<float>(n - 1);
+
+    const int top_lo = clampi(static_cast<int>(std::floor(mid - 1.32f * half_h_est)), 2, n / 2 - 2);
+    const int top_hi = clampi(static_cast<int>(std::ceil(mid - 0.65f * half_h_est)), top_lo + 1, n / 2 - 1);
+    const int bot_lo = clampi(static_cast<int>(std::floor(mid + 0.65f * half_h_est)), n / 2, n - 4);
+    const int bot_hi = clampi(static_cast<int>(std::ceil(mid + 1.32f * half_h_est)), bot_lo + 1, n - 3);
+
+    int top_pos_i = top_lo, top_neg_i = top_lo;
+    float top_pos_g = -1e9f, top_neg_g = 1e9f;
+    for (int i = top_lo; i <= top_hi; ++i) {
+        const float g = grad[static_cast<size_t>(i)];
+        if (g > top_pos_g) { top_pos_g = g; top_pos_i = i; }
+        if (g < top_neg_g) { top_neg_g = g; top_neg_i = i; }
+    }
+
+    int bot_neg_i = bot_lo, bot_pos_i = bot_lo;
+    float bot_neg_g = 1e9f, bot_pos_g = -1e9f;
+    for (int i = bot_lo; i <= bot_hi; ++i) {
+        const float g = grad[static_cast<size_t>(i)];
+        if (g < bot_neg_g) { bot_neg_g = g; bot_neg_i = i; }
+        if (g > bot_pos_g) { bot_pos_g = g; bot_pos_i = i; }
+    }
+
+    // Choose boundary polarity on each wall:
+    //   - Prefer dark-outside whenever a genuine dark wall/shadow gradient is present (>= 2.2)
+    //     so we snap to the INNER edge of a dark recessed bevel rather than its outer plastic rim!
+    //   - Fall back cleanly to bright-outside for deeply shaded membranes inside brighter plastic walls.
+    const float top_dark_mag = std::max(0.0f, top_pos_g);
+    const float top_bright_mag = std::max(0.0f, -top_neg_g);
+    const float bot_dark_mag = std::max(0.0f, -bot_neg_g);
+    const float bot_bright_mag = std::max(0.0f, bot_pos_g);
+
+    const bool top_is_dark = (top_dark_mag >= 2.2f && top_dark_mag >= 0.40f * top_bright_mag) || (top_dark_mag >= top_bright_mag);
+    const bool bot_is_dark = (bot_dark_mag >= 2.2f && bot_dark_mag >= 0.40f * bot_bright_mag) || (bot_dark_mag >= bot_bright_mag);
+    const float top_mag = top_is_dark ? top_dark_mag : top_bright_mag;
+    const float bot_mag = bot_is_dark ? bot_dark_mag : bot_bright_mag;
+
+    if (std::max(top_mag, bot_mag) < 1.5f || std::min(top_mag, bot_mag) < 0.8f) return false;
+
+    const int best_top = top_is_dark ? top_pos_i : top_neg_i;
+    const int best_bot = bot_is_dark ? bot_neg_i : bot_pos_i;
+
+    // Interior membrane mean between best_top and best_bot
+    float inner_sum = 0.0f;
+    int inner_cnt = 0;
+    const int in_lo = clampi(best_top + std::max(2, static_cast<int>(0.20f * half_h_est)), 0, n - 1);
+    const int in_hi = clampi(best_bot - std::max(2, static_cast<int>(0.20f * half_h_est)), in_lo, n - 1);
+    for (int i = in_lo; i <= in_hi; ++i) {
+        inner_sum += smooth[static_cast<size_t>(i)];
+        ++inner_cnt;
+    }
+    const float inner_mean = (inner_cnt > 0) ? (inner_sum / static_cast<float>(inner_cnt)) : 0.0f;
+
+    auto stepHeight = [&](int edge_i, bool is_top, bool is_dark) -> float {
+        const int span = std::max(3, static_cast<int>(0.45f * half_h_est));
+        const int a = is_top ? clampi(edge_i - span, 0, edge_i) : edge_i;
+        const int b = is_top ? edge_i : clampi(edge_i + span, edge_i, n - 1);
+        float ext = inner_mean;
+        for (int i = a; i <= b; ++i) {
+            ext = is_dark ? std::min(ext, smooth[static_cast<size_t>(i)])
+                          : std::max(ext, smooth[static_cast<size_t>(i)]);
+        }
+        return is_dark ? (inner_mean - ext) : (ext - inner_mean);
+    };
+
+    const float c_top = stepHeight(best_top, true, top_is_dark);
+    const float c_bot = stepHeight(best_bot, false, bot_is_dark);
+    if (std::max(c_top, c_bot) < 8.0f || std::min(c_top, c_bot) < 3.5f) return false;
+
+    std::vector<float> neg_grad(grad.size());
+    for (size_t i = 0; i < grad.size(); ++i) neg_grad[i] = -grad[i];
+
+    auto pk_top = tools::refinePeakParabolic1D(top_is_dark ? grad : neg_grad, best_top);
+    auto pk_bot = tools::refinePeakParabolic1D(bot_is_dark ? neg_grad : grad, best_bot);
+
+    out_top_idx = pk_top.sub_index;
+    out_bot_idx = pk_bot.sub_index;
+    if (out_bot_idx <= out_top_idx + 5.0f) return false;
+
+    const float s_top = pk_top.value / std::max(12.0f, c_top);
+    const float s_bot = pk_bot.value / std::max(12.0f, c_bot);
+    out_sharpness = 0.5f * (s_top + s_bot);
+    return true;
+}
+
+} // namespace
+
+LfaComputer::LfaComputer() = default;
+
+static int sanitizeRollingFrames(int n) {
+    if (n <= 1) return 1;
+    if (n >= 15) return 15;
+    // Allowed odd rolling buffer sizes: {1, 3, 5, 7, 9, 11, 13, 15}
+    return (n % 2 == 1) ? n : std::min(15, n + 1);
+}
+
+LfaComputer::LfaComputer(const LfaConfig& cfg) : cfg_(cfg) {
+    cfg_.rolling_frames = sanitizeRollingFrames(cfg_.rolling_frames);
+}
+
+void LfaComputer::setConfig(const LfaConfig& cfg) {
+    cfg_ = cfg;
+    cfg_.rolling_frames = sanitizeRollingFrames(cfg_.rolling_frames);
+    reset();
+}
+
+void LfaComputer::reset() {
+    has_prev_pose_ = false;
+    prev_pose_ = {};
+    steady_streak_ = 0;
+    miss_streak_ = 0;
+    last_buffered_ts_ms_ = -1.0;
+    burst_patches_.clear();
+}
+
+bool LfaComputer::configure(std::string_view json_config, std::string& error_out) {
+    if (json_config.empty()) return true;
+
+    std::string s;
+    double d = 0.0;
+    bool b = false;
+
+    if (findJsonString(json_config, "registration_mode", s)) {
+        if (s == "auto_strip") cfg_.registration_mode = LfaRegistrationMode::AutoStrip;
+        else if (s == "guide_assisted") cfg_.registration_mode = LfaRegistrationMode::GuideAssisted;
+        else if (s == "fixed_roi") cfg_.registration_mode = LfaRegistrationMode::FixedRoi;
+        else {
+            error_out = "Invalid registration_mode: " + s;
+            return false;
+        }
+    }
+    if (findJsonString(json_config, "guide_orientation", s)) {
+        if (s == "auto") cfg_.guide_orientation = LfaGuideOrientation::Auto;
+        else if (s == "landscape") cfg_.guide_orientation = LfaGuideOrientation::Landscape;
+        else if (s == "portrait") cfg_.guide_orientation = LfaGuideOrientation::Portrait;
+        else {
+            error_out = "Invalid guide_orientation: " + s;
+            return false;
+        }
+    }
+    if (findJsonNumber(json_config, "guide_tick_norm", d)) cfg_.guide_tick_norm = static_cast<float>(d);
+    if (findJsonNumber(json_config, "guide_pos_sigma_frac", d)) cfg_.guide_pos_sigma_frac = static_cast<float>(d);
+    if (findJsonNumber(json_config, "guide_angle_sigma_deg", d)) cfg_.guide_angle_sigma_deg = static_cast<float>(d);
+    if (findJsonNumber(json_config, "guide_max_angle_dev_deg", d)) cfg_.guide_max_angle_dev_deg = static_cast<float>(d);
+    if (findJsonString(json_config, "channel", s)) {
+        if (s == "R") cfg_.channel = tools::ChannelMode::Red;
+        else if (s == "G") cfg_.channel = tools::ChannelMode::Green;
+        else if (s == "B") cfg_.channel = tools::ChannelMode::Blue;
+        else if (s == "Luma") cfg_.channel = tools::ChannelMode::Luma;
+        else if (s == "G/R") cfg_.channel = tools::ChannelMode::GreenOverRed;
+        else if (s == "R/G") cfg_.channel = tools::ChannelMode::RedOverGreen;
+        else {
+            error_out = "Invalid channel: " + s;
+            return false;
+        }
+    }
+
+    if (findJsonString(json_config, "conjugate_color", s)) {
+        if (s == "magenta") cfg_.conjugate_color = LfaConjugateColor::Magenta;
+        else if (s == "any") cfg_.conjugate_color = LfaConjugateColor::Any;
+        else {
+            error_out = "Invalid conjugate_color: " + s;
+            return false;
+        }
+    }
+    if (findJsonString(json_config, "test_spacing_mode", s)) {
+        if (s == "mm") cfg_.test_spacing_mode = LfaTestSpacingMode::Millimeters;
+        else if (s == "strip_width_mult") cfg_.test_spacing_mode = LfaTestSpacingMode::StripWidthMult;
+        else if (s == "auto") cfg_.test_spacing_mode = LfaTestSpacingMode::Auto;
+        else {
+            error_out = "Invalid test_spacing_mode: " + s;
+            return false;
+        }
+    }
+    if (findJsonString(json_config, "burst_agg_mode", s)) {
+        if (s == "image_mean") cfg_.burst_agg_mode = LfaBurstAggMode::ImageMean;
+        else if (s == "image_median") cfg_.burst_agg_mode = LfaBurstAggMode::ImageMedian;
+        else if (s == "profile_mean") cfg_.burst_agg_mode = LfaBurstAggMode::ProfileMean;
+        else if (s == "profile_median") cfg_.burst_agg_mode = LfaBurstAggMode::ProfileMedian;
+        else {
+            error_out = "Invalid burst_agg_mode: " + s;
+            return false;
+        }
+    }
+    if (findJsonString(json_config, "local_bg_mode", s)) {
+        if (s == "als") cfg_.local_bg_mode = LfaLocalBgMode::Als;
+        else if (s == "warrick" || s == "window_auc") cfg_.local_bg_mode = LfaLocalBgMode::Warrick;
+        else {
+            error_out = "Invalid local_bg_mode: " + s;
+            return false;
+        }
+    }
+    if (findJsonString(json_config, "guide_tick_style", s)) {
+        if (s == "dot") cfg_.guide_tick_dot = true;
+        else if (s == "tick") cfg_.guide_tick_dot = false;
+        else {
+            error_out = "Invalid guide_tick_style: " + s;
+            return false;
+        }
+    }
+    if (findJsonString(json_config, "guide_color", s)) cfg_.guide_color = s;
+    if (findJsonString(json_config, "guide_tick_color", s)) cfg_.guide_tick_color = s;
+    if (findJsonNumber(json_config, "guide_line_width", d)) cfg_.guide_line_width = static_cast<float>(d);
+    if (findJsonNumber(json_config, "guide_dot_radius", d)) cfg_.guide_dot_radius = static_cast<float>(d);
+
+    if (findJsonNumber(json_config, "strip_length_mm", d)) cfg_.strip_length_mm = static_cast<float>(d);
+    if (findJsonNumber(json_config, "strip_width_mm", d)) cfg_.strip_width_mm = static_cast<float>(d);
+    if (findJsonNumber(json_config, "stripe_width_mm", d)) cfg_.stripe_width_mm = static_cast<float>(d);
+    if (findJsonNumber(json_config, "profile_width_ratio", d)) cfg_.profile_width_ratio = static_cast<float>(d);
+    if (findJsonNumber(json_config, "control_guess_norm_x", d)) cfg_.control_guess_norm_x = static_cast<float>(d);
+    if (findJsonNumber(json_config, "fixed_px_per_mm", d)) cfg_.fixed_px_per_mm = static_cast<float>(d);
+    if (findJsonNumber(json_config, "canonical_px_per_mm", d)) cfg_.canonical_px_per_mm = static_cast<float>(d);
+    if (findJsonNumber(json_config, "test_offset_mm", d)) {
+        if (cfg_.test_lines.empty()) cfg_.test_lines.push_back({"T_A", static_cast<float>(d)});
+        else cfg_.test_lines[0].offset_mm = static_cast<float>(d);
+    }
+    if (findJsonNumber(json_config, "test_offset_strip_mult", d)) cfg_.test_offset_strip_mult = static_cast<float>(d);
+    if (findJsonNumber(json_config, "test_search_sigma_mm", d)) cfg_.test_search_sigma_mm = std::max(0.25f, static_cast<float>(d));
+    if (findJsonNumber(json_config, "test_search_sigma_sw", d)) cfg_.test_search_sigma_mm = std::max(0.25f, static_cast<float>(d) * cfg_.stripe_width_mm);
+    if (findJsonNumber(json_config, "test_dist_rank_power", d)) cfg_.test_dist_rank_power = std::max(0.0f, static_cast<float>(d));
+    if (findJsonBool(json_config, "auto_test_direction", b)) cfg_.auto_test_direction = b;
+    if (findJsonNumber(json_config, "min_peak_mad_mult", d)) cfg_.min_peak_mad_mult = std::max(0.0f, static_cast<float>(d));
+    if (findJsonNumber(json_config, "min_peak_abs_floor", d)) cfg_.min_peak_abs_floor = std::max(0.0f, static_cast<float>(d));
+    if (findJsonNumber(json_config, "min_line_snr", d)) cfg_.min_line_snr = static_cast<float>(d);
+    if (findJsonNumber(json_config, "dist_rank_power", d)) cfg_.dist_rank_power = static_cast<float>(d);
+    if (findJsonNumber(json_config, "als_lambda_factor", d)) cfg_.als_lambda_factor = d;
+    if (findJsonNumber(json_config, "als_log10_lambda", d)) cfg_.als_log10_lambda = d;
+    if (findJsonNumber(json_config, "als_p", d)) cfg_.als_p = d;
+    if (findJsonNumber(json_config, "local_als_lambda_mult", d)) cfg_.local_als_lambda_mult = d;
+    if (findJsonNumber(json_config, "local_als_p", d)) cfg_.local_als_p = d;
+    if (findJsonNumber(json_config, "local_bg_win_mult", d)) cfg_.local_bg_win_mult = static_cast<float>(d);
+    if (findJsonBool(json_config, "warrick_subtract_chord", b)) cfg_.warrick_subtract_chord = b;
+    if (findJsonBool(json_config, "window_auc_subtract_chord", b)) cfg_.warrick_subtract_chord = b;
+    if (findJsonNumber(json_config, "peak_win_mult", d)) cfg_.peak_win_mult = static_cast<float>(d);
+    if (findJsonNumber(json_config, "peak_edge_precision", d)) cfg_.peak_edge_precision = static_cast<float>(d);
+    if (findJsonNumber(json_config, "peak_smooth_mult", d)) cfg_.peak_smooth_mult = static_cast<float>(d);
+    if (findJsonBool(json_config, "baseline_clip_negative", b)) cfg_.baseline_clip_negative = b;
+    if (findJsonNumber(json_config, "baseline_neg_floor", d)) cfg_.baseline_neg_floor = static_cast<float>(d);
+    if (findJsonNumber(json_config, "presmooth_w", d)) cfg_.presmooth_w = static_cast<float>(d);
+    if (findJsonNumber(json_config, "noise_level", d)) cfg_.noise_level = static_cast<float>(d);
+    if (findJsonNumber(json_config, "suppression_factor", d)) cfg_.suppression_factor = static_cast<float>(d);
+    if (findJsonNumber(json_config, "median_window", d)) cfg_.median_window = static_cast<int>(d);
+    if (findJsonNumber(json_config, "min_px_per_mm", d)) cfg_.min_px_per_mm = static_cast<float>(d);
+    if (findJsonNumber(json_config, "max_px_per_mm", d)) cfg_.max_px_per_mm = static_cast<float>(d);
+    if (findJsonNumber(json_config, "edge_margin_px", d)) cfg_.edge_margin_px = static_cast<float>(d);
+    if (findJsonNumber(json_config, "max_tilt_deg", d)) cfg_.max_tilt_deg = static_cast<float>(d);
+    if (findJsonBool(json_config, "allow_portrait_90", b)) cfg_.allow_portrait_90 = b;
+    if (findJsonNumber(json_config, "min_edge_sharpness", d)) cfg_.min_edge_sharpness = static_cast<float>(d);
+    if (findJsonNumber(json_config, "min_focus_var", d)) cfg_.min_focus_var = static_cast<float>(d);
+    if (findJsonNumber(json_config, "max_glare_fraction", d)) cfg_.max_glare_fraction = static_cast<float>(d);
+    if (findJsonNumber(json_config, "lock_required_frames", d)) cfg_.lock_required_frames = static_cast<int>(d);
+    if (findJsonNumber(json_config, "burst_frames", d)) {
+        cfg_.burst_frames = std::max(1, static_cast<int>(d));
+        if (cfg_.burst_buffer_capacity < cfg_.burst_frames) {
+            cfg_.burst_buffer_capacity = cfg_.burst_frames;
+        }
+    }
+    if (findJsonNumber(json_config, "burst_buffer_capacity", d)) {
+        cfg_.burst_buffer_capacity = std::max(1, static_cast<int>(d));
+    }
+    if (findJsonNumber(json_config, "burst_scale_penalty", d)) cfg_.burst_scale_penalty = std::max(0.0f, static_cast<float>(d));
+    if (findJsonNumber(json_config, "burst_max_scale_dev", d)) cfg_.burst_max_scale_dev = clampf(static_cast<float>(d), 0.0f, 0.25f);
+    if (findJsonNumber(json_config, "rolling_frames", d)) {
+        cfg_.rolling_frames = sanitizeRollingFrames(static_cast<int>(std::round(d)));
+        if (cfg_.burst_buffer_capacity < cfg_.rolling_frames) {
+            cfg_.burst_buffer_capacity = cfg_.rolling_frames;
+        }
+    }
+    if (findJsonNumber(json_config, "rolling_outlier_confidence", d)) {
+        cfg_.rolling_outlier_confidence = clampf(static_cast<float>(d), 0.0f, 0.9999f);
+    }
+    if (findJsonNumber(json_config, "rolling_max_cull", d)) {
+        cfg_.rolling_max_cull = std::max(0, static_cast<int>(d));
+    }
+    if (findJsonNumber(json_config, "rotate_cw_deg", d)) cfg_.rotate_cw_deg = static_cast<int>(d);
+    if (findJsonBool(json_config, "auto_noise_level", b)) cfg_.auto_noise_level = b;
+    if (findJsonNumber(json_config, "plot_y_max", d)) cfg_.plot_y_max = std::max(10.0f, static_cast<float>(d));
+    if (findJsonBool(json_config, "plot_asinh", b)) cfg_.plot_asinh = b;
+    if (findJsonNumber(json_config, "plot_asinh_cofactor", d)) cfg_.plot_asinh_cofactor = std::max(0.1f, static_cast<float>(d));
+    if (findJsonNumber(json_config, "crop_pad_trans_px", d)) cfg_.crop_pad_trans_px = std::max(0.0f, static_cast<float>(d));
+    if (findJsonNumber(json_config, "crop_pad_long_px", d)) cfg_.crop_pad_long_px = std::max(0.0f, static_cast<float>(d));
+    if (findJsonBool(json_config, "include_vectors", b)) cfg_.include_vectors = b;
+    if (findJsonBool(json_config, "compute_auc", b)) cfg_.compute_auc = b;
+
+    return true;
+}
+
+LfaComputer::StripPoseEstimate LfaComputer::detectStripByControlLine(const ImageView& frame,
+                                                                     const ImageF32& gray,
+                                                                     const Rect& roi) const {
+    StripPoseEstimate est;
+    if (frame.empty() || gray.empty()) return est;
+
+    const ViewfinderGuide guide = computeViewfinderGuide(cfg_, gray.width, gray.height);
+
+    // 1. Build a fast 440 px working RGB pyramid directly from the oriented ImageView.
+    //    In guided viewfinder mode, focus the search band on the central +/-32% corridor around
+    //    the user's chosen guideline so distant desk clutter cannot crowd out the strip!
+    Rect search_roi = roi;
+    if (search_roi.empty() && guide.active) {
+        if (!guide.portrait) {
+            const int y0 = clampi(static_cast<int>(std::round(0.18f * static_cast<float>(frame.height))), 0, frame.height - 1);
+            const int rh = clampi(static_cast<int>(std::round(0.64f * static_cast<float>(frame.height))), 24, frame.height - y0);
+            search_roi = {0, y0, frame.width, rh};
+        } else {
+            const int x0 = clampi(static_cast<int>(std::round(0.18f * static_cast<float>(frame.width))), 0, frame.width - 1);
+            const int rw = clampi(static_cast<int>(std::round(0.64f * static_cast<float>(frame.width))), 24, frame.width - x0);
+            search_roi = {x0, 0, rw, frame.height};
+        }
+    }
+    const float roi_off_x = search_roi.empty() ? 0.0f : static_cast<float>(search_roi.x);
+    const float roi_off_y = search_roi.empty() ? 0.0f : static_cast<float>(search_roi.y);
+
+    ImageF32 sr, sg, sb;
+    float ds_scale = 1.0f;
+    downsampleRgbFromView(frame, search_roi, 440, sr, sg, sb, ds_scale);
+    if (sg.width < 24 || sg.height < 24) return est;
+
+    // Dual-channel dark-line proposal maps:
+    //   (a) `line_map` (440 px): unified dark-line map (catches carbon-black, blue, purple, AND red/pink lines)
+    //   (b) `chroma_small` (280 px): pure chromatic dye map (red/pink/magenta/purple/blue lines glow while black
+    //       barcodes, QR codes, printed manual text, and gray shadows vanish completely!)
+    ImageF32 line_map(sg.width, sg.height);
+    ImageF32 chroma_map(sg.width, sg.height);
+    for (size_t i = 0; i < sg.size(); ++i) {
+        const float r = sr.data[i];
+        const float g = sg.data[i];
+        const float b = sb.data[i];
+        const float red_excess = std::max(0.0f, r - g);
+        const float blue_excess = std::max(0.0f, b - g);
+        const float purple_excess = std::max(0.0f, b - r);
+        line_map.data[i] = clampf(g - 0.55f * red_excess - 0.35f * blue_excess, -128.0f, 255.0f);
+        const float dye = std::max({red_excess, 0.85f * blue_excess, 0.70f * purple_excess});
+        chroma_map.data[i] = clampf(255.0f - 2.2f * dye, 0.0f, 255.0f);
+    }
+
+    // 2. Multi-scale rotation-invariant 2D Hessian dark-ridge proposals (0..180 deg, wide zoom span)
+    const std::vector<float> sigmas = {1.0f, 1.8f, 3.2f, 5.6f};
+    auto ridges = tools::detectDarkRidgesMultiScale(line_map, sigmas, 5.5f, 64, &sg, 68.0f);
+
+    // Fast 280 px pure-chroma ridge pass (~1.5 ms) so colored LFA lines are NEVER crowded out by black text/QR/barcodes
+    float chroma_ds = 1.0f;
+    auto chroma_small = tools::downsampleToMaxDim(chroma_map, 280, chroma_ds);
+    auto sg_small = tools::downsampleToMaxDim(sg, 280, chroma_ds);
+    const std::vector<float> c_sigmas = {0.9f, 1.8f, 3.4f};
+    auto chroma_ridges = tools::detectDarkRidgesMultiScale(chroma_small, c_sigmas, 6.0f, 56, &sg_small, 68.0f);
+
+    for (auto cr : chroma_ridges) {
+        cr.x /= chroma_ds;
+        cr.y /= chroma_ds;
+        cr.sigma /= chroma_ds;
+        bool dup = false;
+        for (const auto& existing : ridges) {
+            const float rad = std::max(4.0f, 1.8f * std::max(cr.sigma, existing.sigma));
+            if (std::hypot(cr.x - existing.x, cr.y - existing.y) <= rad &&
+                angleDiffMod180(cr.angle_deg, existing.angle_deg) < 25.0f) {
+                dup = true;
+                break;
+            }
+        }
+        if (!dup) ridges.push_back(cr);
+    }
+    if (ridges.empty()) return est;
+
+    constexpr float kDegToRad = 3.14159265358979323846f / 180.0f;
+    constexpr float kRadToDeg = 180.0f / 3.14159265358979323846f;
+
+    struct ScoredAnchor {
+        float x_full = 0.0f;
+        float y_full = 0.0f;
+        float angle_deg = 0.0f; // Along-strip flow direction in (-90, 90]
+        float width_full = 0.0f; // Estimated transverse strip/window width H in full-res px
+        float line_w_full = 0.0f;
+        float dip_g = 0.0f;
+        float chroma_purity = 0.0f;
+        float score = 0.0f;
+        bool has_pair = false;
+    };
+
+    std::vector<ScoredAnchor> anchors;
+    anchors.reserve(ridges.size());
+
+    // 3. Augmented Multi-Cue Control-Line Context Kernel around each ridge candidate:
+    //    (a) Dynamic transverse walk discovering the EXACT full span [v_top, v_bot] (handles thin sharp lines on wide windows!)
+    //    (b) Symmetric, smooth, neutral-white nitrocellulose flanks on BOTH sides (kills step edges, barcodes, text)
+    //    (c) Flanking parallel strip/window edges at identical +/-H/2 across BOTH flanks (dark OR bright bevel!)
+    //    (d) Chromatic dye bonus (lifts red/pink/purple/blue lines above black ink without vetoing carbon-black)
+    const float max_v_walk_px = 0.42f * static_cast<float>(std::min(sg.width, sg.height));
+    const float min_img_dim = static_cast<float>(std::min(gray.width, gray.height));
+
+    for (const auto& rc : ridges) {
+        // In guided viewfinder mode, reject ridges misaligned with the user's chosen orientation!
+        // (Eliminates perpendicular printed lines like "ID: ____", barcodes, and box edges.)
+        float guide_ang_prior = 1.0f;
+        if (guide.active) {
+            const float da = angleDiffMod180(rc.angle_deg, guide.guide_angle_deg);
+            if (da > cfg_.guide_max_angle_dev_deg) continue;
+            const float sig_a = std::max(3.0f, cfg_.guide_angle_sigma_deg);
+            guide_ang_prior = 0.15f + 0.85f * std::exp(-0.5f * (da * da) / (sig_a * sig_a));
+        }
+        const float w = std::max(1.8f, 2.2f * rc.sigma);
+        const float dv = std::max(1.0f, 0.35f * w);
+        const float rad = rc.angle_deg * kDegToRad;
+        const float ux = std::cos(rad);
+        const float uy = std::sin(rad);
+        const float vx = -uy;
+        const float vy = ux;
+
+        // Evaluate symmetric stripe contrast at transverse offset `vo`:
+        // Tight flank band [0.95w..1.95w] keeps flanks strictly inside compact cassette windows
+        // even when the Control line sits close to the window end-wall!
+        auto evalRowDip = [&](float vo, float& out_dip_g, float& out_dip_m) {
+            const float bx = rc.x + vo * vx;
+            const float by = rc.y + vo * vy;
+            float lg = 0.0f, rg = 0.0f, cg = 0.0f;
+            float lm = 0.0f, rm = 0.0f, cm = 0.0f;
+            const float fu[5] = {0.95f * w, 1.20f * w, 1.45f * w, 1.70f * w, 1.95f * w};
+            for (int k = 0; k < 5; ++k) {
+                const float dx = fu[k] * ux, dy = fu[k] * uy;
+                lg += sampleBilinearClamped(sg, bx - dx, by - dy);
+                lm += sampleBilinearClamped(line_map, bx - dx, by - dy);
+                rg += sampleBilinearClamped(sg, bx + dx, by + dy);
+                rm += sampleBilinearClamped(line_map, bx + dx, by + dy);
+            }
+            const float cu[3] = {-0.35f * w, 0.0f, 0.35f * w};
+            for (int k = 0; k < 3; ++k) {
+                const float dx = cu[k] * ux, dy = cu[k] * uy;
+                cg += sampleBilinearClamped(sg, bx + dx, by + dy);
+                cm += sampleBilinearClamped(line_map, bx + dx, by + dy);
+            }
+            lg *= 0.2f; rg *= 0.2f; cg /= 3.0f;
+            lm *= 0.2f; rm *= 0.2f; cm /= 3.0f;
+            out_dip_g = std::min(lg, rg) - cg;
+            out_dip_m = std::min(lm, rm) - cm;
+        };
+
+        // Refine transverse seed peak near vo = 0
+        float best_vo = 0.0f;
+        float peak_m = -1e9f, peak_g = -1e9f;
+        for (int k = -2; k <= 2; ++k) {
+            float dg = 0.0f, dm = 0.0f;
+            evalRowDip(static_cast<float>(k) * dv, dg, dm);
+            if (dm > peak_m) {
+                peak_m = dm;
+                peak_g = dg;
+                best_vo = static_cast<float>(k) * dv;
+            }
+        }
+        if (peak_m < 8.0f || peak_g < 4.5f) continue;
+
+        // Dynamically walk upward (-v) and downward (+v) until the line cleanly terminates at window/strip edges
+        const float ext_thresh = 0.28f * peak_m;
+        const int max_steps_v = clampi(static_cast<int>(std::ceil(max_v_walk_px / dv)), 8, 95);
+
+        auto walkEnd = [&](float dir, bool& out_overflow) -> float {
+            out_overflow = false;
+            int gap = 0;
+            float last_good = best_vo;
+            for (int st = 1; st <= max_steps_v; ++st) {
+                const float vo = best_vo + dir * static_cast<float>(st) * dv;
+                const float px = rc.x + vo * vx;
+                const float py = rc.y + vo * vy;
+                if (px < 2.0f || py < 2.0f || px > sg.width - 3.0f || py > sg.height - 3.0f) {
+                    out_overflow = true;
+                    break;
+                }
+                float dg = 0.0f, dm = 0.0f;
+                evalRowDip(vo, dg, dm);
+                if (dm >= ext_thresh) {
+                    last_good = vo;
+                    gap = 0;
+                } else {
+                    ++gap;
+                    if (gap > 1) break; // Allow 1-step lint/dust break, stop at real edge
+                }
+                if (st == max_steps_v) out_overflow = true;
+            }
+            return last_good;
+        };
+
+        bool ovf_top = false, ovf_bot = false;
+        const float v_top = walkEnd(-1.0f, ovf_top);
+        const float v_bot = walkEnd(+1.0f, ovf_bot);
+        if (ovf_top && ovf_bot) continue; // Full-frame stripe / border
+
+        const float h_small = (v_bot - v_top) + dv;
+        const float aspect_hw = h_small / w;
+        if (h_small < 6.0f || aspect_hw < 1.8f || aspect_hw > 16.5f) continue;
+
+        // Sample interior clean-white flanks & center across 9 evenly spaced rows inside [v_top + 0.15H .. v_bot - 0.15H]
+        const float v_in_lo = v_top + 0.15f * h_small;
+        const float v_in_hi = v_bot - 0.15f * h_small;
+        if (v_in_hi <= v_in_lo) continue;
+
+        constexpr int kInRows = 9;
+        std::vector<float> fl_vals, fr_vals, dip_in;
+        fl_vals.reserve(kInRows * 5);
+        fr_vals.reserve(kInRows * 5);
+        dip_in.reserve(kInRows);
+
+        double sum_fl_r = 0.0, sum_fl_g = 0.0, sum_fl_b = 0.0;
+        double sum_fr_r = 0.0, sum_fr_g = 0.0, sum_fr_b = 0.0;
+        double sum_c_r = 0.0, sum_c_g = 0.0, sum_c_b = 0.0;
+        int cnt_f = 0, cnt_c = 0;
+        const float fu[5] = {0.95f * w, 1.20f * w, 1.45f * w, 1.70f * w, 1.95f * w};
+        const float cu[3] = {-0.30f * w, 0.0f, 0.30f * w};
+
+        for (int r_i = 0; r_i < kInRows; ++r_i) {
+            const float vo = v_in_lo + (static_cast<float>(r_i) / static_cast<float>(kInRows - 1)) * (v_in_hi - v_in_lo);
+            const float bx = rc.x + vo * vx;
+            const float by = rc.y + vo * vy;
+            float dg = 0.0f, dm = 0.0f;
+            evalRowDip(vo, dg, dm);
+            dip_in.push_back(dm);
+
+            for (int k = 0; k < 5; ++k) {
+                const float dx = fu[k] * ux, dy = fu[k] * uy;
+                const float gl = sampleBilinearClamped(sg, bx - dx, by - dy);
+                fl_vals.push_back(gl);
+                sum_fl_r += sampleBilinearClamped(sr, bx - dx, by - dy);
+                sum_fl_g += gl;
+                sum_fl_b += sampleBilinearClamped(sb, bx - dx, by - dy);
+
+                const float gr = sampleBilinearClamped(sg, bx + dx, by + dy);
+                fr_vals.push_back(gr);
+                sum_fr_r += sampleBilinearClamped(sr, bx + dx, by + dy);
+                sum_fr_g += gr;
+                sum_fr_b += sampleBilinearClamped(sb, bx + dx, by + dy);
+                ++cnt_f;
+            }
+            for (int k = 0; k < 3; ++k) {
+                const float dx = cu[k] * ux, dy = cu[k] * uy;
+                sum_c_r += sampleBilinearClamped(sr, bx + dx, by + dy);
+                sum_c_g += sampleBilinearClamped(sg, bx + dx, by + dy);
+                sum_c_b += sampleBilinearClamped(sb, bx + dx, by + dy);
+                ++cnt_c;
+            }
+        }
+        if (cnt_f <= 0 || cnt_c <= 0) continue;
+
+        const float mean_fl = static_cast<float>(sum_fl_g / cnt_f);
+        const float mean_fr = static_cast<float>(sum_fr_g / cnt_f);
+        const float mean_c = static_cast<float>(sum_c_g / cnt_c);
+        const float mean_flank_g = 0.5f * (mean_fl + mean_fr);
+        const float mean_flank_r = 0.5f * static_cast<float>((sum_fl_r + sum_fr_r) / cnt_f);
+        const float mean_flank_b = 0.5f * static_cast<float>((sum_fl_b + sum_fr_b) / cnt_f);
+        const float mean_c_r = static_cast<float>(sum_c_r / cnt_c);
+        const float mean_c_b = static_cast<float>(sum_c_b / cnt_c);
+
+        const float min_dip_g = std::min(mean_fl - mean_c, mean_fr - mean_c);
+        if (min_dip_g < 5.0f) continue;
+        if (std::min(mean_fl, mean_fr) < 78.0f) continue;
+
+        // Whiteness / low-saturation check on the flanking membrane.
+        // Smartphone auto-white-balance under cool blue LEDs or warm tungsten can push white nitrocellulose
+        // up to ~0.46 RGB spread, so keep the hard gate generous (0.52) and apply a smooth preference penalty.
+        const float f_max_c = std::max({mean_flank_r, mean_flank_g, mean_flank_b});
+        const float f_min_c = std::min({mean_flank_r, mean_flank_g, mean_flank_b});
+        const float flank_sat = (f_max_c - f_min_c) / std::max(1.0f, f_max_c);
+        if (flank_sat > (guide.active ? 0.52f : 0.42f)) continue;
+
+        // Flank smoothness & 15th-percentile floor (destroys barcodes, QR codes, and dense printed text!)
+        auto calcStdAndP15 = [](std::vector<float>& v, float mean, float& out_std, float& out_p15) {
+            double var = 0.0;
+            for (float x : v) {
+                const double d = static_cast<double>(x - mean);
+                var += d * d;
+            }
+            out_std = static_cast<float>(std::sqrt(var / std::max<size_t>(1, v.size())));
+            std::sort(v.begin(), v.end());
+            const size_t idx15 = static_cast<size_t>(0.15 * static_cast<double>(v.size() - 1));
+            out_p15 = v[idx15];
+        };
+        float std_fl = 0.0f, p15_fl = 0.0f;
+        float std_fr = 0.0f, p15_fr = 0.0f;
+        calcStdAndP15(fl_vals, mean_fl, std_fl, p15_fl);
+        calcStdAndP15(fr_vals, mean_fr, std_fr, p15_fr);
+
+        const float max_flank_std = std::max(std_fl, std_fr);
+        const float flank_clean_ratio = max_flank_std / std::max(8.0f, min_dip_g);
+        if (flank_clean_ratio > 0.72f) continue;
+        if (std::min(p15_fl, p15_fr) - mean_c < 0.30f * min_dip_g) continue;
+
+        const float lr_asym = std::abs(mean_fl - mean_fr) / std::max(12.0f, min_dip_g);
+        if (lr_asym > 0.85f) continue;
+
+        // Transverse uniformity along the control line
+        std::sort(dip_in.begin(), dip_in.end());
+        const float med_dip_m = dip_in[dip_in.size() / 2];
+        int good_rows = 0;
+        for (float dv_i : dip_in) {
+            if (dv_i >= 0.32f * med_dip_m) ++good_rows;
+        }
+        const float uniformity = static_cast<float>(good_rows) / static_cast<float>(dip_in.size());
+        if (uniformity < 0.72f) continue;
+
+        // Flanking Parallel Strip/Window Edge Cue directly outside v_top and v_bot in BOTH Left & Right flanks!
+        auto flankAvgAtV = [&](float vo, float side_sign) -> float {
+            const float bx = rc.x + vo * vx;
+            const float by = rc.y + vo * vy;
+            float s = 0.0f;
+            for (int k = 0; k < 5; ++k) {
+                const float dx = side_sign * fu[k] * ux;
+                const float dy = side_sign * fu[k] * uy;
+                s += sampleBilinearClamped(sg, bx + dx, by + dy);
+            }
+            return s * 0.2f;
+        };
+        auto wallEdgeSide = [&](float side_sign, bool top_side, float& out_dark, float& out_bright) {
+            // Interior brightness near wall (0.15H .. 0.35H inward from v_top or v_bot)
+            float in_mean = 0.0f;
+            for (int k = 0; k < 3; ++k) {
+                const float frac = 0.15f + 0.10f * static_cast<float>(k);
+                const float vo = top_side ? (v_top + frac * h_small) : (v_bot - frac * h_small);
+                in_mean += flankAvgAtV(vo, side_sign);
+            }
+            in_mean /= 3.0f;
+
+            // Exterior brightness just outside wall (0.04H .. 0.42H outward from v_top or v_bot)
+            float min_out = in_mean;
+            float max_out = in_mean;
+            for (int k = 0; k < 5; ++k) {
+                const float frac = 0.04f + 0.095f * static_cast<float>(k);
+                const float vo = top_side ? (v_top - frac * h_small) : (v_bot + frac * h_small);
+                const float v = flankAvgAtV(vo, side_sign);
+                min_out = std::min(min_out, v);
+                max_out = std::max(max_out, v);
+            }
+            out_dark = in_mean - min_out;
+            out_bright = max_out - in_mean;
+        };
+
+        float d_lt = 0.0f, b_lt = 0.0f, d_rt = 0.0f, b_rt = 0.0f;
+        float d_lb = 0.0f, b_lb = 0.0f, d_rb = 0.0f, b_rb = 0.0f;
+        wallEdgeSide(-1.0f, true, d_lt, b_lt);
+        wallEdgeSide(+1.0f, true, d_rt, b_rt);
+        wallEdgeSide(-1.0f, false, d_lb, b_lb);
+        wallEdgeSide(+1.0f, false, d_rb, b_rb);
+
+        const float dark_top = std::min(d_lt, d_rt);
+        const float dark_bot = std::min(d_lb, d_rb);
+        const float bright_top = std::min(b_lt, b_rt);
+        const float bright_bot = std::min(b_lb, b_rb);
+        const float step_top = std::max(dark_top, 0.85f * bright_top);
+        const float step_bot = std::max(dark_bot, 0.85f * bright_bot);
+
+        // Support ALL 3 physical wall optics:
+        //   - Dark/Dark (bare strip on dark surface)
+        //   - Dark/Bright (directional-lit cassette window)
+        //   - Bright/Bright (deeply recessed shaded membrane surrounded by brighter white plastic housing!)
+        const float min_step_max = guide.active ? 9.0f : 12.0f;
+        const float min_step_min = guide.active ? 2.5f : 4.0f;
+        if (std::max(step_top, step_bot) < min_step_max || std::min(step_top, step_bot) < min_step_min) continue;
+        // In unguided mode, require slightly stronger contrast when both walls are bright-out
+        if (!guide.active && std::max(dark_top, dark_bot) < 8.0f && std::max(bright_top, bright_bot) < 18.0f) continue;
+
+        const float edge_score =
+            clampf(std::min(step_top, step_bot) / 22.0f, 0.25f, 1.5f) *
+            clampf(std::max(step_top, step_bot) / 35.0f, 0.35f, 1.5f);
+
+        // Chromatic Dye Cue (magenta / gold-NP / red / pink / purple vs achromatic black cartridge ink)
+        const float dR = mean_flank_r - mean_c_r;
+        const float dG = mean_flank_g - mean_c;
+        const float dB = mean_flank_b - mean_c_b;
+        const float max_d = std::max({dR, dG, dB, 1.0f});
+        const float min_d = std::min({dR, dG, dB});
+        const float chroma_purity = clampf((max_d - std::max(0.0f, min_d)) / std::max(10.0f, max_d), 0.0f, 1.0f);
+
+        // Magenta conjugate check: green channel absorbs strongly relative to red and/or blue!
+        // Rejects achromatic black cartridge text, QR codes, barcodes, and gray shadows on RGB frames.
+        const bool is_color_frame = (frame.format != PixelFormat::Gray8 && frame.format != PixelFormat::GrayF32);
+        const float magenta_excess = std::max(0.0f, dG - std::min(dR, dB));
+        const float magenta_purity = clampf(magenta_excess / std::max(10.0f, dG), 0.0f, 1.0f);
+        float chroma_mult = 1.0f + 2.8f * chroma_purity;
+        if (is_color_frame && cfg_.conjugate_color == LfaConjugateColor::Magenta) {
+            // Strongly favor magenta/red/pink/purple conjugates while smoothly suppressing neutral
+            // black/gray text, QR codes, and shadow lines (0.22x) without hard-dropping very dark
+            // saturated violet/maroon lines under cool LED illumination.
+            const float dye_signal = std::max(magenta_purity, 0.75f * chroma_purity);
+            if (dye_signal < 0.06f) {
+                chroma_mult = 0.22f + 13.0f * dye_signal;
+            } else {
+                chroma_mult = 1.0f + 3.8f * dye_signal;
+            }
+        }
+
+        // Saturating contrast term so pitch-black printed text (dip=200) cannot overpower a genuine
+        // crimson/magenta Control line (dip=45..90) inside a slightly shaded recessed window!
+        const float sat_dip = std::sqrt(std::max(1.0f, min_dip_g)) * clampf(min_dip_g / 30.0f, 0.35f, 1.8f);
+        const float clean_mult = 1.0f / (1.0f + 2.8f * flank_clean_ratio + 1.1f * lr_asym + 2.5f * flank_sat);
+        const float ideal_hw = cfg_.strip_width_mm / std::max(0.25f, cfg_.stripe_width_mm);
+        const float aspect_mult = 1.0f / (1.0f + 0.14f * std::abs(aspect_hw - ideal_hw));
+
+        // Recenter onto true midpoint of [v_top, v_bot] in full-res gray coordinates
+        const float v_mid_small = 0.5f * (v_top + v_bot);
+        const float cx_small = rc.x + v_mid_small * vx;
+        const float cy_small = rc.y + v_mid_small * vy;
+
+        ScoredAnchor anc;
+        anc.x_full = roi_off_x + cx_small / ds_scale;
+        anc.y_full = roi_off_y + cy_small / ds_scale;
+        anc.angle_deg = rc.angle_deg;
+        anc.width_full = h_small / ds_scale;
+        anc.line_w_full = w / ds_scale;
+        anc.dip_g = min_dip_g;
+        anc.chroma_purity = chroma_purity;
+
+        // Guided spatial proximity prior (tighter perpendicular to center guideline so dual-window
+        // multiplex cassettes select the exact window centered on the guideline!)
+        float guide_pos_prior = 1.0f;
+        if (guide.active && min_img_dim > 1.0f) {
+            const float d_perp = guide.portrait
+                ? std::abs(anc.x_full - guide.tick_x) / min_img_dim
+                : std::abs(anc.y_full - guide.tick_y) / min_img_dim;
+            const float d_tick = std::hypot(anc.x_full - guide.tick_x, anc.y_full - guide.tick_y) / min_img_dim;
+            const float sig_p = std::max(0.03f, cfg_.guide_pos_sigma_frac);
+            const float sig_perp = 0.65f * sig_p;
+            const float perp_w = 0.06f + 0.94f * std::exp(-0.5f * (d_perp * d_perp) / (sig_perp * sig_perp));
+            const float tick_w = 0.12f + 0.88f * std::exp(-0.5f * (d_tick * d_tick) / ((1.25f * sig_p) * (1.25f * sig_p)));
+            guide_pos_prior = perp_w * tick_w;
+        }
+
+        anc.score = sat_dip * edge_score * chroma_mult * clean_mult * aspect_mult * uniformity * guide_ang_prior * guide_pos_prior;
+        anchors.push_back(anc);
+    }
+
+    if (anchors.empty()) return est;
+
+    // 4. Cluster collinear candidates belonging to the same strip/window (e.g., C + T pair!).
+    //    Two parallel lines sharing the same bounded white corridor get a strong confirmation bonus.
+    for (size_t i = 0; i < anchors.size(); ++i) {
+        const float rad = anchors[i].angle_deg * kDegToRad;
+        const float ux = std::cos(rad), uy = std::sin(rad);
+        const float vx = -uy, vy = ux;
+        for (size_t j = 0; j < anchors.size(); ++j) {
+            if (i == j) continue;
+            if (angleDiffMod180(anchors[i].angle_deg, anchors[j].angle_deg) > 14.0f) continue;
+            const float w_ratio = std::max(anchors[i].width_full, anchors[j].width_full) /
+                                  std::max(1.0f, std::min(anchors[i].width_full, anchors[j].width_full));
+            if (w_ratio > 1.55f) continue;
+            const float dx = anchors[j].x_full - anchors[i].x_full;
+            const float dy = anchors[j].y_full - anchors[i].y_full;
+            const float du = std::abs(dx * ux + dy * uy);
+            const float dv = std::abs(dx * vx + dy * vy);
+            if (dv < 0.45f * anchors[i].width_full &&
+                du > 0.45f * anchors[i].width_full &&
+                du < 4.2f * anchors[i].width_full) {
+                anchors[i].has_pair = true;
+                break;
+            }
+        }
+    }
+    for (auto& a : anchors) {
+        if (a.has_pair) a.score *= 1.45f;
+    }
+
+    std::sort(anchors.begin(), anchors.end(),
+              [](const ScoredAnchor& a, const ScoredAnchor& b) { return a.score > b.score; });
+
+    // 5. Promote top window hypotheses (up to 6 distinct corridors) to FULL-RESOLUTION parallel-wall
+    //    registration + longitudinal window tracing + 1D membrane-corridor cleanliness verification!
+    std::vector<ScoredAnchor> top_unique;
+    for (const auto& a : anchors) {
+        bool same_corridor = false;
+        for (const auto& u : top_unique) {
+            if (angleDiffMod180(a.angle_deg, u.angle_deg) < 15.0f &&
+                std::hypot(a.x_full - u.x_full, a.y_full - u.y_full) < 3.5f * std::max(a.width_full, u.width_full)) {
+                same_corridor = true;
+                break;
+            }
+        }
+        if (!same_corridor) {
+            top_unique.push_back(a);
+            if (top_unique.size() >= 6) break;
+        }
+    }
+
+    StripPoseEstimate best_est;
+    float best_full_score = -1.0f;
+
+    for (const auto& cand : top_unique) {
+        const float h_est = cand.width_full;
+        if (h_est < 10.0f) continue;
+
+        // 5a. Multi-slice full-resolution parallel wall fitting along flanking white membrane
+        const float rad0 = cand.angle_deg * kDegToRad;
+        const float ux0 = std::cos(rad0), uy0 = std::sin(rad0);
+        const float vx0 = -uy0, vy0 = ux0;
+
+        // Estimate local clean white brightness right beside the anchor line
+        float flank_samples[4];
+        const float f_off = std::max(cand.line_w_full * 1.6f, 0.35f * h_est);
+        flank_samples[0] = sampleBilinearClamped(gray, cand.x_full - f_off * ux0, cand.y_full - f_off * uy0);
+        flank_samples[1] = sampleBilinearClamped(gray, cand.x_full + f_off * ux0, cand.y_full + f_off * uy0);
+        flank_samples[2] = sampleBilinearClamped(gray, cand.x_full - 1.3f * f_off * ux0, cand.y_full - 1.3f * f_off * uy0);
+        flank_samples[3] = sampleBilinearClamped(gray, cand.x_full + 1.3f * f_off * ux0, cand.y_full + 1.3f * f_off * uy0);
+        std::sort(flank_samples, flank_samples + 4);
+        const float mem_white_est = 0.5f * (flank_samples[2] + flank_samples[3]);
+        if (mem_white_est < 75.0f) continue;
+
+        const int slice_h = clampi(static_cast<int>(std::round(h_est * 1.9f)), 24, std::max(gray.width, gray.height));
+        const int slice_w = clampi(static_cast<int>(std::round(std::max(5.0f, 0.25f * h_est))), 5, 32);
+        const float u_mults[] = {-2.2f, -1.6f, -1.15f, -0.75f, -0.45f, -0.30f, 0.30f, 0.45f, 0.75f, 1.15f, 1.6f, 2.2f};
+
+        std::vector<float> slice_widths;
+        std::vector<float> slice_sharps;
+        std::vector<Point2f> wall_mids; // (v_shift, u_offset) for fitRobustLineXofY(x=v_shift, y=u_offset)
+        const float half_sh = 0.5f * static_cast<float>(slice_h - 1);
+
+        for (float um : u_mults) {
+            const float u_off = um * h_est;
+            const float sx = cand.x_full + u_off * ux0;
+            const float sy = cand.y_full + u_off * uy0;
+            if (sx < 4.0f || sy < 4.0f || sx > gray.width - 5.0f || sy > gray.height - 5.0f) continue;
+
+            // Skip slices that fall on dark background or dark Test lines
+            const float c_val = sampleBilinearClamped(gray, sx, sy);
+            if (c_val < 0.78f * mem_white_est) continue;
+
+            auto sp = tools::sampleOrientedPatch(gray, {sx, sy}, cand.angle_deg, slice_w, slice_h);
+            std::vector<float> vprof(static_cast<size_t>(slice_h), 0.0f);
+            for (int y = 0; y < slice_h; ++y) {
+                const float* row = sp.row(y);
+                double s = 0.0;
+                for (int x = 0; x < slice_w; ++x) s += row[x];
+                vprof[static_cast<size_t>(y)] = static_cast<float>(s / slice_w);
+            }
+
+            float v_top = 0.0f, v_bot = 0.0f, sharp = 0.0f;
+            if (findWindowWallsByGradient(vprof, 0.5f * h_est, v_top, v_bot, sharp)) {
+                const float w_meas = v_bot - v_top;
+                if (w_meas > 0.55f * h_est && w_meas < 1.55f * h_est) {
+                    slice_widths.push_back(w_meas);
+                    slice_sharps.push_back(sharp);
+                    const float v_shift = 0.5f * (v_top + v_bot) - half_sh;
+                    wall_mids.push_back({v_shift, u_off});
+                }
+            }
+        }
+
+        if (slice_widths.size() < 2) continue;
+
+        std::sort(slice_widths.begin(), slice_widths.end());
+        std::sort(slice_sharps.begin(), slice_sharps.end());
+        const float h_px = slice_widths[slice_widths.size() / 2];
+        const float edge_sharp = slice_sharps[slice_sharps.size() / 2];
+        const float ppm = h_px / std::max(0.5f, cfg_.strip_width_mm);
+
+        // Refine strip angle & exact transverse centerline via robust line fit to slice midpoints
+        float refined_angle = cand.angle_deg;
+        float anc_cx = cand.x_full;
+        float anc_cy = cand.y_full;
+
+        if (wall_mids.size() >= 3) {
+            auto fit = tools::fitRobustLineXofY(wall_mids, std::max(2.0f, 0.08f * h_px));
+            if (fit.valid && fit.inliers >= 3 && std::abs(fit.slope) < 0.25f) {
+                const float d_ang = std::atan(fit.slope) * kRadToDeg;
+                refined_angle = normalizeAngle180(cand.angle_deg + d_ang);
+                anc_cx += fit.intercept * vx0;
+                anc_cy += fit.intercept * vy0;
+            }
+        } else {
+            // Simple median v-shift when only 2 slices were valid
+            const float avg_v = 0.5f * (wall_mids[0].x + wall_mids[1].x);
+            anc_cx += avg_v * vx0;
+            anc_cy += avg_v * vy0;
+        }
+
+        // 5b. Full-Resolution Longitudinal Membrane Window Tracing along refined centerline
+        //     Stops at EITHER persistent dark drop (strip end / handle / deep bevel) OR
+        //     loss of parallel +/-H/2 window walls (transition from recessed window onto flat white plastic!).
+        const float rad1 = refined_angle * kDegToRad;
+        const float ux1 = std::cos(rad1), uy1 = std::sin(rad1);
+        const float vx1 = -uy1, vy1 = ux1;
+
+        const float max_walk = std::min(
+            static_cast<float>(std::max(gray.width, gray.height)),
+            1.10f * cfg_.strip_length_mm * ppm);
+        const float step_u = clampf(0.015f * h_px, 1.0f, 2.5f);
+        const int max_steps = std::max(10, static_cast<int>(std::ceil(max_walk / step_u)));
+
+        auto measureCorridorAt = [&](float u_off, float& out_center, float& out_wall_drop, bool& out_oob) {
+            const float px = anc_cx + u_off * ux1;
+            const float py = anc_cy + u_off * uy1;
+            if (px < 2.0f || py < 2.0f || px > gray.width - 3.0f || py > gray.height - 3.0f) {
+                out_oob = true;
+                out_center = 0.0f;
+                out_wall_drop = 0.0f;
+                return;
+            }
+            out_oob = false;
+            // Average 5 samples across inner 45% of membrane width
+            float c_sum = 0.0f;
+            for (int k = -2; k <= 2; ++k) {
+                const float vo = (static_cast<float>(k) * 0.11f) * h_px;
+                c_sum += sampleBilinearClamped(gray, px + vo * vx1, py + vo * vy1);
+            }
+            out_center = c_sum * 0.2f;
+
+            // Check wall boundary contrast (handles BOTH dark shadow walls AND bright illuminated bevels!)
+            float min_t = out_center, max_t = out_center;
+            float min_b = out_center, max_b = out_center;
+            for (int k = 0; k < 4; ++k) {
+                const float vm = (0.45f + 0.09f * static_cast<float>(k)) * h_px;
+                const float vt = sampleBilinearClamped(gray, px - vm * vx1, py - vm * vy1);
+                const float vb = sampleBilinearClamped(gray, px + vm * vx1, py + vm * vy1);
+                min_t = std::min(min_t, vt); max_t = std::max(max_t, vt);
+                min_b = std::min(min_b, vb); max_b = std::max(max_b, vb);
+            }
+            const float wt = std::max(out_center - min_t, 0.75f * (max_t - out_center));
+            const float wb = std::max(out_center - min_b, 0.75f * (max_b - out_center));
+            out_wall_drop = 0.5f * (wt + wb);
+        };
+
+        // Measure reference clean membrane brightness & wall drop just beside the anchor line
+        std::vector<float> ref_centers, ref_walls;
+        for (float um : {-0.75f, -0.50f, -0.35f, 0.35f, 0.50f, 0.75f}) {
+            float c = 0.0f, wd = 0.0f;
+            bool oob = false;
+            measureCorridorAt(um * h_px, c, wd, oob);
+            if (!oob && c >= 0.72f * mem_white_est) {
+                ref_centers.push_back(c);
+                ref_walls.push_back(wd);
+            }
+        }
+        if (ref_centers.empty()) continue;
+        std::sort(ref_centers.begin(), ref_centers.end());
+        std::sort(ref_walls.begin(), ref_walls.end());
+        const float ref_white = ref_centers[ref_centers.size() / 2];
+        const float ref_wall = std::max(8.0f, ref_walls[ref_walls.size() / 2]);
+
+        auto traceEnd = [&](float dir, bool& out_hit_border) -> float {
+            out_hit_border = false;
+            const int max_dark_gap = std::max(2, static_cast<int>(std::round(0.45f * h_px / step_u)));
+            const int max_nowall_gap = std::max(2, static_cast<int>(std::round(0.30f * h_px / step_u)));
+            int dark_run = 0;
+            int nowall_run = 0;
+            float last_good_u = 0.0f;
+
+            for (int st = 1; st <= max_steps; ++st) {
+                const float u_cur = dir * static_cast<float>(st) * step_u;
+                float c = 0.0f, wd = 0.0f;
+                bool oob = false;
+                measureCorridorAt(u_cur, c, wd, oob);
+                if (oob) {
+                    out_hit_border = true;
+                    break;
+                }
+
+                const bool is_dark = (c < 0.72f * ref_white);
+                if (is_dark) {
+                    ++dark_run;
+                    // On narrow Test lines we keep going until dark_run > max_dark_gap
+                    if (dark_run > max_dark_gap) break;
+                } else {
+                    dark_run = 0;
+                    const bool has_walls = (wd >= std::max(6.0f, 0.28f * ref_wall));
+                    if (!has_walls) {
+                        ++nowall_run;
+                        if (nowall_run > max_nowall_gap) break;
+                    } else {
+                        nowall_run = 0;
+                        last_good_u = u_cur;
+                    }
+                }
+            }
+            return last_good_u;
+        };
+
+        bool hit_border_pos = false;
+        bool hit_border_neg = false;
+        float u_pos = traceEnd(+1.0f, hit_border_pos);
+        float u_neg = traceEnd(-1.0f, hit_border_neg);
+
+        // Clamp total length to configured physical strip_length_mm if strip runs edge-to-edge.
+        // Anchor the clamped window around the Control line (~66% from left) so long bare dipsticks
+        // keep their entire 22 mm quantification zone centered in frame without false CLIPPED_EDGE!
+        const float max_phys_len = cfg_.strip_length_mm * ppm;
+        float vis_len = u_pos - u_neg;
+        if (vis_len < 1.6f * h_px) continue; // Too short to be an LFA membrane window
+        const bool was_clamped = (vis_len > max_phys_len);
+        if (was_clamped) {
+            // Keep anchor near control_guess_norm_x inside max_phys_len when possible
+            float want_neg = -cfg_.control_guess_norm_x * max_phys_len;
+            float want_pos = (1.0f - cfg_.control_guess_norm_x) * max_phys_len;
+            if (guide.active && angleDiffMod360(refined_angle, guide.guide_angle_deg) > 90.0f) {
+                std::swap(want_neg, want_pos);
+                want_neg = -want_neg;
+                want_pos = -want_pos;
+            }
+            if (u_neg <= want_neg && u_pos >= want_pos) {
+                u_neg = want_neg;
+                u_pos = want_pos;
+            } else {
+                const float half_keep = 0.5f * max_phys_len;
+                const float mid_u = 0.5f * (u_neg + u_pos);
+                u_neg = std::max(u_neg, mid_u - half_keep);
+                u_pos = std::min(u_pos, u_neg + max_phys_len);
+            }
+            vis_len = u_pos - u_neg;
+        }
+
+        float final_angle = refined_angle;
+        float u_mid = 0.5f * (u_neg + u_pos);
+        float win_cx = anc_cx + u_mid * ux1;
+        float win_cy = anc_cy + u_mid * uy1;
+        float anc_norm_x = (0.0f - u_neg) / std::max(1.0f, vis_len);
+
+        if (guide.active) {
+            if (angleDiffMod360(final_angle, guide.guide_angle_deg) > 90.0f) {
+                final_angle = normalizeAngle180(final_angle + 180.0f);
+                anc_norm_x = 1.0f - anc_norm_x;
+            }
+        } else if (std::abs(u_pos) > std::abs(u_neg) * 1.12f) {
+            final_angle = normalizeAngle180(refined_angle + 180.0f);
+            anc_norm_x = 1.0f - anc_norm_x;
+        }
+
+        // 5b-2. Stage-2 High-Confidence Full-Corridor Parallel-Wall Refinement!
+        //       Now that we know the full visible strip/window span `vis_len`, resample 15 evenly spaced
+        //       full-resolution transverse slices across the ENTIRE window (full lever arm!), jointly
+        //       fitting BOTH top and bottom strip/window edges for sub-0.15 deg orientation & exact scale!
+        float fine_h_px = h_px;
+        float fine_ppm = ppm;
+        float fine_sharp = edge_sharp;
+        int fine_wall_inliers = static_cast<int>(slice_widths.size());
+        {
+            const float frad = final_angle * kDegToRad;
+            const float fux = std::cos(frad), fuy = std::sin(frad);
+            const float fvx = -fuy, fvy = fux;
+            const int f_sh = clampi(static_cast<int>(std::round(h_px * 1.85f)), 24, std::max(gray.width, gray.height));
+            const int f_sw = clampi(static_cast<int>(std::round(std::max(5.0f, 0.22f * h_px))), 5, 28);
+            const float half_fsh = 0.5f * static_cast<float>(f_sh - 1);
+
+            std::vector<Point2f> pts_top, pts_bot, pts_mid;
+            std::vector<float> f_widths, f_sharps;
+            constexpr int kFineSlices = 15;
+            for (int si = 0; si < kFineSlices; ++si) {
+                const float frac = 0.08f + 0.84f * (static_cast<float>(si) / static_cast<float>(kFineSlices - 1));
+                const float u_rel = (frac - 0.5f) * vis_len;
+                const float sx = win_cx + u_rel * fux;
+                const float sy = win_cy + u_rel * fuy;
+                if (sx < 4.0f || sy < 4.0f || sx > gray.width - 5.0f || sy > gray.height - 5.0f) continue;
+
+                // Skip slices landing directly on dark Control or Test bands
+                const float c_val = sampleBilinearClamped(gray, sx, sy);
+                if (c_val < 0.78f * ref_white) continue;
+
+                auto sp = tools::sampleOrientedPatch(gray, {sx, sy}, final_angle, f_sw, f_sh);
+                std::vector<float> vprof(static_cast<size_t>(f_sh), 0.0f);
+                for (int y = 0; y < f_sh; ++y) {
+                    const float* row = sp.row(y);
+                    double s = 0.0;
+                    for (int x = 0; x < f_sw; ++x) s += row[x];
+                    vprof[static_cast<size_t>(y)] = static_cast<float>(s / f_sw);
+                }
+
+                float vt = 0.0f, vb = 0.0f, sh = 0.0f;
+                if (findWindowWallsByGradient(vprof, 0.5f * h_px, vt, vb, sh)) {
+                    const float wm = vb - vt;
+                    if (wm > 0.72f * h_px && wm < 1.32f * h_px) {
+                        pts_top.push_back({vt - half_fsh, u_rel});
+                        pts_bot.push_back({vb - half_fsh, u_rel});
+                        pts_mid.push_back({0.5f * (vt + vb) - half_fsh, u_rel});
+                        f_widths.push_back(wm);
+                        f_sharps.push_back(sh);
+                    }
+                }
+            }
+
+            if (pts_mid.size() >= 4) {
+                const float mad_tol = std::max(1.5f, 0.05f * h_px);
+                auto fit_m = tools::fitRobustLineXofY(pts_mid, mad_tol);
+                auto fit_t = tools::fitRobustLineXofY(pts_top, mad_tol);
+                auto fit_b = tools::fitRobustLineXofY(pts_bot, mad_tol);
+
+                float use_slope = 0.0f;
+                float use_intercept = 0.0f;
+                bool use_fit = false;
+
+                if (fit_t.valid && fit_b.valid && fit_t.inliers >= 4 && fit_b.inliers >= 4 &&
+                    std::abs(fit_t.slope - fit_b.slope) < 0.07f) {
+                    use_slope = 0.5f * (fit_t.slope + fit_b.slope);
+                    use_intercept = 0.5f * (fit_t.intercept + fit_b.intercept);
+                    fine_wall_inliers = std::min(fit_t.inliers, fit_b.inliers);
+                    use_fit = true;
+                } else if (fit_m.valid && fit_m.inliers >= 4 && std::abs(fit_m.slope) < 0.18f) {
+                    use_slope = fit_m.slope;
+                    use_intercept = fit_m.intercept;
+                    fine_wall_inliers = fit_m.inliers;
+                    use_fit = true;
+                }
+
+                if (use_fit && std::abs(use_slope) < 0.18f) {
+                    const float d_ang = std::atan(use_slope) * kRadToDeg;
+                    final_angle = normalizeAngle180(final_angle + d_ang);
+                    win_cx += use_intercept * fvx;
+                    win_cy += use_intercept * fvy;
+                    std::sort(f_widths.begin(), f_widths.end());
+                    std::sort(f_sharps.begin(), f_sharps.end());
+                    fine_h_px = f_widths[f_widths.size() / 2];
+                    fine_ppm = fine_h_px / std::max(0.5f, cfg_.strip_width_mm);
+                    fine_sharp = f_sharps[f_sharps.size() / 2];
+                }
+            }
+        }
+
+        // Project Control tick mark onto the Stage-2 refined oriented window's +u axis
+        if (guide.active) {
+            const float frad = final_angle * kDegToRad;
+            const float fux = std::cos(frad), fuy = std::sin(frad);
+            const float tick_u_from_center = (guide.tick_x - win_cx) * fux + (guide.tick_y - win_cy) * fuy;
+            const float tick_norm_x = 0.5f + tick_u_from_center / std::max(1.0f, vis_len);
+            if (tick_norm_x >= 0.05f && tick_norm_x <= 0.95f) {
+                anc_norm_x = tick_norm_x;
+            }
+        }
+
+        // Check whether the final quantification window corners clip past camera borders
+        // (Only treat raw border contact as clipped if the strip wasn't already longer than strip_length_mm!)
+        bool clipped = (!was_clamped) && (hit_border_pos || hit_border_neg);
+        if (!clipped) {
+            const float half_l = 0.5f * vis_len;
+            const float half_w = 0.5f * fine_h_px;
+            const float frad = final_angle * kDegToRad;
+            const float ca = std::cos(frad), sa = std::sin(frad);
+            const float sx[4] = {-half_l, half_l, half_l, -half_l};
+            const float sy[4] = {-half_w, -half_w, half_w, half_w};
+            const float m = cfg_.edge_margin_px;
+            for (int i = 0; i < 4; ++i) {
+                const float ix = win_cx + sx[i] * ca - sy[i] * sa;
+                const float iy = win_cy + sx[i] * sa + sy[i] * ca;
+                if (ix < m || iy < m || ix > (gray.width - 1 - m) || iy > (gray.height - 1 - m)) {
+                    clipped = true;
+                    break;
+                }
+            }
+        }
+
+        // 5c. 1D-vs-2D Membrane Corridor Cleanliness Verification (kills printed text "COVID-19",
+        //     QR codes, barcodes, icons, and watch dials!).
+        //     A real LFA membrane (even with strong C & T bands!) is nearly piecewise-constant across v
+        //     at every u, and mostly bright clean nitrocellulose along [u_neg, u_pos].
+        const int n_check = 24;
+        float sum_trans_std = 0.0f;
+        int quiet_bright_cnt = 0;
+        for (int ci = 0; ci < n_check; ++ci) {
+            const float frac = (static_cast<float>(ci) + 0.5f) / static_cast<float>(n_check);
+            const float u_c = u_neg + frac * vis_len;
+            const float px = anc_cx + u_c * ux1;
+            const float py = anc_cy + u_c * uy1;
+            float vals[7];
+            float m_v = 0.0f;
+            for (int k = 0; k < 7; ++k) {
+                const float vo = ((static_cast<float>(k) - 3.0f) * 0.095f) * h_px; // covers [-0.285H .. +0.285H]
+                vals[k] = sampleBilinearClamped(gray, px + vo * vx1, py + vo * vy1);
+                m_v += vals[k];
+            }
+            m_v /= 7.0f;
+            float var_v = 0.0f;
+            for (int k = 0; k < 7; ++k) {
+                const float dv = vals[k] - m_v;
+                var_v += dv * dv;
+            }
+            const float std_v = std::sqrt(var_v / 7.0f);
+            sum_trans_std += std_v;
+            if (m_v >= 0.78f * ref_white && std_v <= 0.10f * ref_white) {
+                ++quiet_bright_cnt;
+            }
+        }
+        const float mean_trans_std_frac = (sum_trans_std / static_cast<float>(n_check)) / std::max(20.0f, ref_white);
+        const float quiet_frac = static_cast<float>(quiet_bright_cnt) / static_cast<float>(n_check);
+
+        // Printed text, QR codes, and busy dials have high 2D transverse variance (>0.12) or low quiet white (<0.42).
+        // Achromatic (zero-chroma) candidates must meet an even tighter 1D cleanliness bar to prevent
+        // false locks on black/gray packaging seams, barcodes, or printed lines while still admitting carbon-black strips.
+        const float max_std_allowed = guide.active
+            ? ((cand.chroma_purity < 0.10f) ? 0.105f : 0.160f)
+            : ((cand.chroma_purity < 0.10f) ? 0.085f : 0.135f);
+        if (mean_trans_std_frac > max_std_allowed || quiet_frac < 0.40f) continue;
+
+        // Check wall-width consistency across slices (machined strips/windows have parallel walls!)
+        const float w_iqr = (slice_widths.back() - slice_widths.front()) / std::max(1.0f, h_px);
+        const float wall_parallel_mult = 1.0f / (1.0f + 2.0f * w_iqr);
+
+        // In guided mode, also reward windows whose refined centerline passes close to the tick mark
+        float win_guide_bonus = 1.0f;
+        if (guide.active && min_img_dim > 1.0f) {
+            const float frad = final_angle * kDegToRad;
+            const float fvx = -std::sin(frad), fvy = std::cos(frad);
+            const float tick_perp_px = std::abs((guide.tick_x - win_cx) * fvx + (guide.tick_y - win_cy) * fvy);
+            const float tick_perp_frac = tick_perp_px / min_img_dim;
+            const float sig_p = std::max(0.03f, cfg_.guide_pos_sigma_frac);
+            win_guide_bonus = 0.15f + 0.85f * std::exp(-0.5f * (tick_perp_frac * tick_perp_frac) / (sig_p * sig_p));
+        }
+
+        // Score full-resolution verified corridor: strongly rewards 1D-clean bounded membrane windows!
+        const float vis_aspect = vis_len / std::max(1.0f, h_px);
+        const float corridor_bonus = clampf(vis_aspect / 3.2f, 0.5f, 1.35f) *
+                                     clampf(static_cast<float>(slice_widths.size()) / 5.0f, 0.5f, 1.25f) *
+                                     (1.0f / (1.0f + 14.0f * mean_trans_std_frac)) *
+                                     clampf(quiet_frac / 0.65f, 0.5f, 1.35f) *
+                                     wall_parallel_mult * win_guide_bonus;
+        const float full_score = cand.score * corridor_bonus;
+
+        if (full_score > best_full_score) {
+            best_full_score = full_score;
+            best_est.found = true;
+            best_est.clipped_edge = clipped;
+            best_est.pose.valid = true;
+            best_est.pose.cx = win_cx;
+            best_est.pose.cy = win_cy;
+            best_est.pose.angle_deg = final_angle;
+            best_est.pose.px_per_mm = fine_ppm;
+            best_est.measured_length_px = vis_len;
+            best_est.measured_width_px = fine_h_px;
+            best_est.edge_sharpness = fine_sharp;
+            best_est.wall_inliers = fine_wall_inliers;
+            best_est.control_hint_norm_x = clampf(anc_norm_x, 0.15f, 0.85f);
+            best_est.candidate_score = full_score;
+        }
+    }
+
+    return best_est;
+}
+
+LfaComputer::StripPoseEstimate LfaComputer::detectStripIlluminationFlattened(const ImageF32& gray) const {
+    StripPoseEstimate est;
+    if (gray.empty()) return est;
+
+    // 1. Anti-aliased downsample to <= 240 px max dimension
+    float ds_scale = 1.0f;
+    auto small = tools::downsampleToMaxDim(gray, 240, ds_scale);
+
+    // 2. Illumination flattening: subtract large local box background so steep lighting ramps
+    //    and dim exposures never fool Otsu thresholding, while remaining >> strip width even zoomed in!
+    const int bg_k = std::max(45, static_cast<int>(std::round(0.75f * static_cast<float>(std::min(small.width, small.height)))));
+    auto local_bg = tools::boxFilter(small, bg_k, bg_k);
+    ImageF32 flat(small.width, small.height);
+    float min_f = std::numeric_limits<float>::infinity();
+    float max_f = -std::numeric_limits<float>::infinity();
+    for (size_t i = 0; i < small.size(); ++i) {
+        const float v = small.data[i] - local_bg.data[i];
+        flat.data[i] = v;
+        if (v < min_f) min_f = v;
+        if (v > max_f) max_f = v;
+    }
+
+    // Empty / flat scene guard (no bright strip present above background)
+    if ((max_f - min_f) < 18.0f || max_f < 10.0f) return est;
+
+    float thresh = tools::computeOtsuThreshold(flat, min_f, max_f, 256);
+    if (thresh < 5.0f) thresh = std::max(5.0f, 0.30f * max_f);
+
+    const int min_area = std::max(30, static_cast<int>(0.004f * static_cast<float>(small.size())));
+    auto regions = tools::findConnectedRegions(flat, thresh, min_area, true);
+    if (regions.empty()) return est;
+
+    // 3. Select best elongated strip candidate matching expected aspect ratio
+    const float expected_aspect = cfg_.strip_length_mm / std::max(0.5f, cfg_.strip_width_mm);
+    const float min_aspect = std::max(1.8f, expected_aspect * 0.40f);
+    const float max_aspect = expected_aspect * 2.4f;
+
+    const tools::RegionStats* best_reg = nullptr;
+    float best_score = -1.0f;
+    for (const auto& r : regions) {
+        if (r.minor_length < 2.5f) continue;
+        const float aspect = r.major_length / r.minor_length;
+        if (aspect < min_aspect || aspect > max_aspect) continue;
+        // Prefer strong contrast & plausible aspect ratio
+        const float aspect_pen = 1.0f / (1.0f + std::abs(aspect - expected_aspect) / expected_aspect);
+        const float score = static_cast<float>(r.area) * std::max(1.0f, r.mean_value) * aspect_pen;
+        if (score > best_score) {
+            best_score = score;
+            best_reg = &r;
+        }
+    }
+    if (!best_reg) return est;
+
+    est.found = true;
+    est.pose.valid = true;
+    est.pose.cx = best_reg->centroid_x / ds_scale;
+    est.pose.cy = best_reg->centroid_y / ds_scale;
+    est.pose.angle_deg = best_reg->angle_deg;
+    est.measured_length_px = best_reg->major_length / ds_scale;
+    est.measured_width_px = best_reg->minor_length / ds_scale;
+    est.pose.px_per_mm = est.measured_width_px / std::max(0.5f, cfg_.strip_width_mm);
+
+    // 4. Full-resolution sub-pixel derivative-peak refinement of strip width (px_per_mm) & center (cx, cy).
+    //    Gradient-peak edge localization is immune to steep shadows and exposure scaling!
+    const int probe_h = clampi(static_cast<int>(std::round(est.measured_width_px * 1.9f)), 32, gray.height);
+    const int probe_w = clampi(static_cast<int>(std::round(est.measured_length_px * 0.45f)), 32, gray.width);
+    auto vprobe = tools::sampleOrientedPatch(gray, {est.pose.cx, est.pose.cy}, est.pose.angle_deg, probe_w, probe_h);
+    std::vector<float> y_prof(static_cast<size_t>(probe_h), 0.0f);
+    for (int y = 0; y < probe_h; ++y) {
+        const float* row = vprobe.row(y);
+        double s = 0.0;
+        for (int x = 0; x < probe_w; ++x) s += row[x];
+        y_prof[static_cast<size_t>(y)] = static_cast<float>(s / probe_w);
+    }
+
+    float y_rise = 0.0f, y_fall = 0.0f, v_sharp = 0.0f;
+    if (findSubpixelEdgesByGradient(y_prof, y_rise, y_fall, v_sharp)) {
+        est.edge_sharpness = v_sharp;
+        const float refined_w = y_fall - y_rise;
+        if (refined_w > 0.5f * est.measured_width_px && refined_w < 1.6f * est.measured_width_px) {
+            est.measured_width_px = refined_w;
+            est.pose.px_per_mm = refined_w / std::max(0.5f, cfg_.strip_width_mm);
+            const float y_shift = 0.5f * (y_rise + y_fall) - 0.5f * static_cast<float>(probe_h - 1);
+            const auto nc = tools::patchToImage(
+                {0.5f * static_cast<float>(probe_w - 1), 0.5f * static_cast<float>(probe_h - 1) + y_shift},
+                {est.pose.cx, est.pose.cy}, est.pose.angle_deg, probe_w, probe_h);
+            est.pose.cx = nc.x;
+            est.pose.cy = nc.y;
+        }
+    }
+
+    // Longitudinal edge refinement
+    const int hprobe_len = clampi(static_cast<int>(std::round(est.pose.px_per_mm * cfg_.strip_length_mm * 1.35f)), 60, gray.width);
+    const int hprobe_band = clampi(static_cast<int>(std::round(est.measured_width_px * 0.45f)), 8, gray.height);
+    auto hprobe = tools::sampleOrientedPatch(gray, {est.pose.cx, est.pose.cy}, est.pose.angle_deg, hprobe_len, hprobe_band);
+    std::vector<float> x_prof(static_cast<size_t>(hprobe_len), 0.0f);
+    for (int x = 0; x < hprobe_len; ++x) {
+        double s = 0.0;
+        for (int y = 0; y < hprobe_band; ++y) s += hprobe.at(x, y);
+        x_prof[static_cast<size_t>(x)] = static_cast<float>(s / hprobe_band);
+    }
+
+    float x_rise = 0.0f, x_fall = 0.0f, h_sharp = 0.0f;
+    if (findSubpixelEdgesByGradient(x_prof, x_rise, x_fall, h_sharp)) {
+        const float refined_len = x_fall - x_rise;
+        if (refined_len > 0.5f * est.measured_length_px && refined_len < 2.2f * est.measured_length_px) {
+            est.measured_length_px = refined_len;
+            const float x_shift = 0.5f * (x_rise + x_fall) - 0.5f * static_cast<float>(hprobe_len - 1);
+            const auto nc = tools::patchToImage(
+                {0.5f * static_cast<float>(hprobe_len - 1) + x_shift, 0.5f * static_cast<float>(hprobe_band - 1)},
+                {est.pose.cx, est.pose.cy}, est.pose.angle_deg, hprobe_len, hprobe_band);
+            est.pose.cx = nc.x;
+            est.pose.cy = nc.y;
+        }
+    }
+
+    // 5. Check whether the physical strip corners clip past the camera edges
+    const float half_l = 0.5f * cfg_.strip_length_mm * est.pose.px_per_mm;
+    const float half_w = 0.5f * cfg_.strip_width_mm * est.pose.px_per_mm;
+    const float rad = est.pose.angle_deg * (3.14159265358979323846f / 180.0f);
+    const float ca = std::cos(rad);
+    const float sa = std::sin(rad);
+    const float sx[4] = {-half_l, half_l, half_l, -half_l};
+    const float sy[4] = {-half_w, -half_w, half_w, half_w};
+    const float m = cfg_.edge_margin_px;
+    for (int i = 0; i < 4; ++i) {
+        const float ix = est.pose.cx + sx[i] * ca - sy[i] * sa;
+        const float iy = est.pose.cy + sx[i] * sa + sy[i] * ca;
+        if (ix < m || iy < m || ix > (gray.width - 1 - m) || iy > (gray.height - 1 - m)) {
+            est.clipped_edge = true;
+            break;
+        }
+    }
+
+    return est;
+}
+
+LfaComputer::QuantOutput LfaComputer::quantifyCanonicalPatch(const ImageF32& patch,
+                                                             float px_per_mm,
+                                                             bool refine_tilt,
+                                                             float control_guess_norm_x_override) const {
+    QuantOutput q;
+    if (patch.empty() || px_per_mm <= 0.0f) return q;
+
+    const int sw_px = std::max(5, static_cast<int>(std::round(cfg_.stripe_width_mm * px_per_mm)));
+    const int sh_px = std::max(5, static_cast<int>(std::round(std::min(static_cast<float>(patch.height) * 0.6f,
+                                                                       static_cast<float>(sw_px) * 1.2f))));
+    const bool dark_stripe = (cfg_.channel != tools::ChannelMode::RedOverGreen);
+
+    // 1. O(1)/px IntegralImage stripe matched filter + fast 3-box Gaussian smoothing
+    auto filt = tools::stripeMatchedFilter(patch, sw_px, sh_px, dark_stripe);
+    // Suppress top/bottom border rows (matching FlowAnalysisScripts::blurStripe)
+    const int border_y = clampi(static_cast<int>(0.15f * patch.height), 1, patch.height / 3);
+    for (int y = 0; y < border_y; ++y) {
+        std::fill(filt.row(y), filt.row(y) + filt.width, 0.0f);
+        std::fill(filt.row(patch.height - 1 - y), filt.row(patch.height - 1 - y) + filt.width, 0.0f);
+    }
+    const float blur_sx = std::max(1.5f, 0.25f * static_cast<float>(sw_px));
+    const float blur_sy = std::max(2.0f, 0.50f * static_cast<float>(sh_px));
+    auto blur = tools::fastGaussianBlur2D(filt, blur_sx, blur_sy);
+
+    // 2. Find 2D local maxima and rank by value / DistRank^p (matching Flow direct - LAM.ipynb)
+    const int min_spacing = std::max(3, static_cast<int>(std::round(cfg_.min_spacing_mult * sw_px)));
+    auto peaks = tools::findLocalMaxima2D(blur, min_spacing, cfg_.min_control_response, 2);
+    if (peaks.empty()) return q;
+
+    const float guess_norm_x = (control_guess_norm_x_override >= 0.0f && control_guess_norm_x_override <= 1.0f)
+        ? control_guess_norm_x_override
+        : cfg_.control_guess_norm_x;
+    const float gx = guess_norm_x * static_cast<float>(patch.width - 1);
+    const float gy = cfg_.control_guess_norm_y * static_cast<float>(patch.height - 1);
+
+    std::vector<float> dists(peaks.size());
+    for (size_t i = 0; i < peaks.size(); ++i) {
+        const float dx = static_cast<float>(peaks[i].x) - gx;
+        const float dy = static_cast<float>(peaks[i].y) - gy;
+        dists[i] = std::sqrt(dx * dx + dy * dy);
+    }
+    auto dist_ranks = tools::computeRanks(dists);
+
+    size_t best_idx = 0;
+    double best_score = -1.0;
+    const bool guided_tick = (cfg_.guide_orientation != LfaGuideOrientation::Auto) &&
+                             (control_guess_norm_x_override >= 0.0f && control_guess_norm_x_override <= 1.0f);
+    for (size_t i = 0; i < peaks.size(); ++i) {
+        const double denom = std::pow(static_cast<double>(dist_ranks[i]), static_cast<double>(cfg_.dist_rank_power));
+        double prox_weight = 1.0;
+        if (guided_tick && px_per_mm > 0.5f) {
+            // Break close calls when Test line T_A is as dark or darker than Control line C!
+            const double dx_mm = std::abs(static_cast<double>(peaks[i].x) - static_cast<double>(gx)) / static_cast<double>(px_per_mm);
+            prox_weight = 0.08 + 0.92 * std::exp(-0.5 * (dx_mm * dx_mm) / (2.8 * 2.8));
+        }
+        const double score = (static_cast<double>(peaks[i].value) * prox_weight) / std::max(1.0, denom);
+        if (score > best_score) {
+            best_score = score;
+            best_idx = i;
+        }
+    }
+
+    const auto& ctrl_pk = peaks[best_idx];
+    q.control_response = ctrl_pk.value;
+
+    // 3. Single-seed half-max BFS flood-fill for sub-pixel Control centroid
+    auto reg = tools::measureConnectedRegionBFS(blur, ctrl_pk.x, ctrl_pk.y, ctrl_pk.value * 0.5f, true);
+    q.control_x_patch = reg.valid ? reg.weighted_cx : static_cast<float>(ctrl_pk.x);
+    q.control_y_patch = reg.valid ? reg.weighted_cy : static_cast<float>(ctrl_pk.y);
+
+    // 4. Optional multi-band sub-degree Control-line tilt refinement
+    if (refine_tilt && patch.height >= 25) {
+        constexpr int kBands = 5;
+        const int y_lo = static_cast<int>(0.20f * patch.height);
+        const int y_hi = static_cast<int>(0.80f * patch.height);
+        const float band_h = static_cast<float>(y_hi - y_lo) / static_cast<float>(kBands);
+        const int search_lo = clampi(static_cast<int>(std::round(q.control_x_patch)) - sw_px, 2, patch.width - 3);
+        const int search_hi = clampi(static_cast<int>(std::round(q.control_x_patch)) + sw_px, 2, patch.width - 3);
+
+        std::vector<Point2f> band_peaks;
+        band_peaks.reserve(kBands);
+        for (int b = 0; b < kBands; ++b) {
+            const float by = static_cast<float>(y_lo) + (static_cast<float>(b) + 0.5f) * band_h;
+            auto lp = tools::extractLineProfile(
+                patch, {static_cast<float>(search_lo), by}, {static_cast<float>(search_hi), by},
+                std::max(3.0f, band_h * 0.8f), tools::ProfileAgg::Mean);
+            auto inv_b = dark_stripe
+                ? tools::adjustIntensity(lp.signal, 0.0f, 255.0f, 255.0f, 0.0f)
+                : lp.signal;
+            auto smooth_b = tools::rollGaussian1D(inv_b, std::max(1.0f, 0.2f * sw_px));
+            auto sp = tools::findMaxPeakInWindow1D(smooth_b, 1, static_cast<int>(smooth_b.size()) - 2);
+            if (sp.valid) {
+                band_peaks.push_back({static_cast<float>(search_lo) + sp.sub_index, by});
+            }
+        }
+        auto fit = tools::fitRobustLineXofY(band_peaks, 2.5f);
+        if (fit.valid && fit.inliers == kBands && std::abs(fit.tilt_deg) < 12.0f) {
+            // Only apply tilt refinement when all 5 bands form a tight, low-noise line
+            float max_res = 0.0f;
+            for (const auto& bp : band_peaks) {
+                max_res = std::max(max_res, std::abs(bp.x - (fit.intercept + fit.slope * bp.y)));
+            }
+            if (max_res < 0.8f) {
+                q.tilt_refinement_deg = fit.tilt_deg;
+            }
+        }
+    }
+
+    // 5. Extract 1D Line Profile across canonical patch at y = control_y_patch
+    const float band_w = clampf(cfg_.profile_width_ratio * cfg_.strip_width_mm * px_per_mm,
+                                3.0f, static_cast<float>(patch.height) * 0.85f);
+    const float prof_y = std::round(q.control_y_patch);
+    auto prof = tools::extractLineProfile(
+        patch, {0.0f, prof_y}, {static_cast<float>(patch.width - 1), prof_y},
+        band_w, cfg_.profile_agg, cfg_.profile_quantile);
+    const int L = static_cast<int>(prof.signal.size());
+    if (L < 20) return q;
+
+    // 6. Invert dark absorption bands -> positive peaks (matching FlowAnalysisScripts.py:231-237)
+    std::vector<float> z;
+    if (cfg_.channel == tools::ChannelMode::RedOverGreen) {
+        z = prof.signal;
+    } else if (cfg_.channel == tools::ChannelMode::GreenOverRed) {
+        z = tools::adjustIntensity(prof.signal, 0.0f, 1.0f, 255.0f, 0.0f);
+    } else {
+        z = tools::adjustIntensity(prof.signal, 0.0f, 255.0f, 255.0f, 0.0f);
+    }
+
+    auto out_q = quantifyFrom1DProfile(z, q.control_x_patch, q.control_y_patch, q.control_response, px_per_mm);
+    out_q.tilt_refinement_deg = q.tilt_refinement_deg;
+    return out_q;
+}
+
+LfaComputer::QuantOutput LfaComputer::quantifyFrom1DProfile(const std::vector<float>& raw_profile,
+                                                            float control_x_px,
+                                                            float control_y_px,
+                                                            float control_response,
+                                                            float px_per_mm,
+                                                            bool already_flattened) const {
+    QuantOutput q;
+    const int L = static_cast<int>(raw_profile.size());
+    if (L < 20 || px_per_mm <= 0.0f) return q;
+
+    q.control_x_patch = control_x_px;
+    q.control_y_patch = control_y_px;
+    q.control_response = control_response;
+
+    const int sw_px = std::max(5, static_cast<int>(std::round(cfg_.stripe_width_mm * px_per_mm)));
+    std::vector<float> z = raw_profile;
+
+    // 1. Step-1 Global Asymmetric Least Squares baseline subtraction (removes ~85-90% of fluctuation)
+    const double global_lambda = (cfg_.als_log10_lambda > 0.0)
+        ? std::pow(10.0, cfg_.als_log10_lambda)
+        : (static_cast<double>(sw_px) * cfg_.als_lambda_factor);
+    std::vector<float> global_bg(static_cast<size_t>(L), 0.0f);
+    std::vector<float> sig_rel;
+    if (!already_flattened) {
+        auto z2 = tools::baselineALS(z, global_lambda, cfg_.als_p, cfg_.als_max_iter, cfg_.presmooth_w, 0.0f);
+        // 2. Baseline-relative contrast stretching (preserves negative excursions when baseline_clip_negative=false
+        //    so Step-2 local shoulder baselines do not suffer upward clipping bias!)
+        const auto& stretch_src = cfg_.stretch_smoothed ? z2.smoothed : z;
+        sig_rel = tools::adjustIntensity(stretch_src, z2.baseline, 255.0f, 0.0f, 255.0f, cfg_.baseline_clip_negative);
+        if (!cfg_.baseline_clip_negative && cfg_.baseline_neg_floor > -1e5f) {
+            for (float& v : sig_rel) {
+                if (v < cfg_.baseline_neg_floor) v = cfg_.baseline_neg_floor;
+            }
+        }
+        global_bg = std::move(z2.baseline);
+    } else {
+        // Input is already an exposure-normalized, illumination-flattened burst aggregate of sig_rel_raw!
+        sig_rel = z;
+    }
+
+    // Preserve pre-suppressNoise illumination-flattened 1D profile for clean multi-frame burst aggregation
+    q.sig_rel_raw = sig_rel;
+
+    // Estimate quiet background noise floor via rolling MAD plateau (before suppressNoise!)
+    q.bg_noise_mad = tools::estimateBackgroundMAD(sig_rel, 5, 7);
+
+    // 3. Optional nonlinear noise suppression (`suppressNoise`)
+    const float nl = cfg_.auto_noise_level
+        ? std::max(0.5f, cfg_.auto_noise_sigma_mult * q.bg_noise_mad)
+        : cfg_.noise_level;
+    if (cfg_.suppression_factor > 1.0f || cfg_.median_window > 1) {
+        sig_rel = tools::suppressNoise(sig_rel, cfg_.median_window, nl, cfg_.suppression_factor);
+    }
+
+    // 4. Local Gaussian peak averaging (`z3`, width = peak_smooth_mult * stripe_width -> default w/4):
+    //    maximizes sensitivity while quelling single-pixel noise spikes without requiring exact peak centering!
+    const float quant_w = std::max(1.5f, cfg_.peak_smooth_mult * static_cast<float>(sw_px));
+    auto z3 = tools::rollGaussian1D(sig_rel, quant_w);
+
+    // 5. Generalized N-line Voronoi search windows & Step-2 localized shoulder ALS baselines!
+    struct LineSlot {
+        std::string id;
+        float offset_mm;
+        float expected_x;
+        bool is_control;
+        bool auto_search;
+    };
+    std::vector<LineSlot> slots;
+    slots.push_back({"C", 0.0f, q.control_x_patch, true, false});
+
+    // Flip-invariant direction: search from Control toward the longer interior half of the strip!
+    const float dir_to_center = (q.control_x_patch >= 0.5f * static_cast<float>(L)) ? -1.0f : +1.0f;
+
+    if (cfg_.test_spacing_mode == LfaTestSpacingMode::Auto) {
+        // Auto-discover the strongest peak in the open Test zone on the interior side of Control
+        const std::string tid = cfg_.test_lines.empty() ? "T_A" : cfg_.test_lines[0].id;
+        int search_lo = 2, search_hi = L - 3;
+        if (dir_to_center < 0.0f) {
+            search_lo = clampi(static_cast<int>(std::round(0.06f * static_cast<float>(L))), 2, L - 3);
+            search_hi = clampi(static_cast<int>(std::floor(q.control_x_patch - 1.8f * static_cast<float>(sw_px))), search_lo, L - 3);
+        } else {
+            search_lo = clampi(static_cast<int>(std::ceil(q.control_x_patch + 1.8f * static_cast<float>(sw_px))), 2, L - 3);
+            search_hi = clampi(static_cast<int>(std::round(0.94f * static_cast<float>(L))), search_lo, L - 3);
+        }
+        float auto_x = clampf(q.control_x_patch + dir_to_center * 5.5f * px_per_mm,
+                              static_cast<float>(search_lo), static_cast<float>(search_hi));
+        if (search_hi > search_lo + 4) {
+            auto pk_auto = tools::findMaxPeakInWindow1D(z3, search_lo, search_hi);
+            if (pk_auto.valid) auto_x = pk_auto.sub_index;
+        }
+        slots.push_back({tid, (auto_x - q.control_x_patch) / px_per_mm, auto_x, false, true});
+    } else if (cfg_.test_spacing_mode == LfaTestSpacingMode::StripWidthMult) {
+        // Scale-invariant spacing expressed as a multiple of strip/window width!
+        const std::string tid = cfg_.test_lines.empty() ? "T_A" : cfg_.test_lines[0].id;
+        const float raw_off = cfg_.test_offset_strip_mult * cfg_.strip_width_mm;
+        const float off_mm = cfg_.auto_test_direction ? (dir_to_center * std::abs(raw_off)) : raw_off;
+        slots.push_back({tid, off_mm, q.control_x_patch + off_mm * px_per_mm, false, false});
+    } else {
+        for (const auto& tl : cfg_.test_lines) {
+            const float off_mm = cfg_.auto_test_direction ? (dir_to_center * std::abs(tl.offset_mm)) : tl.offset_mm;
+            slots.push_back({tl.id, off_mm, q.control_x_patch + off_mm * px_per_mm, false, false});
+        }
+    }
+
+    // Sort by expected_x ascending so Voronoi midpoints work identically for positive or negative offsets
+    std::vector<size_t> order(slots.size());
+    for (size_t i = 0; i < slots.size(); ++i) order[i] = i;
+    std::sort(order.begin(), order.end(), [&](size_t a, size_t b) {
+        return slots[a].expected_x < slots[b].expected_x;
+    });
+
+    std::vector<LfaLineMeasurement> all_meas(slots.size());
+    const float bg_half_w = cfg_.local_bg_win_mult * static_cast<float>(sw_px);
+    const double local_lambda = global_lambda * std::max(0.25, cfg_.local_als_lambda_mult);
+    const double local_p = (cfg_.local_als_p > 0.0) ? cfg_.local_als_p : cfg_.als_p;
+
+    // Odd window width for Warrick chord-window shoulder & AUC detection
+    int w_auc = std::max(5, static_cast<int>(std::round(cfg_.peak_win_mult * static_cast<float>(sw_px))));
+    if (w_auc % 2 == 0) ++w_auc;
+    w_auc = std::min(w_auc, std::max(5, L - 2));
+    const int half_w_auc = w_auc / 2;
+
+    for (size_t oi = 0; oi < order.size(); ++oi) {
+        const size_t si = order[oi];
+        const auto& sl = slots[si];
+
+        // Voronoi half-space bounds separating adjacent target lines (prevents multi-line crosstalk)
+        float vor_lo_f = static_cast<float>(std::max(4, sw_px / 2));
+        float vor_hi_f = static_cast<float>(L - 1 - std::max(4, sw_px / 2));
+        if (oi > 0) {
+            const float mid_left = 0.5f * (slots[order[oi - 1]].expected_x + sl.expected_x);
+            vor_lo_f = std::max(vor_lo_f, mid_left);
+        }
+        if (oi + 1 < order.size()) {
+            const float mid_right = 0.5f * (sl.expected_x + slots[order[oi + 1]].expected_x);
+            vor_hi_f = std::min(vor_hi_f, mid_right);
+        }
+
+        // For Test lines, locate the peak using Gaussian-penalized peak magnitude around the guessed
+        // position `sl.expected_x` (parameterized by `test_search_sigma_mm`, modeling manufacturing
+        // positional variability!). Control line anchoring remains completely untouched.
+        float anchor_x = sl.expected_x;
+        if (!sl.is_control && !sl.auto_search && cfg_.test_search_sigma_mm > 0.0f) {
+            float z_lo_f = vor_lo_f;
+            float z_hi_f = vor_hi_f;
+            // Stay safely clear of the Control line band itself
+            if (sl.offset_mm < 0.0f) {
+                z_hi_f = std::min(z_hi_f, q.control_x_patch - 1.8f * static_cast<float>(sw_px));
+            } else {
+                z_lo_f = std::max(z_lo_f, q.control_x_patch + 1.8f * static_cast<float>(sw_px));
+            }
+            const int z_lo = clampi(static_cast<int>(std::ceil(z_lo_f)), 2, L - 3);
+            const int z_hi = clampi(static_cast<int>(std::floor(z_hi_f)), z_lo, L - 3);
+            if (z_hi - z_lo >= 6) {
+                std::vector<float> z_sub(z3.begin() + z_lo, z3.begin() + z_hi + 1);
+                const int neigh = std::max(3, sw_px / 2);
+                auto cands = tools::findPeaks1D({}, z_sub, neigh, 0.0f, false, false);
+                if (!cands.empty()) {
+                    const float sigma_px = std::max(static_cast<float>(sw_px) * 0.5f,
+                                                    cfg_.test_search_sigma_mm * px_per_mm);
+                    std::vector<float> dists(cands.size());
+                    for (size_t ci = 0; ci < cands.size(); ++ci) {
+                        const float gx = static_cast<float>(z_lo + cands[ci].index);
+                        dists[ci] = std::abs(gx - sl.expected_x);
+                    }
+                    std::vector<float> dranks;
+                    if (cfg_.test_dist_rank_power > 0.0f) {
+                        dranks = tools::computeRanks(dists);
+                    }
+
+                    // Configurable noise-floor threshold (# of MADs + optional floor) to avoid pulling on noise
+                    const float min_pull_amp = std::max(cfg_.min_peak_mad_mult * q.bg_noise_mad,
+                                                        cfg_.min_peak_abs_floor);
+                    double best_score = -1.0;
+                    float best_x = sl.expected_x;
+                    float best_val = 0.0f;
+
+                    for (size_t ci = 0; ci < cands.size(); ++ci) {
+                        const float val = std::max(0.0f, cands[ci].y);
+                        if (val < min_pull_amp) continue;
+                        const double d = static_cast<double>(dists[ci]);
+                        const double s = static_cast<double>(sigma_px);
+                        const double gauss_w = std::exp(-0.5 * (d * d) / (s * s));
+                        double rank_div = 1.0;
+                        if (cfg_.test_dist_rank_power > 0.0f) {
+                            rank_div = std::pow(static_cast<double>(dranks[ci]),
+                                                static_cast<double>(cfg_.test_dist_rank_power));
+                        }
+                        const double sc = (static_cast<double>(val) * gauss_w) / std::max(1.0, rank_div);
+                        if (sc > best_score) {
+                            best_score = sc;
+                            best_x = static_cast<float>(z_lo + cands[ci].index);
+                            best_val = val;
+                        }
+                    }
+                    if (best_val >= min_pull_amp) {
+                        anchor_x = best_x;
+                    }
+                }
+            }
+        }
+
+        const int win_lo = clampi(static_cast<int>(std::floor(anchor_x - bg_half_w)), 0, L - 1);
+        const int win_hi = clampi(static_cast<int>(std::ceil(anchor_x + bg_half_w)), 0, L - 1);
+        if (win_hi - win_lo < 5) continue;
+
+        // Constrained local peak refinement window centered on `anchor_x` and clipped to Voronoi bounds
+        const float half_search = sl.is_control ? (0.5f * sw_px) : (0.5f * bg_half_w);
+        float s_lo_f = std::max(anchor_x - half_search, vor_lo_f);
+        float s_hi_f = std::min(anchor_x + half_search, vor_hi_f);
+        if (s_lo_f > s_hi_f) {
+            s_lo_f = anchor_x - 2.0f;
+            s_hi_f = anchor_x + 2.0f;
+        }
+
+        const int s_lo_g = clampi(static_cast<int>(std::ceil(s_lo_f)), 0, L - 1);
+        const int s_hi_g = clampi(static_cast<int>(std::floor(s_hi_f)), s_lo_g, L - 1);
+
+        // ALWAYS apply Step-2 localized shoulder ALS baseline first so that `y = 0` is the clean
+        // local shoulder baseline (removing any broad residual conjugate pedestal!) for BOTH `als` and `warrick`!
+        std::vector<float> local_slice(sig_rel.begin() + win_lo, sig_rel.begin() + win_hi + 1);
+        auto local_als = tools::baselineALS(local_slice, local_lambda, local_p, cfg_.als_max_iter, cfg_.presmooth_w, 0.0f);
+
+        const int s_lo = clampi(s_lo_g - win_lo, 0, static_cast<int>(local_slice.size()) - 1);
+        const int s_hi = clampi(s_hi_g - win_lo, s_lo, static_cast<int>(local_slice.size()) - 1);
+
+        std::vector<float> diff(local_slice.size());
+        for (size_t k = 0; k < local_slice.size(); ++k) {
+            diff[k] = z3[static_cast<size_t>(win_lo) + k] - local_als.baseline[k];
+        }
+
+        // Build padded local-ALS-subtracted curve for Warrick chord-window peak & shoulder analysis
+        const int pad_lo = clampi(s_lo_g - half_w_auc, 0, L - 1);
+        const int pad_hi = clampi(s_hi_g + half_w_auc, pad_lo, L - 1);
+        std::vector<float> diff_pad(static_cast<size_t>(pad_hi - pad_lo + 1));
+        for (int gi = pad_lo; gi <= pad_hi; ++gi) {
+            const int bi = clampi(gi - win_lo, 0, static_cast<int>(local_als.baseline.size()) - 1);
+            diff_pad[static_cast<size_t>(gi - pad_lo)] = z3[static_cast<size_t>(gi)] - local_als.baseline[static_cast<size_t>(bi)];
+        }
+
+        LfaLineMeasurement m;
+        m.id = sl.id;
+        m.expected_x_mm = sl.offset_mm;
+        m.peak_x_mm = sl.offset_mm;
+        m.left_x_mm = (static_cast<float>(s_lo_g) - q.control_x_patch) / px_per_mm;
+        m.right_x_mm = (static_cast<float>(s_hi_g) - q.control_x_patch) / px_per_mm;
+
+        // Helper: find best Warrick window.auc peak on `diff_pad` whose peak_index lies inside [s_lo_g..s_hi_g]
+        auto findBestWarrickPeakInRange = [&](int target_pk_g, bool require_near_target) -> tools::WindowPeakAUC {
+            tools::WindowPeakAUC best;
+            const int cn = static_cast<int>(diff_pad.size());
+            const int eff_w = std::min(w_auc, cn);
+            if (eff_w < 5) return best;
+            auto wpks = tools::findPeaksWindowAUC(diff_pad, eff_w, cfg_.warrick_subtract_chord, cfg_.peak_edge_precision);
+            const int near_tol = std::max(2, sw_px / 2);
+            for (const auto& wp : wpks) {
+                const int gp = pad_lo + wp.peak_index;
+                if (gp < s_lo_g || gp > s_hi_g) continue;
+                if (require_near_target && std::abs(gp - target_pk_g) > near_tol) continue;
+                best = wp;
+                best.x1 += pad_lo;
+                best.x2 += pad_lo;
+                best.peak_index += pad_lo;
+                best.peak_sub_index += static_cast<float>(pad_lo);
+                return best; // Already sorted descending by auc, then peak_max!
+            }
+            return best;
+        };
+
+        bool has_peak = false;
+        if (cfg_.local_bg_mode == LfaLocalBgMode::Warrick) {
+            // Warrick method on Step-2 local-ALS-subtracted curve (`y = 0` is the local ALS baseline!)
+            auto wp = findBestWarrickPeakInRange(-1, false);
+            if (wp.valid) {
+                has_peak = true;
+                const int local_pk_i = clampi(wp.peak_index - win_lo, 0, static_cast<int>(local_als.baseline.size()) - 1);
+                const float local_bg = local_als.baseline[static_cast<size_t>(local_pk_i)];
+                m.peak_x_mm = (wp.peak_sub_index - q.control_x_patch) / px_per_mm;
+                m.left_x_mm = (static_cast<float>(wp.x1) - q.control_x_patch) / px_per_mm;
+                m.right_x_mm = (static_cast<float>(wp.x2) - q.control_x_patch) / px_per_mm;
+                m.edges_valid = true;
+                m.peak_hi = z3[static_cast<size_t>(wp.peak_index)];
+                m.peak_lo = local_bg + (cfg_.warrick_subtract_chord ? wp.chord_at_peak : 0.0f);
+                m.signal = std::max(0.0f, m.peak_hi - m.peak_lo);
+                // Raw pixel-unit AUC along canonical x-axis (no guessed-scale division error!)
+                m.auc = std::max(0.0, wp.auc);
+            }
+        } else {
+            // Classic two-step ALS peak height + Warrick shoulder edges [left_x_mm, right_x_mm]
+            auto pk = tools::findMaxPeakInWindow1D(diff, s_lo, s_hi);
+            if (pk.valid) {
+                has_peak = true;
+                const int global_i = win_lo + pk.index;
+                const float peak_x_px = static_cast<float>(win_lo) + pk.sub_index;
+                m.peak_x_mm = (peak_x_px - q.control_x_patch) / px_per_mm;
+                m.peak_hi = z3[static_cast<size_t>(global_i)];
+                m.peak_lo = local_als.baseline[static_cast<size_t>(pk.index)];
+                m.signal = std::max(0.0f, m.peak_hi - m.peak_lo);
+
+                auto wp = findBestWarrickPeakInRange(global_i, true);
+                int auc_lo_l = s_lo;
+                int auc_hi_l = s_hi;
+                if (wp.valid) {
+                    m.left_x_mm = (static_cast<float>(wp.x1) - q.control_x_patch) / px_per_mm;
+                    m.right_x_mm = (static_cast<float>(wp.x2) - q.control_x_patch) / px_per_mm;
+                    m.edges_valid = true;
+                    auc_lo_l = clampi(wp.x1 - win_lo, 0, static_cast<int>(diff.size()) - 1);
+                    auc_hi_l = clampi(wp.x2 - win_lo, auc_lo_l, static_cast<int>(diff.size()) - 1);
+                }
+
+                if (cfg_.compute_auc) {
+                    std::vector<float> pos_diff(diff.size());
+                    for (size_t k = 0; k < diff.size(); ++k) pos_diff[k] = std::max(0.0f, diff[k]);
+                    m.auc = tools::trapezoidAUC({}, pos_diff, auc_lo_l, auc_hi_l);
+                }
+            }
+        }
+
+        if (has_peak) {
+            // Compute SNR & vicinity-boosted line call confidence in [0, 1]
+            const float noise_floor = std::max(0.5f, q.bg_noise_mad);
+            m.snr = m.signal / noise_floor;
+            const float snr_norm = m.snr / std::max(1.0f, cfg_.min_line_snr);
+            const float snr_conf = 1.0f - std::exp(-0.5f * snr_norm * snr_norm);
+            float spacing_conf = 1.0f;
+            if (!sl.is_control) {
+                if (sl.auto_search) {
+                    spacing_conf = 0.85f;
+                } else {
+                    const float err_mm = std::abs(m.peak_x_mm - m.expected_x_mm);
+                    const float tol_mm = std::max(0.5f, cfg_.test_search_sigma_mm);
+                    spacing_conf = 0.25f + 0.75f * std::exp(-0.5f * (err_mm * err_mm) / (tol_mm * tol_mm));
+                }
+            }
+            m.confidence = clampf(snr_conf * spacing_conf, 0.0f, 1.0f);
+        }
+        all_meas[si] = m;
+    }
+
+    q.control = all_meas[0];
+    q.control.ratio_to_control = 1.0f;
+    q.control.auc_ratio_to_control = 1.0;
+    const float c_sig = q.control.signal;
+    const double c_auc = q.control.auc;
+    for (size_t i = 1; i < all_meas.size(); ++i) {
+        auto m = all_meas[i];
+        m.ratio_to_control = (c_sig > 1e-6f) ? (m.signal / c_sig) : 0.0f;
+        m.auc_ratio_to_control = (c_auc > 1e-6) ? (m.auc / c_auc) : 0.0;
+        q.tests.push_back(m);
+    }
+
+    // Store physical x_mm axis + profile series
+    q.x_mm.resize(static_cast<size_t>(L));
+    for (int i = 0; i < L; ++i) {
+        q.x_mm[static_cast<size_t>(i)] = (static_cast<float>(i) - q.control_x_patch) / px_per_mm;
+    }
+    q.raw_profile = std::move(z);
+    q.global_bg = std::move(global_bg);
+    q.sig_rel = std::move(sig_rel);
+    q.smoothed = std::move(z3);
+    q.valid = true;
+    return q;
+}
+
+std::string LfaComputer::buildDataJson(const Pose2D& pose, const QuantOutput& q,
+                                       float focus_var, float glare_frac,
+                                       const RollingStats& rolling,
+                                       float strip_len_px, float strip_wid_px) const {
+    const bool emit_auc = cfg_.compute_auc || (cfg_.local_bg_mode == LfaLocalBgMode::Warrick);
+    const float ctrl_norm_x = (q.x_mm.size() > 1)
+        ? clampf(q.control_x_patch / static_cast<float>(q.x_mm.size() - 1), 0.0f, 1.0f)
+        : 0.66f;
+    std::string out;
+    out.reserve(768);
+    out += "{\"pose\":{\"valid\":";
+    out += pose.valid ? "true" : "false";
+    out += ",\"cx\":"; appendNum(out, pose.cx, 2);
+    out += ",\"cy\":"; appendNum(out, pose.cy, 2);
+    out += ",\"angle_deg\":"; appendNum(out, pose.angle_deg, 3);
+    out += ",\"px_per_mm\":"; appendNum(out, pose.px_per_mm, 3);
+    out += ",\"strip_length_px\":"; appendNum(out, strip_len_px, 1);
+    out += ",\"strip_width_px\":"; appendNum(out, strip_wid_px, 1);
+    out += ",\"control_norm_x\":"; appendNum(out, ctrl_norm_x, 4);
+    out += "},\"display\":{\"plot_y_max\":"; appendNum(out, cfg_.plot_y_max, 1);
+    out += ",\"plot_asinh\":"; out += cfg_.plot_asinh ? "true" : "false";
+    out += ",\"plot_asinh_cofactor\":"; appendNum(out, cfg_.plot_asinh_cofactor, 2);
+    out += ",\"crop_pad_trans_px\":"; appendNum(out, cfg_.crop_pad_trans_px, 1);
+    out += ",\"crop_pad_long_px\":"; appendNum(out, cfg_.crop_pad_long_px, 1);
+    out += "},\"quality\":{\"focus_var\":"; appendNum(out, focus_var, 2);
+    out += ",\"glare_fraction\":"; appendNum(out, glare_frac, 4);
+    out += ",\"bg_noise_mad\":"; appendNum(out, q.bg_noise_mad, 3);
+    out += ",\"burst_frames\":"; out += std::to_string(rolling.used_frames);
+    out += ",\"rolling_buffer_count\":"; out += std::to_string(rolling.buffer_count);
+    out += ",\"rolling_target\":"; out += std::to_string(rolling.target_frames);
+    out += ",\"rolling_culled\":"; out += std::to_string(rolling.culled_frames);
+    out += ",\"key_frame_index\":"; out += std::to_string(rolling.key_frame_index);
+    out += "},\"control\":{\"id\":\"C\",\"signal\":"; appendNum(out, q.control.signal, 3);
+    out += ",\"peak_hi\":"; appendNum(out, q.control.peak_hi, 3);
+    out += ",\"peak_lo\":"; appendNum(out, q.control.peak_lo, 3);
+    out += ",\"peak_x_mm\":"; appendNum(out, q.control.peak_x_mm, 3);
+    out += ",\"left_x_mm\":"; appendNum(out, q.control.left_x_mm, 3);
+    out += ",\"right_x_mm\":"; appendNum(out, q.control.right_x_mm, 3);
+    out += ",\"edges_valid\":"; out += q.control.edges_valid ? "true" : "false";
+    if (emit_auc) {
+        out += ",\"auc\":"; appendNum(out, q.control.auc, 2);
+    }
+    out += ",\"matched_response\":"; appendNum(out, q.control_response, 2);
+    out += "},\"lines\":[";
+    for (size_t i = 0; i < q.tests.size(); ++i) {
+        if (i > 0) out.push_back(',');
+        const auto& t = q.tests[i];
+        out += "{\"id\":\""; out += jsonEscape(t.id);
+        out += "\",\"signal\":"; appendNum(out, t.signal, 3);
+        out += ",\"ratio_to_control\":"; appendNum(out, t.ratio_to_control, 4);
+        out += ",\"peak_hi\":"; appendNum(out, t.peak_hi, 3);
+        out += ",\"peak_lo\":"; appendNum(out, t.peak_lo, 3);
+        out += ",\"expected_x_mm\":"; appendNum(out, t.expected_x_mm, 2);
+        out += ",\"peak_x_mm\":"; appendNum(out, t.peak_x_mm, 3);
+        out += ",\"left_x_mm\":"; appendNum(out, t.left_x_mm, 3);
+        out += ",\"right_x_mm\":"; appendNum(out, t.right_x_mm, 3);
+        out += ",\"edges_valid\":"; out += t.edges_valid ? "true" : "false";
+        out += ",\"snr\":"; appendNum(out, t.snr, 2);
+        out += ",\"confidence\":"; appendNum(out, t.confidence, 3);
+        if (emit_auc) {
+            out += ",\"auc\":"; appendNum(out, t.auc, 2);
+            out += ",\"auc_ratio_to_control\":"; appendNum(out, t.auc_ratio_to_control, 4);
+        }
+        out.push_back('}');
+    }
+    out += "]}";
+    return out;
+}
+
+void LfaComputer::appendOverlays(ResultPacket& pkt, const Pose2D& pose, int patch_w, int patch_h,
+                                 float step, const QuantOutput* q, const std::string& box_color) const {
+    auto toImg = [&](const OverlayPrimitive& ov) {
+        return tools::transformOverlayPatchToImage(ov, {pose.cx, pose.cy}, pose.angle_deg, patch_w, patch_h, step, step);
+    };
+
+    // Strip bounding box (automatically becomes rotated 4-corner polygon in image coordinates!)
+    pkt.overlays.push_back(toImg(OverlayPrimitive::makeRect(
+        0.0f, 0.0f, static_cast<float>(patch_w - 1), static_cast<float>(patch_h - 1),
+        "strip_box", box_color, 2.5f, false)));
+
+    if (!q || !q->valid) return;
+
+    const float px_per_mm = cfg_.canonical_px_per_mm;
+    const float half_band = 0.5f * cfg_.profile_width_ratio * cfg_.strip_width_mm * px_per_mm;
+    const float y_c = q->control_y_patch;
+
+    // Scan corridor centerline + dashed upper/lower bounds
+    pkt.overlays.push_back(toImg(OverlayPrimitive::makeLine(
+        0.0f, y_c, static_cast<float>(patch_w - 1), y_c, "scan_center", "#38bdf8", 1.5f, false)));
+    pkt.overlays.push_back(toImg(OverlayPrimitive::makeLine(
+        0.0f, y_c - half_band, static_cast<float>(patch_w - 1), y_c - half_band, "scan_bound", "#38bdf8", 1.0f, true)));
+    pkt.overlays.push_back(toImg(OverlayPrimitive::makeLine(
+        0.0f, y_c + half_band, static_cast<float>(patch_w - 1), y_c + half_band, "scan_bound", "#38bdf8", 1.0f, true)));
+
+    // Control line marker
+    char lbl[64];
+    std::snprintf(lbl, sizeof(lbl), "C: %.1f", q->control.signal);
+    pkt.overlays.push_back(toImg(OverlayPrimitive::makeLine(
+        q->control_x_patch, 0.0f, q->control_x_patch, static_cast<float>(patch_h - 1),
+        "control_line", "#ef4444", 2.5f, false, lbl)));
+
+    // Test line markers (label anchored cleanly at the BOTTOM of the line so it never overlaps C label!)
+    for (const auto& t : q->tests) {
+        const float tx = q->control_x_patch + t.peak_x_mm * px_per_mm;
+        std::snprintf(lbl, sizeof(lbl), "%s: %.1f (%.2f)", t.id.c_str(), t.signal, t.ratio_to_control);
+        auto img_line = toImg(OverlayPrimitive::makeLine(
+            tx, 0.0f, tx, static_cast<float>(patch_h - 1),
+            "test_line", "#a855f7", 2.0f, false, ""));
+        float lx = 0.0f, ly = 0.0f;
+        if (img_line.coords.size() >= 4) {
+            const float x0 = img_line.coords[0], y0 = img_line.coords[1];
+            const float x1 = img_line.coords[2], y1 = img_line.coords[3];
+            if (std::abs(y1 - y0) >= std::abs(x1 - x0)) {
+                // Landscape / angled-vertical test line: anchor label cleanly below the bottom endpoint
+                const bool p1_bot = (y1 >= y0);
+                lx = p1_bot ? x1 : x0;
+                ly = (p1_bot ? y1 : y0) + 18.0f;
+            } else {
+                // Portrait / horizontal test line: anchor label on the right endpoint (opposite C label)
+                const bool p1_right = (x1 >= x0);
+                lx = (p1_right ? x1 : x0) + 8.0f;
+                ly = (p1_right ? y1 : y0) + 5.0f;
+            }
+        }
+        pkt.overlays.push_back(std::move(img_line));
+        pkt.overlays.push_back(OverlayPrimitive::makeText(lx, ly, lbl, "test_line_label", "#a855f7"));
+    }
+}
+
+void LfaComputer::appendViewfinderGuideOverlays(ResultPacket& pkt, int img_w, int img_h) const {
+    const ViewfinderGuide g = computeViewfinderGuide(cfg_, img_w, img_h);
+    if (!g.active) return;
+    // Dashed center guideline across the viewfinder
+    pkt.overlays.push_back(OverlayPrimitive::makeLine(
+        g.axis_x1, g.axis_y1, g.axis_x2, g.axis_y2,
+        "guide_axis", cfg_.guide_color, cfg_.guide_line_width, true));
+    // High-visibility Control-line alignment marker (clean dot/ring or crossbar tick)
+    if (cfg_.guide_tick_dot) {
+        pkt.overlays.push_back(OverlayPrimitive::makeCircle(
+            g.tick_x, g.tick_y, cfg_.guide_dot_radius,
+            "guide_tick", cfg_.guide_tick_color, std::max(2.0f, cfg_.guide_line_width), false, "C"));
+        pkt.overlays.push_back(OverlayPrimitive::makePoint(
+            g.tick_x, g.tick_y, "guide_tick_center", cfg_.guide_tick_color));
+    } else {
+        pkt.overlays.push_back(OverlayPrimitive::makeLine(
+            g.tick_x1, g.tick_y1, g.tick_x2, g.tick_y2,
+            "guide_tick", cfg_.guide_tick_color, std::max(2.0f, cfg_.guide_line_width), false, "C guide"));
+    }
+}
+
+ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta) {
+    using Clock = std::chrono::steady_clock;
+    const auto t_start = Clock::now();
+
+    ResultPacket pkt;
+    pkt.analyzer_id = id();
+    pkt.analyzer_version = version();
+    pkt.frame_index = meta.frame_index;
+    pkt.timestamp_ms = meta.timestamp_ms;
+    pkt.width = frame.width;
+    pkt.height = frame.height;
+
+    if (frame.empty()) {
+        pkt.status.state = StatusState::Error;
+        pkt.status.ok = false;
+        pkt.status.codes = {"EMPTY_FRAME"};
+        pkt.status.message = "Input image frame is empty.";
+        return pkt;
+    }
+
+    auto finish = [&](ResultPacket& p) -> ResultPacket {
+        p.elapsed_ms = std::chrono::duration<double, std::milli>(Clock::now() - t_start).count();
+        return p;
+    };
+
+    // 1. Extract target channel (with optional ROI / 90-deg rotation in FixedRoi or GuideAssisted)
+    const bool use_roi = (cfg_.registration_mode != LfaRegistrationMode::AutoStrip) && !cfg_.roi.empty();
+    const int rot = (cfg_.registration_mode == LfaRegistrationMode::FixedRoi) ? cfg_.rotate_cw_deg : 0;
+    auto gray = tools::extractChannel(frame, cfg_.channel, use_roi ? cfg_.roi : Rect{}, rot);
+    if (gray.empty()) {
+        pkt.status.state = StatusState::Error;
+        pkt.status.codes = {"INVALID_ROI"};
+        pkt.status.message = "ROI produced an empty image.";
+        return finish(pkt);
+    }
+
+    // 2. Determine strip pose & scale (px_per_mm)
+    StripPoseEstimate est;
+    if (cfg_.registration_mode == LfaRegistrationMode::FixedRoi) {
+        est.found = true;
+        est.pose.valid = true;
+        est.pose.cx = 0.5f * static_cast<float>(gray.width - 1);
+        est.pose.cy = 0.5f * static_cast<float>(gray.height - 1);
+        est.pose.angle_deg = 0.0f;
+        est.pose.px_per_mm = cfg_.fixed_px_per_mm;
+        est.measured_length_px = static_cast<float>(gray.width);
+        est.measured_width_px = static_cast<float>(gray.height);
+    } else {
+        // Primary: Control-line-anchored multi-scale detector with clean-white-flank + parallel-wall context!
+        // Handles bare strips, white plastic cassettes, portrait/landscape, and cluttered desks.
+        est = detectStripByControlLine(frame, gray, use_roi ? cfg_.roi : Rect{});
+    }
+
+    if (!est.found || !est.pose.valid) {
+        steady_streak_ = 0;
+        has_prev_pose_ = false;
+        ++miss_streak_;
+        if (miss_streak_ >= 2) {
+            burst_patches_.clear();
+            last_buffered_ts_ms_ = -1.0;
+        }
+        pkt.status.state = StatusState::Searching;
+        pkt.status.ok = false;
+        pkt.status.stable = false;
+        pkt.status.confidence = 0.0f;
+        pkt.status.codes = {"NO_STRIP_FOUND"};
+        pkt.status.message = (cfg_.guide_orientation != LfaGuideOrientation::Auto)
+            ? "Align strip along center line with C at tick mark"
+            : "Place LFA strip in view";
+        if (cfg_.guide_orientation != LfaGuideOrientation::Auto) {
+            appendViewfinderGuideOverlays(pkt, gray.width, gray.height);
+        } else {
+            const float gw = 0.65f * static_cast<float>(gray.width);
+            const float gh = gw * (cfg_.strip_width_mm / std::max(1.0f, cfg_.strip_length_mm));
+            pkt.overlays.push_back(OverlayPrimitive::makeRect(
+                0.5f * (gray.width - gw), 0.5f * (gray.height - gh), gw, gh,
+                "guide_box", "#94a3b8", 2.0f, true, "Align strip here"));
+        }
+        return finish(pkt);
+    }
+
+    // Canonical strip grid dimensions:
+    // Use full strip_length_mm on bare strips (constant size for burst averaging),
+    // or quantize to clean 2mm steps for compact recessed cassette windows so dark end-walls stay outside the patch.
+    const float canon_ppm = (cfg_.registration_mode == LfaRegistrationMode::FixedRoi)
+        ? est.pose.px_per_mm
+        : cfg_.canonical_px_per_mm;
+    float eff_len_mm = cfg_.strip_length_mm;
+    if (cfg_.registration_mode != LfaRegistrationMode::FixedRoi && est.pose.px_per_mm > 0.5f) {
+        const float vis_mm = est.measured_length_px / est.pose.px_per_mm;
+        if (vis_mm < 0.85f * cfg_.strip_length_mm) {
+            eff_len_mm = clampf(std::round(vis_mm * 0.5f) * 2.0f, 8.0f, cfg_.strip_length_mm);
+        }
+        // Hysteresis-lock canonical length to active rolling buffer so +/-0.2mm jitter across a
+        // 2mm quantization boundary never clears the rolling buffer mid-stream!
+        if (!burst_patches_.empty() && canon_ppm > 0.5f) {
+            const float buf_len_mm = static_cast<float>(burst_patches_.back().patch.width) / canon_ppm;
+            if (std::abs(eff_len_mm - buf_len_mm) <= 3.0f || std::abs(vis_mm - buf_len_mm) <= 3.0f) {
+                eff_len_mm = buf_len_mm;
+            }
+        }
+    }
+    const int canon_w = (cfg_.registration_mode == LfaRegistrationMode::FixedRoi)
+        ? gray.width
+        : std::max(80, static_cast<int>(std::round(eff_len_mm * canon_ppm)));
+    const int canon_h = (cfg_.registration_mode == LfaRegistrationMode::FixedRoi)
+        ? gray.height
+        : std::max(24, static_cast<int>(std::round(cfg_.strip_width_mm * canon_ppm)));
+    const float step = est.pose.px_per_mm / std::max(1e-3f, canon_ppm);
+
+    // 3. Quality Gates (Scale, Clipping, Tilt, Glare, Focus)
+    std::vector<std::string> degraded_codes;
+    std::string hint;
+
+    if (cfg_.registration_mode != LfaRegistrationMode::FixedRoi) {
+        if (est.pose.px_per_mm < cfg_.min_px_per_mm) {
+            degraded_codes.push_back("TOO_FAR");
+            hint = "Move camera closer to strip";
+        } else if (est.pose.px_per_mm > cfg_.max_px_per_mm) {
+            degraded_codes.push_back("TOO_CLOSE");
+            hint = "Move camera back from strip";
+        }
+        if (est.clipped_edge) {
+            degraded_codes.push_back("CLIPPED_EDGE");
+            if (hint.empty()) hint = "Center strip inside frame";
+        }
+        float tilt_err = std::abs(est.pose.angle_deg);
+        if (cfg_.allow_portrait_90) {
+            float m90 = std::fmod(tilt_err, 90.0f);
+            tilt_err = std::min(m90, 90.0f - m90);
+        } else {
+            tilt_err = std::min(tilt_err, std::abs(180.0f - tilt_err));
+        }
+        if (tilt_err > cfg_.max_tilt_deg) {
+            degraded_codes.push_back("TILT_EXCESSIVE");
+            if (hint.empty()) hint = "Straighten strip";
+        }
+    }
+
+    // Sample full-resolution rectified canonical strip patch
+    ImageF32 patch = (cfg_.registration_mode == LfaRegistrationMode::FixedRoi)
+        ? gray
+        : tools::sampleOrientedPatch(gray, {est.pose.cx, est.pose.cy}, est.pose.angle_deg, canon_w, canon_h, step, step);
+
+    // Glare check on inner membrane region (ignoring outermost 10% border)
+    const Rect inner_roi = {
+        static_cast<int>(0.08f * patch.width),
+        static_cast<int>(0.15f * patch.height),
+        static_cast<int>(0.84f * patch.width),
+        static_cast<int>(0.70f * patch.height)
+    };
+    const float glare_frac = tools::computeSaturationFraction(patch, cfg_.glare_thresh, inner_roi);
+    if (glare_frac > cfg_.max_glare_fraction) {
+        degraded_codes.push_back("GLARE_SATURATED");
+        if (hint.empty()) hint = "Glare on membrane — tilt slightly";
+    }
+
+    // Focus check: exposure-invariant normalized strip-edge sharpness (AutoStrip/Guide)
+    // or Laplacian variance (FixedRoi)
+    float focus_var = 0.0f;
+    bool low_focus = false;
+    if (cfg_.registration_mode == LfaRegistrationMode::FixedRoi) {
+        focus_var = tools::computeLaplacianVariance(patch, inner_roi);
+        low_focus = (focus_var < cfg_.min_focus_var);
+    } else {
+        focus_var = est.edge_sharpness * 100.0f; // Express cleanly on ~0..40 scale
+        low_focus = (est.edge_sharpness < cfg_.min_edge_sharpness);
+    }
+    if (low_focus) {
+        degraded_codes.push_back("LOW_FOCUS");
+        if (hint.empty()) hint = "Out of focus / motion blur — hold steady";
+    }
+
+    if (!degraded_codes.empty()) {
+        steady_streak_ = 0;
+        has_prev_pose_ = false;
+        pkt.status.state = StatusState::Degraded;
+        pkt.status.ok = false;
+        pkt.status.stable = false;
+        pkt.status.confidence = 0.45f;
+        pkt.status.codes = std::move(degraded_codes);
+        pkt.status.message = hint;
+        pkt.data_json = "null";
+        appendViewfinderGuideOverlays(pkt, gray.width, gray.height);
+        appendOverlays(pkt, est.pose, canon_w, canon_h, step, nullptr, "#f59e0b"); // Yellow tracking warning box
+        return finish(pkt);
+    }
+
+    // 4. Quantify canonical patch + guarded sub-degree Control-line tilt refinement.
+    //    When Stage-2 full-corridor wall fitting already achieved high confidence (>= 6 parallel wall inliers),
+    //    do NOT let a naturally slanted hand-printed Control ink band pull the box off the physical strip edges!
+    const bool allow_ink_tilt = (cfg_.registration_mode != LfaRegistrationMode::FixedRoi) && (est.wall_inliers < 6);
+    auto q = quantifyCanonicalPatch(patch, canon_ppm, allow_ink_tilt, est.control_hint_norm_x);
+    if (q.valid && allow_ink_tilt &&
+        std::abs(q.tilt_refinement_deg) > 0.35f && std::abs(q.tilt_refinement_deg) < 4.0f) {
+        est.pose.angle_deg = normalizeAngle180(est.pose.angle_deg + q.tilt_refinement_deg);
+        patch = tools::sampleOrientedPatch(gray, {est.pose.cx, est.pose.cy}, est.pose.angle_deg, canon_w, canon_h, step, step);
+        q = quantifyCanonicalPatch(patch, canon_ppm, false, est.control_hint_norm_x);
+    }
+
+    if (!q.valid || q.control.signal < cfg_.min_control_signal) {
+        steady_streak_ = 0;
+        has_prev_pose_ = false;
+        ++miss_streak_;
+        if (miss_streak_ >= 2) {
+            burst_patches_.clear();
+            last_buffered_ts_ms_ = -1.0;
+        }
+        pkt.status.state = StatusState::Searching;
+        pkt.status.ok = false;
+        pkt.status.stable = false;
+        pkt.status.confidence = 0.25f;
+        pkt.status.codes = {"NO_CONTROL_LINE"};
+        pkt.status.message = "Strip seen, waiting for valid Control line";
+        pkt.data_json = "null";
+        appendViewfinderGuideOverlays(pkt, gray.width, gray.height);
+        appendOverlays(pkt, est.pose, canon_w, canon_h, step, nullptr, "#94a3b8");
+        return finish(pkt);
+    }
+
+    // 5. Temporal Stability / Lock State Machine (`Tracking` -> `Locked`)
+    miss_streak_ = 0;
+    bool is_steady = false;
+    if (has_prev_pose_) {
+        const float dx = std::abs(est.pose.cx - prev_pose_.cx);
+        const float dy = std::abs(est.pose.cy - prev_pose_.cy);
+        const float da = std::abs(est.pose.angle_deg - prev_pose_.angle_deg);
+        const float ds = std::abs(est.pose.px_per_mm - prev_pose_.px_per_mm) / std::max(1.0f, prev_pose_.px_per_mm);
+        is_steady = (dx <= cfg_.lock_max_dx_px && dy <= cfg_.lock_max_dx_px &&
+                     da <= cfg_.lock_max_dangle_deg && ds <= cfg_.lock_max_dscale_frac);
+    }
+    steady_streak_ = is_steady ? (steady_streak_ + 1) : 1;
+    prev_pose_ = est.pose;
+    has_prev_pose_ = true;
+
+    const bool locked = (steady_streak_ >= std::max(1, cfg_.lock_required_frames));
+
+    // Buffer valid canonical patch + Control-anchored 1D profiles for rolling/burst aggregation!
+    // Skip pushing duplicate video frames when an identical non-zero timestamp arrives twice.
+    const bool is_dup_ts = (meta.timestamp_ms > 0.0 && std::abs(meta.timestamp_ms - last_buffered_ts_ms_) < 1e-6);
+    const int cap = std::max(cfg_.burst_buffer_capacity, std::max(cfg_.burst_frames, cfg_.rolling_frames));
+    if (cap > 0 && !is_dup_ts) {
+        if (!burst_patches_.empty() &&
+            (burst_patches_.front().patch.width != patch.width || burst_patches_.front().patch.height != patch.height)) {
+            burst_patches_.clear();
+        }
+        if (static_cast<int>(burst_patches_.size()) >= cap) {
+            burst_patches_.pop_front();
+        }
+        burst_patches_.push_back({
+            patch, q.raw_profile, q.sig_rel_raw,
+            q.control_x_patch, q.control_y_patch, q.control_response,
+            est.pose, focus_var, glare_frac, meta.frame_index, meta.timestamp_ms, frame.width, frame.height
+        });
+        if (meta.timestamp_ms > 0.0) {
+            last_buffered_ts_ms_ = meta.timestamp_ms;
+        }
+    }
+
+    // 5b. Real-time Rolling 1D Profile Aggregation (when rolling_frames > 1)
+    //     Emits a single consistent ResultPacket every frame (live overlays + rolling profile!).
+    QuantOutput q_out = std::move(q);
+    RollingStats rolling_stats;
+    rolling_stats.used_frames = 1;
+    rolling_stats.buffer_count = static_cast<int>(burst_patches_.size());
+    rolling_stats.target_frames = std::max(1, cfg_.rolling_frames);
+    rolling_stats.culled_frames = 0;
+    rolling_stats.key_frame_index = meta.frame_index;
+
+    if (cfg_.rolling_frames > 1 && burst_patches_.size() >= 2) {
+        const int avail = static_cast<int>(burst_patches_.size());
+        const int n_roll = std::min(avail, cfg_.rolling_frames);
+        std::vector<const BufferedPatch*> roll_frames;
+        roll_frames.reserve(static_cast<size_t>(n_roll));
+        for (int i = avail - n_roll; i < avail; ++i) {
+            const auto& bp = burst_patches_[static_cast<size_t>(i)];
+            if (bp.patch.width == patch.width && bp.patch.height == patch.height) {
+                roll_frames.push_back(&bp);
+            }
+        }
+        if (roll_frames.size() >= 2) {
+            RollingStats rs;
+            rs.target_frames = cfg_.rolling_frames;
+            QuantOutput q_roll = aggregateBufferedProfiles(roll_frames, canon_ppm, rs);
+            if (q_roll.valid) {
+                q_out = std::move(q_roll);
+                rolling_stats = rs;
+            }
+        }
+    }
+
+    // 6. Populate universal ResultPacket (`schema_version: "1.0"`)
+    pkt.status.state = locked ? StatusState::Locked : StatusState::Tracking;
+    pkt.status.ok = true;
+    pkt.status.stable = locked;
+    pkt.status.confidence = clampf(0.5f + 0.5f * std::min(1.0f, q_out.control.signal / 40.0f), 0.0f, 1.0f);
+    pkt.status.message = locked ? "Locked" : "Tracking strip — hold steady";
+    pkt.data_json = buildDataJson(est.pose, q_out, focus_var, glare_frac, rolling_stats,
+                                  static_cast<float>(canon_w) * step, static_cast<float>(canon_h) * step);
+
+    appendViewfinderGuideOverlays(pkt, gray.width, gray.height);
+    appendOverlays(pkt, est.pose, canon_w, canon_h, step, &q_out, locked ? "#22c55e" : "#38bdf8");
+
+    if (cfg_.include_vectors) {
+        pkt.vectors.push_back({"x_mm", std::move(q_out.x_mm)});
+        pkt.vectors.push_back({"raw", std::move(q_out.raw_profile)});
+        pkt.vectors.push_back({"bg", std::move(q_out.global_bg)});
+        pkt.vectors.push_back({"sig_rel", std::move(q_out.sig_rel)});
+        pkt.vectors.push_back({"smooth", std::move(q_out.smoothed)});
+    }
+
+    return finish(pkt);
+}
+
+LfaComputer::QuantOutput LfaComputer::aggregateBufferedProfiles(
+    const std::vector<const BufferedPatch*>& frames,
+    float canon_ppm,
+    RollingStats& stats_out) const {
+    QuantOutput q;
+    if (frames.empty()) return q;
+
+    const int N = static_cast<int>(frames.size());
+    stats_out.buffer_count = N;
+    stats_out.used_frames = N;
+    stats_out.culled_frames = 0;
+    stats_out.key_frame_index = frames.back()->frame_index;
+
+    // Choose the median-scale frame in the window as the ground-truth reference scale
+    std::vector<size_t> scale_idx(frames.size());
+    for (size_t i = 0; i < frames.size(); ++i) scale_idx[i] = i;
+    std::sort(scale_idx.begin(), scale_idx.end(), [&](size_t a, size_t b) {
+        return frames[a]->pose.px_per_mm < frames[b]->pose.px_per_mm;
+    });
+    const BufferedPatch* ref = frames[scale_idx[frames.size() / 2]];
+    const int L = static_cast<int>(ref->sig_rel.size());
+    if (L < 20) return q;
+
+    const float xc_ref = ref->control_x_patch;
+    const float sw_px = std::max(5.0f, cfg_.stripe_width_mm * canon_ppm);
+
+    auto sample1DLinear = [](const std::vector<float>& v, float x) -> float {
+        const int n = static_cast<int>(v.size());
+        if (n <= 0) return 0.0f;
+        x = clampf(x, 0.0f, static_cast<float>(n - 1));
+        const int i0 = static_cast<int>(std::floor(x));
+        const int i1 = std::min(i0 + 1, n - 1);
+        const float a = x - static_cast<float>(i0);
+        return v[static_cast<size_t>(i0)] * (1.0f - a) + v[static_cast<size_t>(i1)] * a;
+    };
+
+    // Two-Phase Regularized 1D Profile Registration on illumination-flattened `sig_rel_raw`:
+    //   Phase 1: Sub-pixel shift-only alignment (s = 1.0) locking each Control peak dead-on to xc_ref
+    //   Phase 2: Anchored at u = 0 (Control peak), optimize scale s in [1 - max_dev, 1 + max_dev]
+    //            minimizing full-profile MSE_norm(s) + burst_scale_penalty * (s - 1)^2
+    std::vector<std::vector<float>> aligned_sig(frames.size(), std::vector<float>(static_cast<size_t>(L), 0.0f));
+    const int m_lo = clampi(static_cast<int>(std::round(0.06f * static_cast<float>(L))), 1, L - 2);
+    const int m_hi = clampi(static_cast<int>(std::round(0.94f * static_cast<float>(L))), m_lo + 1, L - 2);
+
+    for (size_t fi = 0; fi < frames.size(); ++fi) {
+        const BufferedPatch* bp = frames[fi];
+        if (bp == ref || static_cast<int>(bp->sig_rel.size()) != L) {
+            aligned_sig[fi] = bp->sig_rel;
+            continue;
+        }
+
+        // Phase 1: Fine sub-pixel Control-peak shift alignment (no scaling)
+        const float half_ctrl = 2.0f * sw_px;
+        const int c_lo = clampi(static_cast<int>(std::floor(xc_ref - half_ctrl)), 1, L - 2);
+        const int c_hi = clampi(static_cast<int>(std::ceil(xc_ref + half_ctrl)), c_lo + 1, L - 2);
+        const float max_shift = std::max(4.0f, 0.55f * sw_px);
+
+        float best_shift = 0.0f;
+        double best_ctrl_err = std::numeric_limits<double>::infinity();
+        for (float ds = -max_shift; ds <= max_shift + 1e-4f; ds += 0.25f) {
+            const float xc_try = bp->control_x_patch + ds;
+            double err = 0.0;
+            int cnt = 0;
+            for (int x = c_lo; x <= c_hi; ++x) {
+                const float u = static_cast<float>(x) - xc_ref;
+                const float xs = xc_try + u;
+                if (xs < 0.0f || xs > static_cast<float>(L - 1)) continue;
+                const float d = ref->sig_rel[static_cast<size_t>(x)] - sample1DLinear(bp->sig_rel, xs);
+                err += static_cast<double>(d) * static_cast<double>(d);
+                ++cnt;
+            }
+            if (cnt > 0 && (err / cnt) < best_ctrl_err) {
+                best_ctrl_err = err / cnt;
+                best_shift = ds;
+            }
+        }
+        const float xc_aligned = bp->control_x_patch + best_shift;
+
+        // Phase 2: Control-anchored regularized scaling (anchored at u = 0)
+        float best_scale = 1.0f;
+        if (cfg_.burst_max_scale_dev > 1e-4f && cfg_.burst_scale_penalty < 1e5f) {
+            auto evalProfileMSE = [&](float s) -> double {
+                double err = 0.0;
+                int cnt = 0;
+                for (int x = m_lo; x <= m_hi; ++x) {
+                    const float u = static_cast<float>(x) - xc_ref;
+                    const float xs = xc_aligned + u / s;
+                    if (xs < 0.0f || xs > static_cast<float>(L - 1)) continue;
+                    const float d = ref->sig_rel[static_cast<size_t>(x)] - sample1DLinear(bp->sig_rel, xs);
+                    err += static_cast<double>(d) * static_cast<double>(d);
+                    ++cnt;
+                }
+                return (cnt > 0) ? (err / static_cast<double>(cnt)) : 1e12;
+            };
+
+            const double mse_unit = std::max(1.0, evalProfileMSE(1.0f));
+            double best_cost = 1.0;
+            const float max_dev = cfg_.burst_max_scale_dev;
+            const float step_s = std::max(0.0025f, max_dev / 16.0f);
+
+            for (float ds = -max_dev; ds <= max_dev + 1e-5f; ds += step_s) {
+                const float s = 1.0f + ds;
+                const double mse_norm = evalProfileMSE(s) / mse_unit;
+                const double reg_pen = static_cast<double>(cfg_.burst_scale_penalty) * static_cast<double>(ds) * static_cast<double>(ds);
+                const double cost = mse_norm + reg_pen;
+                if (cost < best_cost) {
+                    best_cost = cost;
+                    best_scale = s;
+                }
+            }
+        }
+
+        for (int x = 0; x < L; ++x) {
+            const float u = static_cast<float>(x) - xc_ref;
+            const float xs = xc_aligned + u / best_scale;
+            aligned_sig[fi][static_cast<size_t>(x)] = sample1DLinear(bp->sig_rel, xs);
+        }
+    }
+
+    // Optional Rosner Generalized ESD statistical outlier culling relative to pointwise median profile
+    std::vector<bool> keep(frames.size(), true);
+    const bool use_esd = (cfg_.rolling_outlier_confidence > 0.0f && frames.size() >= 4);
+    std::vector<float> agg_sig(static_cast<size_t>(L), 0.0f);
+
+    if (use_esd) {
+        // Compute robust pointwise median reference M(x)
+        std::vector<float> med_ref(static_cast<size_t>(L), 0.0f);
+        std::vector<float> col(frames.size());
+        const size_t mid = frames.size() / 2;
+        for (int x = 0; x < L; ++x) {
+            for (size_t fi = 0; fi < frames.size(); ++fi) col[fi] = aligned_sig[fi][static_cast<size_t>(x)];
+            std::sort(col.begin(), col.end());
+            med_ref[static_cast<size_t>(x)] = (frames.size() % 2 == 1)
+                ? col[mid]
+                : 0.5f * (col[mid - 1] + col[mid]);
+        }
+
+        // Compute per-frame RMSE discrepancy d_i against pointwise median M(x)
+        std::vector<float> d_rmse(frames.size(), 0.0f);
+        const int span = std::max(1, m_hi - m_lo + 1);
+        for (size_t fi = 0; fi < frames.size(); ++fi) {
+            double ss = 0.0;
+            for (int x = m_lo; x <= m_hi; ++x) {
+                const double diff = static_cast<double>(aligned_sig[fi][static_cast<size_t>(x)]) -
+                                    static_cast<double>(med_ref[static_cast<size_t>(x)]);
+                ss += diff * diff;
+            }
+            d_rmse[fi] = static_cast<float>(std::sqrt(ss / static_cast<double>(span)));
+        }
+
+        auto esd = tools::detectUpperOutliersESD(d_rmse, cfg_.rolling_outlier_confidence, cfg_.rolling_max_cull);
+        stats_out.culled_frames = esd.outlier_count;
+        int retained = 0;
+        for (size_t fi = 0; fi < frames.size(); ++fi) {
+            keep[fi] = !esd.is_outlier[fi];
+            if (keep[fi]) ++retained;
+        }
+        stats_out.used_frames = std::max(1, retained);
+
+        // Mean-aggregate the ESD-cleaned retained profiles (optimal 1/sqrt(N-k*) Gaussian reduction!)
+        const double inv_ret = 1.0 / static_cast<double>(stats_out.used_frames);
+        for (int x = 0; x < L; ++x) {
+            double s = 0.0;
+            for (size_t fi = 0; fi < frames.size(); ++fi) {
+                if (keep[fi]) s += static_cast<double>(aligned_sig[fi][static_cast<size_t>(x)]);
+            }
+            agg_sig[static_cast<size_t>(x)] = static_cast<float>(s * inv_ret);
+        }
+    } else if (cfg_.burst_agg_mode == LfaBurstAggMode::ProfileMean) {
+        const double inv_n = 1.0 / static_cast<double>(frames.size());
+        for (int x = 0; x < L; ++x) {
+            double s = 0.0;
+            for (size_t fi = 0; fi < frames.size(); ++fi) s += static_cast<double>(aligned_sig[fi][static_cast<size_t>(x)]);
+            agg_sig[static_cast<size_t>(x)] = static_cast<float>(s * inv_n);
+        }
+    } else {
+        std::vector<float> col(frames.size());
+        const size_t mid = frames.size() / 2;
+        for (int x = 0; x < L; ++x) {
+            for (size_t fi = 0; fi < frames.size(); ++fi) col[fi] = aligned_sig[fi][static_cast<size_t>(x)];
+            std::sort(col.begin(), col.end());
+            agg_sig[static_cast<size_t>(x)] = (frames.size() % 2 == 1)
+                ? col[mid]
+                : 0.5f * (col[mid - 1] + col[mid]);
+        }
+    }
+
+    // Identify the "medoid" key frame among retained frames (minimum RMSE to final aggregated profile)
+    double best_medoid_ss = std::numeric_limits<double>::infinity();
+    float resp_sum = 0.0f;
+    int resp_cnt = 0;
+    for (size_t fi = 0; fi < frames.size(); ++fi) {
+        if (!keep[fi]) continue;
+        resp_sum += frames[fi]->control_response;
+        ++resp_cnt;
+        double ss = 0.0;
+        for (int x = m_lo; x <= m_hi; ++x) {
+            const double diff = static_cast<double>(aligned_sig[fi][static_cast<size_t>(x)]) -
+                                static_cast<double>(agg_sig[static_cast<size_t>(x)]);
+            ss += diff * diff;
+        }
+        if (ss < best_medoid_ss) {
+            best_medoid_ss = ss;
+            stats_out.key_frame_index = frames[fi]->frame_index;
+        }
+    }
+
+    const float mean_resp = (resp_cnt > 0) ? (resp_sum / static_cast<float>(resp_cnt)) : ref->control_response;
+    q = quantifyFrom1DProfile(agg_sig, xc_ref, ref->control_y_patch, mean_resp, canon_ppm, true);
+    return q;
+}
+
+ResultPacket LfaComputer::computeRegisteredBurstAverage(int max_frames) const {
+    using Clock = std::chrono::steady_clock;
+    const auto t_start = Clock::now();
+
+    ResultPacket pkt;
+    pkt.analyzer_id = id();
+    pkt.analyzer_version = version();
+
+    if (burst_patches_.empty()) {
+        pkt.status.state = StatusState::Searching;
+        pkt.status.ok = false;
+        pkt.status.codes = {"EMPTY_BURST_BUFFER"};
+        pkt.status.message = "No valid registered frames buffered for burst averaging.";
+        return pkt;
+    }
+
+    const int avail = static_cast<int>(burst_patches_.size());
+    const int req_n = (max_frames > 0) ? max_frames : cfg_.burst_frames;
+    const int n_use = (req_n > 0 && req_n < avail) ? req_n : avail;
+    const auto& latest = burst_patches_.back();
+    const int pw = latest.patch.width;
+    const int ph = latest.patch.height;
+
+    std::vector<const BufferedPatch*> frames;
+    frames.reserve(static_cast<size_t>(n_use));
+    float focus_sum = 0.0f;
+    float glare_sum = 0.0f;
+    for (int i = avail - n_use; i < avail; ++i) {
+        const auto& bp = burst_patches_[static_cast<size_t>(i)];
+        if (bp.patch.width != pw || bp.patch.height != ph) continue;
+        frames.push_back(&bp);
+        focus_sum += bp.focus_var;
+        glare_sum += bp.glare_frac;
+    }
+    const int count = static_cast<int>(frames.size());
+    if (count <= 0) return pkt;
+    const float inv_n = 1.0f / static_cast<float>(count);
+
+    const float canon_ppm = (cfg_.registration_mode == LfaRegistrationMode::FixedRoi)
+        ? latest.pose.px_per_mm
+        : cfg_.canonical_px_per_mm;
+
+    QuantOutput q;
+    RollingStats rolling_stats;
+    rolling_stats.used_frames = count;
+    rolling_stats.buffer_count = count;
+    rolling_stats.target_frames = req_n;
+    rolling_stats.culled_frames = 0;
+    rolling_stats.key_frame_index = latest.frame_index;
+
+    const bool use_profile_mode = (cfg_.burst_agg_mode == LfaBurstAggMode::ProfileMean ||
+                                   cfg_.burst_agg_mode == LfaBurstAggMode::ProfileMedian);
+
+    if (use_profile_mode && !latest.sig_rel.empty()) {
+        q = aggregateBufferedProfiles(frames, canon_ppm, rolling_stats);
+    } else {
+        // 2D Canonical Patch aggregation (ImageMean or ImageMedian)
+        ImageF32 agg_patch(pw, ph, 0.0f);
+        if (cfg_.burst_agg_mode == LfaBurstAggMode::ImageMean) {
+            for (const auto* bp : frames) {
+                for (size_t k = 0; k < agg_patch.size(); ++k) agg_patch.data[k] += bp->patch.data[k];
+            }
+            for (float& v : agg_patch.data) v *= inv_n;
+        } else {
+            std::vector<float> vals(frames.size());
+            const size_t mid = frames.size() / 2;
+            for (size_t k = 0; k < agg_patch.size(); ++k) {
+                for (size_t fi = 0; fi < frames.size(); ++fi) vals[fi] = frames[fi]->patch.data[k];
+                std::sort(vals.begin(), vals.end());
+                agg_patch.data[k] = (frames.size() % 2 == 1) ? vals[mid] : 0.5f * (vals[mid - 1] + vals[mid]);
+            }
+        }
+        q = quantifyCanonicalPatch(agg_patch, canon_ppm, false);
+    }
+
+    pkt.frame_index = latest.frame_index;
+    pkt.timestamp_ms = latest.timestamp_ms;
+    pkt.width = latest.img_w;
+    pkt.height = latest.img_h;
+    pkt.status.state = q.valid ? StatusState::Locked : StatusState::Degraded;
+    pkt.status.ok = q.valid;
+    pkt.status.stable = q.valid;
+    pkt.status.confidence = q.valid ? 0.98f : 0.0f;
+    pkt.status.message = q.valid ? "Registered burst capture complete" : "Burst quantification failed";
+
+    if (q.valid) {
+        const float step = latest.pose.px_per_mm / std::max(1e-3f, canon_ppm);
+        pkt.data_json = buildDataJson(latest.pose, q, focus_sum * inv_n, glare_sum * inv_n, rolling_stats,
+                                      static_cast<float>(pw) * step, static_cast<float>(ph) * step);
+        appendViewfinderGuideOverlays(pkt, latest.img_w, latest.img_h);
+        appendOverlays(pkt, latest.pose, pw, ph, step, &q, "#22c55e");
+        if (cfg_.include_vectors) {
+            pkt.vectors.push_back({"x_mm", std::move(q.x_mm)});
+            pkt.vectors.push_back({"raw", std::move(q.raw_profile)});
+            pkt.vectors.push_back({"bg", std::move(q.global_bg)});
+            pkt.vectors.push_back({"sig_rel", std::move(q.sig_rel)});
+            pkt.vectors.push_back({"smooth", std::move(q.smoothed)});
+        }
+    }
+
+    pkt.elapsed_ms = std::chrono::duration<double, std::milli>(Clock::now() - t_start).count();
+    return pkt;
+}
+
+} // namespace computers
+} // namespace fia

@@ -1,0 +1,57 @@
+#pragma once
+
+#include "fia/tools/types.hpp"
+
+namespace fia {
+namespace tools {
+
+enum class ChannelMode : uint8_t {
+    Red = 0,
+    Green = 1,
+    Blue = 2,
+    Luma = 3,          // Rec. 709 luma: 0.2126 R + 0.7152 G + 0.0722 B
+    GreenOverRed = 4,  // G / max(R, 1)
+    RedOverGreen = 5   // R / max(G, 1)
+};
+
+// Extract a single float32 channel (0..255 scale for R/G/B/Luma; raw ratio for G/R and R/G)
+// in a single fused pass with optional ROI crop and 90-degree clockwise rotation (0, 90, 180, 270).
+ImageF32 extractChannel(const ImageView& src,
+                        ChannelMode mode = ChannelMode::Green,
+                        Rect roi = {},
+                        int rotate_cw_deg = 0);
+
+// Bilinear sample at floating-point (x, y) in image coordinates.
+// Clamps coordinates to image edges when clamp_border is true; otherwise returns border_val outside bounds.
+float sampleBilinear(const ImageF32& img, float x, float y,
+                     bool clamp_border = true, float border_val = 0.0f);
+
+// Sample an oriented rectangular patch centered at `center` with primary axis along `angle_deg`
+// (0 deg = +x horizontal right; positive = clockwise in standard image coordinates with +y down).
+// Each patch pixel advances by `src_step_x` / `src_step_y` source pixels (1.0 = native 1:1 resolution).
+ImageF32 sampleOrientedPatch(const ImageF32& src,
+                             Point2f center,
+                             float angle_deg,
+                             int out_w,
+                             int out_h,
+                             float src_step_x = 1.0f,
+                             float src_step_y = 1.0f,
+                             bool clamp_border = true,
+                             float border_val = 0.0f);
+
+// Anti-aliased area/box-averaged downsampling by an integer factor (>= 1).
+// Never skips pixels, preventing high-frequency aliasing and boosting coarse SNR.
+ImageF32 downsampleArea(const ImageF32& src, int factor);
+
+// Anti-aliased area-averaged downsampling so max(width, height) <= max_dim.
+// Sets out_scale = dst_dim / src_dim (<= 1.0).
+ImageF32 downsampleToMaxDim(const ImageF32& src, int max_dim, float& out_scale);
+
+// Focus/sharpness metric: variance of the discrete 3x3 Laplacian response inside roi (or full image).
+float computeLaplacianVariance(const ImageF32& img, Rect roi = {});
+
+// Glare/saturation metric: fraction of pixels >= thresh inside roi (or full image), in [0, 1].
+float computeSaturationFraction(const ImageF32& img, float thresh = 252.0f, Rect roi = {});
+
+} // namespace tools
+} // namespace fia
