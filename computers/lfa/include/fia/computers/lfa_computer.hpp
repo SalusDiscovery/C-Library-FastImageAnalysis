@@ -58,15 +58,15 @@ struct LfaConfig {
 
     // Guide / viewfinder orientation, Control-line tick mark prior & overlay styling
     LfaGuideOrientation guide_orientation = LfaGuideOrientation::Auto;
-    float guide_tick_norm = 0.65f;       // Tick/dot position along center axis (0.65 -> right in landscape, 0.35 from top in portrait)
+    float guide_tick_norm = 0.50f;       // Centered Control alignment target (0.50 = center of viewfinder; flip-invariant!)
     float guide_pos_sigma_frac = 0.075f; // Spatial Gaussian prior sigma around tick mark (fraction of min(W,H))
     float guide_angle_sigma_deg = 12.0f; // Angular Gaussian prior sigma around guide orientation
     float guide_max_angle_dev_deg = 32.0f; // Hard angular gate around chosen guide orientation
     bool guide_tick_dot = true;          // true = crisp dot/circle marker on guideline; false = crossbar tick
-    std::string guide_color = "rgba(203,213,225,0.68)";
-    std::string guide_tick_color = "rgba(250,204,21,0.92)";
-    float guide_line_width = 1.5f;
-    float guide_dot_radius = 6.0f;
+    std::string guide_color = "rgba(226,232,240,0.85)";
+    std::string guide_tick_color = "rgba(250,204,21,0.95)";
+    float guide_line_width = 6.0f;
+    float guide_dot_radius = 24.0f;
 
     // Guide / fixed ROI (used in FixedRoi or GuideAssisted mode)
     Rect roi = {};

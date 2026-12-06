@@ -1323,11 +1323,16 @@ LfaComputer::StripPoseEstimate LfaComputer::detectStripByControlLine(const Image
             const float want_other_mm = clampf(8.0f, 5.0f, cfg_.strip_length_mm * 0.32f);
             float want_neg = -want_test_mm * ppm;
             float want_pos = want_other_mm * ppm;
-            if (guide.active && angleDiffMod360(refined_angle, guide.guide_angle_deg) > 90.0f) {
-                std::swap(want_neg, want_pos);
-                want_neg = -want_neg;
-                want_pos = -want_pos;
-            } else if (!guide.active && std::abs(u_pos) > std::abs(u_neg) * 1.12f) {
+            // Flip-invariant orientation: place the longer Test-side span toward whichever side of
+            // Control physically has more strip/window membrane (works regardless of 180-deg strip flip!).
+            // Fall back to guide default only if both traced sides are nearly symmetric.
+            const bool pos_longer = (std::abs(u_pos) > std::abs(u_neg) * 1.08f);
+            const bool neg_longer = (std::abs(u_neg) > std::abs(u_pos) * 1.08f);
+            bool test_on_pos = pos_longer;
+            if (!pos_longer && !neg_longer && guide.active) {
+                test_on_pos = (angleDiffMod360(refined_angle, guide.guide_angle_deg) > 90.0f);
+            }
+            if (test_on_pos) {
                 std::swap(want_neg, want_pos);
                 want_neg = -want_neg;
                 want_pos = -want_pos;
@@ -2402,21 +2407,28 @@ void LfaComputer::appendOverlays(ResultPacket& pkt, const Pose2D& pose, int patc
 void LfaComputer::appendViewfinderGuideOverlays(ResultPacket& pkt, int img_w, int img_h) const {
     const ViewfinderGuide g = computeViewfinderGuide(cfg_, img_w, img_h);
     if (!g.active) return;
-    // Dashed center guideline across the viewfinder
+    // Scale thickness smoothly with image resolution so the guide stays crisp on both 640p and 1280p+ phones
+    const float res_scale = clampf(static_cast<float>(std::min(img_w, img_h)) / 720.0f, 0.75f, 2.0f);
+    const float lw = cfg_.guide_line_width * res_scale;
+    const float dot_r = cfg_.guide_dot_radius * res_scale;
+
+    // Bold dashed center guideline across the viewfinder
     pkt.overlays.push_back(OverlayPrimitive::makeLine(
         g.axis_x1, g.axis_y1, g.axis_x2, g.axis_y2,
-        "guide_axis", cfg_.guide_color, cfg_.guide_line_width, true));
-    // High-visibility Control-line alignment marker (clean dot/ring or crossbar tick)
+        "guide_axis", cfg_.guide_color, lw, true));
+    // High-visibility Control-line target ring + center bullseye dot (or crossbar tick)
     if (cfg_.guide_tick_dot) {
         pkt.overlays.push_back(OverlayPrimitive::makeCircle(
-            g.tick_x, g.tick_y, cfg_.guide_dot_radius,
-            "guide_tick", cfg_.guide_tick_color, std::max(2.0f, cfg_.guide_line_width), false, "C"));
-        pkt.overlays.push_back(OverlayPrimitive::makePoint(
-            g.tick_x, g.tick_y, "guide_tick_center", cfg_.guide_tick_color));
+            g.tick_x, g.tick_y, dot_r,
+            "guide_tick", cfg_.guide_tick_color, lw, false, "C"));
+        auto center_pt = OverlayPrimitive::makePoint(
+            g.tick_x, g.tick_y, "guide_tick_center", cfg_.guide_tick_color);
+        center_pt.stroke_width = lw;
+        pkt.overlays.push_back(std::move(center_pt));
     } else {
         pkt.overlays.push_back(OverlayPrimitive::makeLine(
             g.tick_x1, g.tick_y1, g.tick_x2, g.tick_y2,
-            "guide_tick", cfg_.guide_tick_color, std::max(2.0f, cfg_.guide_line_width), false, "C guide"));
+            "guide_tick", cfg_.guide_tick_color, lw, false, "C guide"));
     }
 }
 
