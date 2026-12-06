@@ -73,7 +73,7 @@ struct LfaConfig {
     int rotate_cw_deg = 0;
 
     // Physical strip geometry (mm) — self-adjusts automatically with live `px_per_mm` in AutoStrip/GuideAssisted!
-    float strip_length_mm = 22.0f;
+    float strip_length_mm = 26.0f;
     float strip_width_mm = 4.5f;
     float stripe_width_mm = 0.9f;
     float profile_width_ratio = 0.60f; // Fraction of strip_width_mm integrated for 1D profile
@@ -87,6 +87,7 @@ struct LfaConfig {
     float test_offset_strip_mult = -1.25f; // Used when test_spacing_mode == StripWidthMult (offset = mult * strip_width_mm)
     float test_search_sigma_mm = 1.0f;     // Gaussian positional prior SD (mm) around guessed Test location
     float test_dist_rank_power = 0.0f;     // Optional 1/DistRank^p factor layered on Gaussian Test prior (0.0 = pure Gaussian)
+    float magenta_ratio_penalty = 2.0f;    // Exponent p for ratio-based magenta discriminator (G/max(R,B))^p vs neutral shadows
     bool auto_test_direction = true;       // Automatically search toward strip interior regardless of strip flip
     float min_peak_mad_mult = 3.5f;        // # of background MADs required for a Test peak to pull anchor away from guess
     float min_peak_abs_floor = 4.0f;       // Minimum absolute amplitude floor (0..255 scale) for peak pull (0 = pure MAD)
@@ -139,13 +140,15 @@ struct LfaConfig {
     float glare_thresh = 254.0f;       // True 8-bit saturation clipping threshold (254..255)
     float min_control_signal = 12.0f;  // Below -> SEARCHING / NO_CONTROL_LINE
 
-    // Temporal lock, pose smoothing & fixed-span box anchoring
-    bool fixed_box_from_control = true; // Anchor strip box length relative to Control & expected Test distance (prevents end-wall jitter!)
-    float pose_smooth_alpha = 0.28f;    // Velocity-adaptive EMA pose smoothing (0.28 when still -> up to 0.85 on fast pan; 1.0 = off)
-    int lock_required_frames = 5;    // Consecutive steady valid frames to reach StatusState::Locked
-    float lock_max_dx_px = 3.5f;
-    float lock_max_dangle_deg = 1.2f;
-    float lock_max_dscale_frac = 0.04f;
+    // Result-based temporal lock, pose smoothing & fixed-span box anchoring
+    bool fixed_box_from_control = true;    // Anchor strip box length relative to Control & expected Test distance
+    float pose_smooth_alpha = 0.28f;       // Velocity-adaptive EMA pose smoothing (0.28 when still -> up to 0.85 on fast pan; 1.0 = off)
+    int lock_required_frames = 3;          // Minimum steady frames in single-frame mode (in rolling mode, uses rolling_frames)
+    float lock_max_ctrl_rel_dev = 0.03f;   // Result-based lock: Control peak quantification within +/-3% across lock window
+    bool lock_require_zero_outliers = true; // Result-based lock: require 0 ESD-culled outlier frames in active rolling window
+    float lock_max_dx_px = 18.0f;          // Legacy pose-stability parameter (retained for JSON config compatibility)
+    float lock_max_dangle_deg = 4.5f;
+    float lock_max_dscale_frac = 0.10f;
     int burst_frames = 5;            // Default number of frames N to aggregate on explicit burst capture
     int burst_buffer_capacity = 16;  // Ring-buffer capacity (automatically >= max(burst_frames, rolling_frames))
     LfaBurstAggMode burst_agg_mode = LfaBurstAggMode::ProfileMedian;
@@ -246,13 +249,15 @@ private:
     StripPoseEstimate detectStripByControlLine(const ImageView& frame, const ImageF32& gray, const Rect& roi) const;
     StripPoseEstimate detectStripIlluminationFlattened(const ImageF32& gray) const;
     QuantOutput quantifyCanonicalPatch(const ImageF32& patch, float px_per_mm, bool refine_tilt,
-                                       float control_guess_norm_x_override = -1.0f) const;
+                                       float control_guess_norm_x_override = -1.0f,
+                                       const std::vector<float>* chroma_profile = nullptr) const;
     QuantOutput quantifyFrom1DProfile(const std::vector<float>& raw_profile,
                                       float control_x_px,
                                       float control_y_px,
                                       float control_response,
                                       float px_per_mm,
-                                      bool already_flattened = false) const;
+                                      bool already_flattened = false,
+                                      const std::vector<float>* chroma_profile = nullptr) const;
     struct RollingStats {
         int used_frames = 1;
         int buffer_count = 1;
@@ -263,8 +268,9 @@ private:
 
     struct BufferedPatch {
         ImageF32 patch;
-        std::vector<float> raw_profile; // Inverted 1D raw profile
-        std::vector<float> sig_rel;     // Pre-suppressNoise illumination-flattened 1D profile
+        std::vector<float> raw_profile;    // Inverted 1D raw profile
+        std::vector<float> sig_rel;        // Pre-suppressNoise illumination-flattened 1D profile
+        std::vector<float> chroma_profile; // Optional 1D RGB ratio profile G/max(R,B) (~1.0 neutral shadow, <1.0 magenta)
         float control_x_patch = 0.0f;
         float control_y_patch = 0.0f;
         float control_response = 0.0f;
@@ -300,6 +306,7 @@ private:
     int steady_streak_ = 0;
     int miss_streak_ = 0;
     double last_buffered_ts_ms_ = -1.0;
+    std::deque<float> ctrl_signal_history_; // Recent quantified Control peaks for result-based lock steadiness
     std::deque<BufferedPatch> burst_patches_;
 };
 

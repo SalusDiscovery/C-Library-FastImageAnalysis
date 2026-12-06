@@ -429,6 +429,7 @@ void LfaComputer::reset() {
     steady_streak_ = 0;
     miss_streak_ = 0;
     last_buffered_ts_ms_ = -1.0;
+    ctrl_signal_history_.clear();
     burst_patches_.clear();
 }
 
@@ -537,6 +538,7 @@ bool LfaComputer::configure(std::string_view json_config, std::string& error_out
     if (findJsonNumber(json_config, "test_search_sigma_mm", d)) cfg_.test_search_sigma_mm = std::max(0.25f, static_cast<float>(d));
     if (findJsonNumber(json_config, "test_search_sigma_sw", d)) cfg_.test_search_sigma_mm = std::max(0.25f, static_cast<float>(d) * cfg_.stripe_width_mm);
     if (findJsonNumber(json_config, "test_dist_rank_power", d)) cfg_.test_dist_rank_power = std::max(0.0f, static_cast<float>(d));
+    if (findJsonNumber(json_config, "magenta_ratio_penalty", d)) cfg_.magenta_ratio_penalty = clampf(static_cast<float>(d), 0.0f, 10.0f);
     if (findJsonBool(json_config, "auto_test_direction", b)) cfg_.auto_test_direction = b;
     if (findJsonNumber(json_config, "min_peak_mad_mult", d)) cfg_.min_peak_mad_mult = std::max(0.0f, static_cast<float>(d));
     if (findJsonNumber(json_config, "min_peak_abs_floor", d)) cfg_.min_peak_abs_floor = std::max(0.0f, static_cast<float>(d));
@@ -570,6 +572,8 @@ bool LfaComputer::configure(std::string_view json_config, std::string& error_out
     if (findJsonBool(json_config, "fixed_box_from_control", b)) cfg_.fixed_box_from_control = b;
     if (findJsonNumber(json_config, "pose_smooth_alpha", d)) cfg_.pose_smooth_alpha = clampf(static_cast<float>(d), 0.05f, 1.0f);
     if (findJsonNumber(json_config, "lock_required_frames", d)) cfg_.lock_required_frames = static_cast<int>(d);
+    if (findJsonNumber(json_config, "lock_max_ctrl_rel_dev", d)) cfg_.lock_max_ctrl_rel_dev = clampf(static_cast<float>(d), 0.005f, 0.50f);
+    if (findJsonBool(json_config, "lock_require_zero_outliers", b)) cfg_.lock_require_zero_outliers = b;
     if (findJsonNumber(json_config, "burst_frames", d)) {
         cfg_.burst_frames = std::max(1, static_cast<int>(d));
         if (cfg_.burst_buffer_capacity < cfg_.burst_frames) {
@@ -649,10 +653,11 @@ LfaComputer::StripPoseEstimate LfaComputer::detectStripByControlLine(const Image
         const float b = sb.data[i];
         const float red_excess = std::max(0.0f, r - g);
         const float blue_excess = std::max(0.0f, b - g);
-        const float purple_excess = std::max(0.0f, b - r);
         line_map.data[i] = clampf(g - 0.55f * red_excess - 0.35f * blue_excess, -128.0f, 255.0f);
-        const float dye = std::max({red_excess, 0.85f * blue_excess, 0.70f * purple_excess});
-        chroma_map.data[i] = clampf(255.0f - 2.2f * dye, 0.0f, 255.0f);
+        // Smooth, continuous, exposure-invariant RGB ratio map (no hard color clamping!):
+        // Neutral white membrane & neutral gray shadows stay flat at ~255; magenta/red/purple lines dip smoothly.
+        const float g_ratio = (g + 16.0f) / (std::max(r, b) + 16.0f);
+        chroma_map.data[i] = clampf(255.0f * g_ratio, 0.0f, 255.0f);
     }
 
     // 2. Multi-scale rotation-invariant 2D Hessian dark-ridge proposals (0..180 deg, wide zoom span)
@@ -994,15 +999,9 @@ LfaComputer::StripPoseEstimate LfaComputer::detectStripByControlLine(const Image
         const float magenta_purity = clampf(magenta_excess / std::max(10.0f, dG), 0.0f, 1.0f);
         float chroma_mult = 1.0f + 2.8f * chroma_purity;
         if (is_color_frame && cfg_.conjugate_color == LfaConjugateColor::Magenta) {
-            // Strongly favor magenta/red/pink/purple conjugates while smoothly suppressing neutral
-            // black/gray text, QR codes, and shadow lines (0.22x) without hard-dropping very dark
-            // saturated violet/maroon lines under cool LED illumination.
+            // Smooth, continuous chroma weighting (no piecewise threshold jump on dark/borderline Control lines!)
             const float dye_signal = std::max(magenta_purity, 0.75f * chroma_purity);
-            if (dye_signal < 0.06f) {
-                chroma_mult = 0.22f + 13.0f * dye_signal;
-            } else {
-                chroma_mult = 1.0f + 3.8f * dye_signal;
-            }
+            chroma_mult = 0.28f + 4.5f * dye_signal;
         }
 
         // Saturating contrast term so pitch-black printed text (dip=200) cannot overpower a genuine
@@ -1320,8 +1319,8 @@ LfaComputer::StripPoseEstimate LfaComputer::detectStripByControlLine(const Image
                     max_test_off_mm = std::max(max_test_off_mm, std::abs(tl.offset_mm));
                 }
             }
-            const float want_test_mm = clampf(max_test_off_mm + 4.5f, 9.0f, cfg_.strip_length_mm * 0.72f);
-            const float want_other_mm = clampf(4.5f, 3.0f, cfg_.strip_length_mm * 0.28f);
+            const float want_test_mm = clampf(max_test_off_mm + 11.5f, 15.0f, cfg_.strip_length_mm * 0.70f);
+            const float want_other_mm = clampf(8.0f, 5.0f, cfg_.strip_length_mm * 0.32f);
             float want_neg = -want_test_mm * ppm;
             float want_pos = want_other_mm * ppm;
             if (guide.active && angleDiffMod360(refined_angle, guide.guide_angle_deg) > 90.0f) {
@@ -1724,7 +1723,8 @@ LfaComputer::StripPoseEstimate LfaComputer::detectStripIlluminationFlattened(con
 LfaComputer::QuantOutput LfaComputer::quantifyCanonicalPatch(const ImageF32& patch,
                                                              float px_per_mm,
                                                              bool refine_tilt,
-                                                             float control_guess_norm_x_override) const {
+                                                             float control_guess_norm_x_override,
+                                                             const std::vector<float>* chroma_profile) const {
     QuantOutput q;
     if (patch.empty() || px_per_mm <= 0.0f) return q;
 
@@ -1849,7 +1849,7 @@ LfaComputer::QuantOutput LfaComputer::quantifyCanonicalPatch(const ImageF32& pat
         z = tools::adjustIntensity(prof.signal, 0.0f, 255.0f, 255.0f, 0.0f);
     }
 
-    auto out_q = quantifyFrom1DProfile(z, q.control_x_patch, q.control_y_patch, q.control_response, px_per_mm);
+    auto out_q = quantifyFrom1DProfile(z, q.control_x_patch, q.control_y_patch, q.control_response, px_per_mm, false, chroma_profile);
     out_q.tilt_refinement_deg = q.tilt_refinement_deg;
     return out_q;
 }
@@ -1859,7 +1859,8 @@ LfaComputer::QuantOutput LfaComputer::quantifyFrom1DProfile(const std::vector<fl
                                                             float control_y_px,
                                                             float control_response,
                                                             float px_per_mm,
-                                                            bool already_flattened) const {
+                                                            bool already_flattened,
+                                                            const std::vector<float>* chroma_profile) const {
     QuantOutput q;
     const int L = static_cast<int>(raw_profile.size());
     if (L < 20 || px_per_mm <= 0.0f) return q;
@@ -1958,6 +1959,32 @@ LfaComputer::QuantOutput LfaComputer::quantifyFrom1DProfile(const std::vector<fl
         }
     }
 
+    // Ratio-based magenta color discriminator: `chroma_profile[x]` holds `G / max(R, B)` (~1.0 on neutral
+    // white membrane AND neutral gray shadows, <1.0 on magenta/red/pink/purple dye lines!).
+    // White-balanced relative ratio `r_rel = r_peak / r_flank` stays ~1.0 on any neutral shadow under
+    // any lighting tint, and drops sharply (<0.95 -> 0.30) on true magenta peaks!
+    const bool has_chroma = (chroma_profile != nullptr &&
+                             static_cast<int>(chroma_profile->size()) == L &&
+                             cfg_.conjugate_color == LfaConjugateColor::Magenta &&
+                             cfg_.magenta_ratio_penalty > 0.0f);
+    auto evalPeakRelGreenRatio = [&](int idx_g) -> float {
+        if (!has_chroma) return -1.0f;
+        const int r_pk = std::max(1, sw_px / 4);
+        const int fl_off = std::max(4, static_cast<int>(std::round(1.8f * static_cast<float>(sw_px))));
+        auto avgWin = [&](int c, int rad) -> float {
+            const int lo = clampi(c - rad, 0, L - 1);
+            const int hi = clampi(c + rad, lo, L - 1);
+            double sum = 0.0;
+            for (int i = lo; i <= hi; ++i) sum += (*chroma_profile)[static_cast<size_t>(i)];
+            return static_cast<float>(sum / static_cast<double>(hi - lo + 1));
+        };
+        const float r_pk_val = avgWin(idx_g, r_pk);
+        const float r_fl_l = avgWin(idx_g - fl_off, r_pk);
+        const float r_fl_r = avgWin(idx_g + fl_off, r_pk);
+        const float r_bg = std::max(0.15f, std::max(r_fl_l, r_fl_r));
+        return std::max(0.05f, r_pk_val / r_bg);
+    };
+
     // Sort by expected_x ascending so Voronoi midpoints work identically for positive or negative offsets
     std::vector<size_t> order(slots.size());
     for (size_t i = 0; i < slots.size(); ++i) order[i] = i;
@@ -2042,7 +2069,18 @@ LfaComputer::QuantOutput LfaComputer::quantifyFrom1DProfile(const std::vector<fl
                             rank_div = std::pow(static_cast<double>(dranks[ci]),
                                                 static_cast<double>(cfg_.test_dist_rank_power));
                         }
-                        const double sc = (static_cast<double>(val) * gauss_w) / std::max(1.0, rank_div);
+                        const double sc_base = (static_cast<double>(val) * gauss_w) / std::max(1.0, rank_div);
+                        double chroma_mult = 1.0;
+                        if (has_chroma) {
+                            const float r_rel = evalPeakRelGreenRatio(z_lo + cands[ci].index);
+                            if (r_rel > 0.0f) {
+                                // Pure smooth continuous ratio penalty: score / (G / max(R, B))^p (zero hard thresholds/clamps!)
+                                const double ratio_pen = std::pow(static_cast<double>(r_rel),
+                                                                  static_cast<double>(cfg_.magenta_ratio_penalty));
+                                chroma_mult = 1.0 / std::max(0.05, ratio_pen);
+                            }
+                        }
+                        const double sc = sc_base * chroma_mult;
                         if (sc > best_score) {
                             best_score = sc;
                             best_x = static_cast<float>(z_lo + cands[ci].index);
@@ -2188,7 +2226,18 @@ LfaComputer::QuantOutput LfaComputer::quantifyFrom1DProfile(const std::vector<fl
                     spacing_conf = 0.25f + 0.75f * std::exp(-0.5f * (err_mm * err_mm) / (tol_mm * tol_mm));
                 }
             }
-            m.confidence = clampf(snr_conf * spacing_conf, 0.0f, 1.0f);
+            float chroma_conf = 1.0f;
+            if (!sl.is_control && has_chroma && m.signal > 1.0f) {
+                const int pk_idx_g = clampi(static_cast<int>(std::round(q.control_x_patch + m.peak_x_mm * px_per_mm)), 0, L - 1);
+                const float r_rel = evalPeakRelGreenRatio(pk_idx_g);
+                if (r_rel > 0.0f) {
+                    const double ratio_pen = std::pow(static_cast<double>(r_rel),
+                                                      static_cast<double>(cfg_.magenta_ratio_penalty));
+                    const float amp_w = m.signal / (m.signal + 18.0f); // Smooth C-infinity weight in [0..1)
+                    chroma_conf = static_cast<float>(1.0 + amp_w * (0.25 - 0.55 * std::min(1.5, ratio_pen)));
+                }
+            }
+            m.confidence = clampf(snr_conf * spacing_conf * chroma_conf, 0.0f, 1.0f);
         }
         all_meas[si] = m;
     }
@@ -2429,6 +2478,7 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
         ++miss_streak_;
         if (miss_streak_ >= 3) {
             has_prev_pose_ = false;
+            ctrl_signal_history_.clear();
             burst_patches_.clear();
             last_buffered_ts_ms_ = -1.0;
         }
@@ -2454,7 +2504,6 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
 
     // Velocity-adaptive temporal pose smoothing across consecutive live video frames:
     // eliminates single-frame bounding-box micro-jitter while staying responsive to deliberate camera pans!
-    const Pose2D raw_pose = est.pose;
     if (cfg_.registration_mode != LfaRegistrationMode::FixedRoi &&
         has_prev_pose_ && cfg_.pose_smooth_alpha < 0.999f) {
         const float min_dim = static_cast<float>(std::min(gray.width, gray.height));
@@ -2571,6 +2620,7 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
     if (!degraded_codes.empty()) {
         steady_streak_ = 0;
         has_prev_pose_ = false;
+        ctrl_signal_history_.clear();
         pkt.status.state = StatusState::Degraded;
         pkt.status.ok = false;
         pkt.status.stable = false;
@@ -2583,16 +2633,65 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
         return finish(pkt);
     }
 
+    // Fast 1D RGB Ratio Profile `r(x) = clamp(G / max(1, max(R, B)), 0, 1.25)` along the strip centerline:
+    // stays flat at ~1.0 across neutral gray cassette shadows regardless of brightness, and dips <1.0 on magenta dye!
+    auto sampleChromaProfile = [&](const Pose2D& p) -> std::vector<float> {
+        std::vector<float> prof;
+        const bool is_color = (frame.format == PixelFormat::RGBA8 ||
+                               frame.format == PixelFormat::RGB8 ||
+                               frame.format == PixelFormat::BGRA8);
+        if (!is_color || cfg_.conjugate_color != LfaConjugateColor::Magenta || canon_w < 20) {
+            return prof;
+        }
+        const int bpp = (frame.format == PixelFormat::RGB8) ? 3 : 4;
+        const int r_idx = (frame.format == PixelFormat::BGRA8) ? 2 : 0;
+        const int g_idx = 1;
+        const int b_idx = (frame.format == PixelFormat::BGRA8) ? 0 : 2;
+        const float rad = p.angle_deg * 0.017453292519943295f;
+        const float ux = std::cos(rad), uy = std::sin(rad);
+        const float vx = -uy, vy = ux;
+        const float half_w = 0.5f * static_cast<float>(canon_w - 1);
+        const float half_band = 0.28f * static_cast<float>(canon_h) * step;
+        prof.resize(static_cast<size_t>(canon_w), 1.0f);
+        for (int xi = 0; xi < canon_w; ++xi) {
+            const float u = (static_cast<float>(xi) - half_w) * step;
+            const float bx = p.cx + u * ux;
+            const float by = p.cy + u * uy;
+            float sum_r = 0.0f, sum_g = 0.0f, sum_b = 0.0f;
+            for (int k = -2; k <= 2; ++k) {
+                const float v = (static_cast<float>(k) * 0.5f) * half_band;
+                const int px = clampi(static_cast<int>(std::round(bx + v * vx)), 0, frame.width - 1);
+                const int py = clampi(static_cast<int>(std::round(by + v * vy)), 0, frame.height - 1);
+                const uint8_t* ptr = frame.data + static_cast<size_t>(py) * static_cast<size_t>(frame.stride_bytes) +
+                                     static_cast<size_t>(px) * static_cast<size_t>(bpp);
+                sum_r += static_cast<float>(ptr[r_idx]);
+                sum_g += static_cast<float>(ptr[g_idx]);
+                sum_b += static_cast<float>(ptr[b_idx]);
+            }
+            // Smooth regularized ratio (+80 over 5-px sum = +16/px) avoids division noise on very dark lines
+            // without any hard clamping jitter!
+            prof[static_cast<size_t>(xi)] = (sum_g + 80.0f) / (std::max(sum_r, sum_b) + 80.0f);
+        }
+        return prof;
+    };
+
+    std::vector<float> chroma_prof = (cfg_.registration_mode == LfaRegistrationMode::FixedRoi)
+        ? std::vector<float>{}
+        : sampleChromaProfile(est.pose);
+    const std::vector<float>* chroma_ptr = chroma_prof.empty() ? nullptr : &chroma_prof;
+
     // 4. Quantify canonical patch + guarded sub-degree Control-line tilt refinement.
     //    When Stage-2 full-corridor wall fitting already achieved high confidence (>= 6 parallel wall inliers),
     //    do NOT let a naturally slanted hand-printed Control ink band pull the box off the physical strip edges!
     const bool allow_ink_tilt = (cfg_.registration_mode != LfaRegistrationMode::FixedRoi) && (est.wall_inliers < 6);
-    auto q = quantifyCanonicalPatch(patch, canon_ppm, allow_ink_tilt, est.control_hint_norm_x);
+    auto q = quantifyCanonicalPatch(patch, canon_ppm, allow_ink_tilt, est.control_hint_norm_x, chroma_ptr);
     if (q.valid && allow_ink_tilt &&
         std::abs(q.tilt_refinement_deg) > 0.35f && std::abs(q.tilt_refinement_deg) < 4.0f) {
         est.pose.angle_deg = normalizeAngle180(est.pose.angle_deg + q.tilt_refinement_deg);
         patch = tools::sampleOrientedPatch(gray, {est.pose.cx, est.pose.cy}, est.pose.angle_deg, canon_w, canon_h, step, step);
-        q = quantifyCanonicalPatch(patch, canon_ppm, false, est.control_hint_norm_x);
+        chroma_prof = sampleChromaProfile(est.pose);
+        chroma_ptr = chroma_prof.empty() ? nullptr : &chroma_prof;
+        q = quantifyCanonicalPatch(patch, canon_ppm, false, est.control_hint_norm_x, chroma_ptr);
     }
 
     if (!q.valid || q.control.signal < cfg_.min_control_signal) {
@@ -2600,6 +2699,7 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
         ++miss_streak_;
         if (miss_streak_ >= 3) {
             has_prev_pose_ = false;
+            ctrl_signal_history_.clear();
             burst_patches_.clear();
             last_buffered_ts_ms_ = -1.0;
         }
@@ -2615,21 +2715,10 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
         return finish(pkt);
     }
 
-    // 5. Temporal Stability / Lock State Machine (`Tracking` -> `Locked`)
+    // 5. Update temporal tracking anchor for next frame's smooth pose continuity
     miss_streak_ = 0;
-    bool is_steady = false;
-    if (has_prev_pose_) {
-        const float dx = std::abs(raw_pose.cx - prev_pose_.cx);
-        const float dy = std::abs(raw_pose.cy - prev_pose_.cy);
-        const float da = std::abs(normalizeAngle180(raw_pose.angle_deg - prev_pose_.angle_deg));
-        const float ds = std::abs(raw_pose.px_per_mm - prev_pose_.px_per_mm) / std::max(1.0f, prev_pose_.px_per_mm);
-        is_steady = (dx <= cfg_.lock_max_dx_px && dy <= cfg_.lock_max_dx_px &&
-                     da <= cfg_.lock_max_dangle_deg && ds <= cfg_.lock_max_dscale_frac);
-    }
-    steady_streak_ = is_steady ? (steady_streak_ + 1) : 1;
     prev_pose_ = est.pose;
     prev_len_px_ = est.measured_length_px;
-    // Track actual refined Control line world position for next frame's temporal continuity prior
     {
         const float rad_c = est.pose.angle_deg * 0.017453292519943295f;
         const float u_c = (q.control_x_patch - 0.5f * static_cast<float>(patch.width - 1)) * step;
@@ -2639,8 +2728,6 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
     }
     has_prev_pose_ = true;
 
-    const bool locked = (steady_streak_ >= std::max(1, cfg_.lock_required_frames));
-
     // Buffer valid canonical patch + Control-anchored 1D profiles for rolling/burst aggregation!
     // Skip pushing duplicate video frames when an identical non-zero timestamp arrives twice.
     const bool is_dup_ts = (meta.timestamp_ms > 0.0 && std::abs(meta.timestamp_ms - last_buffered_ts_ms_) < 1e-6);
@@ -2649,12 +2736,13 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
         if (!burst_patches_.empty() &&
             (burst_patches_.front().patch.width != patch.width || burst_patches_.front().patch.height != patch.height)) {
             burst_patches_.clear();
+            ctrl_signal_history_.clear();
         }
         if (static_cast<int>(burst_patches_.size()) >= cap) {
             burst_patches_.pop_front();
         }
         burst_patches_.push_back({
-            patch, q.raw_profile, q.sig_rel_raw,
+            patch, q.raw_profile, q.sig_rel_raw, chroma_prof,
             q.control_x_patch, q.control_y_patch, q.control_response,
             est.pose, focus_var, glare_frac, meta.frame_index, meta.timestamp_ms, frame.width, frame.height
         });
@@ -2694,6 +2782,37 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
             }
         }
     }
+
+    // 5c. Result-Based Steadiness Lock (`Tracking` -> `Locked`):
+    //     Steadiness is judged on the OUTPUT measurement rather than raw input camera pixels:
+    //       1. Quantified Control peak stays within +/-lock_max_ctrl_rel_dev (default 3%) for
+    //          `lock_win` consecutive frames (`rolling_frames` when rolling, else `lock_required_frames`).
+    //       2. Zero ESD outlier frames discarded in the active rolling window (`culled_frames == 0`).
+    const int lock_win = (cfg_.rolling_frames > 1)
+        ? cfg_.rolling_frames
+        : std::max(1, cfg_.lock_required_frames);
+    if (!is_dup_ts || ctrl_signal_history_.empty()) {
+        ctrl_signal_history_.push_back(q_out.control.signal);
+        while (static_cast<int>(ctrl_signal_history_.size()) > lock_win) {
+            ctrl_signal_history_.pop_front();
+        }
+    }
+    bool ctrl_steady = false;
+    if (static_cast<int>(ctrl_signal_history_.size()) >= lock_win) {
+        std::vector<float> sorted_c(ctrl_signal_history_.begin(), ctrl_signal_history_.end());
+        std::sort(sorted_c.begin(), sorted_c.end());
+        const float med_c = sorted_c[sorted_c.size() / 2];
+        const float denom_c = std::max(15.0f, med_c);
+        float max_rel_dev = 0.0f;
+        for (float v : sorted_c) {
+            max_rel_dev = std::max(max_rel_dev, std::abs(v - med_c) / denom_c);
+        }
+        ctrl_steady = (max_rel_dev <= cfg_.lock_max_ctrl_rel_dev);
+    }
+    const bool zero_outliers_ok = (!cfg_.lock_require_zero_outliers || rolling_stats.culled_frames == 0);
+    const bool rolling_full_ok = (cfg_.rolling_frames <= 1 || rolling_stats.buffer_count >= cfg_.rolling_frames);
+    const bool locked = ctrl_steady && zero_outliers_ok && rolling_full_ok;
+    steady_streak_ = locked ? lock_win : static_cast<int>(ctrl_signal_history_.size());
 
     // 6. Populate universal ResultPacket (`schema_version: "1.0"`)
     pkt.status.state = locked ? StatusState::Locked : StatusState::Tracking;
@@ -2927,7 +3046,8 @@ LfaComputer::QuantOutput LfaComputer::aggregateBufferedProfiles(
     }
 
     const float mean_resp = (resp_cnt > 0) ? (resp_sum / static_cast<float>(resp_cnt)) : ref->control_response;
-    q = quantifyFrom1DProfile(agg_sig, xc_ref, ref->control_y_patch, mean_resp, canon_ppm, true);
+    const std::vector<float>* ref_chroma = (static_cast<int>(ref->chroma_profile.size()) == L) ? &ref->chroma_profile : nullptr;
+    q = quantifyFrom1DProfile(agg_sig, xc_ref, ref->control_y_patch, mean_resp, canon_ppm, true, ref_chroma);
     return q;
 }
 
