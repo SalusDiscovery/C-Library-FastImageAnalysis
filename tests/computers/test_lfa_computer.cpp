@@ -494,6 +494,37 @@ void testFiniteBetaPriorAndAssumedDirection() {
         std::printf("[Beta Skew]          equal@-4.0 & -6.0 -> picked right-tail peak=%.2f mm\n", pk_mm);
         EXPECT_NEAR(pk_mm, -6.0, 0.45);
     }
+
+    // 3. Strict one-sided enforcement: even if positive +5.0 offset is passed AND a huge decoy sits on the wrong
+    //    side (+5.0 mm = RIGHT in Landscape), Guided mode MUST search LEFT ONLY (peak_x_mm < -3.5 mm)!
+    {
+        fia::corpus::LfaPhantomSpec spec;
+        spec.strip_length_mm = 26.0f;
+        spec.px_per_mm = 22.0f;
+        spec.control_offset_from_center_mm = 3.5f;
+        spec.lines = {
+            {"C",      0.0f, 0.90f, 90.0f, 0.18f, 1.00f, 0.72f},
+            {"WRONG", +5.0f, 0.90f, 95.0f, 0.18f, 1.00f, 0.72f}, // Huge decoy on WRONG side (RIGHT of C)!
+            {"T_A",   -5.2f, 0.90f, 35.0f, 0.18f, 1.00f, 0.72f}  // Real Test on LEFT of C
+        };
+        auto master = fia::corpus::renderMasterLfaScene(spec);
+        fia::computers::LfaConfig cfg;
+        cfg.guide_orientation = fia::computers::LfaGuideOrientation::Landscape;
+        cfg.test_lines = {{"T_A", +5.0f}}; // Intentionally positive sign!
+        cfg.test_min_dist_mm = 3.5f;
+        cfg.test_beta_mode_t = 0.2f;
+        cfg.test_use_beta = true;
+        cfg.test_search_sigma_mm = 1.0f;
+        fia::computers::LfaComputer comp(cfg);
+
+        auto pkt = comp.compute(master.rgba.view(), {1, 33.3});
+        EXPECT_TRUE(pkt.status.ok);
+        const size_t pos = pkt.data_json.find("\"T_A\"");
+        EXPECT_TRUE(pos != std::string::npos);
+        const double pk_mm = extractJsonNum(pkt.data_json, "peak_x_mm", pos);
+        std::printf("[One-Sided Guided]   decoy@+5.0 & +5.0 cfg -> strictly searched LEFT peak=%.2f mm\n", pk_mm);
+        EXPECT_NEAR(pk_mm, -5.2, 0.45);
+    }
 }
 
 } // namespace

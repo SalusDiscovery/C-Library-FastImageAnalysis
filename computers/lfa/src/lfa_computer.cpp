@@ -436,6 +436,9 @@ void LfaComputer::reset() {
 bool LfaComputer::configure(std::string_view json_config, std::string& error_out) {
     if (json_config.empty()) return true;
 
+    const auto prev_reg = cfg_.registration_mode;
+    const auto prev_orient = cfg_.guide_orientation;
+
     std::string s;
     double d = 0.0;
     bool b = false;
@@ -609,6 +612,10 @@ bool LfaComputer::configure(std::string_view json_config, std::string& error_out
     if (findJsonNumber(json_config, "crop_pad_long_px", d)) cfg_.crop_pad_long_px = std::max(0.0f, static_cast<float>(d));
     if (findJsonBool(json_config, "include_vectors", b)) cfg_.include_vectors = b;
     if (findJsonBool(json_config, "compute_auc", b)) cfg_.compute_auc = b;
+
+    if (cfg_.registration_mode != prev_reg || cfg_.guide_orientation != prev_orient) {
+        reset();
+    }
 
     return true;
 }
@@ -1028,13 +1035,17 @@ LfaComputer::StripPoseEstimate LfaComputer::detectStripByControlLine(const Image
         anc.dip_g = min_dip_g;
         anc.chroma_purity = chroma_purity;
 
-        // Guided spatial proximity prior (harsh Gaussian falloff away from center guideline & Control dot
-        // so competing Test lines, barcodes, or cassette shadows cannot steal lock!)
+        // Guided spatial proximity prior + hard corridor gate around yellow Control guide dot
+        // so distant shadows or lines way above/right of the guide cannot hijack Control!
         float guide_pos_prior = 1.0f;
         if (guide.active && min_img_dim > 1.0f) {
             const float d_perp = guide.portrait
                 ? std::abs(anc.x_full - guide.tick_x) / min_img_dim
                 : std::abs(anc.y_full - guide.tick_y) / min_img_dim;
+            const float d_along = guide.portrait
+                ? std::abs(anc.y_full - guide.tick_y) / min_img_dim
+                : std::abs(anc.x_full - guide.tick_x) / min_img_dim;
+            if (d_perp > 0.25f || d_along > 0.28f) continue;
             const float d_tick = std::hypot(anc.x_full - guide.tick_x, anc.y_full - guide.tick_y) / min_img_dim;
             const float sig_p = std::max(0.03f, cfg_.guide_pos_sigma_frac);
             const float sig_perp = 0.65f * sig_p;
@@ -1961,13 +1972,19 @@ LfaComputer::QuantOutput LfaComputer::quantifyFrom1DProfile(const std::vector<fl
         slots.push_back({tid, (auto_x - q.control_x_patch) / px_per_mm, auto_x, false, true});
     } else if (cfg_.test_spacing_mode == LfaTestSpacingMode::StripWidthMult) {
         // Scale-invariant spacing expressed as a multiple of strip/window width!
+        // In Guided mode (Landscape / Portrait), strictly one-sided: LEFT in Landscape, DOWN in Portrait.
         const std::string tid = cfg_.test_lines.empty() ? "T_A" : cfg_.test_lines[0].id;
         const float raw_off = cfg_.test_offset_strip_mult * cfg_.strip_width_mm;
-        const float off_mm = use_auto_dir ? (dir_to_center * std::abs(raw_off)) : raw_off;
+        const float off_mm = (cfg_.guide_orientation != LfaGuideOrientation::Auto)
+            ? -std::abs(raw_off)
+            : (use_auto_dir ? (dir_to_center * std::abs(raw_off)) : raw_off);
         slots.push_back({tid, off_mm, q.control_x_patch + off_mm * px_per_mm, false, false});
     } else {
         for (const auto& tl : cfg_.test_lines) {
-            const float off_mm = use_auto_dir ? (dir_to_center * std::abs(tl.offset_mm)) : tl.offset_mm;
+            // In Guided mode (Landscape / Portrait), strictly one-sided: LEFT ONLY in Landscape, DOWN ONLY in Portrait!
+            const float off_mm = (cfg_.guide_orientation != LfaGuideOrientation::Auto)
+                ? -std::abs(tl.offset_mm)
+                : (use_auto_dir ? (dir_to_center * std::abs(tl.offset_mm)) : tl.offset_mm);
             slots.push_back({tl.id, off_mm, q.control_x_patch + off_mm * px_per_mm, false, false});
         }
     }
@@ -2647,6 +2664,17 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
         if (tilt_err > cfg_.max_tilt_deg) {
             degraded_codes.push_back("TILT_EXCESSIVE");
             if (hint.empty()) hint = "Straighten strip";
+        }
+    }
+
+    // Hard one-sided orientation invariant in Guided mode:
+    //   Landscape: angle near 0 deg (+u = RIGHT -> negative offset = STRICTLY LEFT ONLY)
+    //   Portrait:  angle near -90 deg (+u = UP  -> negative offset = STRICTLY DOWN ONLY)
+    if (cfg_.registration_mode != LfaRegistrationMode::FixedRoi &&
+        cfg_.guide_orientation != LfaGuideOrientation::Auto) {
+        const float target_ang = (cfg_.guide_orientation == LfaGuideOrientation::Portrait) ? -90.0f : 0.0f;
+        if (angleDiffMod360(est.pose.angle_deg, target_ang) > 90.0f) {
+            est.pose.angle_deg = normalizeAngle180(est.pose.angle_deg + 180.0f);
         }
     }
 
