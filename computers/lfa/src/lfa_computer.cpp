@@ -423,6 +423,9 @@ void LfaComputer::setConfig(const LfaConfig& cfg) {
 void LfaComputer::reset() {
     has_prev_pose_ = false;
     prev_pose_ = {};
+    prev_ctrl_x_ = 0.0f;
+    prev_ctrl_y_ = 0.0f;
+    prev_len_px_ = 0.0f;
     steady_streak_ = 0;
     miss_streak_ = 0;
     last_buffered_ts_ms_ = -1.0;
@@ -564,6 +567,8 @@ bool LfaComputer::configure(std::string_view json_config, std::string& error_out
     if (findJsonNumber(json_config, "min_edge_sharpness", d)) cfg_.min_edge_sharpness = static_cast<float>(d);
     if (findJsonNumber(json_config, "min_focus_var", d)) cfg_.min_focus_var = static_cast<float>(d);
     if (findJsonNumber(json_config, "max_glare_fraction", d)) cfg_.max_glare_fraction = static_cast<float>(d);
+    if (findJsonBool(json_config, "fixed_box_from_control", b)) cfg_.fixed_box_from_control = b;
+    if (findJsonNumber(json_config, "pose_smooth_alpha", d)) cfg_.pose_smooth_alpha = clampf(static_cast<float>(d), 0.05f, 1.0f);
     if (findJsonNumber(json_config, "lock_required_frames", d)) cfg_.lock_required_frames = static_cast<int>(d);
     if (findJsonNumber(json_config, "burst_frames", d)) {
         cfg_.burst_frames = std::max(1, static_cast<int>(d));
@@ -1021,8 +1026,8 @@ LfaComputer::StripPoseEstimate LfaComputer::detectStripByControlLine(const Image
         anc.dip_g = min_dip_g;
         anc.chroma_purity = chroma_purity;
 
-        // Guided spatial proximity prior (tighter perpendicular to center guideline so dual-window
-        // multiplex cassettes select the exact window centered on the guideline!)
+        // Guided spatial proximity prior (harsh Gaussian falloff away from center guideline & Control dot
+        // so competing Test lines, barcodes, or cassette shadows cannot steal lock!)
         float guide_pos_prior = 1.0f;
         if (guide.active && min_img_dim > 1.0f) {
             const float d_perp = guide.portrait
@@ -1031,12 +1036,24 @@ LfaComputer::StripPoseEstimate LfaComputer::detectStripByControlLine(const Image
             const float d_tick = std::hypot(anc.x_full - guide.tick_x, anc.y_full - guide.tick_y) / min_img_dim;
             const float sig_p = std::max(0.03f, cfg_.guide_pos_sigma_frac);
             const float sig_perp = 0.65f * sig_p;
-            const float perp_w = 0.06f + 0.94f * std::exp(-0.5f * (d_perp * d_perp) / (sig_perp * sig_perp));
-            const float tick_w = 0.12f + 0.88f * std::exp(-0.5f * (d_tick * d_tick) / ((1.25f * sig_p) * (1.25f * sig_p)));
+            const float sig_tick = 0.95f * sig_p;
+            const float perp_w = 0.008f + 0.992f * std::exp(-0.5f * (d_perp * d_perp) / (sig_perp * sig_perp));
+            const float tick_w = 0.015f + 0.985f * std::exp(-0.5f * (d_tick * d_tick) / (sig_tick * sig_tick));
             guide_pos_prior = perp_w * tick_w;
         }
 
-        anc.score = sat_dip * edge_score * chroma_mult * clean_mult * aspect_mult * uniformity * guide_ang_prior * guide_pos_prior;
+        // Temporal anchor tracking continuity prior (when live tracking is already locked onto a strip,
+        // strongly favor the same Control line rather than hopping to neighboring shadows/lines!)
+        float temporal_prior = 1.0f;
+        if (has_prev_pose_ && min_img_dim > 1.0f && prev_pose_.px_per_mm > 0.5f) {
+            const float d_prev = std::hypot(anc.x_full - prev_ctrl_x_, anc.y_full - prev_ctrl_y_) / min_img_dim;
+            const float da_prev = angleDiffMod180(anc.angle_deg, prev_pose_.angle_deg);
+            const float d_w = std::exp(-0.5f * (d_prev * d_prev) / (0.055f * 0.055f));
+            const float a_w = std::exp(-0.5f * (da_prev * da_prev) / (8.0f * 8.0f));
+            temporal_prior = 0.18f + 0.82f * d_w * a_w;
+        }
+
+        anc.score = sat_dip * edge_score * chroma_mult * clean_mult * aspect_mult * uniformity * guide_ang_prior * guide_pos_prior * temporal_prior;
         anchors.push_back(anc);
     }
 
@@ -1288,15 +1305,42 @@ LfaComputer::StripPoseEstimate LfaComputer::detectStripByControlLine(const Image
         float u_pos = traceEnd(+1.0f, hit_border_pos);
         float u_neg = traceEnd(-1.0f, hit_border_neg);
 
-        // Clamp total length to configured physical strip_length_mm if strip runs edge-to-edge.
-        // Anchor the clamped window around the Control line (~66% from left) so long bare dipsticks
-        // keep their entire 22 mm quantification zone centered in frame without false CLIPPED_EDGE!
+        // Anchor quantification box length deterministically relative to the Control line & expected
+        // Test-line distance so noisy shadows along the strip never cause bounding-box telescoping!
         const float max_phys_len = cfg_.strip_length_mm * ppm;
         float vis_len = u_pos - u_neg;
         if (vis_len < 1.6f * h_px) continue; // Too short to be an LFA membrane window
-        const bool was_clamped = (vis_len > max_phys_len);
-        if (was_clamped) {
-            // Keep anchor near control_guess_norm_x inside max_phys_len when possible
+        bool was_clamped = false;
+        if (cfg_.fixed_box_from_control) {
+            float max_test_off_mm = 5.5f;
+            if (cfg_.test_spacing_mode == LfaTestSpacingMode::StripWidthMult) {
+                max_test_off_mm = std::max(4.5f, std::abs(cfg_.test_offset_strip_mult) * cfg_.strip_width_mm);
+            } else {
+                for (const auto& tl : cfg_.test_lines) {
+                    max_test_off_mm = std::max(max_test_off_mm, std::abs(tl.offset_mm));
+                }
+            }
+            const float want_test_mm = clampf(max_test_off_mm + 4.5f, 9.0f, cfg_.strip_length_mm * 0.72f);
+            const float want_other_mm = clampf(4.5f, 3.0f, cfg_.strip_length_mm * 0.28f);
+            float want_neg = -want_test_mm * ppm;
+            float want_pos = want_other_mm * ppm;
+            if (guide.active && angleDiffMod360(refined_angle, guide.guide_angle_deg) > 90.0f) {
+                std::swap(want_neg, want_pos);
+                want_neg = -want_neg;
+                want_pos = -want_pos;
+            } else if (!guide.active && std::abs(u_pos) > std::abs(u_neg) * 1.12f) {
+                std::swap(want_neg, want_pos);
+                want_neg = -want_neg;
+                want_pos = -want_pos;
+            }
+            // Keep exact fixed Control-anchored span unless a hard short cassette wall sits clearly inside it
+            u_neg = (u_neg > want_neg * 0.72f) ? std::max(u_neg, want_neg) : want_neg;
+            u_pos = (u_pos < want_pos * 0.72f) ? std::min(u_pos, want_pos) : want_pos;
+            vis_len = u_pos - u_neg;
+            was_clamped = true;
+            if (vis_len < 1.6f * h_px) continue;
+        } else if (vis_len > max_phys_len) {
+            was_clamped = true;
             float want_neg = -cfg_.control_guess_norm_x * max_phys_len;
             float want_pos = (1.0f - cfg_.control_guess_norm_x) * max_phys_len;
             if (guide.active && angleDiffMod360(refined_angle, guide.guide_angle_deg) > 90.0f) {
@@ -1728,9 +1772,9 @@ LfaComputer::QuantOutput LfaComputer::quantifyCanonicalPatch(const ImageF32& pat
         const double denom = std::pow(static_cast<double>(dist_ranks[i]), static_cast<double>(cfg_.dist_rank_power));
         double prox_weight = 1.0;
         if (guided_tick && px_per_mm > 0.5f) {
-            // Break close calls when Test line T_A is as dark or darker than Control line C!
+            // Steep Gaussian prior around Control tick mark to prevent strong Test lines from stealing Control
             const double dx_mm = std::abs(static_cast<double>(peaks[i].x) - static_cast<double>(gx)) / static_cast<double>(px_per_mm);
-            prox_weight = 0.08 + 0.92 * std::exp(-0.5 * (dx_mm * dx_mm) / (2.8 * 2.8));
+            prox_weight = 0.02 + 0.98 * std::exp(-0.5 * (dx_mm * dx_mm) / (1.8 * 1.8));
         }
         const double score = (static_cast<double>(peaks[i].value) * prox_weight) / std::max(1.0, denom);
         if (score > best_score) {
@@ -2177,17 +2221,20 @@ LfaComputer::QuantOutput LfaComputer::quantifyFrom1DProfile(const std::vector<fl
 std::string LfaComputer::buildDataJson(const Pose2D& pose, const QuantOutput& q,
                                        float focus_var, float glare_frac,
                                        const RollingStats& rolling,
-                                       float strip_len_px, float strip_wid_px) const {
+                                       float strip_len_px, float strip_wid_px,
+                                       float ctrl_world_x, float ctrl_world_y) const {
     const bool emit_auc = cfg_.compute_auc || (cfg_.local_bg_mode == LfaLocalBgMode::Warrick);
     const float ctrl_norm_x = (q.x_mm.size() > 1)
         ? clampf(q.control_x_patch / static_cast<float>(q.x_mm.size() - 1), 0.0f, 1.0f)
         : 0.66f;
     std::string out;
-    out.reserve(768);
+    out.reserve(800);
     out += "{\"pose\":{\"valid\":";
     out += pose.valid ? "true" : "false";
     out += ",\"cx\":"; appendNum(out, pose.cx, 2);
     out += ",\"cy\":"; appendNum(out, pose.cy, 2);
+    out += ",\"control_x\":"; appendNum(out, ctrl_world_x, 2);
+    out += ",\"control_y\":"; appendNum(out, ctrl_world_y, 2);
     out += ",\"angle_deg\":"; appendNum(out, pose.angle_deg, 3);
     out += ",\"px_per_mm\":"; appendNum(out, pose.px_per_mm, 3);
     out += ",\"strip_length_px\":"; appendNum(out, strip_len_px, 1);
@@ -2379,9 +2426,9 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
 
     if (!est.found || !est.pose.valid) {
         steady_streak_ = 0;
-        has_prev_pose_ = false;
         ++miss_streak_;
-        if (miss_streak_ >= 2) {
+        if (miss_streak_ >= 3) {
+            has_prev_pose_ = false;
             burst_patches_.clear();
             last_buffered_ts_ms_ = -1.0;
         }
@@ -2403,6 +2450,30 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
                 "guide_box", "#94a3b8", 2.0f, true, "Align strip here"));
         }
         return finish(pkt);
+    }
+
+    // Velocity-adaptive temporal pose smoothing across consecutive live video frames:
+    // eliminates single-frame bounding-box micro-jitter while staying responsive to deliberate camera pans!
+    const Pose2D raw_pose = est.pose;
+    if (cfg_.registration_mode != LfaRegistrationMode::FixedRoi &&
+        has_prev_pose_ && cfg_.pose_smooth_alpha < 0.999f) {
+        const float min_dim = static_cast<float>(std::min(gray.width, gray.height));
+        const float shift = std::hypot(est.pose.cx - prev_pose_.cx, est.pose.cy - prev_pose_.cy);
+        float d_ang = normalizeAngle180(est.pose.angle_deg - prev_pose_.angle_deg);
+        const float d_scale = std::abs(est.pose.px_per_mm - prev_pose_.px_per_mm) / std::max(1.0f, prev_pose_.px_per_mm);
+        if (shift < 0.14f * min_dim && std::abs(d_ang) < 12.0f && d_scale < 0.18f) {
+            const float motion = std::max({shift / 12.0f, std::abs(d_ang) / 4.0f, d_scale / 0.08f});
+            const float alpha = clampf(
+                cfg_.pose_smooth_alpha + 0.55f * clampf(motion - 0.35f, 0.0f, 1.0f),
+                cfg_.pose_smooth_alpha, 0.85f);
+            est.pose.cx = prev_pose_.cx + alpha * (est.pose.cx - prev_pose_.cx);
+            est.pose.cy = prev_pose_.cy + alpha * (est.pose.cy - prev_pose_.cy);
+            est.pose.angle_deg = normalizeAngle180(prev_pose_.angle_deg + alpha * d_ang);
+            est.pose.px_per_mm = prev_pose_.px_per_mm + alpha * (est.pose.px_per_mm - prev_pose_.px_per_mm);
+            if (prev_len_px_ > 10.0f && est.measured_length_px > 10.0f) {
+                est.measured_length_px = prev_len_px_ + alpha * (est.measured_length_px - prev_len_px_);
+            }
+        }
     }
 
     // Canonical strip grid dimensions:
@@ -2526,9 +2597,9 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
 
     if (!q.valid || q.control.signal < cfg_.min_control_signal) {
         steady_streak_ = 0;
-        has_prev_pose_ = false;
         ++miss_streak_;
-        if (miss_streak_ >= 2) {
+        if (miss_streak_ >= 3) {
+            has_prev_pose_ = false;
             burst_patches_.clear();
             last_buffered_ts_ms_ = -1.0;
         }
@@ -2548,15 +2619,24 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
     miss_streak_ = 0;
     bool is_steady = false;
     if (has_prev_pose_) {
-        const float dx = std::abs(est.pose.cx - prev_pose_.cx);
-        const float dy = std::abs(est.pose.cy - prev_pose_.cy);
-        const float da = std::abs(est.pose.angle_deg - prev_pose_.angle_deg);
-        const float ds = std::abs(est.pose.px_per_mm - prev_pose_.px_per_mm) / std::max(1.0f, prev_pose_.px_per_mm);
+        const float dx = std::abs(raw_pose.cx - prev_pose_.cx);
+        const float dy = std::abs(raw_pose.cy - prev_pose_.cy);
+        const float da = std::abs(normalizeAngle180(raw_pose.angle_deg - prev_pose_.angle_deg));
+        const float ds = std::abs(raw_pose.px_per_mm - prev_pose_.px_per_mm) / std::max(1.0f, prev_pose_.px_per_mm);
         is_steady = (dx <= cfg_.lock_max_dx_px && dy <= cfg_.lock_max_dx_px &&
                      da <= cfg_.lock_max_dangle_deg && ds <= cfg_.lock_max_dscale_frac);
     }
     steady_streak_ = is_steady ? (steady_streak_ + 1) : 1;
     prev_pose_ = est.pose;
+    prev_len_px_ = est.measured_length_px;
+    // Track actual refined Control line world position for next frame's temporal continuity prior
+    {
+        const float rad_c = est.pose.angle_deg * 0.017453292519943295f;
+        const float u_c = (q.control_x_patch - 0.5f * static_cast<float>(patch.width - 1)) * step;
+        const float v_c = (q.control_y_patch - 0.5f * static_cast<float>(patch.height - 1)) * step;
+        prev_ctrl_x_ = est.pose.cx + u_c * std::cos(rad_c) - v_c * std::sin(rad_c);
+        prev_ctrl_y_ = est.pose.cy + u_c * std::sin(rad_c) + v_c * std::cos(rad_c);
+    }
     has_prev_pose_ = true;
 
     const bool locked = (steady_streak_ >= std::max(1, cfg_.lock_required_frames));
@@ -2622,7 +2702,8 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
     pkt.status.confidence = clampf(0.5f + 0.5f * std::min(1.0f, q_out.control.signal / 40.0f), 0.0f, 1.0f);
     pkt.status.message = locked ? "Locked" : "Tracking strip — hold steady";
     pkt.data_json = buildDataJson(est.pose, q_out, focus_var, glare_frac, rolling_stats,
-                                  static_cast<float>(canon_w) * step, static_cast<float>(canon_h) * step);
+                                  static_cast<float>(canon_w) * step, static_cast<float>(canon_h) * step,
+                                  prev_ctrl_x_, prev_ctrl_y_);
 
     appendViewfinderGuideOverlays(pkt, gray.width, gray.height);
     appendOverlays(pkt, est.pose, canon_w, canon_h, step, &q_out, locked ? "#22c55e" : "#38bdf8");
@@ -2937,8 +3018,14 @@ ResultPacket LfaComputer::computeRegisteredBurstAverage(int max_frames) const {
 
     if (q.valid) {
         const float step = latest.pose.px_per_mm / std::max(1e-3f, canon_ppm);
+        const float rad_c = latest.pose.angle_deg * 0.017453292519943295f;
+        const float u_c = (q.control_x_patch - 0.5f * static_cast<float>(pw - 1)) * step;
+        const float v_c = (q.control_y_patch - 0.5f * static_cast<float>(ph - 1)) * step;
+        const float ctrl_wx = latest.pose.cx + u_c * std::cos(rad_c) - v_c * std::sin(rad_c);
+        const float ctrl_wy = latest.pose.cy + u_c * std::sin(rad_c) + v_c * std::cos(rad_c);
         pkt.data_json = buildDataJson(latest.pose, q, focus_sum * inv_n, glare_sum * inv_n, rolling_stats,
-                                      static_cast<float>(pw) * step, static_cast<float>(ph) * step);
+                                      static_cast<float>(pw) * step, static_cast<float>(ph) * step,
+                                      ctrl_wx, ctrl_wy);
         appendViewfinderGuideOverlays(pkt, latest.img_w, latest.img_h);
         appendOverlays(pkt, latest.pose, pw, ph, step, &q, "#22c55e");
         if (cfg_.include_vectors) {

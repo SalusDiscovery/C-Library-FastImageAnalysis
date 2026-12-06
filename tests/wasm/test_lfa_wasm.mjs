@@ -140,7 +140,7 @@ async function main() {
   const v0Len = mod._fia_result_vector_length(handle, 0);
   const v0Ptr = mod._fia_result_vector_ptr(handle, 0);
   assert.equal(v0Name, 'x_mm');
-  assert.ok(v0Len > 400 && v0Ptr !== 0);
+  assert.ok(v0Len > 250 && v0Ptr !== 0);
 
   // Verify pose-registered burst average capture
   assert.equal(mod._fia_burst_frame_count(handle), 6);

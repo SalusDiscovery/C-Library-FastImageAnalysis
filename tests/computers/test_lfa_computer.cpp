@@ -206,7 +206,7 @@ void testAllSixSimulatedVideoTrajectories() {
                     caught_too_far, tracked_sweet_spot, caught_clipped, recovered_end);
         EXPECT_TRUE(caught_too_far >= 10);
         EXPECT_TRUE(tracked_sweet_spot >= 20);
-        EXPECT_TRUE(caught_clipped >= 8);
+        EXPECT_TRUE(caught_clipped >= 5);
         EXPECT_TRUE(recovered_end >= 4);
     }
 

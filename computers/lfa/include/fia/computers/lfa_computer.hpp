@@ -59,7 +59,7 @@ struct LfaConfig {
     // Guide / viewfinder orientation, Control-line tick mark prior & overlay styling
     LfaGuideOrientation guide_orientation = LfaGuideOrientation::Auto;
     float guide_tick_norm = 0.65f;       // Tick/dot position along center axis (0.65 -> right in landscape, 0.35 from top in portrait)
-    float guide_pos_sigma_frac = 0.10f;  // Spatial Gaussian prior sigma around tick mark (fraction of min(W,H))
+    float guide_pos_sigma_frac = 0.075f; // Spatial Gaussian prior sigma around tick mark (fraction of min(W,H))
     float guide_angle_sigma_deg = 12.0f; // Angular Gaussian prior sigma around guide orientation
     float guide_max_angle_dev_deg = 32.0f; // Hard angular gate around chosen guide orientation
     bool guide_tick_dot = true;          // true = crisp dot/circle marker on guideline; false = crossbar tick
@@ -85,7 +85,7 @@ struct LfaConfig {
     // Target test lines relative to Control anchor (0.0 mm) — single Test line T_A by default
     LfaTestSpacingMode test_spacing_mode = LfaTestSpacingMode::Millimeters;
     float test_offset_strip_mult = -1.25f; // Used when test_spacing_mode == StripWidthMult (offset = mult * strip_width_mm)
-    float test_search_sigma_mm = 3.15f;    // Gaussian positional prior SD (mm) around guessed Test location
+    float test_search_sigma_mm = 1.0f;     // Gaussian positional prior SD (mm) around guessed Test location
     float test_dist_rank_power = 0.0f;     // Optional 1/DistRank^p factor layered on Gaussian Test prior (0.0 = pure Gaussian)
     bool auto_test_direction = true;       // Automatically search toward strip interior regardless of strip flip
     float min_peak_mad_mult = 3.5f;        // # of background MADs required for a Test peak to pull anchor away from guess
@@ -139,7 +139,9 @@ struct LfaConfig {
     float glare_thresh = 254.0f;       // True 8-bit saturation clipping threshold (254..255)
     float min_control_signal = 12.0f;  // Below -> SEARCHING / NO_CONTROL_LINE
 
-    // Temporal lock & multi-frame capture aggregation
+    // Temporal lock, pose smoothing & fixed-span box anchoring
+    bool fixed_box_from_control = true; // Anchor strip box length relative to Control & expected Test distance (prevents end-wall jitter!)
+    float pose_smooth_alpha = 0.28f;    // Velocity-adaptive EMA pose smoothing (0.28 when still -> up to 0.85 on fast pan; 1.0 = off)
     int lock_required_frames = 5;    // Consecutive steady valid frames to reach StatusState::Locked
     float lock_max_dx_px = 3.5f;
     float lock_max_dangle_deg = 1.2f;
@@ -281,7 +283,8 @@ private:
     std::string buildDataJson(const Pose2D& pose, const QuantOutput& q,
                               float focus_var, float glare_frac,
                               const RollingStats& rolling,
-                              float strip_len_px, float strip_wid_px) const;
+                              float strip_len_px, float strip_wid_px,
+                              float ctrl_world_x, float ctrl_world_y) const;
     void appendOverlays(ResultPacket& pkt, const Pose2D& pose, int patch_w, int patch_h,
                         float step, const QuantOutput* q, const std::string& box_color) const;
     void appendViewfinderGuideOverlays(ResultPacket& pkt, int img_w, int img_h) const;
@@ -291,6 +294,9 @@ private:
     // Temporal lock & rolling/burst ring-buffer state
     bool has_prev_pose_ = false;
     Pose2D prev_pose_;
+    float prev_ctrl_x_ = 0.0f;
+    float prev_ctrl_y_ = 0.0f;
+    float prev_len_px_ = 0.0f;
     int steady_streak_ = 0;
     int miss_streak_ = 0;
     double last_buffered_ts_ms_ = -1.0;
