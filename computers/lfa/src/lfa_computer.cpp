@@ -537,6 +537,9 @@ bool LfaComputer::configure(std::string_view json_config, std::string& error_out
     if (findJsonNumber(json_config, "test_offset_strip_mult", d)) cfg_.test_offset_strip_mult = static_cast<float>(d);
     if (findJsonNumber(json_config, "test_search_sigma_mm", d)) cfg_.test_search_sigma_mm = std::max(0.25f, static_cast<float>(d));
     if (findJsonNumber(json_config, "test_search_sigma_sw", d)) cfg_.test_search_sigma_mm = std::max(0.25f, static_cast<float>(d) * cfg_.stripe_width_mm);
+    if (findJsonNumber(json_config, "test_min_dist_mm", d)) cfg_.test_min_dist_mm = std::max(0.0f, static_cast<float>(d));
+    if (findJsonNumber(json_config, "test_beta_mode_t", d)) cfg_.test_beta_mode_t = clampf(static_cast<float>(d), 0.05f, 0.95f);
+    if (findJsonBool(json_config, "test_use_beta", b)) cfg_.test_use_beta = b;
     if (findJsonNumber(json_config, "test_dist_rank_power", d)) cfg_.test_dist_rank_power = std::max(0.0f, static_cast<float>(d));
     if (findJsonNumber(json_config, "magenta_ratio_penalty", d)) cfg_.magenta_ratio_penalty = clampf(static_cast<float>(d), 0.0f, 10.0f);
     if (findJsonBool(json_config, "auto_test_direction", b)) cfg_.auto_test_direction = b;
@@ -1311,7 +1314,7 @@ LfaComputer::StripPoseEstimate LfaComputer::detectStripByControlLine(const Image
         if (vis_len < 1.6f * h_px) continue; // Too short to be an LFA membrane window
         bool was_clamped = false;
         if (cfg_.fixed_box_from_control) {
-            float max_test_off_mm = 5.5f;
+            float max_test_off_mm = 5.0f;
             if (cfg_.test_spacing_mode == LfaTestSpacingMode::StripWidthMult) {
                 max_test_off_mm = std::max(4.5f, std::abs(cfg_.test_offset_strip_mult) * cfg_.strip_width_mm);
             } else {
@@ -1323,14 +1326,14 @@ LfaComputer::StripPoseEstimate LfaComputer::detectStripByControlLine(const Image
             const float want_other_mm = clampf(8.0f, 5.0f, cfg_.strip_length_mm * 0.32f);
             float want_neg = -want_test_mm * ppm;
             float want_pos = want_other_mm * ppm;
-            // Flip-invariant orientation: place the longer Test-side span toward whichever side of
-            // Control physically has more strip/window membrane (works regardless of 180-deg strip flip!).
-            // Fall back to guide default only if both traced sides are nearly symmetric.
-            const bool pos_longer = (std::abs(u_pos) > std::abs(u_neg) * 1.08f);
-            const bool neg_longer = (std::abs(u_neg) > std::abs(u_pos) * 1.08f);
-            bool test_on_pos = pos_longer;
-            if (!pos_longer && !neg_longer && guide.active) {
+            // In Guided mode (Landscape / Portrait), strictly place the longer Test-side span along the
+            // assumed Test direction (left of Control in Landscape, below Control in Portrait) for maximum
+            // stability. In unguided Auto mode, fall back to whichever side of Control has more membrane.
+            bool test_on_pos = false;
+            if (guide.active) {
                 test_on_pos = (angleDiffMod360(refined_angle, guide.guide_angle_deg) > 90.0f);
+            } else {
+                test_on_pos = (std::abs(u_pos) > std::abs(u_neg) * 1.08f);
             }
             if (test_on_pos) {
                 std::swap(want_neg, want_pos);
@@ -1930,21 +1933,26 @@ LfaComputer::QuantOutput LfaComputer::quantifyFrom1DProfile(const std::vector<fl
     std::vector<LineSlot> slots;
     slots.push_back({"C", 0.0f, q.control_x_patch, true, false});
 
-    // Flip-invariant direction: search from Control toward the longer interior half of the strip!
+    // In Guided mode (Landscape / Portrait), strictly use the assumed Test direction
+    // (negative offset from Control: left in Landscape, below in Portrait) for maximum stability.
+    // In unguided Auto mode, search from Control toward the longer interior half of the strip.
+    const bool use_auto_dir = cfg_.auto_test_direction &&
+                              (cfg_.guide_orientation == LfaGuideOrientation::Auto);
     const float dir_to_center = (q.control_x_patch >= 0.5f * static_cast<float>(L)) ? -1.0f : +1.0f;
 
     if (cfg_.test_spacing_mode == LfaTestSpacingMode::Auto) {
-        // Auto-discover the strongest peak in the open Test zone on the interior side of Control
+        // Auto-discover the strongest peak in the open Test zone on the assumed/interior side of Control
         const std::string tid = cfg_.test_lines.empty() ? "T_A" : cfg_.test_lines[0].id;
+        const float auto_dir = use_auto_dir ? dir_to_center : -1.0f;
         int search_lo = 2, search_hi = L - 3;
-        if (dir_to_center < 0.0f) {
+        if (auto_dir < 0.0f) {
             search_lo = clampi(static_cast<int>(std::round(0.06f * static_cast<float>(L))), 2, L - 3);
             search_hi = clampi(static_cast<int>(std::floor(q.control_x_patch - 1.8f * static_cast<float>(sw_px))), search_lo, L - 3);
         } else {
             search_lo = clampi(static_cast<int>(std::ceil(q.control_x_patch + 1.8f * static_cast<float>(sw_px))), 2, L - 3);
             search_hi = clampi(static_cast<int>(std::round(0.94f * static_cast<float>(L))), search_lo, L - 3);
         }
-        float auto_x = clampf(q.control_x_patch + dir_to_center * 5.5f * px_per_mm,
+        float auto_x = clampf(q.control_x_patch + auto_dir * 5.0f * px_per_mm,
                               static_cast<float>(search_lo), static_cast<float>(search_hi));
         if (search_hi > search_lo + 4) {
             auto pk_auto = tools::findMaxPeakInWindow1D(z3, search_lo, search_hi);
@@ -1955,14 +1963,44 @@ LfaComputer::QuantOutput LfaComputer::quantifyFrom1DProfile(const std::vector<fl
         // Scale-invariant spacing expressed as a multiple of strip/window width!
         const std::string tid = cfg_.test_lines.empty() ? "T_A" : cfg_.test_lines[0].id;
         const float raw_off = cfg_.test_offset_strip_mult * cfg_.strip_width_mm;
-        const float off_mm = cfg_.auto_test_direction ? (dir_to_center * std::abs(raw_off)) : raw_off;
+        const float off_mm = use_auto_dir ? (dir_to_center * std::abs(raw_off)) : raw_off;
         slots.push_back({tid, off_mm, q.control_x_patch + off_mm * px_per_mm, false, false});
     } else {
         for (const auto& tl : cfg_.test_lines) {
-            const float off_mm = cfg_.auto_test_direction ? (dir_to_center * std::abs(tl.offset_mm)) : tl.offset_mm;
+            const float off_mm = use_auto_dir ? (dir_to_center * std::abs(tl.offset_mm)) : tl.offset_mm;
             slots.push_back({tl.id, off_mm, q.control_x_patch + off_mm * px_per_mm, false, false});
         }
     }
+
+    // Finite-support skewed Beta positional prior along the assumed Test direction:
+    //   t = 0 at d_min = cfg_.test_min_dist_mm (default 3.5 mm)        -> weight = 0
+    //   t = mode_t = cfg_.test_beta_mode_t (default 0.2) at |exp_off| (5.0 mm) -> exact peak weight = 1.0
+    //   t = 1 at d_max = d_min + (d_mode - d_min) / mode_t (11.0 mm)   -> weight = 0 (finite 7.5 mm window!)
+    // Concentration k = clamp(mode_t*(1 - mode_t)*(L_win / sigma_mm)^2, 2.0, 40.0) matches local Gaussian
+    // width `test_search_sigma_mm` at the peak while guaranteeing alpha > 1, beta > 1 (zero at both ends):
+    //   W_Beta(t) = ((t / mode_t)^mode_t * ((1 - t) / (1 - mode_t))^(1 - mode_t))^k
+    auto evalTestPosWeight = [&](float cand_x_mm, float exp_off_mm) -> double {
+        const float dir_sign = (exp_off_mm >= 0.0f) ? 1.0f : -1.0f;
+        const float d_mm = cand_x_mm * dir_sign;
+        const float d_mode = std::abs(exp_off_mm);
+        const float d_min = std::max(0.0f, cfg_.test_min_dist_mm);
+        const float mode_t = clampf(cfg_.test_beta_mode_t, 0.05f, 0.95f);
+        const float sig_mm = std::max(0.25f, cfg_.test_search_sigma_mm);
+        if (cfg_.test_use_beta && d_mode > d_min + 0.1f) {
+            const float win_len_mm = (d_mode - d_min) / mode_t;
+            const float d_max = d_min + win_len_mm;
+            if (d_mm <= d_min || d_mm >= d_max) return 0.0;
+            const double t = static_cast<double>(d_mm - d_min) / static_cast<double>(win_len_mm);
+            const double tm = static_cast<double>(mode_t);
+            const double ratio = static_cast<double>(win_len_mm) / static_cast<double>(sig_mm);
+            const double k = std::max(2.0, std::min(40.0, tm * (1.0 - tm) * ratio * ratio));
+            const double log_w = k * (tm * std::log(t / tm) + (1.0 - tm) * std::log((1.0 - t) / (1.0 - tm)));
+            return std::exp(log_w);
+        }
+        const double err = static_cast<double>(cand_x_mm - exp_off_mm);
+        const double s = static_cast<double>(sig_mm);
+        return std::exp(-0.5 * (err * err) / (s * s));
+    };
 
     // Ratio-based magenta color discriminator: `chroma_profile[x]` holds `G / max(R, B)` (~1.0 on neutral
     // white membrane AND neutral gray shadows, <1.0 on magenta/red/pink/purple dye lines!).
@@ -2024,18 +2062,29 @@ LfaComputer::QuantOutput LfaComputer::quantifyFrom1DProfile(const std::vector<fl
             vor_hi_f = std::min(vor_hi_f, mid_right);
         }
 
-        // For Test lines, locate the peak using Gaussian-penalized peak magnitude around the guessed
-        // position `sl.expected_x` (parameterized by `test_search_sigma_mm`, modeling manufacturing
-        // positional variability!). Control line anchoring remains completely untouched.
+        // For Test lines, locate the peak using a finite-support skewed Beta positional prior along the
+        // assumed Test direction (0 at d_min = 3.5 mm, peak 1.0 at mode_t = 0.2 -> 5.0 mm, 0 at d_max = 11.0 mm,
+        // giving a finite 5 * (5.0 - 3.5) = 7.5 mm search window!). Control line anchoring stays untouched.
         float anchor_x = sl.expected_x;
+        const float beta_mode_t = clampf(cfg_.test_beta_mode_t, 0.05f, 0.95f);
+        const bool use_beta_win = (!sl.is_control && !sl.auto_search && cfg_.test_use_beta &&
+                                   std::abs(sl.offset_mm) > cfg_.test_min_dist_mm + 0.1f);
+        const float min_excl_px = use_beta_win
+            ? std::max(1.8f * static_cast<float>(sw_px), cfg_.test_min_dist_mm * px_per_mm)
+            : (1.8f * static_cast<float>(sw_px));
+        const float max_dist_px = use_beta_win
+            ? ((cfg_.test_min_dist_mm + (std::abs(sl.offset_mm) - cfg_.test_min_dist_mm) / beta_mode_t) * px_per_mm)
+            : static_cast<float>(L);
         if (!sl.is_control && !sl.auto_search && cfg_.test_search_sigma_mm > 0.0f) {
             float z_lo_f = vor_lo_f;
             float z_hi_f = vor_hi_f;
-            // Stay safely clear of the Control line band itself
+            // Enforce finite Beta search window [d_min, d_max] = [3.5 mm, 11.0 mm] along assumed direction
             if (sl.offset_mm < 0.0f) {
-                z_hi_f = std::min(z_hi_f, q.control_x_patch - 1.8f * static_cast<float>(sw_px));
+                z_hi_f = std::min(z_hi_f, q.control_x_patch - min_excl_px);
+                if (use_beta_win) z_lo_f = std::max(z_lo_f, q.control_x_patch - max_dist_px);
             } else {
-                z_lo_f = std::max(z_lo_f, q.control_x_patch + 1.8f * static_cast<float>(sw_px));
+                z_lo_f = std::max(z_lo_f, q.control_x_patch + min_excl_px);
+                if (use_beta_win) z_hi_f = std::min(z_hi_f, q.control_x_patch + max_dist_px);
             }
             const int z_lo = clampi(static_cast<int>(std::ceil(z_lo_f)), 2, L - 3);
             const int z_hi = clampi(static_cast<int>(std::floor(z_hi_f)), z_lo, L - 3);
@@ -2044,8 +2093,6 @@ LfaComputer::QuantOutput LfaComputer::quantifyFrom1DProfile(const std::vector<fl
                 const int neigh = std::max(3, sw_px / 2);
                 auto cands = tools::findPeaks1D({}, z_sub, neigh, 0.0f, false, false);
                 if (!cands.empty()) {
-                    const float sigma_px = std::max(static_cast<float>(sw_px) * 0.5f,
-                                                    cfg_.test_search_sigma_mm * px_per_mm);
                     std::vector<float> dists(cands.size());
                     for (size_t ci = 0; ci < cands.size(); ++ci) {
                         const float gx = static_cast<float>(z_lo + cands[ci].index);
@@ -2066,15 +2113,16 @@ LfaComputer::QuantOutput LfaComputer::quantifyFrom1DProfile(const std::vector<fl
                     for (size_t ci = 0; ci < cands.size(); ++ci) {
                         const float val = std::max(0.0f, cands[ci].y);
                         if (val < min_pull_amp) continue;
-                        const double d = static_cast<double>(dists[ci]);
-                        const double s = static_cast<double>(sigma_px);
-                        const double gauss_w = std::exp(-0.5 * (d * d) / (s * s));
+                        const float gx = static_cast<float>(z_lo + cands[ci].index);
+                        const float cand_x_mm = (gx - q.control_x_patch) / px_per_mm;
+                        const double pos_w = evalTestPosWeight(cand_x_mm, sl.offset_mm);
+                        if (pos_w <= 1e-6) continue;
                         double rank_div = 1.0;
                         if (cfg_.test_dist_rank_power > 0.0f) {
                             rank_div = std::pow(static_cast<double>(dranks[ci]),
                                                 static_cast<double>(cfg_.test_dist_rank_power));
                         }
-                        const double sc_base = (static_cast<double>(val) * gauss_w) / std::max(1.0, rank_div);
+                        const double sc_base = (static_cast<double>(val) * pos_w) / std::max(1.0, rank_div);
                         double chroma_mult = 1.0;
                         if (has_chroma) {
                             const float r_rel = evalPeakRelGreenRatio(z_lo + cands[ci].index);
@@ -2088,7 +2136,7 @@ LfaComputer::QuantOutput LfaComputer::quantifyFrom1DProfile(const std::vector<fl
                         const double sc = sc_base * chroma_mult;
                         if (sc > best_score) {
                             best_score = sc;
-                            best_x = static_cast<float>(z_lo + cands[ci].index);
+                            best_x = gx;
                             best_val = val;
                         }
                     }
@@ -2103,10 +2151,19 @@ LfaComputer::QuantOutput LfaComputer::quantifyFrom1DProfile(const std::vector<fl
         const int win_hi = clampi(static_cast<int>(std::ceil(anchor_x + bg_half_w)), 0, L - 1);
         if (win_hi - win_lo < 5) continue;
 
-        // Constrained local peak refinement window centered on `anchor_x` and clipped to Voronoi bounds
+        // Constrained local peak refinement window centered on `anchor_x` and clipped to Voronoi + Beta window
         const float half_search = sl.is_control ? (0.5f * sw_px) : (0.5f * bg_half_w);
         float s_lo_f = std::max(anchor_x - half_search, vor_lo_f);
         float s_hi_f = std::min(anchor_x + half_search, vor_hi_f);
+        if (!sl.is_control && !sl.auto_search) {
+            if (sl.offset_mm < 0.0f) {
+                s_hi_f = std::min(s_hi_f, q.control_x_patch - min_excl_px);
+                if (use_beta_win) s_lo_f = std::max(s_lo_f, q.control_x_patch - max_dist_px);
+            } else {
+                s_lo_f = std::max(s_lo_f, q.control_x_patch + min_excl_px);
+                if (use_beta_win) s_hi_f = std::min(s_hi_f, q.control_x_patch + max_dist_px);
+            }
+        }
         if (s_lo_f > s_hi_f) {
             s_lo_f = anchor_x - 2.0f;
             s_hi_f = anchor_x + 2.0f;
@@ -2226,9 +2283,7 @@ LfaComputer::QuantOutput LfaComputer::quantifyFrom1DProfile(const std::vector<fl
                 if (sl.auto_search) {
                     spacing_conf = 0.85f;
                 } else {
-                    const float err_mm = std::abs(m.peak_x_mm - m.expected_x_mm);
-                    const float tol_mm = std::max(0.5f, cfg_.test_search_sigma_mm);
-                    spacing_conf = 0.25f + 0.75f * std::exp(-0.5f * (err_mm * err_mm) / (tol_mm * tol_mm));
+                    spacing_conf = 0.25f + 0.75f * static_cast<float>(evalTestPosWeight(m.peak_x_mm, m.expected_x_mm));
                 }
             }
             float chroma_conf = 1.0f;

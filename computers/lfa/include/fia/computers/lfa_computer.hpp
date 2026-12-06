@@ -58,7 +58,7 @@ struct LfaConfig {
 
     // Guide / viewfinder orientation, Control-line tick mark prior & overlay styling
     LfaGuideOrientation guide_orientation = LfaGuideOrientation::Auto;
-    float guide_tick_norm = 0.50f;       // Centered Control alignment target (0.50 = center of viewfinder; flip-invariant!)
+    float guide_tick_norm = 0.65f;       // Control target along center axis (0.65 -> right in landscape, top in portrait; Test on assumed side)
     float guide_pos_sigma_frac = 0.075f; // Spatial Gaussian prior sigma around tick mark (fraction of min(W,H))
     float guide_angle_sigma_deg = 12.0f; // Angular Gaussian prior sigma around guide orientation
     float guide_max_angle_dev_deg = 32.0f; // Hard angular gate around chosen guide orientation
@@ -85,15 +85,18 @@ struct LfaConfig {
     // Target test lines relative to Control anchor (0.0 mm) — single Test line T_A by default
     LfaTestSpacingMode test_spacing_mode = LfaTestSpacingMode::Millimeters;
     float test_offset_strip_mult = -1.25f; // Used when test_spacing_mode == StripWidthMult (offset = mult * strip_width_mm)
-    float test_search_sigma_mm = 1.0f;     // Gaussian positional prior SD (mm) around guessed Test location
-    float test_dist_rank_power = 0.0f;     // Optional 1/DistRank^p factor layered on Gaussian Test prior (0.0 = pure Gaussian)
+    float test_search_sigma_mm = 1.0f;     // Positional prior scale (mm) at peak (sets Beta concentration k = t*(1-t)*(L/sigma)^2)
+    float test_min_dist_mm = 3.5f;         // Finite Beta window start distance from Control (mm); t = 0 here (weight = 0)
+    float test_beta_mode_t = 0.2f;         // Normalized Beta peak location in (0, 1); 0.2 maps 5.0 mm -> window length 5*(5-3.5) = 7.5 mm (to 11.0 mm)
+    bool test_use_beta = true;             // true = finite-support skewed Beta prior on [d_min, d_min + (d_mode - d_min)/mode_t]; false = Gaussian
+    float test_dist_rank_power = 0.0f;     // Optional 1/DistRank^p factor layered on Test prior (0.0 = pure prior)
     float magenta_ratio_penalty = 2.0f;    // Exponent p for ratio-based magenta discriminator (G/max(R,B))^p vs neutral shadows
-    bool auto_test_direction = true;       // Automatically search toward strip interior regardless of strip flip
+    bool auto_test_direction = true;       // In unguided Auto mode, search toward strip interior; in Guided mode, uses assumed direction
     float min_peak_mad_mult = 3.5f;        // # of background MADs required for a Test peak to pull anchor away from guess
     float min_peak_abs_floor = 4.0f;       // Minimum absolute amplitude floor (0..255 scale) for peak pull (0 = pure MAD)
     float min_line_snr = 4.0f;             // SNR threshold above bg_noise_mad for positive line confidence
     std::vector<LfaTargetLine> test_lines = {
-        {"T_A", -5.5f}
+        {"T_A", -5.0f}
     };
 
     // Control line matched-filter & peak ranking parameters

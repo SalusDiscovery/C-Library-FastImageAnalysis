@@ -431,6 +431,71 @@ void testRollingProfileAggregationAndDualLocalBg() {
     }
 }
 
+void testFiniteBetaPriorAndAssumedDirection() {
+    // 1. Both near spurious peak (-2.6 mm < 3.5 mm) AND far spurious peak (-12.0 mm > 11.0 mm) must be
+    //    strictly excluded (weight = 0 outside finite 7.5 mm Beta window [3.5, 11.0] mm!), leaving true peak at -6.2 mm.
+    {
+        fia::corpus::LfaPhantomSpec spec;
+        spec.strip_length_mm = 26.0f;
+        spec.px_per_mm = 22.0f;
+        spec.control_offset_from_center_mm = 6.0f;
+        spec.lines = {
+            {"C",      0.0f, 0.90f, 90.0f, 0.18f, 1.00f, 0.72f},
+            {"NEAR_X", -2.6f, 0.90f, 70.0f, 0.18f, 1.00f, 0.72f}, // < 3.5 mm cutoff (t < 0 -> weight 0!)
+            {"T_A",    -6.2f, 0.90f, 35.0f, 0.18f, 1.00f, 0.72f}, // inside [3.5, 11.0] mm Beta window
+            {"FAR_X", -12.0f, 0.90f, 80.0f, 0.18f, 1.00f, 0.72f}  // > 11.0 mm cutoff (t > 1 -> weight 0!)
+        };
+        auto master = fia::corpus::renderMasterLfaScene(spec);
+        fia::computers::LfaConfig cfg;
+        cfg.guide_orientation = fia::computers::LfaGuideOrientation::Landscape;
+        cfg.test_lines = {{"T_A", -5.0f}};
+        cfg.test_min_dist_mm = 3.5f;
+        cfg.test_beta_mode_t = 0.2f;
+        cfg.test_use_beta = true;
+        cfg.test_search_sigma_mm = 1.0f;
+        fia::computers::LfaComputer comp(cfg);
+
+        auto pkt = comp.compute(master.rgba.view(), {1, 33.3});
+        EXPECT_TRUE(pkt.status.ok);
+        const size_t pos = pkt.data_json.find("\"T_A\"");
+        EXPECT_TRUE(pos != std::string::npos);
+        const double pk_mm = extractJsonNum(pkt.data_json, "peak_x_mm", pos);
+        const double sig = extractJsonNum(pkt.data_json, "signal", pos);
+        std::printf("[Beta Finite Window] near@-2.6 & far@-12.0 rejected -> picked peak=%.2f mm (sig=%.1f)\n", pk_mm, sig);
+        EXPECT_NEAR(pk_mm, -6.2, 0.45);
+        EXPECT_TRUE(sig > 20.0);
+    }
+
+    // 2. Right-skew verification: equal peaks at -4.0 mm and -6.0 mm around mode -5.0 mm (t=0.2) -> selects -6.0 mm!
+    {
+        fia::corpus::LfaPhantomSpec spec;
+        spec.px_per_mm = 22.0f;
+        spec.control_offset_from_center_mm = 4.5f;
+        spec.lines = {
+            {"C",     0.0f, 0.90f, 90.0f, 0.18f, 1.00f, 0.72f},
+            {"NEAR", -4.0f, 0.90f, 45.0f, 0.18f, 1.00f, 0.72f}, // 4.0 mm (t=0.067, W_Beta ~ 0.42)
+            {"FAR",  -6.0f, 0.90f, 45.0f, 0.18f, 1.00f, 0.72f}  // 6.0 mm (t=0.333, W_Beta ~ 0.67)
+        };
+        auto master = fia::corpus::renderMasterLfaScene(spec);
+        fia::computers::LfaConfig cfg;
+        cfg.guide_orientation = fia::computers::LfaGuideOrientation::Landscape;
+        cfg.test_lines = {{"T_A", -5.0f}};
+        cfg.test_min_dist_mm = 3.5f;
+        cfg.test_beta_mode_t = 0.2f;
+        cfg.test_use_beta = true;
+        cfg.test_search_sigma_mm = 1.0f;
+        fia::computers::LfaComputer comp(cfg);
+
+        auto pkt = comp.compute(master.rgba.view(), {1, 33.3});
+        EXPECT_TRUE(pkt.status.ok);
+        const size_t pos = pkt.data_json.find("\"T_A\"");
+        EXPECT_TRUE(pos != std::string::npos);
+        const double pk_mm = extractJsonNum(pkt.data_json, "peak_x_mm", pos);
+        std::printf("[Beta Skew]          equal@-4.0 & -6.0 -> picked right-tail peak=%.2f mm\n", pk_mm);
+        EXPECT_NEAR(pk_mm, -6.0, 0.45);
+    }
+}
+
 } // namespace
 
 int main() {
@@ -438,6 +503,7 @@ int main() {
     testAllSixSimulatedVideoTrajectories();
     testFixedRoiAndHotReloadConfig();
     testRollingProfileAggregationAndDualLocalBg();
+    testFiniteBetaPriorAndAssumedDirection();
 
     if (g_failures == 0) {
         std::cout << "\n[PASS] All LfaComputer harsh-lighting & 6-trajectory stress tests passed!\n";
