@@ -137,6 +137,9 @@ function renderMathHtml(tex, isNested = false) {
   s = replaceMacro(s, '\\tilde', 1, (txt) =>
     `${renderMathHtml(txt, true)}&#x0303;`
   );
+  s = replaceMacro(s, '\\bar', 1, (txt) =>
+    `${renderMathHtml(txt, true)}&#x0304;`
+  );
 
   // Operators with limits
   s = s.replace(/\\arg\\min_\{([^}]*)\}/g, (_, sub) => `<span class="m-op">argmin<sub>${renderMathHtml(sub, true)}</sub></span>`);
@@ -148,12 +151,15 @@ function renderMathHtml(tex, isNested = false) {
 
   // Symbol replacements (strict letter-boundary lookahead, longest first!)
   const symMap = [
+    [/\\Longrightarrow(?![A-Za-z])/g, '&rArr;'],
+    [/\\rightarrow(?![A-Za-z])/g, '&rarr;'],
     [/\\varepsilon(?![A-Za-z])/g, '&epsilon;'],
     [/\\leftarrow(?![A-Za-z])/g, '&larr;'],
     [/\\lfloor(?![A-Za-z])/g, '&lfloor;'],
     [/\\rfloor(?![A-Za-z])/g, '&rfloor;'],
     [/\\approx(?![A-Za-z])/g, '&approx;'],
     [/\\lambda(?![A-Za-z])/g, '&lambda;'],
+    [/\\propto(?![A-Za-z])/g, '&prop;'],
     [/\\qquad(?![A-Za-z])/g, '&emsp;&emsp;'],
     [/\\right(?![A-Za-z])/g, ''],
     [/\\sigma(?![A-Za-z])/g, '&sigma;'],
@@ -164,6 +170,8 @@ function renderMathHtml(tex, isNested = false) {
     [/\\Omega(?![A-Za-z])/g, '&Omega;'],
     [/\\infty(?![A-Za-z])/g, '&infin;'],
     [/\\times(?![A-Za-z])/g, '&times;'],
+    [/\\beta(?![A-Za-z])/g, '&beta;'],
+    [/\\tau(?![A-Za-z])/g, '&tau;'],
     [/\\left(?![A-Za-z])/g, ''],
     [/\\quad(?![A-Za-z])/g, '&emsp;'],
     [/\\cdot(?![A-Za-z])/g, '&middot;'],

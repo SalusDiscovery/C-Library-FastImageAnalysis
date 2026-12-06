@@ -118,7 +118,11 @@ struct LfaConfig {
     float local_bg_win_mult = 1.5f;      // Local shoulder baseline half-width = local_bg_win_mult * stripe_width
     LfaLocalBgMode local_bg_mode = LfaLocalBgMode::Als; // "als" or "warrick" (alias: "window_auc"); both use Step-2 local ALS as y=0!
     bool warrick_subtract_chord = false; // false = AUC/peak to Step-2 local ALS y=0 baseline; true = subtract endpoint chord
-    float peak_win_mult = 3.2f;          // Warrick window.auc width = odd round(peak_win_mult * stripe_width_px)
+    float peak_win_mult = 3.2f;          // Fixed Warrick window.auc width = odd round(peak_win_mult * stripe_width_px)
+    bool adaptive_peak_window = true;    // Iteratively optimize Warrick window width on Control via marginal AUC gain knee!
+    float adaptive_win_min_mult = 1.2f;  // Starting narrow window multiple of stripe_width_mm (e.g. 1.2 * 0.9 = 1.08 mm)
+    float adaptive_win_max_mult = 4.6f;  // Maximum adaptive window multiple of stripe_width_mm (also capped < 0.85 * test_min_dist)
+    float adaptive_auc_gain_thresh = 0.055f; // Stop expanding when (dAUC_zero / dw) / C_Peak <= thresh (5.5% tail knee)
     float peak_edge_precision = 1e-4f;   // Below-chord shoulder inclusion precision (a < prec vs b > prec)
     bool baseline_clip_negative = false; // false = preserve negative excursions before Step-2 local baseline (prevents bias!)
     float baseline_neg_floor = -25.0f;   // Optional soft lower floor when baseline_clip_negative=false
@@ -247,6 +251,8 @@ private:
         std::vector<float> sig_rel;
         std::vector<float> smoothed;
         float bg_noise_mad = 0.0f;
+        int peak_window_px = 0;
+        float peak_window_mm = 0.0f;
     };
 
     StripPoseEstimate detectStripByControlLine(const ImageView& frame, const ImageF32& gray, const Rect& roi) const;

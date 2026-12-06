@@ -521,3 +521,36 @@ Produce a living, manuscript-grade Methods & System Architecture reference track
 
 ### Verification
 - Ran `make docs` (`Rscript docs/scripts/generate_figures.R` + `node docs/scripts/build_pdf.mjs`): 0 leaked LaTeX tokens, clean 12-page PDF visually verified page-by-page.
+
+
+---
+
+## [2026-12-06] Entry #019 — Finite-Support Beta Prior, 20-Strip Adaptive Warrick Window Study, `W`-Relative Scaling & Methods Doc v1.1
+
+### Context / Goal
+Eliminate Test-line drift onto distant cassette bevels/shadows, replace static Warrick window widths with an empirically grounded adaptive optimization driven by the strong Control peak, establish how 1D analysis parameters scale relative to the optimized peak width $W$, improve plot-to-spreadsheet alignment (`px_<k> (~<num> mm)`), default live camera feeds to `2×` zoom, and document the complete study and mathematical formulation in `docs/METHODS_AND_ARCHITECTURE.md` (+ `.pdf`).
+
+### Changes Made
+- **Finite-Support Skewed Beta Test-Line Prior, Strict One-Sided Guided Polarity & Continuous Chroma (`computers/lfa/include/fia/computers/lfa_computer.hpp`, `computers/lfa/src/lfa_computer.cpp`):**
+  - Replaced the infinite-tail Gaussian Test-line prior with a finite-support skewed Beta prior (`test_use_beta = true`, `test_min_dist_mm = 3.5`, `test_beta_mode_t = 0.2`, `test_search_sigma_mm = 1.0`, default `test_offset_mm = -5.0` → exact `[3.5, 11.0] mm` window, `k = 9.0`, `Beta(2.8, 8.2)`, strictly zero at both boundaries).
+  - Enforced strict one-sided Test-line direction in Guided mode (LEFT ONLY in Landscape, DOWN ONLY in Portrait) with automatic state reset on orientation switch, fixed Control-anchored `26.0 mm` box (`fixed_box_from_control = true`), bold guide styling (`guide_line_width = 6.0`, `guide_dot_radius = 24.0`), and result-based steadiness lock (`lock_max_ctrl_rel_dev = 0.03`, `lock_require_zero_outliers = true`).
+  - Replaced any discrete chroma heuristics with a purely continuous white-balanced RGB-ratio discriminator `1 / max(0.05, r_rel^p)` (`magenta_ratio_penalty = 2.0`, zero hard clamps).
+- **Control-Driven Adaptive Warrick Window Optimization (`lfa_computer.hpp`, `lfa_computer.cpp`):**
+  - Added iterative marginal-AUC knee optimization on the high-SNR Control line (`adaptive_peak_window = true`, `adaptive_win_min_mult = 1.2`, `adaptive_win_max_mult = 4.6`, `adaptive_auc_gain_thresh = 0.055`, capped below `0.95 * test_min_dist_mm`), stopping when peak-normalized marginal AUC gain `(dAUC_zero / dw) / H_C <= 0.055` or immediately if chord collision shrinks span / lowers AUC.
+  - Applied the Control-optimized window `w_auc` identically to Control and all Test lines, automatically expanded Step-2 local ALS half-width to `max(local_bg_win_mult * sw_px, 0.72 * w_auc)`, and emitted `quality.peak_window_px` and `quality.peak_window_mm` in `ResultPacket`.
+- **JS SDK Upgrades (`wasm/js/fia-plot.js`, `wasm/js/fia-camera-source.js`, `wasm/js/fia-stream.js`, `wasm/js/fia-worker.js`):**
+  - Updated `<fia-lfa-capture>` crosshair readout to pixel-first `px_<k> (~<num> mm)` matching exported spreadsheet vector columns 1:1.
+  - Added hardware WebRTC `setZoom()` + lossless center-crop digital zoom fallback `setDigitalZoom()` (`2×` default in capture apps) and propagated `?v=<hash>` cache-busting query strings into `fia-worker.js` `locateFile`.
+- **Living Documentation v1.1 (`docs/METHODS_AND_ARCHITECTURE.md`, `docs/METHODS_AND_ARCHITECTURE.pdf`, `docs/scripts/build_pdf.mjs`):**
+  - Added Sections 4.4 (Adaptive Warrick Window algorithm & calculus identity), 4.5 (10-row `W`-relative 1D parameter scaling map), 5.4 (Result-Based Steadiness Lock), and 8.3 (20-master real-world window sweep table & chord-collapse trajectories), and updated Sections 3.3, 3.4, 4.2, 6, 7.1, 7.2, and 9.
+
+### Experiments & Empirical Findings
+- **20-Master Real-World Adaptive Window Study (`test_data/guided_100/*_v0_tight.jpg`, `17/20` detected cleanly, canonical `24 px/mm`, `w = 17..137 px`, step `6 px`):**
+  - Physical Control FWHM spans nearly `2×` across real strips (`0.79 mm` / `19 px` on `05_orient_open_tray` to `1.46 mm` / `35 px` on `02_valeri_med`).
+  - Normalized marginal gain `g(W) = (dAUC_0 / dW) / H_C ≈ (y(x1) + y(x2)) / (2 H_C)` provides a universal exposure-invariant stopping knee at `W_opt ≈ 2.1–2.5× FWHM` (median `2.22×`), capturing `97.4–98.8%` of plateau AUC while shrinking sharp-strip windows by `40%` (`69 → 41 px`) and rescuing broad-strip tails (`end/H` `6.5–6.7% → 3.7–4.6%`).
+  - Demonstrated catastrophic chord collapse on `01_valeri_high` past `119 px` (`span` drops `113 → 100 → 56 → 32 px`, `g = -0.340` at `131 px`, `-0.845` at `137 px`), completely prevented by the `0.055` knee rule and span/AUC-drop guard.
+
+### Verification
+- `make test` (including new `[Beta Finite Window]`, `[Beta Skew]`, `[One-Sided Guided]` tests): 100% pass.
+- `make wasm && node tests/wasm/test_lfa_wasm.mjs`: `288.5 KB` WASM, 100% pass.
+- Rebuilt `docs/METHODS_AND_ARCHITECTURE.pdf` via `node docs/scripts/build_pdf.mjs`: 0 leaked LaTeX tokens.

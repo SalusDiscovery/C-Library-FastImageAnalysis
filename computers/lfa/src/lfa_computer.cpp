@@ -558,7 +558,11 @@ bool LfaComputer::configure(std::string_view json_config, std::string& error_out
     if (findJsonNumber(json_config, "local_bg_win_mult", d)) cfg_.local_bg_win_mult = static_cast<float>(d);
     if (findJsonBool(json_config, "warrick_subtract_chord", b)) cfg_.warrick_subtract_chord = b;
     if (findJsonBool(json_config, "window_auc_subtract_chord", b)) cfg_.warrick_subtract_chord = b;
-    if (findJsonNumber(json_config, "peak_win_mult", d)) cfg_.peak_win_mult = static_cast<float>(d);
+    if (findJsonNumber(json_config, "peak_win_mult", d)) cfg_.peak_win_mult = clampf(static_cast<float>(d), 0.8f, 8.0f);
+    if (findJsonBool(json_config, "adaptive_peak_window", b)) cfg_.adaptive_peak_window = b;
+    if (findJsonNumber(json_config, "adaptive_win_min_mult", d)) cfg_.adaptive_win_min_mult = clampf(static_cast<float>(d), 0.6f, 4.0f);
+    if (findJsonNumber(json_config, "adaptive_win_max_mult", d)) cfg_.adaptive_win_max_mult = clampf(static_cast<float>(d), 1.5f, 8.0f);
+    if (findJsonNumber(json_config, "adaptive_auc_gain_thresh", d)) cfg_.adaptive_auc_gain_thresh = clampf(static_cast<float>(d), 0.005f, 0.35f);
     if (findJsonNumber(json_config, "peak_edge_precision", d)) cfg_.peak_edge_precision = static_cast<float>(d);
     if (findJsonNumber(json_config, "peak_smooth_mult", d)) cfg_.peak_smooth_mult = static_cast<float>(d);
     if (findJsonBool(json_config, "baseline_clip_negative", b)) cfg_.baseline_clip_negative = b;
@@ -2053,15 +2057,96 @@ LfaComputer::QuantOutput LfaComputer::quantifyFrom1DProfile(const std::vector<fl
     });
 
     std::vector<LfaLineMeasurement> all_meas(slots.size());
-    const float bg_half_w = cfg_.local_bg_win_mult * static_cast<float>(sw_px);
     const double local_lambda = global_lambda * std::max(0.25, cfg_.local_als_lambda_mult);
     const double local_p = (cfg_.local_als_p > 0.0) ? cfg_.local_als_p : cfg_.als_p;
 
-    // Odd window width for Warrick chord-window shoulder & AUC detection
+    // Odd window width for Warrick chord-window shoulder & AUC detection.
+    // When `adaptive_peak_window == true`, iteratively sweep odd window widths from narrow
+    // (`adaptive_win_min_mult * sw_px`) upward on the strong Control peak and stop at the knee
+    // where peak-normalized marginal AUC gain (dAUC_zero / dw) / H_C drops <= `adaptive_auc_gain_thresh`
+    // (stopping immediately if chord collision shrinks span or reduces AUC), then apply `w_opt` to ALL lines!
     int w_auc = std::max(5, static_cast<int>(std::round(cfg_.peak_win_mult * static_cast<float>(sw_px))));
     if (w_auc % 2 == 0) ++w_auc;
     w_auc = std::min(w_auc, std::max(5, L - 2));
+
+    if (cfg_.adaptive_peak_window && L >= 24) {
+        int w_min = std::max(9, static_cast<int>(std::round(cfg_.adaptive_win_min_mult * static_cast<float>(sw_px))));
+        if (w_min % 2 == 0) ++w_min;
+        int w_max = std::max(w_min + 4, static_cast<int>(std::round(cfg_.adaptive_win_max_mult * static_cast<float>(sw_px))));
+        // Prevent window from colliding with an adjacent Test line
+        if (cfg_.test_min_dist_mm > 0.5f) {
+            const int sep_cap = static_cast<int>(std::round(0.95f * cfg_.test_min_dist_mm * px_per_mm));
+            if (sep_cap > w_min + 4) w_max = std::min(w_max, sep_cap);
+        }
+        w_max = std::min(w_max, std::max(w_min, L - 4));
+        if (w_max % 2 == 0) --w_max;
+
+        const int c_est = clampi(static_cast<int>(std::round(q.control_x_patch)), 2, L - 3);
+        const int c_srch = std::max(2, sw_px / 2);
+        int c_pk = c_est;
+        for (int i = clampi(c_est - c_srch, 1, L - 2); i <= clampi(c_est + c_srch, 1, L - 2); ++i) {
+            if (z3[static_cast<size_t>(i)] > z3[static_cast<size_t>(c_pk)]) c_pk = i;
+        }
+        const float c_height = z3[static_cast<size_t>(c_pk)];
+
+        if (c_height >= 8.0f && w_max > w_min + 2) {
+            const int step_w = std::max(2, 2 * std::max(1, static_cast<int>(std::round(0.14f * static_cast<float>(sw_px)))));
+            auto evalCenteredAt = [&](int w_try) -> tools::WindowPeakAUC {
+                tools::WindowPeakAUC best_wp;
+                const int half_t = (w_try - 1) / 2;
+                for (int sh = -2; sh <= 2; ++sh) {
+                    const int st = c_pk + sh - half_t;
+                    if (st < 0 || st + w_try > L) continue;
+                    auto wp = tools::evalWindowAUC(z3, st, w_try, false, cfg_.peak_edge_precision);
+                    if (!wp.valid || c_pk < wp.x1 || c_pk > wp.x2) continue;
+                    if (!best_wp.valid || wp.auc > best_wp.auc) best_wp = wp;
+                }
+                return best_wp;
+            };
+
+            int best_w = w_auc;
+            double prev_auc = -1.0;
+            int prev_span = -1;
+            int prev_w = w_min;
+            bool found_knee = false;
+
+            for (int w_try = w_min; w_try <= w_max; w_try += step_w) {
+                auto wp = evalCenteredAt(w_try);
+                if (!wp.valid) continue;
+                const int span = wp.x2 - wp.x1;
+                if (prev_auc >= 0.0) {
+                    // Chord-collision guard: if expanding `w` caused shoulders to collapse or AUC to drop, stop at prev_w!
+                    if (span < prev_span - 2 || wp.auc < prev_auc) {
+                        best_w = prev_w;
+                        found_knee = true;
+                        break;
+                    }
+                    const double dw = static_cast<double>(w_try - prev_w);
+                    const double norm_gain = ((wp.auc - prev_auc) / std::max(1.0, dw)) / static_cast<double>(c_height);
+                    if (norm_gain <= static_cast<double>(cfg_.adaptive_auc_gain_thresh)) {
+                        best_w = w_try;
+                        found_knee = true;
+                        break;
+                    }
+                }
+                prev_auc = wp.auc;
+                prev_span = span;
+                prev_w = w_try;
+            }
+            if (!found_knee && prev_auc >= 0.0) {
+                best_w = prev_w;
+            }
+            if (best_w % 2 == 0) ++best_w;
+            w_auc = clampi(best_w, 9, std::max(9, L - 2));
+        }
+    }
+
+    q.peak_window_px = w_auc;
+    q.peak_window_mm = static_cast<float>(w_auc) / px_per_mm;
     const int half_w_auc = w_auc / 2;
+    // Scale Step-2 local ALS shoulder window cleanly so it always clears the active Warrick window
+    const float bg_half_w = std::max(cfg_.local_bg_win_mult * static_cast<float>(sw_px),
+                                     0.72f * static_cast<float>(w_auc));
 
     for (size_t oi = 0; oi < order.size(); ++oi) {
         const size_t si = order[oi];
@@ -2374,6 +2459,8 @@ std::string LfaComputer::buildDataJson(const Pose2D& pose, const QuantOutput& q,
     out += "},\"quality\":{\"focus_var\":"; appendNum(out, focus_var, 2);
     out += ",\"glare_fraction\":"; appendNum(out, glare_frac, 4);
     out += ",\"bg_noise_mad\":"; appendNum(out, q.bg_noise_mad, 3);
+    out += ",\"peak_window_px\":"; out += std::to_string(q.peak_window_px);
+    out += ",\"peak_window_mm\":"; appendNum(out, q.peak_window_mm, 2);
     out += ",\"burst_frames\":"; out += std::to_string(rolling.used_frames);
     out += ",\"rolling_buffer_count\":"; out += std::to_string(rolling.buffer_count);
     out += ",\"rolling_target\":"; out += std::to_string(rolling.target_frames);
