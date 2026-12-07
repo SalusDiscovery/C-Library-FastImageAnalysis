@@ -2972,7 +2972,7 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
 
     // 5c. Result-Based Steadiness Lock (`Tracking` -> `Locked`):
     //     Steadiness is judged on the OUTPUT measurement rather than raw input camera pixels:
-    //       1. Quantified Control peak stays within +/-lock_max_ctrl_rel_dev (default 3%) for
+    //       1. Quantified Control peak stays within +/-lock_max_ctrl_rel_dev (default 6%) for
     //          `lock_win` consecutive frames (`rolling_frames` when rolling, else `lock_required_frames`).
     //       2. Zero ESD outlier frames discarded in the active rolling window (`culled_frames == 0`).
     const int lock_win = (cfg_.rolling_frames > 1)

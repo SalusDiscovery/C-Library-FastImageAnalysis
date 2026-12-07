@@ -151,7 +151,7 @@ struct LfaConfig {
     bool fixed_box_from_control = true;    // Anchor strip box length relative to Control & expected Test distance
     float pose_smooth_alpha = 0.28f;       // Velocity-adaptive EMA pose smoothing (0.28 when still -> up to 0.85 on fast pan; 1.0 = off)
     int lock_required_frames = 3;          // Minimum steady frames in single-frame mode (in rolling mode, uses rolling_frames)
-    float lock_max_ctrl_rel_dev = 0.03f;   // Result-based lock: Control peak quantification within +/-3% across lock window
+    float lock_max_ctrl_rel_dev = 0.06f;   // Result-based lock: Control peak quantification within +/-6% across lock window
     bool lock_require_zero_outliers = true; // Result-based lock: require 0 ESD-culled outlier frames in active rolling window
     float lock_max_dx_px = 18.0f;          // Legacy pose-stability parameter (retained for JSON config compatibility)
     float lock_max_dangle_deg = 4.5f;
