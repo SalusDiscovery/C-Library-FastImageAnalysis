@@ -1,0 +1,56 @@
+name: Auto Tag Library
+
+on:
+  push:
+    branches:
+      - '**'
+
+permissions:
+  contents: write
+
+jobs:
+  auto-tag:
+    if: ${{ github.actor != 'github-actions[bot]' && !contains(github.event.head_commit.message, '[skip ci]') }}
+    uses: Salus-Discovery/.github/.github/workflows/universal_tag.yml@main
+    with:
+      initial_seed_version: 'v1.0.0'
+
+  sync-version:
+    needs: auto-tag
+    if: ${{ github.actor != 'github-actions[bot]' && !contains(github.event.head_commit.message, '[skip ci]') && github.ref_name == github.event.repository.default_branch }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Sync VERSION & CMakeLists.txt to Git Tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --tags --force
+
+          TAG=$(git tag --points-at HEAD | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
+          if [ -z "$TAG" ]; then
+            echo "No release tag vX.Y.Z on HEAD. Skipping version sync."
+            exit 0
+          fi
+
+          PKG_VER="${TAG#v}"
+          echo "$PKG_VER" > VERSION
+          if [ -f CMakeLists.txt ]; then
+            sed -i -E "s/(project\(FastImageAnalysis VERSION )[0-9]+\.[0-9]+\.[0-9]+/\1${PKG_VER}/" CMakeLists.txt
+          fi
+
+          if git diff --quiet; then
+            echo "VERSION and CMakeLists.txt already match ${PKG_VER}."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add VERSION CMakeLists.txt
+          git commit -m "Bump library version to ${PKG_VER} [skip ci]"
+          git tag -f -a "$TAG" -m "Automated tag ${TAG} [skip ci]"
+          git push origin "HEAD:${{ github.ref_name }}"
+          git push origin "$TAG" --force
