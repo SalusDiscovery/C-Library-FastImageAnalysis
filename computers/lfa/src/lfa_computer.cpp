@@ -1337,8 +1337,12 @@ LfaComputer::StripPoseEstimate LfaComputer::detectStripByControlLine(const Image
                     max_test_off_mm = std::max(max_test_off_mm, std::abs(tl.offset_mm));
                 }
             }
-            const float want_test_mm = clampf(max_test_off_mm + 11.5f, 15.0f, cfg_.strip_length_mm * 0.70f);
-            const float want_other_mm = clampf(8.0f, 5.0f, cfg_.strip_length_mm * 0.32f);
+            // Asymmetric Control-anchored span (applies identically to Landscape & Portrait):
+            //   - Test side: clears the entire finite Beta window + Step-2 ALS flank (~14.0 mm default)
+            //   - Control (other) side: tight 4.0 mm (~96 px at 24 px/mm) clears Control's outer shoulder
+            //     + Step-2 local ALS baseline without extending past the cassette end-wall!
+            const float want_test_mm = clampf(max_test_off_mm + 9.0f, 13.0f, cfg_.strip_length_mm * 0.80f);
+            const float want_other_mm = clampf(4.0f, 3.0f, cfg_.strip_length_mm * 0.25f);
             float want_neg = -want_test_mm * ppm;
             float want_pos = want_other_mm * ppm;
             // In Guided mode (Landscape / Portrait), strictly place the longer Test-side span along the
@@ -1355,9 +1359,10 @@ LfaComputer::StripPoseEstimate LfaComputer::detectStripByControlLine(const Image
                 want_neg = -want_neg;
                 want_pos = -want_pos;
             }
-            // Keep exact fixed Control-anchored span unless a hard short cassette wall sits clearly inside it
-            u_neg = (u_neg > want_neg * 0.72f) ? std::max(u_neg, want_neg) : want_neg;
-            u_pos = (u_pos < want_pos * 0.72f) ? std::min(u_pos, want_pos) : want_pos;
+            // Cap both ends tightly to [want_neg, want_pos] (never extend past Control-anchored bounds),
+            // while respecting shorter real strip/cassette walls traced by `traceEnd` (never poke into dark desk!).
+            u_neg = std::max(u_neg, want_neg);
+            u_pos = std::min(u_pos, want_pos);
             vis_len = u_pos - u_neg;
             was_clamped = true;
             if (vis_len < 1.6f * h_px) continue;

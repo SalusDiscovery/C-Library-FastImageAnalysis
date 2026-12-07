@@ -136,7 +136,7 @@ struct LfaConfig {
     int median_window = 5;
 
     // Quality & safety gates
-    float min_px_per_mm = 6.5f;        // Below -> DEGRADED (TOO_FAR); supports 1280px smartphone cassette windows (~8-15 px/mm)
+    float min_px_per_mm = 4.5f;        // Below -> DEGRADED (TOO_FAR); supports 1x sensor feeds under 2x browser pseudo-zoom
     float max_px_per_mm = 80.0f;       // Above -> DEGRADED (TOO_CLOSE_CLIPPED)
     float edge_margin_px = 6.0f;       // Strip corners within margin of frame edge -> DEGRADED (CLIPPED_EDGE)
     float max_tilt_deg = 40.0f;        // Above -> DEGRADED (TILT_EXCESSIVE)
