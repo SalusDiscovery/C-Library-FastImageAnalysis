@@ -63,10 +63,10 @@ struct LfaConfig {
     float guide_angle_sigma_deg = 12.0f; // Angular Gaussian prior sigma around guide orientation
     float guide_max_angle_dev_deg = 32.0f; // Hard angular gate around chosen guide orientation
     bool guide_tick_dot = false;         // false = symmetrical dashed perpendicular Control line; true = circle/dot marker
-    std::string guide_color = "rgba(250,204,21,0.95)";      // Crisp high-visibility yellow centerline guide
-    std::string guide_tick_color = "rgba(56,189,248,0.95)"; // Pleasant modern sky-blue Control line guide
+    std::string guide_color = "rgba(250,204,21,0.92)";      // Crisp high-visibility yellow centerline guide
+    std::string guide_tick_color = "#38bdf8";               // 100% opaque pleasant sky-blue Control guide (renders cleanly over yellow)
     float guide_line_width = 12.0f;
-    float guide_tick_len_frac = 0.08f;   // Control guide total length as fraction of image width (0.08 at 1x -> 0.04 at 2x = 8% view width)
+    float guide_tick_len_frac = 0.16f;   // Control guide total length as fraction of image width (0.16 at 1x -> 0.08 at 2x = 16% view width)
     float guide_dot_radius = 24.0f;
 
     // Guide / fixed ROI (used in FixedRoi or GuideAssisted mode)

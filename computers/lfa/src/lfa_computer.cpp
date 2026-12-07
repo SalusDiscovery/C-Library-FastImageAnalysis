@@ -2602,12 +2602,18 @@ void LfaComputer::appendViewfinderGuideOverlays(ResultPacket& pkt, int img_w, in
         center_pt.stroke_width = lw * 0.5f;
         pkt.overlays.push_back(std::move(center_pt));
     } else {
-        // 3 exact mirror-symmetric dashes across [-tick_half, +tick_half] centered on (tick_x, tick_y):
-        //   outer dash [-1.00, -0.52], center dash [-0.24, +0.24], outer dash [+0.52, +1.00]
+        // 5 exact mirror-symmetric opaque blue dashes across [-tick_half, +tick_half] centered on (tick_x, tick_y),
+        // emitted AFTER `guide_axis` so the blue Control guide renders cleanly ON TOP of the yellow centerline.
         const float dx = 0.5f * (g.tick_x2 - g.tick_x1);
         const float dy = 0.5f * (g.tick_y2 - g.tick_y1);
-        const float segs[3][2] = { {-1.00f, -0.52f}, {-0.24f, 0.24f}, {0.52f, 1.00f} };
-        for (int s = 0; s < 3; ++s) {
+        const float segs[5][2] = {
+            {-1.000f, -0.744f},
+            {-0.564f, -0.308f},
+            {-0.128f,  0.128f},
+            { 0.308f,  0.564f},
+            { 0.744f,  1.000f}
+        };
+        for (int s = 0; s < 5; ++s) {
             pkt.overlays.push_back(OverlayPrimitive::makeLine(
                 g.tick_x + segs[s][0] * dx, g.tick_y + segs[s][0] * dy,
                 g.tick_x + segs[s][1] * dx, g.tick_y + segs[s][1] * dy,
