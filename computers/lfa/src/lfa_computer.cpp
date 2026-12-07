@@ -274,7 +274,7 @@ ViewfinderGuide computeViewfinderGuide(const fia::computers::LfaConfig& cfg, int
     g.portrait = (cfg.guide_orientation == fia::computers::LfaGuideOrientation::Portrait);
     const float fw = static_cast<float>(w - 1);
     const float fh = static_cast<float>(h - 1);
-    const float tick_half = 0.055f * static_cast<float>(std::min(w, h));
+    const float tick_half = 0.5f * clampf(cfg.guide_tick_len_frac, 0.01f, 0.40f) * static_cast<float>(w);
     const float tn = clampf(cfg.guide_tick_norm, 0.15f, 0.85f);
 
     if (!g.portrait) {
@@ -462,6 +462,7 @@ bool LfaComputer::configure(std::string_view json_config, std::string& error_out
         }
     }
     if (findJsonNumber(json_config, "guide_tick_norm", d)) cfg_.guide_tick_norm = static_cast<float>(d);
+    if (findJsonNumber(json_config, "guide_tick_len_frac", d)) cfg_.guide_tick_len_frac = clampf(static_cast<float>(d), 0.01f, 0.40f);
     if (findJsonNumber(json_config, "guide_pos_sigma_frac", d)) cfg_.guide_pos_sigma_frac = static_cast<float>(d);
     if (findJsonNumber(json_config, "guide_angle_sigma_deg", d)) cfg_.guide_angle_sigma_deg = static_cast<float>(d);
     if (findJsonNumber(json_config, "guide_max_angle_dev_deg", d)) cfg_.guide_max_angle_dev_deg = static_cast<float>(d);
@@ -2584,23 +2585,34 @@ void LfaComputer::appendViewfinderGuideOverlays(ResultPacket& pkt, int img_w, in
     const float lw = cfg_.guide_line_width * res_scale;
     const float dot_r = cfg_.guide_dot_radius * res_scale;
 
-    // Bold dashed center guideline across the viewfinder
+    // Bold dashed yellow centerline emitted symmetrically outward from the Control intersection
     pkt.overlays.push_back(OverlayPrimitive::makeLine(
-        g.axis_x1, g.axis_y1, g.axis_x2, g.axis_y2,
+        g.tick_x, g.tick_y, g.axis_x1, g.axis_y1,
         "guide_axis", cfg_.guide_color, lw, true));
-    // High-visibility Control-line target ring + center bullseye dot (or crossbar tick)
+    pkt.overlays.push_back(OverlayPrimitive::makeLine(
+        g.tick_x, g.tick_y, g.axis_x2, g.axis_y2,
+        "guide_axis", cfg_.guide_color, lw, true));
+    // Control-line guide: same thickness `lw`, pleasant blue, 100% mirror-symmetric dashing about centerline
     if (cfg_.guide_tick_dot) {
         pkt.overlays.push_back(OverlayPrimitive::makeCircle(
             g.tick_x, g.tick_y, dot_r,
-            "guide_tick", cfg_.guide_tick_color, lw, false, "C"));
+            "guide_tick", cfg_.guide_tick_color, lw, false, ""));
         auto center_pt = OverlayPrimitive::makePoint(
             g.tick_x, g.tick_y, "guide_tick_center", cfg_.guide_tick_color);
-        center_pt.stroke_width = lw;
+        center_pt.stroke_width = lw * 0.5f;
         pkt.overlays.push_back(std::move(center_pt));
     } else {
-        pkt.overlays.push_back(OverlayPrimitive::makeLine(
-            g.tick_x1, g.tick_y1, g.tick_x2, g.tick_y2,
-            "guide_tick", cfg_.guide_tick_color, lw, false, "C guide"));
+        // 3 exact mirror-symmetric dashes across [-tick_half, +tick_half] centered on (tick_x, tick_y):
+        //   outer dash [-1.00, -0.52], center dash [-0.24, +0.24], outer dash [+0.52, +1.00]
+        const float dx = 0.5f * (g.tick_x2 - g.tick_x1);
+        const float dy = 0.5f * (g.tick_y2 - g.tick_y1);
+        const float segs[3][2] = { {-1.00f, -0.52f}, {-0.24f, 0.24f}, {0.52f, 1.00f} };
+        for (int s = 0; s < 3; ++s) {
+            pkt.overlays.push_back(OverlayPrimitive::makeLine(
+                g.tick_x + segs[s][0] * dx, g.tick_y + segs[s][0] * dy,
+                g.tick_x + segs[s][1] * dx, g.tick_y + segs[s][1] * dy,
+                "guide_tick", cfg_.guide_tick_color, lw, false, ""));
+        }
     }
 }
 

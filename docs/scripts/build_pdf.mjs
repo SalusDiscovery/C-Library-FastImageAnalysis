@@ -18,10 +18,20 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT = path.resolve(__dirname, '../..');
 
-const MD_IN = path.join(ROOT, 'docs/METHODS_AND_ARCHITECTURE.md');
-const HTML_OUT = path.join(ROOT, 'docs/METHODS_AND_ARCHITECTURE.html');
-const PDF_OUT = path.join(ROOT, 'docs/METHODS_AND_ARCHITECTURE.pdf');
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+
+const DEFAULT_DOCS = [
+  {
+    mdPath: path.join(ROOT, 'docs/METHODS_AND_ARCHITECTURE.md'),
+    title: 'C-Library-FastImageAnalysis — Analytical Methods & Architecture',
+    footerLabel: 'C-Library-FastImageAnalysis (fia) • Living Methods & Architecture Reference'
+  },
+  {
+    mdPath: path.join(ROOT, 'docs/CHROME_EXTENSION_GUIDE.md'),
+    title: 'FIA LFA Phone Capture — Chrome Extension User & Parameter Guide',
+    footerLabel: 'FIA LFA Phone Capture • Chrome Extension User & Parameter Guide'
+  }
+];
 
 function esc(s) {
   return String(s)
@@ -251,7 +261,7 @@ function renderInline(txt) {
   return s;
 }
 
-function markdownToHtml(md) {
+function markdownToHtml(md, mdDir) {
   const lines = md.replace(/\r\n/g, '\n').split('\n');
   const out = [];
   let i = 0;
@@ -320,7 +330,7 @@ function markdownToHtml(md) {
     if (im) {
       const alt = im[1];
       const relSrc = im[2];
-      const absSrc = path.resolve(path.dirname(MD_IN), relSrc);
+      const absSrc = path.resolve(mdDir, relSrc);
       const ext = path.extname(absSrc).toLowerCase();
       let mediaHtml = '';
       if (ext === '.svg' && fs.existsSync(absSrc)) {
@@ -417,25 +427,37 @@ function markdownToHtml(md) {
   return out.join('\n');
 }
 
-const mdText = fs.readFileSync(MD_IN, 'utf8');
-const bodyHtml = markdownToHtml(mdText);
+function buildDocument({ mdPath, title, footerLabel }) {
+  const mdAbs = path.resolve(mdPath);
+  const mdDir = path.dirname(mdAbs);
+  const baseName = path.basename(mdAbs, path.extname(mdAbs));
+  const htmlOut = path.join(mdDir, `${baseName}.html`);
+  const pdfOut = path.join(mdDir, `${baseName}.pdf`);
 
-const fullHtml = `<!DOCTYPE html>
+  const mdText = fs.readFileSync(mdAbs, 'utf8');
+  const firstH1 = (mdText.match(/^#\s+(.+)$/m) || [])[1];
+  const docTitle = title || firstH1 || baseName;
+  const docFooter = footerLabel || docTitle;
+  const bodyHtml = markdownToHtml(mdText, mdDir);
+
+  const fullHtml = `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8"/>
-<title>C-Library-FastImageAnalysis — Analytical Methods & Architecture</title>
+<title>${esc(docTitle)}</title>
 <style>
   @page {
     size: letter;
     margin: 0.65in 0.65in 0.72in 0.65in;
     @bottom-center {
-      content: "C-Library-FastImageAnalysis (fia) • Living Methods & Architecture Reference  —  Page " counter(page) " of " counter(pages);
+      content: "${docFooter.replace(/"/g, '\\"')}  —  Page " counter(page) " of " counter(pages);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       font-size: 8pt;
       color: #64748b;
     }
   }
+  a { color: #0284c7; text-decoration: none; }
+  a:hover { text-decoration: underline; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     font-size: 9.8pt;
@@ -585,35 +607,47 @@ ${bodyHtml}
 </body>
 </html>`;
 
-fs.writeFileSync(HTML_OUT, fullHtml, 'utf8');
-console.log(`Generated HTML: ${HTML_OUT}`);
+  fs.writeFileSync(htmlOut, fullHtml, 'utf8');
+  console.log(`Generated HTML: ${htmlOut}`);
 
-if (process.argv.includes('--html-only')) {
-  process.exit(0);
+  if (process.argv.includes('--html-only')) {
+    return;
+  }
+
+  if (!fs.existsSync(CHROME)) {
+    console.error(`Chrome not found at ${CHROME}`);
+    process.exit(1);
+  }
+
+  const profileDir = `/tmp/fia-chrome-pdf-${baseName}`;
+  fs.rmSync(profileDir, { recursive: true, force: true });
+
+  execFileSync(CHROME, [
+    '--headless=new',
+    '--disable-gpu',
+    '--no-sandbox',
+    `--user-data-dir=${profileDir}`,
+    '--no-pdf-header-footer',
+    `--print-to-pdf=${pdfOut}`,
+    `file://${htmlOut}`
+  ], { stdio: 'inherit' });
+
+  fs.rmSync(profileDir, { recursive: true, force: true });
+  if (!process.argv.includes('--keep-html')) {
+    fs.rmSync(htmlOut, { force: true });
+  }
+
+  const kb = (fs.statSync(pdfOut).size / 1024).toFixed(1);
+  console.log(`Generated PDF : ${pdfOut} (${kb} KB)`);
 }
 
-if (!fs.existsSync(CHROME)) {
-  console.error(`Chrome not found at ${CHROME}`);
-  process.exit(1);
+const inputIdx = process.argv.indexOf('--input');
+if (inputIdx !== -1 && process.argv[inputIdx + 1]) {
+  buildDocument({ mdPath: process.argv[inputIdx + 1] });
+} else {
+  for (const doc of DEFAULT_DOCS) {
+    if (fs.existsSync(doc.mdPath)) {
+      buildDocument(doc);
+    }
+  }
 }
-
-const profileDir = '/tmp/fia-chrome-pdf';
-fs.rmSync(profileDir, { recursive: true, force: true });
-
-execFileSync(CHROME, [
-  '--headless=new',
-  '--disable-gpu',
-  '--no-sandbox',
-  `--user-data-dir=${profileDir}`,
-  '--no-pdf-header-footer',
-  `--print-to-pdf=${PDF_OUT}`,
-  `file://${HTML_OUT}`
-], { stdio: 'inherit' });
-
-fs.rmSync(profileDir, { recursive: true, force: true });
-if (!process.argv.includes('--keep-html')) {
-  fs.rmSync(HTML_OUT, { force: true });
-}
-
-const kb = (fs.statSync(PDF_OUT).size / 1024).toFixed(1);
-console.log(`Generated PDF : ${PDF_OUT} (${kb} KB)`);

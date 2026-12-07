@@ -48,6 +48,7 @@ eval_burst: wasm
 
 docs:
 	@Rscript docs/scripts/generate_figures.R
+	@node docs/scripts/generate_ext_figures.mjs
 	@node docs/scripts/build_pdf.mjs
 
 build/obj/tools/%.o: tools/src/%.cpp
