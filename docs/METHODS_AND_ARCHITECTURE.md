@@ -243,7 +243,7 @@ To eliminate R-Shiny server plotting bottlenecks and keep live display portable 
 | | `min_peak_mad_mult`, `min_peak_abs_floor` | float | `3.5`, `4.0` | Minimum `# of MADs` (and floor) to pull Test peak from guess |
 | **2-Step ALS & Warrick** | `als_lambda_factor`, `als_log10_lambda`, `als_p` | double | `8.0`, `-1` (off), `3.16e-6` | Step-1 global ALS baseline smoothness & asymmetry |
 | | `local_als_lambda_mult`, `local_als_p`, `local_bg_win_mult` | double / float | `2.0`, `-1`, `1.5` | Step-2 localized shoulder ALS (`bg_half_w = max(1.5·sw_px, 0.72·W)`) |
-| | `peak_smooth_mult` | float | `0.25` | Local Gaussian peak average width (`0.25 = stripeWidth / 4`) |
+| | `peak_smooth_mult` | float | `0.35` | Local Gaussian peak average width (`0.35 × stripeWidth`) |
 | | `baseline_clip_negative`, `baseline_neg_floor` | bool / float | `false`, `-25.0` | Preserves negative excursions to prevent Step-2 baseline clipping bias |
 | | `local_bg_mode` | `"als"`, `"warrick"` (alias `"window_auc"`) | `"als"` | Peak selector on Step-2 local-ALS-subtracted curve |
 | | `peak_win_mult`, `peak_edge_precision` | float | `3.2`, `1e-4` | Fallback fixed Warrick window mult and `a`/`b` shoulder inclusion precision (AUC always to Step-2 local ALS `y = 0`) |

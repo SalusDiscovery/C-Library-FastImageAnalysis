@@ -1946,7 +1946,7 @@ LfaComputer::QuantOutput LfaComputer::quantifyFrom1DProfile(const std::vector<fl
         sig_rel = tools::suppressNoise(sig_rel, cfg_.median_window, nl, cfg_.suppression_factor);
     }
 
-    // 4. Local Gaussian peak averaging (`z3`, width = peak_smooth_mult * stripe_width -> default w/4):
+    // 4. Local Gaussian peak averaging (`z3`, width = peak_smooth_mult * stripe_width -> default 0.35*w):
     //    maximizes sensitivity while quelling single-pixel noise spikes without requiring exact peak centering!
     const float quant_w = std::max(1.5f, cfg_.peak_smooth_mult * static_cast<float>(sw_px));
     auto z3 = tools::rollGaussian1D(sig_rel, quant_w);
