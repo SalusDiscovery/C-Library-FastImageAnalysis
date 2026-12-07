@@ -116,8 +116,7 @@ struct LfaConfig {
     float presmooth_w = 10.0f;           // Pre-smooth width in canonical pixels (0 = disabled)
     float peak_smooth_mult = 0.25f;      // Local Gaussian peak averaging width = peak_smooth_mult * stripe_width (0.25 = w/4)
     float local_bg_win_mult = 1.5f;      // Local shoulder baseline half-width = local_bg_win_mult * stripe_width
-    LfaLocalBgMode local_bg_mode = LfaLocalBgMode::Als; // "als" or "warrick" (alias: "window_auc"); both use Step-2 local ALS as y=0!
-    bool warrick_subtract_chord = false; // false = AUC/peak to Step-2 local ALS y=0 baseline; true = subtract endpoint chord
+    LfaLocalBgMode local_bg_mode = LfaLocalBgMode::Als; // "als" or "warrick" (alias: "window_auc"); both always quantify to Step-2 local ALS y=0!
     float peak_win_mult = 3.2f;          // Fixed Warrick window.auc width = odd round(peak_win_mult * stripe_width_px)
     bool adaptive_peak_window = true;    // Iteratively optimize Warrick window width on Control via marginal AUC gain knee!
     float adaptive_win_min_mult = 1.2f;  // Starting narrow window multiple of stripe_width_mm (e.g. 1.2 * 0.9 = 1.08 mm)

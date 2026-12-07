@@ -126,7 +126,7 @@ Peak shoulder boundaries $[x_1, x_2]$ and trapezoidal AUC are then determined on
    - If $L(x_1) - d[x_1] \le \varepsilon$ (*case $a < \text{precision}$ in Figure 3B*), **include $x_1$** as the left shoulder.
    - If $L(x_1) - d[x_1] > \varepsilon$ (*case $b > \text{precision}$*), **exclude $x_1$** ($x_1 \leftarrow x_1 + 1$).
 5. Apply the symmetric rule walking right from $c$ to find right shoulder $x_2 \ge c$ (excluding $x_2 \leftarrow x_2 - 1$ if $L(x_2) - d[x_2] > \varepsilon$). Require a multi-point peak ($x_1 < x_2$).
-6. Integrate raw pixel-unit trapezoidal AUC over $[x_1, x_2]$ down to the Step-2 local ALS baseline `y = 0` (or above the chord $L(x)$ if `warrick_subtract_chord = true`), deduplicate unique $(x_1, x_2, x_{\text{peak}})$ across rolling windows, and rank descending by `auc` then `peak_max`.
+6. Integrate raw pixel-unit trapezoidal AUC over $[x_1, x_2]$ directly down to the Step-2 local ALS baseline **`y = 0`** (the Warrick chord is used exclusively to localize peak shoulders $[x_1, x_2]$), deduplicate unique $(x_1, x_2, x_{\text{peak}})$ across rolling windows, and rank descending by `auc` then `peak_max`.
 
 Both quantification modes (`local_bg_mode = "als"` and `"warrick"`) share the exact Step-2 local ALS `y = 0` reference, producing **`0.0`-count agreement** on every real peak while reporting exact shoulders `[left_x_mm, right_x_mm]`, raw pixel-unit `auc`, peak `ratio_to_control` ($T/C$), scale-invariant `auc_ratio_to_control` ($\text{AUC}_T/\text{AUC}_C$), `snr` ($\text{signal} / \max(0.5, \sigma_{\text{MAD}})$), and vicinity- + chroma-weighted call confidence:
 
@@ -246,7 +246,7 @@ To eliminate R-Shiny server plotting bottlenecks and keep live display portable 
 | | `peak_smooth_mult` | float | `0.25` | Local Gaussian peak average width (`0.25 = stripeWidth / 4`) |
 | | `baseline_clip_negative`, `baseline_neg_floor` | bool / float | `false`, `-25.0` | Preserves negative excursions to prevent Step-2 baseline clipping bias |
 | | `local_bg_mode` | `"als"`, `"warrick"` (alias `"window_auc"`) | `"als"` | Peak selector on Step-2 local-ALS-subtracted curve |
-| | `warrick_subtract_chord`, `peak_win_mult`, `peak_edge_precision` | bool / float | `false`, `3.2`, `1e-4` | Warrick chord subtraction toggle, fallback fixed window mult, and `a`/`b` precision |
+| | `peak_win_mult`, `peak_edge_precision` | float | `3.2`, `1e-4` | Fallback fixed Warrick window mult and `a`/`b` shoulder inclusion precision (AUC always to Step-2 local ALS `y = 0`) |
 | | `adaptive_peak_window`, `adaptive_auc_gain_thresh` | bool / float | `true`, `0.055` | Control-driven iterative marginal-AUC knee optimization (`5.5%` tail threshold) |
 | | `adaptive_win_min_mult`, `adaptive_win_max_mult` | float | `1.2`, `4.6` | Adaptive window sweep bounds in multiples of `stripe_width_mm` (also capped `< 0.95·d_min`) |
 | | `compute_auc`, `min_line_snr` | bool / float | `true`, `4.0` | Raw pixel-unit AUC + `auc_ratio_to_control` & SNR confidence scale |

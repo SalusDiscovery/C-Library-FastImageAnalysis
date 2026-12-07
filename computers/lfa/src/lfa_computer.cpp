@@ -556,8 +556,8 @@ bool LfaComputer::configure(std::string_view json_config, std::string& error_out
     if (findJsonNumber(json_config, "local_als_lambda_mult", d)) cfg_.local_als_lambda_mult = d;
     if (findJsonNumber(json_config, "local_als_p", d)) cfg_.local_als_p = d;
     if (findJsonNumber(json_config, "local_bg_win_mult", d)) cfg_.local_bg_win_mult = static_cast<float>(d);
-    if (findJsonBool(json_config, "warrick_subtract_chord", b)) cfg_.warrick_subtract_chord = b;
-    if (findJsonBool(json_config, "window_auc_subtract_chord", b)) cfg_.warrick_subtract_chord = b;
+    // Legacy JSON keys `warrick_subtract_chord` / `window_auc_subtract_chord` ignored:
+    // AUC and peak height always reference the Step-2 local ALS baseline (`y = 0`).
     if (findJsonNumber(json_config, "peak_win_mult", d)) cfg_.peak_win_mult = clampf(static_cast<float>(d), 0.8f, 8.0f);
     if (findJsonBool(json_config, "adaptive_peak_window", b)) cfg_.adaptive_peak_window = b;
     if (findJsonNumber(json_config, "adaptive_win_min_mult", d)) cfg_.adaptive_win_min_mult = clampf(static_cast<float>(d), 0.6f, 4.0f);
@@ -2322,7 +2322,7 @@ LfaComputer::QuantOutput LfaComputer::quantifyFrom1DProfile(const std::vector<fl
             const int cn = static_cast<int>(diff_pad.size());
             const int eff_w = std::min(w_auc, cn);
             if (eff_w < 5) return best;
-            auto wpks = tools::findPeaksWindowAUC(diff_pad, eff_w, cfg_.warrick_subtract_chord, cfg_.peak_edge_precision);
+            auto wpks = tools::findPeaksWindowAUC(diff_pad, eff_w, false, cfg_.peak_edge_precision);
             const int near_tol = std::max(2, sw_px / 2);
             for (const auto& wp : wpks) {
                 const int gp = pad_lo + wp.peak_index;
@@ -2351,7 +2351,7 @@ LfaComputer::QuantOutput LfaComputer::quantifyFrom1DProfile(const std::vector<fl
                 m.right_x_mm = (static_cast<float>(wp.x2) - q.control_x_patch) / px_per_mm;
                 m.edges_valid = true;
                 m.peak_hi = z3[static_cast<size_t>(wp.peak_index)];
-                m.peak_lo = local_bg + (cfg_.warrick_subtract_chord ? wp.chord_at_peak : 0.0f);
+                m.peak_lo = local_bg;
                 m.signal = std::max(0.0f, m.peak_hi - m.peak_lo);
                 // Raw pixel-unit AUC along canonical x-axis (no guessed-scale division error!)
                 m.auc = std::max(0.0, wp.auc);

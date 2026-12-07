@@ -339,7 +339,6 @@ void testRollingProfileAggregationAndDualLocalBg() {
 
         fia::computers::LfaConfig c_wauc = c_als;
         c_wauc.local_bg_mode = fia::computers::LfaLocalBgMode::Warrick;
-        c_wauc.warrick_subtract_chord = false;
 
         fia::computers::LfaComputer comp_als(c_als);
         fia::computers::LfaComputer comp_wauc(c_wauc);
