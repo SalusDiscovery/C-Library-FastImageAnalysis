@@ -583,7 +583,15 @@ bool LfaComputer::configure(std::string_view json_config, std::string& error_out
     if (findJsonNumber(json_config, "pose_smooth_alpha", d)) cfg_.pose_smooth_alpha = clampf(static_cast<float>(d), 0.05f, 1.0f);
     if (findJsonNumber(json_config, "lock_required_frames", d)) cfg_.lock_required_frames = static_cast<int>(d);
     if (findJsonNumber(json_config, "lock_max_ctrl_rel_dev", d)) cfg_.lock_max_ctrl_rel_dev = clampf(static_cast<float>(d), 0.005f, 0.50f);
-    if (findJsonBool(json_config, "lock_require_zero_outliers", b)) cfg_.lock_require_zero_outliers = b;
+    bool saw_max_culled = false;
+    if (findJsonNumber(json_config, "lock_max_culled_outliers", d)) {
+        cfg_.lock_max_culled_outliers = clampi(static_cast<int>(std::round(d)), 0, 15);
+        saw_max_culled = true;
+    }
+    if (findJsonBool(json_config, "lock_require_zero_outliers", b)) {
+        cfg_.lock_require_zero_outliers = b;
+        if (!saw_max_culled && b) cfg_.lock_max_culled_outliers = 0;
+    }
     if (findJsonNumber(json_config, "burst_frames", d)) {
         cfg_.burst_frames = std::max(1, static_cast<int>(d));
         if (cfg_.burst_buffer_capacity < cfg_.burst_frames) {
@@ -2974,7 +2982,8 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
     //     Steadiness is judged on the OUTPUT measurement rather than raw input camera pixels:
     //       1. Quantified Control peak stays within +/-lock_max_ctrl_rel_dev (default 6%) for
     //          `lock_win` consecutive frames (`rolling_frames` when rolling, else `lock_required_frames`).
-    //       2. Zero ESD outlier frames discarded in the active rolling window (`culled_frames == 0`).
+    //       2. At most `lock_max_culled_outliers` (default 2 -> 7/9, 8/9, 9/9 OK) ESD outlier frames
+    //          discarded in the active rolling window (`0` if `lock_require_zero_outliers == true`).
     const int lock_win = (cfg_.rolling_frames > 1)
         ? cfg_.rolling_frames
         : std::max(1, cfg_.lock_required_frames);
@@ -2996,9 +3005,10 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
         }
         ctrl_steady = (max_rel_dev <= cfg_.lock_max_ctrl_rel_dev);
     }
-    const bool zero_outliers_ok = (!cfg_.lock_require_zero_outliers || rolling_stats.culled_frames == 0);
+    const int max_allowed_culled = cfg_.lock_require_zero_outliers ? 0 : std::max(0, cfg_.lock_max_culled_outliers);
+    const bool outliers_ok = (rolling_stats.culled_frames <= max_allowed_culled);
     const bool rolling_full_ok = (cfg_.rolling_frames <= 1 || rolling_stats.buffer_count >= cfg_.rolling_frames);
-    const bool locked = ctrl_steady && zero_outliers_ok && rolling_full_ok;
+    const bool locked = ctrl_steady && outliers_ok && rolling_full_ok;
     steady_streak_ = locked ? lock_win : static_cast<int>(ctrl_signal_history_.size());
 
     // 6. Populate universal ResultPacket (`schema_version: "1.0"`)

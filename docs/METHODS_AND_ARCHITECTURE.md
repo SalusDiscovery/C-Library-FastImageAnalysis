@@ -202,7 +202,7 @@ When `rolling_outlier_confidence` $C = 1 - \alpha > 0$ (e.g., `0.95` for $N = 5$
 During free-hand smartphone capture, minor hand translation ($\pm 5\text{–}15\text{ px}$) does not degrade quantitative accuracy once Control-anchored registration aligns the 1D profiles. Rather than blocking lock on raw pixel pose coordinates, `LfaComputer` promotes `status.state` from `"tracking"` to `"locked"` using **analytical result steadiness**:
 1. The rolling window is full (`rolling_buffer_count >= rolling_target`, or `lock_required_frames` steady frames in single-frame mode).
 2. Control peak signal remains steady within **`±6%` relative deviation** across the lock window (`lock_max_ctrl_rel_dev = 0.06`).
-3. Zero Rosner ESD outliers were culled in the active rolling window (`lock_require_zero_outliers = true`).
+3. At most `2` Rosner ESD outliers culled in the active rolling window (`lock_max_culled_outliers = 2`, allowing `7/9`, `8/9`, and `9/9` clean rolling locks; set `0` or `lock_require_zero_outliers = true` for strict zero-cull locking).
 
 ---
 
@@ -253,7 +253,7 @@ To eliminate R-Shiny server plotting bottlenecks and keep live display portable 
 | **Rolling, ESD & Lock** | `rolling_frames` | odd int `{1,3,5,7,9,11,13,15}` | `1` (rec. `9` live) | Live rolling profile window size (`1` = single frame) |
 | | `rolling_outlier_confidence`, `rolling_max_cull` | float `[0..0.9999]`, int | `0.0` (off), `0` (auto) | Rosner ESD confidence (`0.95` for `N=5`, `0.99` for `N>=7`) |
 | | `burst_agg_mode`, `burst_scale_penalty`, `burst_max_scale_dev` | enum / float | `"profile_median"`, `8.0`, `0.06` | Aggregation mode & Phase-2 scale regularization $\lambda_s$ |
-| | `lock_max_ctrl_rel_dev`, `lock_require_zero_outliers` | float / bool | `0.06`, `true` | Result-based lock: Control peak steady within `±6%` & `0` ESD-culled outliers |
+| | `lock_max_ctrl_rel_dev`, `lock_max_culled_outliers` | float / int | `0.06`, `2` | Result-based lock: Control peak steady within `±6%` & up to `2` culled outliers (`7/9`, `8/9`, `9/9` OK) |
 | **Display & Crop** | `plot_y_max`, `plot_asinh`, `plot_asinh_cofactor` | float / bool / float | `150.0`, `false`, `5.0` | Passed via `data.display` to `<fia-lfa-plot>` & `<fia-lfa-capture>` |
 | | `crop_pad_trans_px`, `crop_pad_long_px` | float (px) | `10.0`, `30.0` | Padding used by `FiaPlot.extractAlignedStripCrop()` |
 
