@@ -63,9 +63,9 @@ struct LfaConfig {
     float guide_angle_sigma_deg = 12.0f; // Angular Gaussian prior sigma around guide orientation
     float guide_max_angle_dev_deg = 32.0f; // Hard angular gate around chosen guide orientation
     bool guide_tick_dot = false;         // false = symmetrical dashed perpendicular Control line; true = circle/dot marker
-    std::string guide_color = "rgba(250,204,21,0.92)";      // Crisp high-visibility yellow centerline guide
-    std::string guide_tick_color = "#38bdf8";               // 100% opaque pleasant sky-blue Control guide (renders cleanly over yellow)
-    std::string guide_perimeter_color = "rgba(56,189,248,0.85)"; // Thin solid blue LFA analysis-zone perimeter guide
+    std::string guide_color = "rgba(250,204,21,0.92)";       // Crisp high-visibility yellow centerline guide
+    std::string guide_tick_color = "#1d4ed8";                // 100% opaque dark blue Control guide (high contrast on white membranes)
+    std::string guide_perimeter_color = "rgba(29,78,216,0.92)"; // Thin solid dark blue LFA analysis-zone perimeter guide
     float guide_line_width = 12.0f;
     float guide_tick_len_frac = 0.16f;   // Control guide total length as fraction of image width (0.16 at 1x -> 0.08 at 2x = 16% view width)
     float guide_dot_radius = 24.0f;
@@ -275,6 +275,7 @@ private:
         int target_frames = 1;
         int culled_frames = 0;
         uint64_t key_frame_index = 0;
+        float latest_scale_to_ref = 1.0f;
     };
 
     struct BufferedPatch {
@@ -303,7 +304,11 @@ private:
                               float strip_len_px, float strip_wid_px,
                               float ctrl_world_x, float ctrl_world_y) const;
     void appendOverlays(ResultPacket& pkt, const Pose2D& pose, int patch_w, int patch_h,
-                        float step, const QuantOutput* q, const std::string& box_color) const;
+                        float step, float canon_ppm, const QuantOutput* q,
+                        const std::string& box_color,
+                        float overlay_ctrl_x_patch = -1.0f,
+                        float overlay_ctrl_y_patch = -1.0f,
+                        float overlay_scale_to_ref = 1.0f) const;
     void appendViewfinderGuideOverlays(ResultPacket& pkt, int img_w, int img_h) const;
 
     LfaConfig cfg_;

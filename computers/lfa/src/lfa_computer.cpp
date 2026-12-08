@@ -2459,6 +2459,24 @@ LfaComputer::QuantOutput LfaComputer::quantifyFrom1DProfile(const std::vector<fl
     q.control = all_meas[0];
     q.control.ratio_to_control = 1.0f;
     q.control.auc_ratio_to_control = 1.0;
+
+    // Anchor coordinate origin strictly on the 1D-refined Control peak (instead of coarse 2D BFS centroid)
+    // so q.control_x_patch, q.x_mm = 0, and back-projected image overlays align to the exact sub-pixel!
+    const float ctrl_shift_mm = q.control.peak_x_mm;
+    if (std::isfinite(ctrl_shift_mm) && std::abs(ctrl_shift_mm) < 2.0f) {
+        const float refined_cx = clampf(q.control_x_patch + ctrl_shift_mm * px_per_mm, 0.0f, static_cast<float>(L - 1));
+        const float applied_mm = (refined_cx - q.control_x_patch) / px_per_mm;
+        q.control_x_patch = refined_cx;
+        q.control.peak_x_mm -= applied_mm;
+        q.control.left_x_mm -= applied_mm;
+        q.control.right_x_mm -= applied_mm;
+        for (size_t i = 1; i < all_meas.size(); ++i) {
+            all_meas[i].peak_x_mm -= applied_mm;
+            all_meas[i].left_x_mm -= applied_mm;
+            all_meas[i].right_x_mm -= applied_mm;
+        }
+    }
+
     const float c_sig = q.control.signal;
     const double c_auc = q.control.auc;
     for (size_t i = 1; i < all_meas.size(); ++i) {
@@ -2556,7 +2574,11 @@ std::string LfaComputer::buildDataJson(const Pose2D& pose, const QuantOutput& q,
 }
 
 void LfaComputer::appendOverlays(ResultPacket& pkt, const Pose2D& pose, int patch_w, int patch_h,
-                                 float step, const QuantOutput* q, const std::string& box_color) const {
+                                 float step, float canon_ppm, const QuantOutput* q,
+                                 const std::string& box_color,
+                                 float overlay_ctrl_x_patch,
+                                 float overlay_ctrl_y_patch,
+                                 float overlay_scale_to_ref) const {
     auto toImg = [&](const OverlayPrimitive& ov) {
         return tools::transformOverlayPatchToImage(ov, {pose.cx, pose.cy}, pose.angle_deg, patch_w, patch_h, step, step);
     };
@@ -2568,50 +2590,64 @@ void LfaComputer::appendOverlays(ResultPacket& pkt, const Pose2D& pose, int patc
 
     if (!q || !q->valid) return;
 
-    const float px_per_mm = cfg_.canonical_px_per_mm;
+    const float px_per_mm = (canon_ppm > 0.5f) ? canon_ppm : cfg_.canonical_px_per_mm;
     const float half_band = 0.5f * cfg_.profile_width_ratio * cfg_.strip_width_mm * px_per_mm;
-    const float y_c = q->control_y_patch;
+    const float cx = (overlay_ctrl_x_patch >= 0.0f) ? overlay_ctrl_x_patch : q->control_x_patch;
+    const float cy = (overlay_ctrl_y_patch >= 0.0f) ? overlay_ctrl_y_patch : q->control_y_patch;
+    const float inv_scale = (overlay_scale_to_ref > 0.5f && overlay_scale_to_ref < 2.0f)
+        ? (1.0f / overlay_scale_to_ref)
+        : 1.0f;
 
     // Scan corridor centerline + dashed upper/lower bounds
     pkt.overlays.push_back(toImg(OverlayPrimitive::makeLine(
-        0.0f, y_c, static_cast<float>(patch_w - 1), y_c, "scan_center", "#38bdf8", 1.5f, false)));
+        0.0f, cy, static_cast<float>(patch_w - 1), cy, "scan_center", "#38bdf8", 1.5f, false)));
     pkt.overlays.push_back(toImg(OverlayPrimitive::makeLine(
-        0.0f, y_c - half_band, static_cast<float>(patch_w - 1), y_c - half_band, "scan_bound", "#38bdf8", 1.0f, true)));
+        0.0f, cy - half_band, static_cast<float>(patch_w - 1), cy - half_band, "scan_bound", "#38bdf8", 1.0f, true)));
     pkt.overlays.push_back(toImg(OverlayPrimitive::makeLine(
-        0.0f, y_c + half_band, static_cast<float>(patch_w - 1), y_c + half_band, "scan_bound", "#38bdf8", 1.0f, true)));
+        0.0f, cy + half_band, static_cast<float>(patch_w - 1), cy + half_band, "scan_bound", "#38bdf8", 1.0f, true)));
 
-    // Control line marker
-    char lbl[64];
-    std::snprintf(lbl, sizeof(lbl), "C: %.1f", q->control.signal);
-    pkt.overlays.push_back(toImg(OverlayPrimitive::makeLine(
-        q->control_x_patch, 0.0f, q->control_x_patch, static_cast<float>(patch_h - 1),
-        "control_line", "#ef4444", 2.5f, false, lbl)));
+    // Place clean single-letter C and T labels on the SAME side of the LFA strip:
+    //   - Portrait (horizontal lines): both anchored cleanly to the RIGHT of the strip
+    //   - Landscape (vertical lines): both anchored cleanly ABOVE the strip
+    auto placeSameSideLabel = [](const OverlayPrimitive& img_line, float& lx, float& ly) {
+        if (img_line.coords.size() < 4) return;
+        const float x0 = img_line.coords[0], y0 = img_line.coords[1];
+        const float x1 = img_line.coords[2], y1 = img_line.coords[3];
+        if (std::abs(y1 - y0) >= std::abs(x1 - x0)) {
+            const bool p0_top = (y0 <= y1);
+            lx = (p0_top ? x0 : x1) - 6.0f;
+            ly = (p0_top ? y0 : y1) - 10.0f;
+        } else {
+            const bool p1_right = (x1 >= x0);
+            lx = (p1_right ? x1 : x0) + 10.0f;
+            ly = (p1_right ? y1 : y0) + 7.0f;
+        }
+    };
 
-    // Test line markers (label anchored cleanly at the BOTTOM of the line so it never overlaps C label!)
+    // Control line marker (exact sub-pixel 1D peak in the live frame's patch) + clean "C" label
+    {
+        auto ctrl_line = toImg(OverlayPrimitive::makeLine(
+            cx, 0.0f, cx, static_cast<float>(patch_h - 1),
+            "control_line", "#ef4444", 2.5f, false, ""));
+        float lx = 0.0f, ly = 0.0f;
+        placeSameSideLabel(ctrl_line, lx, ly);
+        pkt.overlays.push_back(std::move(ctrl_line));
+        pkt.overlays.push_back(OverlayPrimitive::makeText(lx, ly, "C", "control_line_label", "#ef4444"));
+    }
+
+    // Test line markers (exact round-trip from 1D profile back to live patch) + clean "T" label on same side
+    const bool single_test = (q->tests.size() == 1);
     for (const auto& t : q->tests) {
-        const float tx = q->control_x_patch + t.peak_x_mm * px_per_mm;
-        std::snprintf(lbl, sizeof(lbl), "%s: %.1f (%.2f)", t.id.c_str(), t.signal, t.ratio_to_control);
+        const float rel_mm = t.peak_x_mm - q->control.peak_x_mm;
+        const float tx = cx + rel_mm * px_per_mm * inv_scale;
         auto img_line = toImg(OverlayPrimitive::makeLine(
             tx, 0.0f, tx, static_cast<float>(patch_h - 1),
             "test_line", "#a855f7", 2.0f, false, ""));
         float lx = 0.0f, ly = 0.0f;
-        if (img_line.coords.size() >= 4) {
-            const float x0 = img_line.coords[0], y0 = img_line.coords[1];
-            const float x1 = img_line.coords[2], y1 = img_line.coords[3];
-            if (std::abs(y1 - y0) >= std::abs(x1 - x0)) {
-                // Landscape / angled-vertical test line: anchor label cleanly below the bottom endpoint
-                const bool p1_bot = (y1 >= y0);
-                lx = p1_bot ? x1 : x0;
-                ly = (p1_bot ? y1 : y0) + 18.0f;
-            } else {
-                // Portrait / horizontal test line: anchor label on the right endpoint (opposite C label)
-                const bool p1_right = (x1 >= x0);
-                lx = (p1_right ? x1 : x0) + 8.0f;
-                ly = (p1_right ? y1 : y0) + 5.0f;
-            }
-        }
+        placeSameSideLabel(img_line, lx, ly);
         pkt.overlays.push_back(std::move(img_line));
-        pkt.overlays.push_back(OverlayPrimitive::makeText(lx, ly, lbl, "test_line_label", "#a855f7"));
+        pkt.overlays.push_back(OverlayPrimitive::makeText(
+            lx, ly, single_test ? "T" : t.id, "test_line_label", "#a855f7"));
     }
 }
 
@@ -2887,7 +2923,7 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
         pkt.status.message = hint;
         pkt.data_json = "null";
         appendViewfinderGuideOverlays(pkt, gray.width, gray.height);
-        appendOverlays(pkt, est.pose, canon_w, canon_h, step, nullptr, "#f59e0b"); // Yellow tracking warning box
+        appendOverlays(pkt, est.pose, canon_w, canon_h, step, canon_ppm, nullptr, "#f59e0b"); // Yellow tracking warning box
         return finish(pkt);
     }
 
@@ -2969,7 +3005,7 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
         pkt.status.message = "Strip seen, waiting for valid Control line";
         pkt.data_json = "null";
         appendViewfinderGuideOverlays(pkt, gray.width, gray.height);
-        appendOverlays(pkt, est.pose, canon_w, canon_h, step, nullptr, "#94a3b8");
+        appendOverlays(pkt, est.pose, canon_w, canon_h, step, canon_ppm, nullptr, "#94a3b8");
         return finish(pkt);
     }
 
@@ -3010,7 +3046,10 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
     }
 
     // 5b. Real-time Rolling 1D Profile Aggregation (when rolling_frames > 1)
-    //     Emits a single consistent ResultPacket every frame (live overlays + rolling profile!).
+    //     Preserve the CURRENT live frame's refined (control_x_patch, control_y_patch) so live
+    //     C/T overlay lines stay locked pixel-for-pixel onto the live camera image!
+    const float live_ctrl_x_patch = q.control_x_patch;
+    const float live_ctrl_y_patch = q.control_y_patch;
     QuantOutput q_out = std::move(q);
     RollingStats rolling_stats;
     rolling_stats.used_frames = 1;
@@ -3085,7 +3124,9 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
                                   prev_ctrl_x_, prev_ctrl_y_);
 
     appendViewfinderGuideOverlays(pkt, gray.width, gray.height);
-    appendOverlays(pkt, est.pose, canon_w, canon_h, step, &q_out, locked ? "#22c55e" : "#38bdf8");
+    appendOverlays(pkt, est.pose, canon_w, canon_h, step, canon_ppm, &q_out,
+                   locked ? "#22c55e" : "#38bdf8",
+                   live_ctrl_x_patch, live_ctrl_y_patch, rolling_stats.latest_scale_to_ref);
 
     if (cfg_.include_vectors) {
         pkt.vectors.push_back({"x_mm", std::move(q_out.x_mm)});
@@ -3214,6 +3255,9 @@ LfaComputer::QuantOutput LfaComputer::aggregateBufferedProfiles(
             const float u = static_cast<float>(x) - xc_ref;
             const float xs = xc_aligned + u / best_scale;
             aligned_sig[fi][static_cast<size_t>(x)] = sample1DLinear(bp->sig_rel, xs);
+        }
+        if (fi + 1 == frames.size()) {
+            stats_out.latest_scale_to_ref = best_scale;
         }
     }
 
@@ -3399,15 +3443,18 @@ ResultPacket LfaComputer::computeRegisteredBurstAverage(int max_frames) const {
     if (q.valid) {
         const float step = latest.pose.px_per_mm / std::max(1e-3f, canon_ppm);
         const float rad_c = latest.pose.angle_deg * 0.017453292519943295f;
-        const float u_c = (q.control_x_patch - 0.5f * static_cast<float>(pw - 1)) * step;
-        const float v_c = (q.control_y_patch - 0.5f * static_cast<float>(ph - 1)) * step;
+        const float live_cx = use_profile_mode ? latest.control_x_patch : q.control_x_patch;
+        const float live_cy = use_profile_mode ? latest.control_y_patch : q.control_y_patch;
+        const float u_c = (live_cx - 0.5f * static_cast<float>(pw - 1)) * step;
+        const float v_c = (live_cy - 0.5f * static_cast<float>(ph - 1)) * step;
         const float ctrl_wx = latest.pose.cx + u_c * std::cos(rad_c) - v_c * std::sin(rad_c);
         const float ctrl_wy = latest.pose.cy + u_c * std::sin(rad_c) + v_c * std::cos(rad_c);
         pkt.data_json = buildDataJson(latest.pose, q, focus_sum * inv_n, glare_sum * inv_n, rolling_stats,
                                       static_cast<float>(pw) * step, static_cast<float>(ph) * step,
                                       ctrl_wx, ctrl_wy);
         appendViewfinderGuideOverlays(pkt, latest.img_w, latest.img_h);
-        appendOverlays(pkt, latest.pose, pw, ph, step, &q, "#22c55e");
+        appendOverlays(pkt, latest.pose, pw, ph, step, canon_ppm, &q, "#22c55e",
+                       live_cx, live_cy, rolling_stats.latest_scale_to_ref);
         if (cfg_.include_vectors) {
             pkt.vectors.push_back({"x_mm", std::move(q.x_mm)});
             pkt.vectors.push_back({"raw", std::move(q.raw_profile)});

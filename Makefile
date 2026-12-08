@@ -28,7 +28,7 @@ all: $(TEST_TOOLS_BIN) $(TEST_SIM_BIN) $(TEST_LFA_BIN)
 
 wasm: $(WASM_OUT_JS)
 
-$(WASM_OUT_JS): $(TOOLS_SRCS) $(LFA_SRCS) wasm/src/lfa_wasm_api.cpp
+$(WASM_OUT_JS): $(TOOLS_SRCS) $(LFA_SRCS) $(wildcard tools/include/fia/tools/*.hpp) $(wildcard computers/lfa/include/fia/computers/*.hpp) wasm/src/lfa_wasm_api.cpp
 	@mkdir -p $(dir $@)
 	$(EMXX) $(WASM_FLAGS) $(TOOLS_SRCS) $(LFA_SRCS) wasm/src/lfa_wasm_api.cpp -o $(WASM_OUT_JS)
 	@ls -lh wasm/dist/lfa_computer.*
