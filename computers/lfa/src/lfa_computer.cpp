@@ -2526,6 +2526,7 @@ std::string LfaComputer::buildDataJson(const Pose2D& pose, const QuantOutput& q,
     out += ",\"plot_asinh_cofactor\":"; appendNum(out, cfg_.plot_asinh_cofactor, 2);
     out += ",\"crop_pad_trans_px\":"; appendNum(out, cfg_.crop_pad_trans_px, 1);
     out += ",\"crop_pad_long_px\":"; appendNum(out, cfg_.crop_pad_long_px, 1);
+    out += ",\"profile_width_ratio\":"; appendNum(out, cfg_.profile_width_ratio, 3);
     out += "},\"quality\":{\"focus_var\":"; appendNum(out, focus_var, 2);
     out += ",\"glare_fraction\":"; appendNum(out, glare_frac, 4);
     out += ",\"bg_noise_mad\":"; appendNum(out, q.bg_noise_mad, 3);
@@ -2637,7 +2638,7 @@ void LfaComputer::appendOverlays(ResultPacket& pkt, const Pose2D& pose, int patc
         float lx = 0.0f, ly = 0.0f;
         placeSameSideLabel(ctrl_line, lx, ly);
         pkt.overlays.push_back(std::move(ctrl_line));
-        pkt.overlays.push_back(OverlayPrimitive::makeText(lx, ly, "C", "control_line_label", "#ef4444"));
+        pkt.overlays.push_back(OverlayPrimitive::makeText(lx, ly, "C", "control_line_label", "#b91c1c"));
     }
 
     // Test line markers (exact round-trip from 1D profile back to live patch) + clean "T" label on same side
@@ -2652,7 +2653,7 @@ void LfaComputer::appendOverlays(ResultPacket& pkt, const Pose2D& pose, int patc
         placeSameSideLabel(img_line, lx, ly);
         pkt.overlays.push_back(std::move(img_line));
         pkt.overlays.push_back(OverlayPrimitive::makeText(
-            lx, ly, single_test ? "T" : t.id, "test_line_label", "#a855f7"));
+            lx, ly, single_test ? "T" : t.id, "test_line_label", "#7e22ce"));
     }
 }
 
