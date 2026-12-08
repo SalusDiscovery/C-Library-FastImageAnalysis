@@ -2606,21 +2606,26 @@ void LfaComputer::appendOverlays(ResultPacket& pkt, const Pose2D& pose, int patc
     pkt.overlays.push_back(toImg(OverlayPrimitive::makeLine(
         0.0f, cy + half_band, static_cast<float>(patch_w - 1), cy + half_band, "scan_bound", "#38bdf8", 1.0f, true)));
 
-    // Place clean single-letter C and T labels on the SAME side of the LFA strip:
+    // Place clean single-letter C and T labels on the SAME side of the LFA strip,
+    // offset one reference letter height (1.2x baseFont) further away from the line
+    // so the 2x-sized letters sit cleanly off to the side of the strip:
     //   - Portrait (horizontal lines): both anchored cleanly to the RIGHT of the strip
     //   - Landscape (vertical lines): both anchored cleanly ABOVE the strip
-    auto placeSameSideLabel = [](const OverlayPrimitive& img_line, float& lx, float& ly) {
+    const float min_dim = static_cast<float>(std::max(1, std::min(pkt.width, pkt.height)));
+    const float base_font = std::max(12.0f, std::round(min_dim * 0.022f));
+    const float ref_letter_h = std::round(base_font * 1.2f);
+    auto placeSameSideLabel = [ref_letter_h](const OverlayPrimitive& img_line, float& lx, float& ly) {
         if (img_line.coords.size() < 4) return;
         const float x0 = img_line.coords[0], y0 = img_line.coords[1];
         const float x1 = img_line.coords[2], y1 = img_line.coords[3];
         if (std::abs(y1 - y0) >= std::abs(x1 - x0)) {
             const bool p0_top = (y0 <= y1);
-            lx = (p0_top ? x0 : x1) - 6.0f;
-            ly = (p0_top ? y0 : y1) - 10.0f;
+            lx = (p0_top ? x0 : x1) - 0.65f * ref_letter_h;
+            ly = (p0_top ? y0 : y1) - (10.0f + ref_letter_h);
         } else {
             const bool p1_right = (x1 >= x0);
-            lx = (p1_right ? x1 : x0) + 10.0f;
-            ly = (p1_right ? y1 : y0) + 7.0f;
+            lx = (p1_right ? x1 : x0) + (10.0f + ref_letter_h);
+            ly = (p1_right ? y1 : y0) + 0.72f * ref_letter_h;
         }
     };
 
