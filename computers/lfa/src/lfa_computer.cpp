@@ -263,6 +263,8 @@ struct ViewfinderGuide {
     float axis_x2 = 0.0f, axis_y2 = 0.0f;
     float tick_x1 = 0.0f, tick_y1 = 0.0f;
     float tick_x2 = 0.0f, tick_y2 = 0.0f;
+    float perim_x = 0.0f, perim_y = 0.0f;
+    float perim_w = 0.0f, perim_h = 0.0f;
 };
 
 ViewfinderGuide computeViewfinderGuide(const fia::computers::LfaConfig& cfg, int w, int h) {
@@ -274,8 +276,36 @@ ViewfinderGuide computeViewfinderGuide(const fia::computers::LfaConfig& cfg, int
     g.portrait = (cfg.guide_orientation == fia::computers::LfaGuideOrientation::Portrait);
     const float fw = static_cast<float>(w - 1);
     const float fh = static_cast<float>(h - 1);
-    const float tick_half = 0.5f * clampf(cfg.guide_tick_len_frac, 0.01f, 0.40f) * static_cast<float>(w);
     const float tn = clampf(cfg.guide_tick_norm, 0.15f, 0.85f);
+
+    // Derive physical analysis-zone perimeter from strip_width_mm and Control-anchored spans
+    // (exact same formula as fixed_box_from_control: default 14.0 mm Test + 4.0 mm Control = 18.0 x 4.5 mm)
+    float max_test_off_mm = 5.0f;
+    if (cfg.test_spacing_mode == fia::computers::LfaTestSpacingMode::StripWidthMult) {
+        max_test_off_mm = std::max(4.5f, std::abs(cfg.test_offset_strip_mult) * cfg.strip_width_mm);
+    } else {
+        for (const auto& tl : cfg.test_lines) {
+            max_test_off_mm = std::max(max_test_off_mm, std::abs(tl.offset_mm));
+        }
+    }
+    const float want_test_mm = clampf(max_test_off_mm + 9.0f, 13.0f, cfg.strip_length_mm * 0.80f);
+    const float want_other_mm = clampf(4.0f, 3.0f, cfg.strip_length_mm * 0.25f);
+    const float strip_w_mm = std::max(1.0f, cfg.strip_width_mm);
+
+    float ctrl_len = clampf(cfg.guide_tick_len_frac, 0.01f, 0.40f) * static_cast<float>(w);
+    float ppm_guide = ctrl_len / strip_w_mm;
+    float len_test = want_test_mm * ppm_guide;
+    float len_other = want_other_mm * ppm_guide;
+
+    // Preserve exact physical aspect ratio while preventing clipping on extreme sensor aspect ratios
+    const float axis_span = g.portrait ? (0.86f * fh) : (0.86f * fw);
+    if (len_test + len_other > axis_span && (len_test + len_other) > 1.0f) {
+        const float shrink = axis_span / (len_test + len_other);
+        ctrl_len *= shrink;
+        len_test *= shrink;
+        len_other *= shrink;
+    }
+    const float tick_half = 0.5f * ctrl_len;
 
     if (!g.portrait) {
         // Landscape: horizontal center line, +X flow toward Control on right (tn ~ 0.65)
@@ -286,6 +316,10 @@ ViewfinderGuide computeViewfinderGuide(const fia::computers::LfaConfig& cfg, int
         g.axis_x2 = 0.94f * fw; g.axis_y2 = 0.5f * fh;
         g.tick_x1 = g.tick_x;   g.tick_y1 = g.tick_y - tick_half;
         g.tick_x2 = g.tick_x;   g.tick_y2 = g.tick_y + tick_half;
+        g.perim_x = g.tick_x - len_test;
+        g.perim_y = g.tick_y - tick_half;
+        g.perim_w = len_test + len_other;
+        g.perim_h = ctrl_len;
     } else {
         // Portrait: vertical center line, -Y flow UP toward Control near top (1 - tn ~ 0.35)
         g.guide_angle_deg = -90.0f;
@@ -295,6 +329,10 @@ ViewfinderGuide computeViewfinderGuide(const fia::computers::LfaConfig& cfg, int
         g.axis_x2 = 0.5f * fw;  g.axis_y2 = 0.94f * fh;
         g.tick_x1 = g.tick_x - tick_half; g.tick_y1 = g.tick_y;
         g.tick_x2 = g.tick_x + tick_half; g.tick_y2 = g.tick_y;
+        g.perim_x = g.tick_x - tick_half;
+        g.perim_y = g.tick_y - len_other;
+        g.perim_w = ctrl_len;
+        g.perim_h = len_other + len_test;
     }
     return g;
 }
@@ -2585,7 +2623,14 @@ void LfaComputer::appendViewfinderGuideOverlays(ResultPacket& pkt, int img_w, in
     const float lw = cfg_.guide_line_width * res_scale;
     const float dot_r = cfg_.guide_dot_radius * res_scale;
 
-    // Bold dashed yellow centerline emitted symmetrically outward from the Control intersection
+    // 1. Thin solid blue outer perimeter marking the LFA analysis zone (helps hold a consistent distance)
+    if (g.perim_w > 4.0f && g.perim_h > 4.0f) {
+        const float perim_lw = std::max(1.5f, lw * 0.42f);
+        pkt.overlays.push_back(OverlayPrimitive::makeRect(
+            g.perim_x, g.perim_y, g.perim_w, g.perim_h,
+            "guide_perimeter", cfg_.guide_perimeter_color, perim_lw, false));
+    }
+    // 2. Bold dashed yellow centerline emitted symmetrically outward from the Control intersection
     pkt.overlays.push_back(OverlayPrimitive::makeLine(
         g.tick_x, g.tick_y, g.axis_x1, g.axis_y1,
         "guide_axis", cfg_.guide_color, lw, true));

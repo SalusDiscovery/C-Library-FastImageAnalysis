@@ -324,8 +324,8 @@ function buildFig3() {
   b += `<text x="42" y="102" class="badge" fill="#94a3b8">LANDSCAPE (Search Left · 2× View)</text>`;
   // White LFA strip
   b += `<rect x="46" y="122" width="212" height="32" rx="3" fill="#f8fafc" stroke="#cbd5e1"/>`;
-  // 18mm ROI box (4mm right of C, 14mm left of C)
-  b += `<rect x="58" y="116" width="178" height="44" rx="3" fill="none" stroke="${C.blueMid}" stroke-width="1.5" stroke-dasharray="4,3"/>`;
+  // 18x4.5mm thin solid blue analysis-zone perimeter guide
+  b += `<rect x="58" y="120" width="178" height="36" fill="none" stroke="${C.blueMid}" stroke-width="1.3"/>`;
   // Test & Control dye lines
   b += `<rect x="134" y="123" width="6" height="30" fill="${C.magenta}" opacity="0.65"/>`;
   b += `<rect x="192" y="123" width="7" height="30" fill="${C.magenta}"/>`;
@@ -343,8 +343,8 @@ function buildFig3() {
   // Guide modes summary
   b += box(32, 204, 240, 68, '#ffffff', C.borderLight, 6);
   b += `<text x="42" y="220" class="lbl">Viewfinder Guide Options</text>`;
-  b += `<text x="42" y="234" class="xs"><tspan font-weight="700" fill="${C.blue}">Landscape</tspan>: Control right, search Test left</text>`;
-  b += `<text x="42" y="247" class="xs"><tspan font-weight="700" fill="${C.blue}">Portrait</tspan>: Control top, search Test down</text>`;
+  b += `<text x="42" y="234" class="xs"><tspan font-weight="700" fill="${C.blue}">Portrait</tspan> (default): Control top, search Test down</text>`;
+  b += `<text x="42" y="247" class="xs"><tspan font-weight="700" fill="${C.blue}">Landscape</tspan>: Control right, search Test left</text>`;
   b += `<text x="42" y="260" class="xs"><tspan font-weight="700" fill="${C.slate}">Auto</tspan>: Unguided strip box detection</text>`;
 
   // Magenta Color Penalty box

@@ -10,7 +10,7 @@
 
 1. **Pair Your Phone:** Open the Chrome Side Panel next to your Google Sheet and scan the QR code with your smartphone camera. The badge turns **`P2P WI-FI`** (direct LAN) or **`E2E RELAY`** (encrypted fallback) and collapses the QR automatically.
 2. **Paste the Header (Optional):** Click **`Copy Header`** at the top of the Side Panel and paste (`Cmd+V` / `Ctrl+V`) into Row 1 of your spreadsheet. *(Even if you skip Row 1 or prepend experimental-condition columns on the left, live row plotting still works.)*
-3. **Align & Capture:** Align the strip along the yellow dashed centerline with its Control line directly under the blue dashed Control guide line. Once the strip reaches **`LOCKED`**, tap **Capture** on your phone, click **`Remote Capture`**, or press your quick-key (**`Shift+Space`**). The 32-column row auto-inserts into Google Sheets, advances to the next row (`↓`), and plays one confirmation chime on the phone.
+3. **Align & Capture:** Fit the strip inside the thin solid blue perimeter box (which holds a consistent camera distance), aligned along the yellow dashed centerline with its Control line directly under the blue dashed Control guide line. Once the strip reaches **`LOCKED`**, tap **Capture** on your phone, click **`Remote Capture`**, or press your quick-key (**`Shift+Space`**). The 32-column row auto-inserts into Google Sheets, advances to the next row (`↓`), and plays one confirmation chime on the phone.
 4. **Inspect & Tune:** Click any row in Google Sheets — the **Sheet Row Plot** follows your selection automatically. Use **Tune Background, Peak & Shoulder Parameters** to test adjustments live on stored data, then click **`Apply to Phone`** and **`Save JSON`** to save your assay preset.
 
 ---
@@ -67,7 +67,7 @@ These controls govern how the phone locates the Control line, rejects gray casse
 
 | UI Setting | Engine Key | Default | What It Does & When to Adjust |
 |---|---|---|---|
-| **Viewfinder guide** | `guide_orientation` / `registration_mode` | `Landscape (Search Left)` | **`Landscape`**: Control on right blue guide line, searches Test to the left along the yellow centerline. **`Portrait`**: Control on top blue guide line, searches Test downward. **`Auto`**: unguided strip-box detection (use when cassette orientation varies). |
+| **Viewfinder guide** | `guide_orientation` / `registration_mode` | `Portrait (Search Down)` | **`Portrait`** (default): Control on top blue dashed line inside the thin blue `18 × 4.5 mm` perimeter, searches Test downward along the yellow centerline. **`Landscape`**: Control on right blue dashed line, searches Test left. **`Auto`**: unguided strip-box detection (use when cassette orientation varies). |
 | **Conjugate color** | `conjugate_color` | `Magenta / Red / Gold` | Enables white-balanced relative green-channel chroma scoring (`G / max(R, B)`) to suppress neutral gray shadows/plastics. Switch to **`Any`** for black carbon nanoparticles, blue latex, or monochrome strips. |
 | **Test peak distance (mm)** | `test_offset_mm` | `-5.0 mm` | Expected distance $d_{\text{mode}}$ (magnitude of `test_offset_mm`) from Control (`0 mm`) to the Test line (peak prior weight $W = 1.0$). Measure your strip with a ruler and update if your Test line sits farther away (e.g., `-7.5 mm`). |
 | **Beta min distance (mm)** | `test_min_dist_mm` | `3.5 mm` | Hard inner boundary $d_{\min}$ ($t = 0$, $W = 0$) preventing Control-line shoulders from ever being misidentified as a Test line. Lower slightly (e.g., `2.5–3.0 mm`) for tightly spaced strips. |
