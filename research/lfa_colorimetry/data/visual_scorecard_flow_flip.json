@@ -1,0 +1,100 @@
+{
+  "name": "Flow Flip Visual Scoring Card",
+  "source_svg": "ReferenceScripts/Flow Flip Quick Start_vv.svg",
+  "scale_min": 0.0,
+  "scale_max": 9.0,
+  "card_white_reflectance": 0.90,
+  "notes": "Extracted verbatim from the 0-9 visual scoring lines in Flow Flip Quick Start_vv.svg. Peak linear Green reflectance drop dG_lin = 1 - lin_G maps monotonically via Fritsch-Carlson PCHIP to a continuous decimal visual score (e.g. 2.3).",
+  "levels": [
+    {
+      "score": 0,
+      "hex": "#ffffff",
+      "srgb": [255, 255, 255],
+      "linear_rgb": [1.0000, 1.0000, 1.0000],
+      "dg_lin": 0.0000,
+      "dg_srgb": 0.0000,
+      "delta_e_lab": 0.00
+    },
+    {
+      "score": 1,
+      "hex": "#fcf7fb",
+      "srgb": [252, 247, 251],
+      "linear_rgb": [0.9734, 0.9301, 0.9647],
+      "dg_lin": 0.0699,
+      "dg_srgb": 0.0314,
+      "delta_e_lab": 3.55
+    },
+    {
+      "score": 2,
+      "hex": "#f9f3f6",
+      "srgb": [249, 243, 246],
+      "linear_rgb": [0.9473, 0.8963, 0.9216],
+      "dg_lin": 0.1037,
+      "dg_srgb": 0.0471,
+      "delta_e_lab": 4.48
+    },
+    {
+      "score": 3,
+      "hex": "#f6edef",
+      "srgb": [246, 237, 239],
+      "linear_rgb": [0.9216, 0.8469, 0.8632],
+      "dg_lin": 0.1531,
+      "dg_srgb": 0.0706,
+      "delta_e_lab": 6.47
+    },
+    {
+      "score": 4,
+      "hex": "#f4e7eb",
+      "srgb": [244, 231, 235],
+      "linear_rgb": [0.9047, 0.7991, 0.8308],
+      "dg_lin": 0.2009,
+      "dg_srgb": 0.0941,
+      "delta_e_lab": 8.87
+    },
+    {
+      "score": 5,
+      "hex": "#edd3da",
+      "srgb": [237, 211, 218],
+      "linear_rgb": [0.8469, 0.6514, 0.7011],
+      "dg_lin": 0.3486,
+      "dg_srgb": 0.1725,
+      "delta_e_lab": 16.65
+    },
+    {
+      "score": 6,
+      "hex": "#deafbf",
+      "srgb": [222, 175, 191],
+      "linear_rgb": [0.7305, 0.4287, 0.5210],
+      "dg_lin": 0.5713,
+      "dg_srgb": 0.3137,
+      "delta_e_lab": 30.98
+    },
+    {
+      "score": 7,
+      "hex": "#cd7f99",
+      "srgb": [205, 127, 153],
+      "linear_rgb": [0.6105, 0.2122, 0.3185],
+      "dg_lin": 0.7878,
+      "dg_srgb": 0.5020,
+      "delta_e_lab": 50.69
+    },
+    {
+      "score": 8,
+      "hex": "#ba3664",
+      "srgb": [186, 54, 100],
+      "linear_rgb": [0.4910, 0.0369, 0.1274],
+      "dg_lin": 0.9631,
+      "dg_srgb": 0.7882,
+      "delta_e_lab": 79.02
+    },
+    {
+      "score": 9,
+      "hex": "#ae1d3c",
+      "srgb": [174, 29, 60],
+      "linear_rgb": [0.4233, 0.0123, 0.0452],
+      "dg_lin": 0.9877,
+      "dg_srgb": 0.8863,
+      "delta_e_lab": 86.70
+    }
+  ]
+}

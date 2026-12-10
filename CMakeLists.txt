@@ -9,6 +9,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_library(fia_tools STATIC
     tools/src/result.cpp
     tools/src/color.cpp
+    tools/src/color_calib.cpp
     tools/src/geometry.cpp
     tools/src/filter.cpp
     tools/src/signal.cpp

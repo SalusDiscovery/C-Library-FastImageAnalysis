@@ -1,0 +1,256 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 620" width="1280" height="620">
+  <defs>
+    <style>
+      .title { font: 700 20px system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; fill: #0f172a; }
+      .sub { font: 400 13px system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; fill: #475569; }
+      .box-title { font: 700 13.5px system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; fill: #0f172a; }
+      .box-sub { font: 500 11.5px system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; fill: #334155; }
+      .eq { font: 600 11px ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace; fill: #1e293b; }
+      .tag { font: 700 10px system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; fill: #ffffff; letter-spacing: 0.4px; }
+      .note { font: 500 11px system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; fill: #475569; }
+      .cal-title { font: 700 12px system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; fill: #065f46; }
+      .cal-txt { font: 500 11px system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; fill: #064e3b; }
+    </style>
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#dc2626"/>
+    </marker>
+    <marker id="arr-grn" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#059669"/>
+    </marker>
+    <linearGradient id="spectrum" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#6d28d9"/>
+      <stop offset="22%" stop-color="#2563eb"/>
+      <stop offset="45%" stop-color="#10b981"/>
+      <stop offset="68%" stop-color="#eab308"/>
+      <stop offset="85%" stop-color="#f97316"/>
+      <stop offset="100%" stop-color="#dc2626"/>
+    </linearGradient>
+    <linearGradient id="ncGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fff1f2"/>
+      <stop offset="100%" stop-color="#fecdd3"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="620" fill="#ffffff" rx="12"/>
+  <rect x="0" y="0" width="1280" height="66" fill="#f8fafc" rx="12"/>
+  <line x1="0" y1="66" x2="1280" y2="66" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="28" y="31" class="title">Figure 1. End-to-End Physical &amp; Radiometric Forward Model of Smartphone LFA Imaging</text>
+  <text x="28" y="52" class="sub">Six cascaded optical and electronic operators transform true nanoparticle concentration c(x) into 8-bit WebRTC/JPEG pixels — and how an adjacent label inverts each stage.</text>
+
+  <!-- STAGE 1: ILLUMINANT -->
+  <g transform="translate(24, 92)">
+    <rect width="184" height="275" rx="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="2"/>
+    <rect width="184" height="28" rx="10" fill="#f59e0b"/>
+    <text x="12" y="18" class="tag">1. ILLUMINANT E(λ, x)</text>
+    <text x="12" y="48" class="box-title">Ambient / Flash SPD</text>
+    <rect x="12" y="58" width="160" height="8" rx="3" fill="url(#spectrum)"/>
+    <!-- Mini SPD sketch -->
+    <path d="M 16 112 Q 48 92 75 96 L 80 72 L 85 98 Q 120 82 168 104" fill="none" stroke="#b45309" stroke-width="2"/>
+    <line x1="14" y1="114" x2="172" y2="114" stroke="#94a3b8" stroke-width="1"/>
+    <text x="16" y="128" class="note">400nm   546nm Hg   700nm</text>
+    <text x="12" y="150" class="box-sub">• Daylight D65 / Cloudy</text>
+    <text x="12" y="167" class="box-sub">• Incandescent (2856 K)</text>
+    <text x="12" y="184" class="box-sub">• Fluorescent (Hg spikes)</text>
+    <text x="12" y="201" class="box-sub">• Phone LED (480nm dip)</text>
+    <text x="12" y="218" class="box-sub">• Spatial gradient g(x,y)</text>
+    <rect x="10" y="232" width="164" height="32" rx="6" fill="#fef3c7" stroke="#fcd34d"/>
+    <text x="18" y="252" class="eq">L_in = g(x,y) · E(λ)</text>
+  </g>
+
+  <line x1="208" y1="225" x2="232" y2="225" stroke="#334155" stroke-width="2.2" marker-end="url(#arr)"/>
+
+  <!-- STAGE 2: TURBID MEMBRANE + SAUNDERSON -->
+  <g transform="translate(236, 92)">
+    <rect width="222" height="275" rx="10" fill="#fff1f2" stroke="#e11d48" stroke-width="2"/>
+    <rect width="222" height="28" rx="10" fill="#e11d48"/>
+    <text x="12" y="18" class="tag">2. MEMBRANE &amp; CONJUGATE</text>
+    <text x="12" y="48" class="box-title">Kubelka-Munk + Saunderson</text>
+    <!-- Schematic cross-section of nitrocellulose -->
+    <rect x="14" y="58" width="194" height="58" rx="4" fill="url(#ncGrad)" stroke="#fda4af"/>
+    <line x1="14" y1="73" x2="208" y2="73" stroke="#fb7185" stroke-dasharray="3,3"/>
+    <!-- Incoming ray + specular bounce + multiple scattering -->
+    <path d="M 42 50 L 66 58 L 90 50" fill="none" stroke="#dc2626" stroke-width="1.8" marker-end="url(#arr-red)"/>
+    <text x="95" y="56" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="9.5" fill="#be123c" font-weight="700">k₁ Specular</text>
+    <path d="M 66 58 L 76 84 L 96 72 L 116 96 L 132 76 L 146 58" fill="none" stroke="#1d4ed8" stroke-width="1.6"/>
+    <!-- AuNP dots -->
+    <circle cx="82" cy="80" r="3.5" fill="#9f1239"/>
+    <circle cx="102" cy="86" r="3.5" fill="#9f1239"/>
+    <circle cx="122" cy="82" r="3.5" fill="#9f1239"/>
+    <circle cx="140" cy="88" r="3.5" fill="#9f1239"/>
+    <text x="20" y="110" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" fill="#881337">Porous NC (n≈1.50) + AuNP LSPR</text>
+    <text x="12" y="136" class="box-sub">• Absorber: K(λ) = K₀ + ε(λ)·c(x)</text>
+    <text x="12" y="153" class="box-sub">• Scattering S: drops ~2.6× if WET</text>
+    <text x="12" y="170" class="box-sub">• Fresnel glare k₁ + internal k₂</text>
+    <text x="12" y="187" class="box-sub">• Dichromatic glare +m_s(x)·E(λ)</text>
+    <rect x="10" y="198" width="202" height="66" rx="6" fill="#ffe4e6" stroke="#fda4af"/>
+    <text x="16" y="216" class="eq">F(R∞) = (1-R∞)²/(2R∞) = K/S</text>
+    <text x="16" y="234" class="eq">R_m = k₁ + (1-k₁)(1-k₂)R∞</text>
+    <text x="16" y="250" class="eq">           / (1 - k₂·R∞)</text>
+  </g>
+
+  <line x1="458" y1="225" x2="482" y2="225" stroke="#334155" stroke-width="2.2" marker-end="url(#arr)"/>
+
+  <!-- STAGE 3: LENS & OPTICS -->
+  <g transform="translate(486, 92)">
+    <rect width="178" height="275" rx="10" fill="#f0f9ff" stroke="#0284c7" stroke-width="2"/>
+    <rect width="178" height="28" rx="10" fill="#0284c7"/>
+    <text x="12" y="18" class="tag">3. LENS &amp; GEOMETRY</text>
+    <text x="12" y="48" class="box-title">PSF, Vignetting, Flare</text>
+    <!-- Lens icon -->
+    <ellipse cx="89" cy="84" rx="14" ry="26" fill="#bae6fd" stroke="#0284c7" stroke-width="2"/>
+    <line x1="24" y1="70" x2="75" y2="70" stroke="#0369a1" stroke-width="1.5"/>
+    <line x1="24" y1="98" x2="75" y2="98" stroke="#0369a1" stroke-width="1.5"/>
+    <line x1="103" y1="70" x2="152" y2="84" stroke="#0369a1" stroke-width="1.5"/>
+    <line x1="103" y1="98" x2="152" y2="84" stroke="#0369a1" stroke-width="1.5"/>
+    <text x="12" y="136" class="box-sub">• Optical PSF blur h_PSF(x)</text>
+    <text x="12" y="153" class="box-sub">  (Jensen bias on K/S!)</text>
+    <text x="12" y="170" class="box-sub">• Perspective / zoom (ppm)</text>
+    <text x="12" y="187" class="box-sub">• cos⁴(θ) vignetting V(x)</text>
+    <text x="12" y="204" class="box-sub">• Veiling lens flare +L_f</text>
+    <rect x="10" y="220" width="158" height="44" rx="6" fill="#e0f2fe" stroke="#7dd3fc"/>
+    <text x="16" y="238" class="eq">I_opt = V·(L*h_PSF)</text>
+    <text x="16" y="254" class="eq">        + L_flare</text>
+  </g>
+
+  <line x1="664" y1="225" x2="688" y2="225" stroke="#334155" stroke-width="2.2" marker-end="url(#arr)"/>
+
+  <!-- STAGE 4: CMOS BAYER SENSOR -->
+  <g transform="translate(692, 92)">
+    <rect width="182" height="275" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+    <rect width="182" height="28" rx="10" fill="#7c3aed"/>
+    <text x="12" y="18" class="tag">4. BAYER CMOS SENSOR</text>
+    <text x="12" y="48" class="box-title">Spectral Integration</text>
+    <!-- Mini Bayer 2x2 -->
+    <g transform="translate(56, 58)">
+      <rect x="0" y="0" width="26" height="22" fill="#ef4444" stroke="#fff"/>
+      <rect x="26" y="0" width="26" height="22" fill="#22c55e" stroke="#fff"/>
+      <rect x="0" y="22" width="26" height="22" fill="#22c55e" stroke="#fff"/>
+      <rect x="26" y="22" width="26" height="22" fill="#3b82f6" stroke="#fff"/>
+      <text x="9" y="15" font-size="11" fill="#fff" font-weight="700" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">R</text>
+      <text x="35" y="15" font-size="11" fill="#fff" font-weight="700" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">G</text>
+      <text x="9" y="37" font-size="11" fill="#fff" font-weight="700" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">G</text>
+      <text x="35" y="37" font-size="11" fill="#fff" font-weight="700" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">B</text>
+    </g>
+    <text x="12" y="126" class="box-sub">• Different SSF S_c(λ) per</text>
+    <text x="12" y="142" class="box-sub">  phone model (violates</text>
+    <text x="12" y="158" class="box-sub">  Luther-Ives condition)</text>
+    <text x="12" y="176" class="box-sub">• Exposure τ · ISO gain</text>
+    <text x="12" y="194" class="box-sub">• Linear RAW domain</text>
+    <rect x="10" y="212" width="162" height="52" rx="6" fill="#ede9fe" stroke="#c4b5fd"/>
+    <text x="16" y="231" class="eq">ρ_c = τ∫E(λ)R(λ)S_c(λ)dλ</text>
+    <text x="16" y="250" class="eq">  (c ∈ {R, G, B})</text>
+  </g>
+
+  <line x1="874" y1="225" x2="898" y2="225" stroke="#334155" stroke-width="2.2" marker-end="url(#arr)"/>
+
+  <!-- STAGE 5: SMARTPHONE ISP -->
+  <g transform="translate(902, 92)">
+    <rect width="196" height="275" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+    <rect width="196" height="28" rx="10" fill="#dc2626"/>
+    <text x="12" y="18" class="tag">5. SMARTPHONE ISP (TRAP!)</text>
+    <text x="12" y="48" class="box-title">Non-Linear Rendering</text>
+    <!-- S-curve mini icon -->
+    <rect x="18" y="58" width="160" height="46" rx="4" fill="#fff" stroke="#fecaca"/>
+    <path d="M 28 98 C 72 96, 86 64, 168 62" fill="none" stroke="#dc2626" stroke-width="2.5"/>
+    <line x1="28" y1="98" x2="168" y2="62" stroke="#94a3b8" stroke-dasharray="3,3"/>
+    <text x="12" y="124" class="box-sub">• Auto White Balance (AWB)</text>
+    <text x="12" y="141" class="box-sub">• CCT-dependent 3×3 CCM</text>
+    <text x="12" y="157" class="box-sub">  (negative R,B bleed into G!)</text>
+    <text x="12" y="174" class="box-sub">• S-curve CRF / Local HDR</text>
+    <text x="12" y="191" class="box-sub">• Unsharp mask + 8-bit clip</text>
+    <rect x="10" y="206" width="176" height="58" rx="6" fill="#fee2e2" stroke="#fca5a5"/>
+    <text x="16" y="224" class="eq">y = f_CRF( M_CCM · D_WB · ρ )</text>
+    <text x="16" y="242" class="eq">Major error source!</text>
+    <text x="16" y="257" class="eq">(RMSE ~79% uncalibrated)</text>
+  </g>
+
+  <line x1="1098" y1="225" x2="1122" y2="225" stroke="#334155" stroke-width="2.2" marker-end="url(#arr)"/>
+
+  <!-- STAGE 6: FIA OUTPUT -->
+  <g transform="translate(1126, 92)">
+    <rect width="130" height="275" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+    <rect width="130" height="28" rx="10" fill="#059669"/>
+    <text x="10" y="18" class="tag">6. FIA ENGINE</text>
+    <text x="12" y="50" class="box-title">Quantification</text>
+    <text x="12" y="76" class="box-sub">Reads Strip +</text>
+    <text x="12" y="92" class="box-sub">Adjacent Label</text>
+    <text x="12" y="114" class="box-sub">Recovers:</text>
+    <text x="12" y="132" class="box-sub">• Linear R_cal(x)</text>
+    <text x="12" y="149" class="box-sub">• Δ(K/S) profile</text>
+    <text x="12" y="166" class="box-sub">• Physical AUC</text>
+    <text x="12" y="183" class="box-sub">  (mm·K/S)</text>
+    <text x="12" y="200" class="box-sub">• Quality gates</text>
+    <rect x="10" y="216" width="110" height="48" rx="6" fill="#d1fae5" stroke="#6ee7b7"/>
+    <text x="16" y="236" class="eq">c_hat ≈ c</text>
+    <text x="16" y="253" class="eq">CV ~ 3–4%</text>
+  </g>
+
+  <!-- BOTTOM CALIBRATION FEEDBACK BANNER -->
+  <g transform="translate(24, 396)">
+    <rect width="1232" height="198" rx="12" fill="#f0fdf4" stroke="#10b981" stroke-width="2"/>
+    <rect width="1232" height="30" rx="12" fill="#059669"/>
+    <text x="16" y="20" class="tag">INVERSE STRATEGY: HOW EACH ELEMENT OF THE ADJACENT CALIBRATION LABEL CANCELS EACH PHYSICAL DISTORTION</text>
+
+    <!-- 5 mapped cards -->
+    <g transform="translate(14, 44)">
+      <rect width="228" height="138" rx="8" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.5"/>
+      <text x="12" y="22" class="cal-title">1. Matte 6-Step Gray Wedge</text>
+      <text x="12" y="42" class="cal-txt">Cancels: Stage 5 CRF / S-curve,</text>
+      <text x="12" y="58" class="cal-txt">Auto-Exposure, &amp; Stage 3 Flare.</text>
+      <text x="12" y="78" class="cal-txt">Method: Monotone PCHIP fit</text>
+      <text x="12" y="94" class="cal-txt">y_obs → true matte R_nom.</text>
+      <text x="12" y="116" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" fill="#b45309" font-weight="700">Blind to CCM cross-talk!</text>
+    </g>
+
+    <g transform="translate(256, 44)">
+      <rect width="242" height="138" rx="8" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.5"/>
+      <text x="12" y="22" class="cal-title">2. 7 Chromatic Matte Swatches</text>
+      <text x="12" y="42" class="cal-txt">Cancels: Stage 5 CCM cross-talk,</text>
+      <text x="12" y="58" class="cal-txt">Stage 4 Sensor SSF differences,</text>
+      <text x="12" y="74" class="cal-txt">&amp; Stage 1 Illuminant CCT shifts.</text>
+      <text x="12" y="94" class="cal-txt">Method: Finlayson Root-Poly (3×6)</text>
+      <text x="12" y="110" class="cal-txt">to canonical D65 linear sRGB.</text>
+      <text x="12" y="128" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10.5" fill="#059669" font-weight="700">RMSE 22% → 3.6%!</text>
+    </g>
+
+    <g transform="translate(512, 44)">
+      <rect width="228" height="138" rx="8" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.5"/>
+      <text x="12" y="22" class="cal-title">3. Saunderson + Kubelka-Munk</text>
+      <text x="12" y="42" class="cal-txt">Cancels: Stage 2 nonlinear</text>
+      <text x="12" y="58" class="cal-txt">turbid-medium saturation and</text>
+      <text x="12" y="74" class="cal-txt">Fresnel surface reflection k₁, k₂.</text>
+      <text x="12" y="96" class="cal-txt">Yields Δ(K/S) ∝ particle density c</text>
+      <text x="12" y="112" class="cal-txt">across 2+ orders of magnitude.</text>
+    </g>
+
+    <g transform="translate(754, 44)">
+      <rect width="228" height="138" rx="8" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.5"/>
+      <text x="12" y="22" class="cal-title">4. Fiducials + 5° Slanted Edge</text>
+      <text x="12" y="42" class="cal-txt">Cancels: Stage 3 zoom, tilt,</text>
+      <text x="12" y="58" class="cal-txt">perspective, &amp; defocus blur.</text>
+      <text x="12" y="78" class="cal-txt">Exact px/mm physical scale +</text>
+      <text x="12" y="94" class="cal-txt">direct PSF σ_PSF(mm) gate to</text>
+      <text x="12" y="110" class="cal-txt">prevent Jensen's K/S blur bias.</text>
+    </g>
+
+    <g transform="translate(996, 44)">
+      <rect width="222" height="138" rx="8" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.5"/>
+      <text x="12" y="22" class="cal-title">5. Glare Witness + Dry Gate</text>
+      <text x="12" y="42" class="cal-txt">Detects: Stage 2 specular glare</text>
+      <text x="12" y="58" class="cal-txt">(matte vs gloss dark pair) and</text>
+      <text x="12" y="74" class="cal-txt">Stage 2 membrane wetness.</text>
+      <text x="12" y="96" class="cal-txt">Guides user tilt live in fia</text>
+      <text x="12" y="112" class="cal-txt">before frame lock!</text>
+    </g>
+  </g>
+
+  <!-- Connecting arrows up from banner to pipeline -->
+  <line x1="150" y1="396" x2="150" y2="371" stroke="#059669" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arr-grn)"/>
+  <line x1="380" y1="396" x2="380" y2="371" stroke="#059669" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arr-grn)"/>
+  <line x1="575" y1="396" x2="575" y2="371" stroke="#059669" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arr-grn)"/>
+  <line x1="785" y1="396" x2="785" y2="371" stroke="#059669" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arr-grn)"/>
+  <line x1="1000" y1="396" x2="1000" y2="371" stroke="#059669" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arr-grn)"/>
+</svg>

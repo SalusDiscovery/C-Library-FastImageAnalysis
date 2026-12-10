@@ -1,0 +1,1080 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="279.4mm" height="215.9mm" viewBox="0 0 279.4 215.9">
+  <defs>
+    <filter id="penumbra-blur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="0.52"/>
+    </filter>
+    <linearGradient id="strip-grad-0101" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0.00%" stop-color="#efefef"/><stop offset="0.83%" stop-color="#efefef"/><stop offset="1.67%" stop-color="#efefef"/><stop offset="2.50%" stop-color="#efefef"/><stop offset="3.33%" stop-color="#efefef"/><stop offset="4.17%" stop-color="#efefef"/><stop offset="5.00%" stop-color="#efefef"/><stop offset="5.83%" stop-color="#efefef"/><stop offset="6.67%" stop-color="#efefef"/><stop offset="7.50%" stop-color="#efefef"/><stop offset="8.33%" stop-color="#efefef"/><stop offset="9.17%" stop-color="#efefef"/><stop offset="10.00%" stop-color="#efefef"/><stop offset="10.83%" stop-color="#efefef"/><stop offset="11.67%" stop-color="#efefef"/><stop offset="12.50%" stop-color="#efefef"/><stop offset="13.33%" stop-color="#efefef"/><stop offset="14.17%" stop-color="#efefef"/><stop offset="15.00%" stop-color="#efefef"/><stop offset="15.83%" stop-color="#efefef"/><stop offset="16.67%" stop-color="#efefef"/><stop offset="17.50%" stop-color="#efefef"/><stop offset="18.33%" stop-color="#efefef"/><stop offset="19.17%" stop-color="#efefef"/><stop offset="20.00%" stop-color="#efefef"/><stop offset="20.83%" stop-color="#efefef"/><stop offset="21.67%" stop-color="#efefef"/><stop offset="22.50%" stop-color="#efefef"/><stop offset="23.33%" stop-color="#efefef"/><stop offset="24.17%" stop-color="#efefef"/><stop offset="25.00%" stop-color="#efefef"/><stop offset="25.83%" stop-color="#efefef"/><stop offset="26.67%" stop-color="#efefef"/><stop offset="27.50%" stop-color="#efefef"/><stop offset="28.33%" stop-color="#efefef"/><stop offset="29.17%" stop-color="#efefef"/><stop offset="30.00%" stop-color="#efefef"/><stop offset="30.83%" stop-color="#efefef"/><stop offset="31.67%" stop-color="#efefef"/><stop offset="32.50%" stop-color="#efefef"/><stop offset="33.33%" stop-color="#efefef"/><stop offset="34.17%" stop-color="#efefef"/><stop offset="35.00%" stop-color="#efefef"/><stop offset="35.83%" stop-color="#efefef"/><stop offset="36.67%" stop-color="#efefef"/><stop offset="37.50%" stop-color="#efefef"/><stop offset="38.33%" stop-color="#efefef"/><stop offset="39.17%" stop-color="#efefef"/><stop offset="40.00%" stop-color="#efefef"/><stop offset="40.83%" stop-color="#efefef"/><stop offset="41.67%" stop-color="#efefef"/><stop offset="42.50%" stop-color="#efefef"/><stop offset="43.33%" stop-color="#efefef"/><stop offset="44.17%" stop-color="#efefef"/><stop offset="45.00%" stop-color="#efefef"/><stop offset="45.83%" stop-color="#efefef"/><stop offset="46.67%" stop-color="#efefef"/><stop offset="47.50%" stop-color="#efefef"/><stop offset="48.33%" stop-color="#efefef"/><stop offset="49.17%" stop-color="#efefef"/><stop offset="50.00%" stop-color="#efefef"/><stop offset="50.83%" stop-color="#efefef"/><stop offset="51.67%" stop-color="#efefef"/><stop offset="52.50%" stop-color="#efefef"/><stop offset="53.33%" stop-color="#efefef"/><stop offset="54.17%" stop-color="#efefef"/><stop offset="55.00%" stop-color="#efefef"/><stop offset="55.83%" stop-color="#efefef"/><stop offset="56.67%" stop-color="#efefef"/><stop offset="57.50%" stop-color="#efefef"/><stop offset="58.33%" stop-color="#efefef"/><stop offset="59.17%" stop-color="#efefef"/><stop offset="60.00%" stop-color="#efefef"/><stop offset="60.83%" stop-color="#efefef"/><stop offset="61.67%" stop-color="#efefef"/><stop offset="62.50%" stop-color="#efefef"/><stop offset="63.33%" stop-color="#efefef"/><stop offset="64.17%" stop-color="#efefef"/><stop offset="65.00%" stop-color="#efefef"/><stop offset="65.83%" stop-color="#efefef"/><stop offset="66.67%" stop-color="#efefef"/><stop offset="67.50%" stop-color="#efefef"/><stop offset="68.33%" stop-color="#efeeee"/><stop offset="69.17%" stop-color="#efeeee"/><stop offset="70.00%" stop-color="#eeeeee"/><stop offset="70.83%" stop-color="#eeeded"/><stop offset="71.67%" stop-color="#eeebec"/><stop offset="72.50%" stop-color="#ede7e9"/><stop offset="73.33%" stop-color="#ece2e6"/><stop offset="74.17%" stop-color="#ebdbe1"/><stop offset="75.00%" stop-color="#ead1da"/><stop offset="75.83%" stop-color="#e8c5d2"/><stop offset="76.67%" stop-color="#e6b8c9"/><stop offset="77.50%" stop-color="#e4abc1"/><stop offset="78.33%" stop-color="#e3a1bb"/><stop offset="79.17%" stop-color="#e39eb9"/><stop offset="80.00%" stop-color="#e3a1bb"/><stop offset="80.83%" stop-color="#e4abc1"/><stop offset="81.67%" stop-color="#e6b8c9"/><stop offset="82.50%" stop-color="#e8c5d2"/><stop offset="83.33%" stop-color="#ead1da"/><stop offset="84.17%" stop-color="#ebdbe1"/><stop offset="85.00%" stop-color="#ece2e6"/><stop offset="85.83%" stop-color="#ede7e9"/><stop offset="86.67%" stop-color="#eeebec"/><stop offset="87.50%" stop-color="#eeeded"/><stop offset="88.33%" stop-color="#eeeeee"/><stop offset="89.17%" stop-color="#efeeee"/><stop offset="90.00%" stop-color="#efeeee"/><stop offset="90.83%" stop-color="#efefef"/><stop offset="91.67%" stop-color="#efefef"/><stop offset="92.50%" stop-color="#efefef"/><stop offset="93.33%" stop-color="#efefef"/><stop offset="94.17%" stop-color="#efefef"/><stop offset="95.00%" stop-color="#efefef"/><stop offset="95.83%" stop-color="#efefef"/><stop offset="96.67%" stop-color="#efefef"/><stop offset="97.50%" stop-color="#efefef"/><stop offset="98.33%" stop-color="#efefef"/><stop offset="99.17%" stop-color="#efefef"/><stop offset="100.00%" stop-color="#efefef"/></linearGradient>
+    <clipPath id="win-out-0101">
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75"/>
+    </clipPath>
+    <clipPath id="win-in-0101">
+      <rect x="-4.25" y="-6.00" width="8.50" height="12.00" rx="1.25" ry="1.25"/>
+    </clipPath>
+    <!-- Curved 3D plastic bezel chamfer shading (11.5x15.5 outer R=2.75 rounding down to 8.5x12.0 inner R=1.25) -->
+    <linearGradient id="bevel-grad-0101" x1="14.6%" y1="14.6%" x2="85.4%" y2="85.4%">
+      <stop offset="0%"   stop-color="#868686"/>
+      <stop offset="48%"  stop-color="#b1b1b1"/>
+      <stop offset="100%" stop-color="#cecece"/>
+    </linearGradient>
+    <!-- True 3D cast shadow mask on the recessed z=-3.0 mm LFA plane:
+         white = in shadow (darkens BOTH recessed plastic & 5.0 mm LFA strip!), black = directly lit! -->
+    <mask id="sh-mask-0101" maskUnits="userSpaceOnUse" x="-6.5" y="-8.5" width="13.0" height="17.0">
+      <rect x="-6.5" y="-8.5" width="13.0" height="17.0" fill="#ffffff"/>
+      <rect x="-3.893" y="-5.693" width="9.30" height="12.90" rx="1.65" ry="1.65" fill="#000000" filter="url(#penumbra-blur)"/>
+    </mask>
+    <linearGradient id="strip-grad-0102" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0.00%" stop-color="#efefef"/><stop offset="0.83%" stop-color="#efefef"/><stop offset="1.67%" stop-color="#efefef"/><stop offset="2.50%" stop-color="#efefef"/><stop offset="3.33%" stop-color="#efefef"/><stop offset="4.17%" stop-color="#efefef"/><stop offset="5.00%" stop-color="#efefef"/><stop offset="5.83%" stop-color="#efefef"/><stop offset="6.67%" stop-color="#efefef"/><stop offset="7.50%" stop-color="#efefef"/><stop offset="8.33%" stop-color="#efefef"/><stop offset="9.17%" stop-color="#efefef"/><stop offset="10.00%" stop-color="#efefef"/><stop offset="10.83%" stop-color="#efefef"/><stop offset="11.67%" stop-color="#efefef"/><stop offset="12.50%" stop-color="#efefef"/><stop offset="13.33%" stop-color="#efefef"/><stop offset="14.17%" stop-color="#efefef"/><stop offset="15.00%" stop-color="#efefef"/><stop offset="15.83%" stop-color="#efefef"/><stop offset="16.67%" stop-color="#efefef"/><stop offset="17.50%" stop-color="#efefef"/><stop offset="18.33%" stop-color="#efefef"/><stop offset="19.17%" stop-color="#efefef"/><stop offset="20.00%" stop-color="#efefef"/><stop offset="20.83%" stop-color="#efefef"/><stop offset="21.67%" stop-color="#efefef"/><stop offset="22.50%" stop-color="#efefef"/><stop offset="23.33%" stop-color="#efefef"/><stop offset="24.17%" stop-color="#efefef"/><stop offset="25.00%" stop-color="#efefef"/><stop offset="25.83%" stop-color="#efefef"/><stop offset="26.67%" stop-color="#efefef"/><stop offset="27.50%" stop-color="#efefef"/><stop offset="28.33%" stop-color="#efefef"/><stop offset="29.17%" stop-color="#efeeee"/><stop offset="30.00%" stop-color="#efeeee"/><stop offset="30.83%" stop-color="#eeeeee"/><stop offset="31.67%" stop-color="#eeedee"/><stop offset="32.50%" stop-color="#eeeded"/><stop offset="33.33%" stop-color="#eeeced"/><stop offset="34.17%" stop-color="#eeebec"/><stop offset="35.00%" stop-color="#eeeaeb"/><stop offset="35.83%" stop-color="#eee9eb"/><stop offset="36.67%" stop-color="#eee8ea"/><stop offset="37.50%" stop-color="#ede8ea"/><stop offset="38.33%" stop-color="#eee8ea"/><stop offset="39.17%" stop-color="#eee9eb"/><stop offset="40.00%" stop-color="#eeeaeb"/><stop offset="40.83%" stop-color="#eeebec"/><stop offset="41.67%" stop-color="#eeeced"/><stop offset="42.50%" stop-color="#eeeded"/><stop offset="43.33%" stop-color="#eeedee"/><stop offset="44.17%" stop-color="#eeeeee"/><stop offset="45.00%" stop-color="#efeeee"/><stop offset="45.83%" stop-color="#efeeee"/><stop offset="46.67%" stop-color="#efefef"/><stop offset="47.50%" stop-color="#efefef"/><stop offset="48.33%" stop-color="#efefef"/><stop offset="49.17%" stop-color="#efefef"/><stop offset="50.00%" stop-color="#efefef"/><stop offset="50.83%" stop-color="#efefef"/><stop offset="51.67%" stop-color="#efefef"/><stop offset="52.50%" stop-color="#efefef"/><stop offset="53.33%" stop-color="#efefef"/><stop offset="54.17%" stop-color="#efefef"/><stop offset="55.00%" stop-color="#efefef"/><stop offset="55.83%" stop-color="#efefef"/><stop offset="56.67%" stop-color="#efefef"/><stop offset="57.50%" stop-color="#efefef"/><stop offset="58.33%" stop-color="#efefef"/><stop offset="59.17%" stop-color="#efefef"/><stop offset="60.00%" stop-color="#efefef"/><stop offset="60.83%" stop-color="#efefef"/><stop offset="61.67%" stop-color="#efefef"/><stop offset="62.50%" stop-color="#efefef"/><stop offset="63.33%" stop-color="#efefef"/><stop offset="64.17%" stop-color="#efefef"/><stop offset="65.00%" stop-color="#efefef"/><stop offset="65.83%" stop-color="#efefef"/><stop offset="66.67%" stop-color="#efefef"/><stop offset="67.50%" stop-color="#efefef"/><stop offset="68.33%" stop-color="#efeeee"/><stop offset="69.17%" stop-color="#efeeee"/><stop offset="70.00%" stop-color="#eeeeee"/><stop offset="70.83%" stop-color="#eeeded"/><stop offset="71.67%" stop-color="#eeebec"/><stop offset="72.50%" stop-color="#ede7e9"/><stop offset="73.33%" stop-color="#ece2e6"/><stop offset="74.17%" stop-color="#ebdbe1"/><stop offset="75.00%" stop-color="#ead1da"/><stop offset="75.83%" stop-color="#e8c5d2"/><stop offset="76.67%" stop-color="#e6b8c9"/><stop offset="77.50%" stop-color="#e4abc1"/><stop offset="78.33%" stop-color="#e3a1bb"/><stop offset="79.17%" stop-color="#e39eb9"/><stop offset="80.00%" stop-color="#e3a1bb"/><stop offset="80.83%" stop-color="#e4abc1"/><stop offset="81.67%" stop-color="#e6b8c9"/><stop offset="82.50%" stop-color="#e8c5d2"/><stop offset="83.33%" stop-color="#ead1da"/><stop offset="84.17%" stop-color="#ebdbe1"/><stop offset="85.00%" stop-color="#ece2e6"/><stop offset="85.83%" stop-color="#ede7e9"/><stop offset="86.67%" stop-color="#eeebec"/><stop offset="87.50%" stop-color="#eeeded"/><stop offset="88.33%" stop-color="#eeeeee"/><stop offset="89.17%" stop-color="#efeeee"/><stop offset="90.00%" stop-color="#efeeee"/><stop offset="90.83%" stop-color="#efefef"/><stop offset="91.67%" stop-color="#efefef"/><stop offset="92.50%" stop-color="#efefef"/><stop offset="93.33%" stop-color="#efefef"/><stop offset="94.17%" stop-color="#efefef"/><stop offset="95.00%" stop-color="#efefef"/><stop offset="95.83%" stop-color="#efefef"/><stop offset="96.67%" stop-color="#efefef"/><stop offset="97.50%" stop-color="#efefef"/><stop offset="98.33%" stop-color="#efefef"/><stop offset="99.17%" stop-color="#efefef"/><stop offset="100.00%" stop-color="#efefef"/></linearGradient>
+    <clipPath id="win-out-0102">
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75"/>
+    </clipPath>
+    <clipPath id="win-in-0102">
+      <rect x="-4.25" y="-6.00" width="8.50" height="12.00" rx="1.25" ry="1.25"/>
+    </clipPath>
+    <!-- Curved 3D plastic bezel chamfer shading (11.5x15.5 outer R=2.75 rounding down to 8.5x12.0 inner R=1.25) -->
+    <linearGradient id="bevel-grad-0102" x1="1.7%" y1="37.1%" x2="98.3%" y2="62.9%">
+      <stop offset="0%"   stop-color="#868686"/>
+      <stop offset="48%"  stop-color="#b1b1b1"/>
+      <stop offset="100%" stop-color="#cecece"/>
+    </linearGradient>
+    <!-- True 3D cast shadow mask on the recessed z=-3.0 mm LFA plane:
+         white = in shadow (darkens BOTH recessed plastic & 5.0 mm LFA strip!), black = directly lit! -->
+    <mask id="sh-mask-0102" maskUnits="userSpaceOnUse" x="-6.5" y="-8.5" width="13.0" height="17.0">
+      <rect x="-6.5" y="-8.5" width="13.0" height="17.0" fill="#ffffff"/>
+      <rect x="-2.345" y="-5.832" width="9.30" height="12.90" rx="1.65" ry="1.65" fill="#000000" filter="url(#penumbra-blur)"/>
+    </mask>
+    <linearGradient id="strip-grad-0103" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0.00%" stop-color="#efefef"/><stop offset="0.83%" stop-color="#efefef"/><stop offset="1.67%" stop-color="#efefef"/><stop offset="2.50%" stop-color="#efefef"/><stop offset="3.33%" stop-color="#efefef"/><stop offset="4.17%" stop-color="#efefef"/><stop offset="5.00%" stop-color="#efefef"/><stop offset="5.83%" stop-color="#efefef"/><stop offset="6.67%" stop-color="#efefef"/><stop offset="7.50%" stop-color="#efefef"/><stop offset="8.33%" stop-color="#efefef"/><stop offset="9.17%" stop-color="#efefef"/><stop offset="10.00%" stop-color="#efefef"/><stop offset="10.83%" stop-color="#efefef"/><stop offset="11.67%" stop-color="#efefef"/><stop offset="12.50%" stop-color="#efefef"/><stop offset="13.33%" stop-color="#efefef"/><stop offset="14.17%" stop-color="#efefef"/><stop offset="15.00%" stop-color="#efefef"/><stop offset="15.83%" stop-color="#efefef"/><stop offset="16.67%" stop-color="#efefef"/><stop offset="17.50%" stop-color="#efefef"/><stop offset="18.33%" stop-color="#efefef"/><stop offset="19.17%" stop-color="#efefef"/><stop offset="20.00%" stop-color="#efefef"/><stop offset="20.83%" stop-color="#efefef"/><stop offset="21.67%" stop-color="#efefef"/><stop offset="22.50%" stop-color="#efefef"/><stop offset="23.33%" stop-color="#efefef"/><stop offset="24.17%" stop-color="#efefef"/><stop offset="25.00%" stop-color="#efefef"/><stop offset="25.83%" stop-color="#efefef"/><stop offset="26.67%" stop-color="#efefef"/><stop offset="27.50%" stop-color="#efeeef"/><stop offset="28.33%" stop-color="#efeeee"/><stop offset="29.17%" stop-color="#efeeee"/><stop offset="30.00%" stop-color="#eeeeee"/><stop offset="30.83%" stop-color="#eeeded"/><stop offset="31.67%" stop-color="#eeecec"/><stop offset="32.50%" stop-color="#eeeaeb"/><stop offset="33.33%" stop-color="#ede8ea"/><stop offset="34.17%" stop-color="#ede5e8"/><stop offset="35.00%" stop-color="#ece3e6"/><stop offset="35.83%" stop-color="#ece0e4"/><stop offset="36.67%" stop-color="#ecdfe3"/><stop offset="37.50%" stop-color="#ecdee3"/><stop offset="38.33%" stop-color="#ecdfe3"/><stop offset="39.17%" stop-color="#ece0e4"/><stop offset="40.00%" stop-color="#ece3e6"/><stop offset="40.83%" stop-color="#ede5e8"/><stop offset="41.67%" stop-color="#ede8ea"/><stop offset="42.50%" stop-color="#eeeaeb"/><stop offset="43.33%" stop-color="#eeecec"/><stop offset="44.17%" stop-color="#eeeded"/><stop offset="45.00%" stop-color="#eeeeee"/><stop offset="45.83%" stop-color="#efeeee"/><stop offset="46.67%" stop-color="#efeeee"/><stop offset="47.50%" stop-color="#efeeef"/><stop offset="48.33%" stop-color="#efefef"/><stop offset="49.17%" stop-color="#efefef"/><stop offset="50.00%" stop-color="#efefef"/><stop offset="50.83%" stop-color="#efefef"/><stop offset="51.67%" stop-color="#efefef"/><stop offset="52.50%" stop-color="#efefef"/><stop offset="53.33%" stop-color="#efefef"/><stop offset="54.17%" stop-color="#efefef"/><stop offset="55.00%" stop-color="#efefef"/><stop offset="55.83%" stop-color="#efefef"/><stop offset="56.67%" stop-color="#efefef"/><stop offset="57.50%" stop-color="#efefef"/><stop offset="58.33%" stop-color="#efefef"/><stop offset="59.17%" stop-color="#efefef"/><stop offset="60.00%" stop-color="#efefef"/><stop offset="60.83%" stop-color="#efefef"/><stop offset="61.67%" stop-color="#efefef"/><stop offset="62.50%" stop-color="#efefef"/><stop offset="63.33%" stop-color="#efefef"/><stop offset="64.17%" stop-color="#efefef"/><stop offset="65.00%" stop-color="#efefef"/><stop offset="65.83%" stop-color="#efefef"/><stop offset="66.67%" stop-color="#efefef"/><stop offset="67.50%" stop-color="#efefef"/><stop offset="68.33%" stop-color="#efeeee"/><stop offset="69.17%" stop-color="#efeeee"/><stop offset="70.00%" stop-color="#eeeeee"/><stop offset="70.83%" stop-color="#eeeded"/><stop offset="71.67%" stop-color="#eeebec"/><stop offset="72.50%" stop-color="#ede7e9"/><stop offset="73.33%" stop-color="#ece2e6"/><stop offset="74.17%" stop-color="#ebdbe1"/><stop offset="75.00%" stop-color="#ead1da"/><stop offset="75.83%" stop-color="#e8c5d2"/><stop offset="76.67%" stop-color="#e6b8c9"/><stop offset="77.50%" stop-color="#e4abc1"/><stop offset="78.33%" stop-color="#e3a1bb"/><stop offset="79.17%" stop-color="#e39eb9"/><stop offset="80.00%" stop-color="#e3a1bb"/><stop offset="80.83%" stop-color="#e4abc1"/><stop offset="81.67%" stop-color="#e6b8c9"/><stop offset="82.50%" stop-color="#e8c5d2"/><stop offset="83.33%" stop-color="#ead1da"/><stop offset="84.17%" stop-color="#ebdbe1"/><stop offset="85.00%" stop-color="#ece2e6"/><stop offset="85.83%" stop-color="#ede7e9"/><stop offset="86.67%" stop-color="#eeebec"/><stop offset="87.50%" stop-color="#eeeded"/><stop offset="88.33%" stop-color="#eeeeee"/><stop offset="89.17%" stop-color="#efeeee"/><stop offset="90.00%" stop-color="#efeeee"/><stop offset="90.83%" stop-color="#efefef"/><stop offset="91.67%" stop-color="#efefef"/><stop offset="92.50%" stop-color="#efefef"/><stop offset="93.33%" stop-color="#efefef"/><stop offset="94.17%" stop-color="#efefef"/><stop offset="95.00%" stop-color="#efefef"/><stop offset="95.83%" stop-color="#efefef"/><stop offset="96.67%" stop-color="#efefef"/><stop offset="97.50%" stop-color="#efefef"/><stop offset="98.33%" stop-color="#efefef"/><stop offset="99.17%" stop-color="#efefef"/><stop offset="100.00%" stop-color="#efefef"/></linearGradient>
+    <clipPath id="win-out-0103">
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75"/>
+    </clipPath>
+    <clipPath id="win-in-0103">
+      <rect x="-4.25" y="-6.00" width="8.50" height="12.00" rx="1.25" ry="1.25"/>
+    </clipPath>
+    <!-- Curved 3D plastic bezel chamfer shading (11.5x15.5 outer R=2.75 rounding down to 8.5x12.0 inner R=1.25) -->
+    <linearGradient id="bevel-grad-0103" x1="99.2%" y1="41.3%" x2="0.8%" y2="58.7%">
+      <stop offset="0%"   stop-color="#868686"/>
+      <stop offset="48%"  stop-color="#b1b1b1"/>
+      <stop offset="100%" stop-color="#cecece"/>
+    </linearGradient>
+    <!-- True 3D cast shadow mask on the recessed z=-3.0 mm LFA plane:
+         white = in shadow (darkens BOTH recessed plastic & 5.0 mm LFA strip!), black = directly lit! -->
+    <mask id="sh-mask-0103" maskUnits="userSpaceOnUse" x="-6.5" y="-8.5" width="13.0" height="17.0">
+      <rect x="-6.5" y="-8.5" width="13.0" height="17.0" fill="#ffffff"/>
+      <rect x="-7.760" y="-5.902" width="9.30" height="12.90" rx="1.65" ry="1.65" fill="#000000" filter="url(#penumbra-blur)"/>
+    </mask>
+    <linearGradient id="strip-grad-0104" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0.00%" stop-color="#efefef"/><stop offset="0.83%" stop-color="#efefef"/><stop offset="1.67%" stop-color="#efefef"/><stop offset="2.50%" stop-color="#efefef"/><stop offset="3.33%" stop-color="#efefef"/><stop offset="4.17%" stop-color="#efefef"/><stop offset="5.00%" stop-color="#efefef"/><stop offset="5.83%" stop-color="#efefef"/><stop offset="6.67%" stop-color="#efefef"/><stop offset="7.50%" stop-color="#efefef"/><stop offset="8.33%" stop-color="#efefef"/><stop offset="9.17%" stop-color="#efefef"/><stop offset="10.00%" stop-color="#efefef"/><stop offset="10.83%" stop-color="#efefef"/><stop offset="11.67%" stop-color="#efefef"/><stop offset="12.50%" stop-color="#efefef"/><stop offset="13.33%" stop-color="#efefef"/><stop offset="14.17%" stop-color="#efefef"/><stop offset="15.00%" stop-color="#efefef"/><stop offset="15.83%" stop-color="#efefef"/><stop offset="16.67%" stop-color="#efefef"/><stop offset="17.50%" stop-color="#efefef"/><stop offset="18.33%" stop-color="#efefef"/><stop offset="19.17%" stop-color="#efefef"/><stop offset="20.00%" stop-color="#efefef"/><stop offset="20.83%" stop-color="#efefef"/><stop offset="21.67%" stop-color="#efefef"/><stop offset="22.50%" stop-color="#efefef"/><stop offset="23.33%" stop-color="#efefef"/><stop offset="24.17%" stop-color="#efefef"/><stop offset="25.00%" stop-color="#efefef"/><stop offset="25.83%" stop-color="#efefef"/><stop offset="26.67%" stop-color="#efefef"/><stop offset="27.50%" stop-color="#efeeee"/><stop offset="28.33%" stop-color="#efeeee"/><stop offset="29.17%" stop-color="#eeeeee"/><stop offset="30.00%" stop-color="#eeeded"/><stop offset="30.83%" stop-color="#eeebec"/><stop offset="31.67%" stop-color="#eee9eb"/><stop offset="32.50%" stop-color="#ede6e8"/><stop offset="33.33%" stop-color="#ece2e6"/><stop offset="34.17%" stop-color="#ecdde2"/><stop offset="35.00%" stop-color="#ebd8df"/><stop offset="35.83%" stop-color="#ead4dc"/><stop offset="36.67%" stop-color="#ead0d9"/><stop offset="37.50%" stop-color="#e9cfd9"/><stop offset="38.33%" stop-color="#ead0d9"/><stop offset="39.17%" stop-color="#ead4dc"/><stop offset="40.00%" stop-color="#ebd8df"/><stop offset="40.83%" stop-color="#ecdde2"/><stop offset="41.67%" stop-color="#ece2e6"/><stop offset="42.50%" stop-color="#ede6e8"/><stop offset="43.33%" stop-color="#eee9eb"/><stop offset="44.17%" stop-color="#eeebec"/><stop offset="45.00%" stop-color="#eeeded"/><stop offset="45.83%" stop-color="#eeeeee"/><stop offset="46.67%" stop-color="#efeeee"/><stop offset="47.50%" stop-color="#efeeee"/><stop offset="48.33%" stop-color="#efefef"/><stop offset="49.17%" stop-color="#efefef"/><stop offset="50.00%" stop-color="#efefef"/><stop offset="50.83%" stop-color="#efefef"/><stop offset="51.67%" stop-color="#efefef"/><stop offset="52.50%" stop-color="#efefef"/><stop offset="53.33%" stop-color="#efefef"/><stop offset="54.17%" stop-color="#efefef"/><stop offset="55.00%" stop-color="#efefef"/><stop offset="55.83%" stop-color="#efefef"/><stop offset="56.67%" stop-color="#efefef"/><stop offset="57.50%" stop-color="#efefef"/><stop offset="58.33%" stop-color="#efefef"/><stop offset="59.17%" stop-color="#efefef"/><stop offset="60.00%" stop-color="#efefef"/><stop offset="60.83%" stop-color="#efefef"/><stop offset="61.67%" stop-color="#efefef"/><stop offset="62.50%" stop-color="#efefef"/><stop offset="63.33%" stop-color="#efefef"/><stop offset="64.17%" stop-color="#efefef"/><stop offset="65.00%" stop-color="#efefef"/><stop offset="65.83%" stop-color="#efefef"/><stop offset="66.67%" stop-color="#efefef"/><stop offset="67.50%" stop-color="#efefef"/><stop offset="68.33%" stop-color="#efeeee"/><stop offset="69.17%" stop-color="#efeeee"/><stop offset="70.00%" stop-color="#eeeeee"/><stop offset="70.83%" stop-color="#eeeded"/><stop offset="71.67%" stop-color="#eeebec"/><stop offset="72.50%" stop-color="#ede7e9"/><stop offset="73.33%" stop-color="#ece2e6"/><stop offset="74.17%" stop-color="#ebdbe1"/><stop offset="75.00%" stop-color="#ead1da"/><stop offset="75.83%" stop-color="#e8c5d2"/><stop offset="76.67%" stop-color="#e6b8c9"/><stop offset="77.50%" stop-color="#e4abc1"/><stop offset="78.33%" stop-color="#e3a1bb"/><stop offset="79.17%" stop-color="#e39eb9"/><stop offset="80.00%" stop-color="#e3a1bb"/><stop offset="80.83%" stop-color="#e4abc1"/><stop offset="81.67%" stop-color="#e6b8c9"/><stop offset="82.50%" stop-color="#e8c5d2"/><stop offset="83.33%" stop-color="#ead1da"/><stop offset="84.17%" stop-color="#ebdbe1"/><stop offset="85.00%" stop-color="#ece2e6"/><stop offset="85.83%" stop-color="#ede7e9"/><stop offset="86.67%" stop-color="#eeebec"/><stop offset="87.50%" stop-color="#eeeded"/><stop offset="88.33%" stop-color="#eeeeee"/><stop offset="89.17%" stop-color="#efeeee"/><stop offset="90.00%" stop-color="#efeeee"/><stop offset="90.83%" stop-color="#efefef"/><stop offset="91.67%" stop-color="#efefef"/><stop offset="92.50%" stop-color="#efefef"/><stop offset="93.33%" stop-color="#efefef"/><stop offset="94.17%" stop-color="#efefef"/><stop offset="95.00%" stop-color="#efefef"/><stop offset="95.83%" stop-color="#efefef"/><stop offset="96.67%" stop-color="#efefef"/><stop offset="97.50%" stop-color="#efefef"/><stop offset="98.33%" stop-color="#efefef"/><stop offset="99.17%" stop-color="#efefef"/><stop offset="100.00%" stop-color="#efefef"/></linearGradient>
+    <clipPath id="win-out-0104">
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75"/>
+    </clipPath>
+    <clipPath id="win-in-0104">
+      <rect x="-4.25" y="-6.00" width="8.50" height="12.00" rx="1.25" ry="1.25"/>
+    </clipPath>
+    <!-- Curved 3D plastic bezel chamfer shading (11.5x15.5 outer R=2.75 rounding down to 8.5x12.0 inner R=1.25) -->
+    <linearGradient id="bevel-grad-0104" x1="17.9%" y1="11.7%" x2="82.1%" y2="88.3%">
+      <stop offset="0%"   stop-color="#868686"/>
+      <stop offset="48%"  stop-color="#b1b1b1"/>
+      <stop offset="100%" stop-color="#cecece"/>
+    </linearGradient>
+    <!-- True 3D cast shadow mask on the recessed z=-3.0 mm LFA plane:
+         white = in shadow (darkens BOTH recessed plastic & 5.0 mm LFA strip!), black = directly lit! -->
+    <mask id="sh-mask-0104" maskUnits="userSpaceOnUse" x="-6.5" y="-8.5" width="13.0" height="17.0">
+      <rect x="-6.5" y="-8.5" width="13.0" height="17.0" fill="#ffffff"/>
+      <rect x="-2.886" y="-4.348" width="9.30" height="12.90" rx="1.65" ry="1.65" fill="#000000" filter="url(#penumbra-blur)"/>
+    </mask>
+    <linearGradient id="strip-grad-0105" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0.00%" stop-color="#efefef"/><stop offset="0.83%" stop-color="#efefef"/><stop offset="1.67%" stop-color="#efefef"/><stop offset="2.50%" stop-color="#efefef"/><stop offset="3.33%" stop-color="#efefef"/><stop offset="4.17%" stop-color="#efefef"/><stop offset="5.00%" stop-color="#efefef"/><stop offset="5.83%" stop-color="#efefef"/><stop offset="6.67%" stop-color="#efefef"/><stop offset="7.50%" stop-color="#efefef"/><stop offset="8.33%" stop-color="#efefef"/><stop offset="9.17%" stop-color="#efefef"/><stop offset="10.00%" stop-color="#efefef"/><stop offset="10.83%" stop-color="#efefef"/><stop offset="11.67%" stop-color="#efefef"/><stop offset="12.50%" stop-color="#efefef"/><stop offset="13.33%" stop-color="#efefef"/><stop offset="14.17%" stop-color="#efefef"/><stop offset="15.00%" stop-color="#efefef"/><stop offset="15.83%" stop-color="#efefef"/><stop offset="16.67%" stop-color="#efefef"/><stop offset="17.50%" stop-color="#efefef"/><stop offset="18.33%" stop-color="#efefef"/><stop offset="19.17%" stop-color="#efefef"/><stop offset="20.00%" stop-color="#efefef"/><stop offset="20.83%" stop-color="#efefef"/><stop offset="21.67%" stop-color="#efefef"/><stop offset="22.50%" stop-color="#efefef"/><stop offset="23.33%" stop-color="#efefef"/><stop offset="24.17%" stop-color="#efefef"/><stop offset="25.00%" stop-color="#efefef"/><stop offset="25.83%" stop-color="#efefef"/><stop offset="26.67%" stop-color="#efeeef"/><stop offset="27.50%" stop-color="#efeeee"/><stop offset="28.33%" stop-color="#eeeeee"/><stop offset="29.17%" stop-color="#eeedee"/><stop offset="30.00%" stop-color="#eeeced"/><stop offset="30.83%" stop-color="#eeeaeb"/><stop offset="31.67%" stop-color="#ede7e9"/><stop offset="32.50%" stop-color="#ece2e6"/><stop offset="33.33%" stop-color="#ebdce1"/><stop offset="34.17%" stop-color="#ead5dc"/><stop offset="35.00%" stop-color="#e9cdd7"/><stop offset="35.83%" stop-color="#e8c6d2"/><stop offset="36.67%" stop-color="#e7c1cf"/><stop offset="37.50%" stop-color="#e7bfce"/><stop offset="38.33%" stop-color="#e7c1cf"/><stop offset="39.17%" stop-color="#e8c6d2"/><stop offset="40.00%" stop-color="#e9cdd7"/><stop offset="40.83%" stop-color="#ead5dc"/><stop offset="41.67%" stop-color="#ebdce1"/><stop offset="42.50%" stop-color="#ece2e6"/><stop offset="43.33%" stop-color="#ede7e9"/><stop offset="44.17%" stop-color="#eeeaeb"/><stop offset="45.00%" stop-color="#eeeced"/><stop offset="45.83%" stop-color="#eeedee"/><stop offset="46.67%" stop-color="#eeeeee"/><stop offset="47.50%" stop-color="#efeeee"/><stop offset="48.33%" stop-color="#efeeef"/><stop offset="49.17%" stop-color="#efefef"/><stop offset="50.00%" stop-color="#efefef"/><stop offset="50.83%" stop-color="#efefef"/><stop offset="51.67%" stop-color="#efefef"/><stop offset="52.50%" stop-color="#efefef"/><stop offset="53.33%" stop-color="#efefef"/><stop offset="54.17%" stop-color="#efefef"/><stop offset="55.00%" stop-color="#efefef"/><stop offset="55.83%" stop-color="#efefef"/><stop offset="56.67%" stop-color="#efefef"/><stop offset="57.50%" stop-color="#efefef"/><stop offset="58.33%" stop-color="#efefef"/><stop offset="59.17%" stop-color="#efefef"/><stop offset="60.00%" stop-color="#efefef"/><stop offset="60.83%" stop-color="#efefef"/><stop offset="61.67%" stop-color="#efefef"/><stop offset="62.50%" stop-color="#efefef"/><stop offset="63.33%" stop-color="#efefef"/><stop offset="64.17%" stop-color="#efefef"/><stop offset="65.00%" stop-color="#efefef"/><stop offset="65.83%" stop-color="#efefef"/><stop offset="66.67%" stop-color="#efefef"/><stop offset="67.50%" stop-color="#efefef"/><stop offset="68.33%" stop-color="#efeeee"/><stop offset="69.17%" stop-color="#efeeee"/><stop offset="70.00%" stop-color="#eeeeee"/><stop offset="70.83%" stop-color="#eeeded"/><stop offset="71.67%" stop-color="#eeebec"/><stop offset="72.50%" stop-color="#ede7e9"/><stop offset="73.33%" stop-color="#ece2e6"/><stop offset="74.17%" stop-color="#ebdbe1"/><stop offset="75.00%" stop-color="#ead1da"/><stop offset="75.83%" stop-color="#e8c5d2"/><stop offset="76.67%" stop-color="#e6b8c9"/><stop offset="77.50%" stop-color="#e4abc1"/><stop offset="78.33%" stop-color="#e3a1bb"/><stop offset="79.17%" stop-color="#e39eb9"/><stop offset="80.00%" stop-color="#e3a1bb"/><stop offset="80.83%" stop-color="#e4abc1"/><stop offset="81.67%" stop-color="#e6b8c9"/><stop offset="82.50%" stop-color="#e8c5d2"/><stop offset="83.33%" stop-color="#ead1da"/><stop offset="84.17%" stop-color="#ebdbe1"/><stop offset="85.00%" stop-color="#ece2e6"/><stop offset="85.83%" stop-color="#ede7e9"/><stop offset="86.67%" stop-color="#eeebec"/><stop offset="87.50%" stop-color="#eeeded"/><stop offset="88.33%" stop-color="#eeeeee"/><stop offset="89.17%" stop-color="#efeeee"/><stop offset="90.00%" stop-color="#efeeee"/><stop offset="90.83%" stop-color="#efefef"/><stop offset="91.67%" stop-color="#efefef"/><stop offset="92.50%" stop-color="#efefef"/><stop offset="93.33%" stop-color="#efefef"/><stop offset="94.17%" stop-color="#efefef"/><stop offset="95.00%" stop-color="#efefef"/><stop offset="95.83%" stop-color="#efefef"/><stop offset="96.67%" stop-color="#efefef"/><stop offset="97.50%" stop-color="#efefef"/><stop offset="98.33%" stop-color="#efefef"/><stop offset="99.17%" stop-color="#efefef"/><stop offset="100.00%" stop-color="#efefef"/></linearGradient>
+    <clipPath id="win-out-0105">
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75"/>
+    </clipPath>
+    <clipPath id="win-in-0105">
+      <rect x="-4.25" y="-6.00" width="8.50" height="12.00" rx="1.25" ry="1.25"/>
+    </clipPath>
+    <!-- Curved 3D plastic bezel chamfer shading (11.5x15.5 outer R=2.75 rounding down to 8.5x12.0 inner R=1.25) -->
+    <linearGradient id="bevel-grad-0105" x1="0.2%" y1="45.6%" x2="99.8%" y2="54.4%">
+      <stop offset="0%"   stop-color="#868686"/>
+      <stop offset="48%"  stop-color="#b1b1b1"/>
+      <stop offset="100%" stop-color="#cecece"/>
+    </linearGradient>
+    <!-- True 3D cast shadow mask on the recessed z=-3.0 mm LFA plane:
+         white = in shadow (darkens BOTH recessed plastic & 5.0 mm LFA strip!), black = directly lit! -->
+    <mask id="sh-mask-0105" maskUnits="userSpaceOnUse" x="-6.5" y="-8.5" width="13.0" height="17.0">
+      <rect x="-6.5" y="-8.5" width="13.0" height="17.0" fill="#ffffff"/>
+      <rect x="-1.016" y="-6.132" width="9.30" height="12.90" rx="1.65" ry="1.65" fill="#000000" filter="url(#penumbra-blur)"/>
+    </mask>
+    <linearGradient id="strip-grad-0106" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0.00%" stop-color="#efefef"/><stop offset="0.83%" stop-color="#efefef"/><stop offset="1.67%" stop-color="#efefef"/><stop offset="2.50%" stop-color="#efefef"/><stop offset="3.33%" stop-color="#efefef"/><stop offset="4.17%" stop-color="#efefef"/><stop offset="5.00%" stop-color="#efefef"/><stop offset="5.83%" stop-color="#efefef"/><stop offset="6.67%" stop-color="#efefef"/><stop offset="7.50%" stop-color="#efefef"/><stop offset="8.33%" stop-color="#efefef"/><stop offset="9.17%" stop-color="#efefef"/><stop offset="10.00%" stop-color="#efefef"/><stop offset="10.83%" stop-color="#efefef"/><stop offset="11.67%" stop-color="#efefef"/><stop offset="12.50%" stop-color="#efefef"/><stop offset="13.33%" stop-color="#efefef"/><stop offset="14.17%" stop-color="#efefef"/><stop offset="15.00%" stop-color="#efefef"/><stop offset="15.83%" stop-color="#efefef"/><stop offset="16.67%" stop-color="#efefef"/><stop offset="17.50%" stop-color="#efefef"/><stop offset="18.33%" stop-color="#efefef"/><stop offset="19.17%" stop-color="#efefef"/><stop offset="20.00%" stop-color="#efefef"/><stop offset="20.83%" stop-color="#efefef"/><stop offset="21.67%" stop-color="#efefef"/><stop offset="22.50%" stop-color="#efefef"/><stop offset="23.33%" stop-color="#efefef"/><stop offset="24.17%" stop-color="#efefef"/><stop offset="25.00%" stop-color="#efefef"/><stop offset="25.83%" stop-color="#efefef"/><stop offset="26.67%" stop-color="#efeeee"/><stop offset="27.50%" stop-color="#efeeee"/><stop offset="28.33%" stop-color="#eeeeee"/><stop offset="29.17%" stop-color="#eeeded"/><stop offset="30.00%" stop-color="#eeebec"/><stop offset="30.83%" stop-color="#ede8ea"/><stop offset="31.67%" stop-color="#ede4e7"/><stop offset="32.50%" stop-color="#ecdde2"/><stop offset="33.33%" stop-color="#ead4dc"/><stop offset="34.17%" stop-color="#e9cad5"/><stop offset="35.00%" stop-color="#e7becd"/><stop offset="35.83%" stop-color="#e5b3c6"/><stop offset="36.67%" stop-color="#e4abc1"/><stop offset="37.50%" stop-color="#e4a8bf"/><stop offset="38.33%" stop-color="#e4abc1"/><stop offset="39.17%" stop-color="#e5b3c6"/><stop offset="40.00%" stop-color="#e7becd"/><stop offset="40.83%" stop-color="#e9cad5"/><stop offset="41.67%" stop-color="#ead4dc"/><stop offset="42.50%" stop-color="#ecdde2"/><stop offset="43.33%" stop-color="#ede4e7"/><stop offset="44.17%" stop-color="#ede8ea"/><stop offset="45.00%" stop-color="#eeebec"/><stop offset="45.83%" stop-color="#eeeded"/><stop offset="46.67%" stop-color="#eeeeee"/><stop offset="47.50%" stop-color="#efeeee"/><stop offset="48.33%" stop-color="#efeeee"/><stop offset="49.17%" stop-color="#efefef"/><stop offset="50.00%" stop-color="#efefef"/><stop offset="50.83%" stop-color="#efefef"/><stop offset="51.67%" stop-color="#efefef"/><stop offset="52.50%" stop-color="#efefef"/><stop offset="53.33%" stop-color="#efefef"/><stop offset="54.17%" stop-color="#efefef"/><stop offset="55.00%" stop-color="#efefef"/><stop offset="55.83%" stop-color="#efefef"/><stop offset="56.67%" stop-color="#efefef"/><stop offset="57.50%" stop-color="#efefef"/><stop offset="58.33%" stop-color="#efefef"/><stop offset="59.17%" stop-color="#efefef"/><stop offset="60.00%" stop-color="#efefef"/><stop offset="60.83%" stop-color="#efefef"/><stop offset="61.67%" stop-color="#efefef"/><stop offset="62.50%" stop-color="#efefef"/><stop offset="63.33%" stop-color="#efefef"/><stop offset="64.17%" stop-color="#efefef"/><stop offset="65.00%" stop-color="#efefef"/><stop offset="65.83%" stop-color="#efefef"/><stop offset="66.67%" stop-color="#efefef"/><stop offset="67.50%" stop-color="#efefef"/><stop offset="68.33%" stop-color="#efeeee"/><stop offset="69.17%" stop-color="#efeeee"/><stop offset="70.00%" stop-color="#eeeeee"/><stop offset="70.83%" stop-color="#eeeded"/><stop offset="71.67%" stop-color="#eeebec"/><stop offset="72.50%" stop-color="#ede7e9"/><stop offset="73.33%" stop-color="#ece2e6"/><stop offset="74.17%" stop-color="#ebdbe1"/><stop offset="75.00%" stop-color="#ead1da"/><stop offset="75.83%" stop-color="#e8c5d2"/><stop offset="76.67%" stop-color="#e6b8c9"/><stop offset="77.50%" stop-color="#e4abc1"/><stop offset="78.33%" stop-color="#e3a1bb"/><stop offset="79.17%" stop-color="#e39eb9"/><stop offset="80.00%" stop-color="#e3a1bb"/><stop offset="80.83%" stop-color="#e4abc1"/><stop offset="81.67%" stop-color="#e6b8c9"/><stop offset="82.50%" stop-color="#e8c5d2"/><stop offset="83.33%" stop-color="#ead1da"/><stop offset="84.17%" stop-color="#ebdbe1"/><stop offset="85.00%" stop-color="#ece2e6"/><stop offset="85.83%" stop-color="#ede7e9"/><stop offset="86.67%" stop-color="#eeebec"/><stop offset="87.50%" stop-color="#eeeded"/><stop offset="88.33%" stop-color="#eeeeee"/><stop offset="89.17%" stop-color="#efeeee"/><stop offset="90.00%" stop-color="#efeeee"/><stop offset="90.83%" stop-color="#efefef"/><stop offset="91.67%" stop-color="#efefef"/><stop offset="92.50%" stop-color="#efefef"/><stop offset="93.33%" stop-color="#efefef"/><stop offset="94.17%" stop-color="#efefef"/><stop offset="95.00%" stop-color="#efefef"/><stop offset="95.83%" stop-color="#efefef"/><stop offset="96.67%" stop-color="#efefef"/><stop offset="97.50%" stop-color="#efefef"/><stop offset="98.33%" stop-color="#efefef"/><stop offset="99.17%" stop-color="#efefef"/><stop offset="100.00%" stop-color="#efefef"/></linearGradient>
+    <clipPath id="win-out-0106">
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75"/>
+    </clipPath>
+    <clipPath id="win-in-0106">
+      <rect x="-4.25" y="-6.00" width="8.50" height="12.00" rx="1.25" ry="1.25"/>
+    </clipPath>
+    <!-- Curved 3D plastic bezel chamfer shading (11.5x15.5 outer R=2.75 rounding down to 8.5x12.0 inner R=1.25) -->
+    <linearGradient id="bevel-grad-0106" x1="88.3%" y1="82.1%" x2="11.7%" y2="17.9%">
+      <stop offset="0%"   stop-color="#868686"/>
+      <stop offset="48%"  stop-color="#b1b1b1"/>
+      <stop offset="100%" stop-color="#cecece"/>
+    </linearGradient>
+    <!-- True 3D cast shadow mask on the recessed z=-3.0 mm LFA plane:
+         white = in shadow (darkens BOTH recessed plastic & 5.0 mm LFA strip!), black = directly lit! -->
+    <mask id="sh-mask-0106" maskUnits="userSpaceOnUse" x="-6.5" y="-8.5" width="13.0" height="17.0">
+      <rect x="-6.5" y="-8.5" width="13.0" height="17.0" fill="#ffffff"/>
+      <rect x="-6.905" y="-8.342" width="9.30" height="12.90" rx="1.65" ry="1.65" fill="#000000" filter="url(#penumbra-blur)"/>
+    </mask>
+    <linearGradient id="strip-grad-0107" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0.00%" stop-color="#efefef"/><stop offset="0.83%" stop-color="#efefef"/><stop offset="1.67%" stop-color="#efefef"/><stop offset="2.50%" stop-color="#efefef"/><stop offset="3.33%" stop-color="#efefef"/><stop offset="4.17%" stop-color="#efefef"/><stop offset="5.00%" stop-color="#efefef"/><stop offset="5.83%" stop-color="#efefef"/><stop offset="6.67%" stop-color="#efefef"/><stop offset="7.50%" stop-color="#efefef"/><stop offset="8.33%" stop-color="#efefef"/><stop offset="9.17%" stop-color="#efefef"/><stop offset="10.00%" stop-color="#efefef"/><stop offset="10.83%" stop-color="#efefef"/><stop offset="11.67%" stop-color="#efefef"/><stop offset="12.50%" stop-color="#efefef"/><stop offset="13.33%" stop-color="#efefef"/><stop offset="14.17%" stop-color="#efefef"/><stop offset="15.00%" stop-color="#efefef"/><stop offset="15.83%" stop-color="#efefef"/><stop offset="16.67%" stop-color="#efefef"/><stop offset="17.50%" stop-color="#efefef"/><stop offset="18.33%" stop-color="#efefef"/><stop offset="19.17%" stop-color="#efefef"/><stop offset="20.00%" stop-color="#efefef"/><stop offset="20.83%" stop-color="#efefef"/><stop offset="21.67%" stop-color="#efefef"/><stop offset="22.50%" stop-color="#efefef"/><stop offset="23.33%" stop-color="#efefef"/><stop offset="24.17%" stop-color="#efefef"/><stop offset="25.00%" stop-color="#efefef"/><stop offset="25.83%" stop-color="#efefef"/><stop offset="26.67%" stop-color="#efeeee"/><stop offset="27.50%" stop-color="#efeeee"/><stop offset="28.33%" stop-color="#eeedee"/><stop offset="29.17%" stop-color="#eeeced"/><stop offset="30.00%" stop-color="#eeeaeb"/><stop offset="30.83%" stop-color="#ede6e8"/><stop offset="31.67%" stop-color="#ece0e4"/><stop offset="32.50%" stop-color="#ebd7de"/><stop offset="33.33%" stop-color="#e9cbd6"/><stop offset="34.17%" stop-color="#e6bbcb"/><stop offset="35.00%" stop-color="#e4aac0"/><stop offset="35.83%" stop-color="#e298b6"/><stop offset="36.67%" stop-color="#e18bae"/><stop offset="37.50%" stop-color="#e085ac"/><stop offset="38.33%" stop-color="#e18bae"/><stop offset="39.17%" stop-color="#e298b6"/><stop offset="40.00%" stop-color="#e4aac0"/><stop offset="40.83%" stop-color="#e6bbcb"/><stop offset="41.67%" stop-color="#e9cbd6"/><stop offset="42.50%" stop-color="#ebd7de"/><stop offset="43.33%" stop-color="#ece0e4"/><stop offset="44.17%" stop-color="#ede6e8"/><stop offset="45.00%" stop-color="#eeeaeb"/><stop offset="45.83%" stop-color="#eeeced"/><stop offset="46.67%" stop-color="#eeedee"/><stop offset="47.50%" stop-color="#efeeee"/><stop offset="48.33%" stop-color="#efeeee"/><stop offset="49.17%" stop-color="#efefef"/><stop offset="50.00%" stop-color="#efefef"/><stop offset="50.83%" stop-color="#efefef"/><stop offset="51.67%" stop-color="#efefef"/><stop offset="52.50%" stop-color="#efefef"/><stop offset="53.33%" stop-color="#efefef"/><stop offset="54.17%" stop-color="#efefef"/><stop offset="55.00%" stop-color="#efefef"/><stop offset="55.83%" stop-color="#efefef"/><stop offset="56.67%" stop-color="#efefef"/><stop offset="57.50%" stop-color="#efefef"/><stop offset="58.33%" stop-color="#efefef"/><stop offset="59.17%" stop-color="#efefef"/><stop offset="60.00%" stop-color="#efefef"/><stop offset="60.83%" stop-color="#efefef"/><stop offset="61.67%" stop-color="#efefef"/><stop offset="62.50%" stop-color="#efefef"/><stop offset="63.33%" stop-color="#efefef"/><stop offset="64.17%" stop-color="#efefef"/><stop offset="65.00%" stop-color="#efefef"/><stop offset="65.83%" stop-color="#efefef"/><stop offset="66.67%" stop-color="#efefef"/><stop offset="67.50%" stop-color="#efefef"/><stop offset="68.33%" stop-color="#efeeee"/><stop offset="69.17%" stop-color="#efeeee"/><stop offset="70.00%" stop-color="#eeeeee"/><stop offset="70.83%" stop-color="#eeeded"/><stop offset="71.67%" stop-color="#eeebec"/><stop offset="72.50%" stop-color="#ede7e9"/><stop offset="73.33%" stop-color="#ece2e6"/><stop offset="74.17%" stop-color="#ebdbe1"/><stop offset="75.00%" stop-color="#ead1da"/><stop offset="75.83%" stop-color="#e8c5d2"/><stop offset="76.67%" stop-color="#e6b8c9"/><stop offset="77.50%" stop-color="#e4abc1"/><stop offset="78.33%" stop-color="#e3a1bb"/><stop offset="79.17%" stop-color="#e39eb9"/><stop offset="80.00%" stop-color="#e3a1bb"/><stop offset="80.83%" stop-color="#e4abc1"/><stop offset="81.67%" stop-color="#e6b8c9"/><stop offset="82.50%" stop-color="#e8c5d2"/><stop offset="83.33%" stop-color="#ead1da"/><stop offset="84.17%" stop-color="#ebdbe1"/><stop offset="85.00%" stop-color="#ece2e6"/><stop offset="85.83%" stop-color="#ede7e9"/><stop offset="86.67%" stop-color="#eeebec"/><stop offset="87.50%" stop-color="#eeeded"/><stop offset="88.33%" stop-color="#eeeeee"/><stop offset="89.17%" stop-color="#efeeee"/><stop offset="90.00%" stop-color="#efeeee"/><stop offset="90.83%" stop-color="#efefef"/><stop offset="91.67%" stop-color="#efefef"/><stop offset="92.50%" stop-color="#efefef"/><stop offset="93.33%" stop-color="#efefef"/><stop offset="94.17%" stop-color="#efefef"/><stop offset="95.00%" stop-color="#efefef"/><stop offset="95.83%" stop-color="#efefef"/><stop offset="96.67%" stop-color="#efefef"/><stop offset="97.50%" stop-color="#efefef"/><stop offset="98.33%" stop-color="#efefef"/><stop offset="99.17%" stop-color="#efefef"/><stop offset="100.00%" stop-color="#efefef"/></linearGradient>
+    <clipPath id="win-out-0107">
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75"/>
+    </clipPath>
+    <clipPath id="win-in-0107">
+      <rect x="-4.25" y="-6.00" width="8.50" height="12.00" rx="1.25" ry="1.25"/>
+    </clipPath>
+    <!-- Curved 3D plastic bezel chamfer shading (11.5x15.5 outer R=2.75 rounding down to 8.5x12.0 inner R=1.25) -->
+    <linearGradient id="bevel-grad-0107" x1="54.4%" y1="0.2%" x2="45.6%" y2="99.8%">
+      <stop offset="0%"   stop-color="#868686"/>
+      <stop offset="48%"  stop-color="#b1b1b1"/>
+      <stop offset="100%" stop-color="#cecece"/>
+    </linearGradient>
+    <!-- True 3D cast shadow mask on the recessed z=-3.0 mm LFA plane:
+         white = in shadow (darkens BOTH recessed plastic & 5.0 mm LFA strip!), black = directly lit! -->
+    <mask id="sh-mask-0107" maskUnits="userSpaceOnUse" x="-6.5" y="-8.5" width="13.0" height="17.0">
+      <rect x="-6.5" y="-8.5" width="13.0" height="17.0" fill="#ffffff"/>
+      <rect x="-4.812" y="-4.602" width="9.30" height="12.90" rx="1.65" ry="1.65" fill="#000000" filter="url(#penumbra-blur)"/>
+    </mask>
+    <linearGradient id="strip-grad-0108" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0.00%" stop-color="#efefef"/><stop offset="0.83%" stop-color="#efefef"/><stop offset="1.67%" stop-color="#efefef"/><stop offset="2.50%" stop-color="#efefef"/><stop offset="3.33%" stop-color="#efefef"/><stop offset="4.17%" stop-color="#efefef"/><stop offset="5.00%" stop-color="#efefef"/><stop offset="5.83%" stop-color="#efefef"/><stop offset="6.67%" stop-color="#efefef"/><stop offset="7.50%" stop-color="#efefef"/><stop offset="8.33%" stop-color="#efefef"/><stop offset="9.17%" stop-color="#efefef"/><stop offset="10.00%" stop-color="#efefef"/><stop offset="10.83%" stop-color="#efefef"/><stop offset="11.67%" stop-color="#efefef"/><stop offset="12.50%" stop-color="#efefef"/><stop offset="13.33%" stop-color="#efefef"/><stop offset="14.17%" stop-color="#efefef"/><stop offset="15.00%" stop-color="#efefef"/><stop offset="15.83%" stop-color="#efefef"/><stop offset="16.67%" stop-color="#efefef"/><stop offset="17.50%" stop-color="#efefef"/><stop offset="18.33%" stop-color="#efefef"/><stop offset="19.17%" stop-color="#efefef"/><stop offset="20.00%" stop-color="#efefef"/><stop offset="20.83%" stop-color="#efefef"/><stop offset="21.67%" stop-color="#efefef"/><stop offset="22.50%" stop-color="#efefef"/><stop offset="23.33%" stop-color="#efefef"/><stop offset="24.17%" stop-color="#efefef"/><stop offset="25.00%" stop-color="#efefef"/><stop offset="25.83%" stop-color="#efefef"/><stop offset="26.67%" stop-color="#efeeee"/><stop offset="27.50%" stop-color="#efeeee"/><stop offset="28.33%" stop-color="#eeeeee"/><stop offset="29.17%" stop-color="#eeeded"/><stop offset="30.00%" stop-color="#eeebec"/><stop offset="30.83%" stop-color="#ede8ea"/><stop offset="31.67%" stop-color="#ede3e7"/><stop offset="32.50%" stop-color="#ecdde2"/><stop offset="33.33%" stop-color="#ead4dc"/><stop offset="34.17%" stop-color="#e8c9d4"/><stop offset="35.00%" stop-color="#e7bdcc"/><stop offset="35.83%" stop-color="#e5b1c5"/><stop offset="36.67%" stop-color="#e4a9c0"/><stop offset="37.50%" stop-color="#e4a6be"/><stop offset="38.33%" stop-color="#e4a9c0"/><stop offset="39.17%" stop-color="#e5b1c5"/><stop offset="40.00%" stop-color="#e7bdcc"/><stop offset="40.83%" stop-color="#e8c9d4"/><stop offset="41.67%" stop-color="#ead4dc"/><stop offset="42.50%" stop-color="#ecdde2"/><stop offset="43.33%" stop-color="#ede3e7"/><stop offset="44.17%" stop-color="#ede8ea"/><stop offset="45.00%" stop-color="#eeebec"/><stop offset="45.83%" stop-color="#eeeded"/><stop offset="46.67%" stop-color="#eeeeee"/><stop offset="47.50%" stop-color="#efeeee"/><stop offset="48.33%" stop-color="#efeeee"/><stop offset="49.17%" stop-color="#efefef"/><stop offset="50.00%" stop-color="#efefef"/><stop offset="50.83%" stop-color="#efefef"/><stop offset="51.67%" stop-color="#efefef"/><stop offset="52.50%" stop-color="#efefef"/><stop offset="53.33%" stop-color="#efefef"/><stop offset="54.17%" stop-color="#efefef"/><stop offset="55.00%" stop-color="#efefef"/><stop offset="55.83%" stop-color="#efefef"/><stop offset="56.67%" stop-color="#efefef"/><stop offset="57.50%" stop-color="#efefef"/><stop offset="58.33%" stop-color="#efefef"/><stop offset="59.17%" stop-color="#efefef"/><stop offset="60.00%" stop-color="#efefef"/><stop offset="60.83%" stop-color="#efefef"/><stop offset="61.67%" stop-color="#efefef"/><stop offset="62.50%" stop-color="#efefef"/><stop offset="63.33%" stop-color="#efefef"/><stop offset="64.17%" stop-color="#efefef"/><stop offset="65.00%" stop-color="#efefef"/><stop offset="65.83%" stop-color="#efefef"/><stop offset="66.67%" stop-color="#efefef"/><stop offset="67.50%" stop-color="#efefef"/><stop offset="68.33%" stop-color="#efeeee"/><stop offset="69.17%" stop-color="#efeeee"/><stop offset="70.00%" stop-color="#eeeeee"/><stop offset="70.83%" stop-color="#eeeded"/><stop offset="71.67%" stop-color="#eeebec"/><stop offset="72.50%" stop-color="#ede8ea"/><stop offset="73.33%" stop-color="#ede3e7"/><stop offset="74.17%" stop-color="#ecdde2"/><stop offset="75.00%" stop-color="#ead4dc"/><stop offset="75.83%" stop-color="#e8c9d4"/><stop offset="76.67%" stop-color="#e7bdcc"/><stop offset="77.50%" stop-color="#e5b1c5"/><stop offset="78.33%" stop-color="#e4a9c0"/><stop offset="79.17%" stop-color="#e4a6be"/><stop offset="80.00%" stop-color="#e4a9c0"/><stop offset="80.83%" stop-color="#e5b1c5"/><stop offset="81.67%" stop-color="#e7bdcc"/><stop offset="82.50%" stop-color="#e8c9d4"/><stop offset="83.33%" stop-color="#ead4dc"/><stop offset="84.17%" stop-color="#ecdde2"/><stop offset="85.00%" stop-color="#ede3e7"/><stop offset="85.83%" stop-color="#ede8ea"/><stop offset="86.67%" stop-color="#eeebec"/><stop offset="87.50%" stop-color="#eeeded"/><stop offset="88.33%" stop-color="#eeeeee"/><stop offset="89.17%" stop-color="#efeeee"/><stop offset="90.00%" stop-color="#efeeee"/><stop offset="90.83%" stop-color="#efefef"/><stop offset="91.67%" stop-color="#efefef"/><stop offset="92.50%" stop-color="#efefef"/><stop offset="93.33%" stop-color="#efefef"/><stop offset="94.17%" stop-color="#efefef"/><stop offset="95.00%" stop-color="#efefef"/><stop offset="95.83%" stop-color="#efefef"/><stop offset="96.67%" stop-color="#efefef"/><stop offset="97.50%" stop-color="#efefef"/><stop offset="98.33%" stop-color="#efefef"/><stop offset="99.17%" stop-color="#efefef"/><stop offset="100.00%" stop-color="#efefef"/></linearGradient>
+    <clipPath id="win-out-0108">
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75"/>
+    </clipPath>
+    <clipPath id="win-in-0108">
+      <rect x="-4.25" y="-6.00" width="8.50" height="12.00" rx="1.25" ry="1.25"/>
+    </clipPath>
+    <!-- Curved 3D plastic bezel chamfer shading (11.5x15.5 outer R=2.75 rounding down to 8.5x12.0 inner R=1.25) -->
+    <linearGradient id="bevel-grad-0108" x1="0.8%" y1="58.7%" x2="99.2%" y2="41.3%">
+      <stop offset="0%"   stop-color="#868686"/>
+      <stop offset="48%"  stop-color="#b1b1b1"/>
+      <stop offset="100%" stop-color="#cecece"/>
+    </linearGradient>
+    <!-- True 3D cast shadow mask on the recessed z=-3.0 mm LFA plane:
+         white = in shadow (darkens BOTH recessed plastic & 5.0 mm LFA strip!), black = directly lit! -->
+    <mask id="sh-mask-0108" maskUnits="userSpaceOnUse" x="-6.5" y="-8.5" width="13.0" height="17.0">
+      <rect x="-6.5" y="-8.5" width="13.0" height="17.0" fill="#ffffff"/>
+      <rect x="-1.310" y="-7.039" width="9.30" height="12.90" rx="1.65" ry="1.65" fill="#000000" filter="url(#penumbra-blur)"/>
+    </mask>
+    <linearGradient id="strip-grad-0109" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0.00%" stop-color="#efefef"/><stop offset="0.83%" stop-color="#efefef"/><stop offset="1.67%" stop-color="#efefef"/><stop offset="2.50%" stop-color="#efefef"/><stop offset="3.33%" stop-color="#efefef"/><stop offset="4.17%" stop-color="#efefef"/><stop offset="5.00%" stop-color="#efefef"/><stop offset="5.83%" stop-color="#efefef"/><stop offset="6.67%" stop-color="#efefef"/><stop offset="7.50%" stop-color="#efefef"/><stop offset="8.33%" stop-color="#efefef"/><stop offset="9.17%" stop-color="#efefef"/><stop offset="10.00%" stop-color="#efefef"/><stop offset="10.83%" stop-color="#efefef"/><stop offset="11.67%" stop-color="#efefef"/><stop offset="12.50%" stop-color="#efefef"/><stop offset="13.33%" stop-color="#efefef"/><stop offset="14.17%" stop-color="#efefef"/><stop offset="15.00%" stop-color="#efefef"/><stop offset="15.83%" stop-color="#efefef"/><stop offset="16.67%" stop-color="#efefef"/><stop offset="17.50%" stop-color="#efefef"/><stop offset="18.33%" stop-color="#efefef"/><stop offset="19.17%" stop-color="#efefef"/><stop offset="20.00%" stop-color="#efefef"/><stop offset="20.83%" stop-color="#efefef"/><stop offset="21.67%" stop-color="#efefef"/><stop offset="22.50%" stop-color="#efefef"/><stop offset="23.33%" stop-color="#efefef"/><stop offset="24.17%" stop-color="#efefef"/><stop offset="25.00%" stop-color="#efefef"/><stop offset="25.83%" stop-color="#efefef"/><stop offset="26.67%" stop-color="#efefef"/><stop offset="27.50%" stop-color="#efeeee"/><stop offset="28.33%" stop-color="#efeeee"/><stop offset="29.17%" stop-color="#eeeeee"/><stop offset="30.00%" stop-color="#eeeded"/><stop offset="30.83%" stop-color="#eeebec"/><stop offset="31.67%" stop-color="#eee9eb"/><stop offset="32.50%" stop-color="#ede6e8"/><stop offset="33.33%" stop-color="#ece2e6"/><stop offset="34.17%" stop-color="#ecdde2"/><stop offset="35.00%" stop-color="#ebd8df"/><stop offset="35.83%" stop-color="#ead4dc"/><stop offset="36.67%" stop-color="#ead0d9"/><stop offset="37.50%" stop-color="#e9cfd9"/><stop offset="38.33%" stop-color="#ead0d9"/><stop offset="39.17%" stop-color="#ead4dc"/><stop offset="40.00%" stop-color="#ebd8df"/><stop offset="40.83%" stop-color="#ecdde2"/><stop offset="41.67%" stop-color="#ece2e6"/><stop offset="42.50%" stop-color="#ede6e8"/><stop offset="43.33%" stop-color="#eee9eb"/><stop offset="44.17%" stop-color="#eeebec"/><stop offset="45.00%" stop-color="#eeeded"/><stop offset="45.83%" stop-color="#eeeeee"/><stop offset="46.67%" stop-color="#efeeee"/><stop offset="47.50%" stop-color="#efeeee"/><stop offset="48.33%" stop-color="#efefef"/><stop offset="49.17%" stop-color="#efefef"/><stop offset="50.00%" stop-color="#efefef"/><stop offset="50.83%" stop-color="#efefef"/><stop offset="51.67%" stop-color="#efefef"/><stop offset="52.50%" stop-color="#efefef"/><stop offset="53.33%" stop-color="#efefef"/><stop offset="54.17%" stop-color="#efefef"/><stop offset="55.00%" stop-color="#efefef"/><stop offset="55.83%" stop-color="#efefef"/><stop offset="56.67%" stop-color="#efefef"/><stop offset="57.50%" stop-color="#efefef"/><stop offset="58.33%" stop-color="#efefef"/><stop offset="59.17%" stop-color="#efefef"/><stop offset="60.00%" stop-color="#efefef"/><stop offset="60.83%" stop-color="#efefef"/><stop offset="61.67%" stop-color="#efefef"/><stop offset="62.50%" stop-color="#efefef"/><stop offset="63.33%" stop-color="#efefef"/><stop offset="64.17%" stop-color="#efefef"/><stop offset="65.00%" stop-color="#efefef"/><stop offset="65.83%" stop-color="#efefef"/><stop offset="66.67%" stop-color="#efefef"/><stop offset="67.50%" stop-color="#efefef"/><stop offset="68.33%" stop-color="#efeeee"/><stop offset="69.17%" stop-color="#efeeee"/><stop offset="70.00%" stop-color="#eeeeee"/><stop offset="70.83%" stop-color="#eeeded"/><stop offset="71.67%" stop-color="#eeebec"/><stop offset="72.50%" stop-color="#ede7e9"/><stop offset="73.33%" stop-color="#ece2e6"/><stop offset="74.17%" stop-color="#ebdbe1"/><stop offset="75.00%" stop-color="#ead1da"/><stop offset="75.83%" stop-color="#e8c5d2"/><stop offset="76.67%" stop-color="#e6b8c9"/><stop offset="77.50%" stop-color="#e4abc1"/><stop offset="78.33%" stop-color="#e3a1bb"/><stop offset="79.17%" stop-color="#e39eb9"/><stop offset="80.00%" stop-color="#e3a1bb"/><stop offset="80.83%" stop-color="#e4abc1"/><stop offset="81.67%" stop-color="#e6b8c9"/><stop offset="82.50%" stop-color="#e8c5d2"/><stop offset="83.33%" stop-color="#ead1da"/><stop offset="84.17%" stop-color="#ebdbe1"/><stop offset="85.00%" stop-color="#ece2e6"/><stop offset="85.83%" stop-color="#ede7e9"/><stop offset="86.67%" stop-color="#eeebec"/><stop offset="87.50%" stop-color="#eeeded"/><stop offset="88.33%" stop-color="#eeeeee"/><stop offset="89.17%" stop-color="#efeeee"/><stop offset="90.00%" stop-color="#efeeee"/><stop offset="90.83%" stop-color="#efefef"/><stop offset="91.67%" stop-color="#efefef"/><stop offset="92.50%" stop-color="#efefef"/><stop offset="93.33%" stop-color="#efefef"/><stop offset="94.17%" stop-color="#efefef"/><stop offset="95.00%" stop-color="#efefef"/><stop offset="95.83%" stop-color="#efefef"/><stop offset="96.67%" stop-color="#efefef"/><stop offset="97.50%" stop-color="#efefef"/><stop offset="98.33%" stop-color="#efefef"/><stop offset="99.17%" stop-color="#efefef"/><stop offset="100.00%" stop-color="#efefef"/></linearGradient>
+    <clipPath id="win-out-0109">
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75"/>
+    </clipPath>
+    <clipPath id="win-in-0109">
+      <rect x="-4.25" y="-6.00" width="8.50" height="12.00" rx="1.25" ry="1.25"/>
+    </clipPath>
+    <!-- Curved 3D plastic bezel chamfer shading (11.5x15.5 outer R=2.75 rounding down to 8.5x12.0 inner R=1.25) -->
+    <linearGradient id="bevel-grad-0109" x1="95.3%" y1="71.1%" x2="4.7%" y2="28.9%">
+      <stop offset="0%"   stop-color="#868686"/>
+      <stop offset="48%"  stop-color="#b1b1b1"/>
+      <stop offset="100%" stop-color="#cecece"/>
+    </linearGradient>
+    <!-- True 3D cast shadow mask on the recessed z=-3.0 mm LFA plane:
+         white = in shadow (darkens BOTH recessed plastic & 5.0 mm LFA strip!), black = directly lit! -->
+    <mask id="sh-mask-0109" maskUnits="userSpaceOnUse" x="-6.5" y="-8.5" width="13.0" height="17.0">
+      <rect x="-6.5" y="-8.5" width="13.0" height="17.0" fill="#ffffff"/>
+      <rect x="-7.317" y="-7.694" width="9.30" height="12.90" rx="1.65" ry="1.65" fill="#000000" filter="url(#penumbra-blur)"/>
+    </mask>
+    <linearGradient id="strip-grad-0110" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0.00%" stop-color="#efefef"/><stop offset="0.83%" stop-color="#efefef"/><stop offset="1.67%" stop-color="#efefef"/><stop offset="2.50%" stop-color="#efefef"/><stop offset="3.33%" stop-color="#efefef"/><stop offset="4.17%" stop-color="#efefef"/><stop offset="5.00%" stop-color="#efefef"/><stop offset="5.83%" stop-color="#efefef"/><stop offset="6.67%" stop-color="#efefef"/><stop offset="7.50%" stop-color="#efefef"/><stop offset="8.33%" stop-color="#efefef"/><stop offset="9.17%" stop-color="#efefef"/><stop offset="10.00%" stop-color="#efefef"/><stop offset="10.83%" stop-color="#efefef"/><stop offset="11.67%" stop-color="#efefef"/><stop offset="12.50%" stop-color="#efefef"/><stop offset="13.33%" stop-color="#efefef"/><stop offset="14.17%" stop-color="#efefef"/><stop offset="15.00%" stop-color="#efefef"/><stop offset="15.83%" stop-color="#efefef"/><stop offset="16.67%" stop-color="#efefef"/><stop offset="17.50%" stop-color="#efefef"/><stop offset="18.33%" stop-color="#efefef"/><stop offset="19.17%" stop-color="#efefef"/><stop offset="20.00%" stop-color="#efefef"/><stop offset="20.83%" stop-color="#efefef"/><stop offset="21.67%" stop-color="#efefef"/><stop offset="22.50%" stop-color="#efefef"/><stop offset="23.33%" stop-color="#efefef"/><stop offset="24.17%" stop-color="#efefef"/><stop offset="25.00%" stop-color="#efefef"/><stop offset="25.83%" stop-color="#efefef"/><stop offset="26.67%" stop-color="#efeeef"/><stop offset="27.50%" stop-color="#efeeee"/><stop offset="28.33%" stop-color="#eeeeee"/><stop offset="29.17%" stop-color="#eeedee"/><stop offset="30.00%" stop-color="#eeeced"/><stop offset="30.83%" stop-color="#eeeaeb"/><stop offset="31.67%" stop-color="#ede7e9"/><stop offset="32.50%" stop-color="#ece2e6"/><stop offset="33.33%" stop-color="#ebdce1"/><stop offset="34.17%" stop-color="#ead5dc"/><stop offset="35.00%" stop-color="#e9cdd7"/><stop offset="35.83%" stop-color="#e8c6d2"/><stop offset="36.67%" stop-color="#e7c1cf"/><stop offset="37.50%" stop-color="#e7bfce"/><stop offset="38.33%" stop-color="#e7c1cf"/><stop offset="39.17%" stop-color="#e8c6d2"/><stop offset="40.00%" stop-color="#e9cdd7"/><stop offset="40.83%" stop-color="#ead5dc"/><stop offset="41.67%" stop-color="#ebdce1"/><stop offset="42.50%" stop-color="#ece2e6"/><stop offset="43.33%" stop-color="#ede7e9"/><stop offset="44.17%" stop-color="#eeeaeb"/><stop offset="45.00%" stop-color="#eeeced"/><stop offset="45.83%" stop-color="#eeedee"/><stop offset="46.67%" stop-color="#eeeeee"/><stop offset="47.50%" stop-color="#efeeee"/><stop offset="48.33%" stop-color="#efeeef"/><stop offset="49.17%" stop-color="#efefef"/><stop offset="50.00%" stop-color="#efefef"/><stop offset="50.83%" stop-color="#efefef"/><stop offset="51.67%" stop-color="#efefef"/><stop offset="52.50%" stop-color="#efefef"/><stop offset="53.33%" stop-color="#efefef"/><stop offset="54.17%" stop-color="#efefef"/><stop offset="55.00%" stop-color="#efefef"/><stop offset="55.83%" stop-color="#efefef"/><stop offset="56.67%" stop-color="#efefef"/><stop offset="57.50%" stop-color="#efefef"/><stop offset="58.33%" stop-color="#efefef"/><stop offset="59.17%" stop-color="#efefef"/><stop offset="60.00%" stop-color="#efefef"/><stop offset="60.83%" stop-color="#efefef"/><stop offset="61.67%" stop-color="#efefef"/><stop offset="62.50%" stop-color="#efefef"/><stop offset="63.33%" stop-color="#efefef"/><stop offset="64.17%" stop-color="#efefef"/><stop offset="65.00%" stop-color="#efefef"/><stop offset="65.83%" stop-color="#efefef"/><stop offset="66.67%" stop-color="#efefef"/><stop offset="67.50%" stop-color="#efefef"/><stop offset="68.33%" stop-color="#efeeee"/><stop offset="69.17%" stop-color="#efeeee"/><stop offset="70.00%" stop-color="#eeeeee"/><stop offset="70.83%" stop-color="#eeeded"/><stop offset="71.67%" stop-color="#eeebec"/><stop offset="72.50%" stop-color="#ede7e9"/><stop offset="73.33%" stop-color="#ece2e6"/><stop offset="74.17%" stop-color="#ebdbe1"/><stop offset="75.00%" stop-color="#ead1da"/><stop offset="75.83%" stop-color="#e8c5d2"/><stop offset="76.67%" stop-color="#e6b8c9"/><stop offset="77.50%" stop-color="#e4abc1"/><stop offset="78.33%" stop-color="#e3a1bb"/><stop offset="79.17%" stop-color="#e39eb9"/><stop offset="80.00%" stop-color="#e3a1bb"/><stop offset="80.83%" stop-color="#e4abc1"/><stop offset="81.67%" stop-color="#e6b8c9"/><stop offset="82.50%" stop-color="#e8c5d2"/><stop offset="83.33%" stop-color="#ead1da"/><stop offset="84.17%" stop-color="#ebdbe1"/><stop offset="85.00%" stop-color="#ece2e6"/><stop offset="85.83%" stop-color="#ede7e9"/><stop offset="86.67%" stop-color="#eeebec"/><stop offset="87.50%" stop-color="#eeeded"/><stop offset="88.33%" stop-color="#eeeeee"/><stop offset="89.17%" stop-color="#efeeee"/><stop offset="90.00%" stop-color="#efeeee"/><stop offset="90.83%" stop-color="#efefef"/><stop offset="91.67%" stop-color="#efefef"/><stop offset="92.50%" stop-color="#efefef"/><stop offset="93.33%" stop-color="#efefef"/><stop offset="94.17%" stop-color="#efefef"/><stop offset="95.00%" stop-color="#efefef"/><stop offset="95.83%" stop-color="#efefef"/><stop offset="96.67%" stop-color="#efefef"/><stop offset="97.50%" stop-color="#efefef"/><stop offset="98.33%" stop-color="#efefef"/><stop offset="99.17%" stop-color="#efefef"/><stop offset="100.00%" stop-color="#efefef"/></linearGradient>
+    <clipPath id="win-out-0110">
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75"/>
+    </clipPath>
+    <clipPath id="win-in-0110">
+      <rect x="-4.25" y="-6.00" width="8.50" height="12.00" rx="1.25" ry="1.25"/>
+    </clipPath>
+    <!-- Curved 3D plastic bezel chamfer shading (11.5x15.5 outer R=2.75 rounding down to 8.5x12.0 inner R=1.25) -->
+    <linearGradient id="bevel-grad-0110" x1="3.0%" y1="67.1%" x2="97.0%" y2="32.9%">
+      <stop offset="0%"   stop-color="#868686"/>
+      <stop offset="48%"  stop-color="#b1b1b1"/>
+      <stop offset="100%" stop-color="#cecece"/>
+    </linearGradient>
+    <!-- True 3D cast shadow mask on the recessed z=-3.0 mm LFA plane:
+         white = in shadow (darkens BOTH recessed plastic & 5.0 mm LFA strip!), black = directly lit! -->
+    <mask id="sh-mask-0110" maskUnits="userSpaceOnUse" x="-6.5" y="-8.5" width="13.0" height="17.0">
+      <rect x="-6.5" y="-8.5" width="13.0" height="17.0" fill="#ffffff"/>
+      <rect x="-1.463" y="-7.610" width="9.30" height="12.90" rx="1.65" ry="1.65" fill="#000000" filter="url(#penumbra-blur)"/>
+    </mask>
+    <linearGradient id="strip-grad-0111" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0.00%" stop-color="#efefef"/><stop offset="0.83%" stop-color="#efefef"/><stop offset="1.67%" stop-color="#efefef"/><stop offset="2.50%" stop-color="#efefef"/><stop offset="3.33%" stop-color="#efefef"/><stop offset="4.17%" stop-color="#efefef"/><stop offset="5.00%" stop-color="#efefef"/><stop offset="5.83%" stop-color="#efefef"/><stop offset="6.67%" stop-color="#efefef"/><stop offset="7.50%" stop-color="#efefef"/><stop offset="8.33%" stop-color="#efefef"/><stop offset="9.17%" stop-color="#efefef"/><stop offset="10.00%" stop-color="#efefef"/><stop offset="10.83%" stop-color="#efefef"/><stop offset="11.67%" stop-color="#efefef"/><stop offset="12.50%" stop-color="#efefef"/><stop offset="13.33%" stop-color="#efefef"/><stop offset="14.17%" stop-color="#efefef"/><stop offset="15.00%" stop-color="#efefef"/><stop offset="15.83%" stop-color="#efefef"/><stop offset="16.67%" stop-color="#efefef"/><stop offset="17.50%" stop-color="#efefef"/><stop offset="18.33%" stop-color="#efefef"/><stop offset="19.17%" stop-color="#efefef"/><stop offset="20.00%" stop-color="#efefef"/><stop offset="20.83%" stop-color="#efefef"/><stop offset="21.67%" stop-color="#efefef"/><stop offset="22.50%" stop-color="#efefef"/><stop offset="23.33%" stop-color="#efefef"/><stop offset="24.17%" stop-color="#efefef"/><stop offset="25.00%" stop-color="#efefef"/><stop offset="25.83%" stop-color="#efefef"/><stop offset="26.67%" stop-color="#efefef"/><stop offset="27.50%" stop-color="#efeeee"/><stop offset="28.33%" stop-color="#efeeee"/><stop offset="29.17%" stop-color="#eeeeee"/><stop offset="30.00%" stop-color="#eeeded"/><stop offset="30.83%" stop-color="#eeebec"/><stop offset="31.67%" stop-color="#eee9eb"/><stop offset="32.50%" stop-color="#ede6e8"/><stop offset="33.33%" stop-color="#ece2e6"/><stop offset="34.17%" stop-color="#ecdde2"/><stop offset="35.00%" stop-color="#ebd8df"/><stop offset="35.83%" stop-color="#ead4dc"/><stop offset="36.67%" stop-color="#ead0d9"/><stop offset="37.50%" stop-color="#e9cfd9"/><stop offset="38.33%" stop-color="#ead0d9"/><stop offset="39.17%" stop-color="#ead4dc"/><stop offset="40.00%" stop-color="#ebd8df"/><stop offset="40.83%" stop-color="#ecdde2"/><stop offset="41.67%" stop-color="#ece2e6"/><stop offset="42.50%" stop-color="#ede6e8"/><stop offset="43.33%" stop-color="#eee9eb"/><stop offset="44.17%" stop-color="#eeebec"/><stop offset="45.00%" stop-color="#eeeded"/><stop offset="45.83%" stop-color="#eeeeee"/><stop offset="46.67%" stop-color="#efeeee"/><stop offset="47.50%" stop-color="#efeeee"/><stop offset="48.33%" stop-color="#efefef"/><stop offset="49.17%" stop-color="#efefef"/><stop offset="50.00%" stop-color="#efefef"/><stop offset="50.83%" stop-color="#efefef"/><stop offset="51.67%" stop-color="#efefef"/><stop offset="52.50%" stop-color="#efefef"/><stop offset="53.33%" stop-color="#efefef"/><stop offset="54.17%" stop-color="#efefef"/><stop offset="55.00%" stop-color="#efefef"/><stop offset="55.83%" stop-color="#efefef"/><stop offset="56.67%" stop-color="#efefef"/><stop offset="57.50%" stop-color="#efefef"/><stop offset="58.33%" stop-color="#efefef"/><stop offset="59.17%" stop-color="#efefef"/><stop offset="60.00%" stop-color="#efefef"/><stop offset="60.83%" stop-color="#efefef"/><stop offset="61.67%" stop-color="#efefef"/><stop offset="62.50%" stop-color="#efefef"/><stop offset="63.33%" stop-color="#efefef"/><stop offset="64.17%" stop-color="#efefef"/><stop offset="65.00%" stop-color="#efefef"/><stop offset="65.83%" stop-color="#efefef"/><stop offset="66.67%" stop-color="#efefef"/><stop offset="67.50%" stop-color="#efefef"/><stop offset="68.33%" stop-color="#efeeee"/><stop offset="69.17%" stop-color="#efeeee"/><stop offset="70.00%" stop-color="#eeeeee"/><stop offset="70.83%" stop-color="#eeeded"/><stop offset="71.67%" stop-color="#eeebec"/><stop offset="72.50%" stop-color="#ede7e9"/><stop offset="73.33%" stop-color="#ece2e6"/><stop offset="74.17%" stop-color="#ebdbe1"/><stop offset="75.00%" stop-color="#ead1da"/><stop offset="75.83%" stop-color="#e8c5d2"/><stop offset="76.67%" stop-color="#e6b8c9"/><stop offset="77.50%" stop-color="#e4abc1"/><stop offset="78.33%" stop-color="#e3a1bb"/><stop offset="79.17%" stop-color="#e39eb9"/><stop offset="80.00%" stop-color="#e3a1bb"/><stop offset="80.83%" stop-color="#e4abc1"/><stop offset="81.67%" stop-color="#e6b8c9"/><stop offset="82.50%" stop-color="#e8c5d2"/><stop offset="83.33%" stop-color="#ead1da"/><stop offset="84.17%" stop-color="#ebdbe1"/><stop offset="85.00%" stop-color="#ece2e6"/><stop offset="85.83%" stop-color="#ede7e9"/><stop offset="86.67%" stop-color="#eeebec"/><stop offset="87.50%" stop-color="#eeeded"/><stop offset="88.33%" stop-color="#eeeeee"/><stop offset="89.17%" stop-color="#efeeee"/><stop offset="90.00%" stop-color="#efeeee"/><stop offset="90.83%" stop-color="#efefef"/><stop offset="91.67%" stop-color="#efefef"/><stop offset="92.50%" stop-color="#efefef"/><stop offset="93.33%" stop-color="#efefef"/><stop offset="94.17%" stop-color="#efefef"/><stop offset="95.00%" stop-color="#efefef"/><stop offset="95.83%" stop-color="#efefef"/><stop offset="96.67%" stop-color="#efefef"/><stop offset="97.50%" stop-color="#efefef"/><stop offset="98.33%" stop-color="#efefef"/><stop offset="99.17%" stop-color="#efefef"/><stop offset="100.00%" stop-color="#efefef"/></linearGradient>
+    <clipPath id="win-out-0111">
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75"/>
+    </clipPath>
+    <clipPath id="win-in-0111">
+      <rect x="-4.25" y="-6.00" width="8.50" height="12.00" rx="1.25" ry="1.25"/>
+    </clipPath>
+    <!-- Curved 3D plastic bezel chamfer shading (11.5x15.5 outer R=2.75 rounding down to 8.5x12.0 inner R=1.25) -->
+    <linearGradient id="bevel-grad-0111" x1="6.7%" y1="25.0%" x2="93.3%" y2="75.0%">
+      <stop offset="0%"   stop-color="#868686"/>
+      <stop offset="48%"  stop-color="#b1b1b1"/>
+      <stop offset="100%" stop-color="#cecece"/>
+    </linearGradient>
+    <!-- True 3D cast shadow mask on the recessed z=-3.0 mm LFA plane:
+         white = in shadow (darkens BOTH recessed plastic & 5.0 mm LFA strip!), black = directly lit! -->
+    <mask id="sh-mask-0111" maskUnits="userSpaceOnUse" x="-6.5" y="-8.5" width="13.0" height="17.0">
+      <rect x="-6.5" y="-8.5" width="13.0" height="17.0" fill="#ffffff"/>
+      <rect x="-2.355" y="-5.125" width="9.30" height="12.90" rx="1.65" ry="1.65" fill="#000000" filter="url(#penumbra-blur)"/>
+    </mask>
+    <linearGradient id="strip-grad-0112" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0.00%" stop-color="#efefef"/><stop offset="0.83%" stop-color="#efefef"/><stop offset="1.67%" stop-color="#efefef"/><stop offset="2.50%" stop-color="#efefef"/><stop offset="3.33%" stop-color="#efefef"/><stop offset="4.17%" stop-color="#efefef"/><stop offset="5.00%" stop-color="#efefef"/><stop offset="5.83%" stop-color="#efefef"/><stop offset="6.67%" stop-color="#efefef"/><stop offset="7.50%" stop-color="#efefef"/><stop offset="8.33%" stop-color="#efefef"/><stop offset="9.17%" stop-color="#efefef"/><stop offset="10.00%" stop-color="#efefef"/><stop offset="10.83%" stop-color="#efefef"/><stop offset="11.67%" stop-color="#efefef"/><stop offset="12.50%" stop-color="#efefef"/><stop offset="13.33%" stop-color="#efefef"/><stop offset="14.17%" stop-color="#efefef"/><stop offset="15.00%" stop-color="#efefef"/><stop offset="15.83%" stop-color="#efefef"/><stop offset="16.67%" stop-color="#efefef"/><stop offset="17.50%" stop-color="#efefef"/><stop offset="18.33%" stop-color="#efefef"/><stop offset="19.17%" stop-color="#efefef"/><stop offset="20.00%" stop-color="#efefef"/><stop offset="20.83%" stop-color="#efefef"/><stop offset="21.67%" stop-color="#efefef"/><stop offset="22.50%" stop-color="#efefef"/><stop offset="23.33%" stop-color="#efefef"/><stop offset="24.17%" stop-color="#efefef"/><stop offset="25.00%" stop-color="#efefef"/><stop offset="25.83%" stop-color="#efefef"/><stop offset="26.67%" stop-color="#efefef"/><stop offset="27.50%" stop-color="#efefef"/><stop offset="28.33%" stop-color="#efefef"/><stop offset="29.17%" stop-color="#efefef"/><stop offset="30.00%" stop-color="#efefef"/><stop offset="30.83%" stop-color="#efefef"/><stop offset="31.67%" stop-color="#efefef"/><stop offset="32.50%" stop-color="#efefef"/><stop offset="33.33%" stop-color="#efefef"/><stop offset="34.17%" stop-color="#efefef"/><stop offset="35.00%" stop-color="#efefef"/><stop offset="35.83%" stop-color="#efefef"/><stop offset="36.67%" stop-color="#efefef"/><stop offset="37.50%" stop-color="#efefef"/><stop offset="38.33%" stop-color="#efefef"/><stop offset="39.17%" stop-color="#efefef"/><stop offset="40.00%" stop-color="#efefef"/><stop offset="40.83%" stop-color="#efefef"/><stop offset="41.67%" stop-color="#efefef"/><stop offset="42.50%" stop-color="#efefef"/><stop offset="43.33%" stop-color="#efefef"/><stop offset="44.17%" stop-color="#efefef"/><stop offset="45.00%" stop-color="#efefef"/><stop offset="45.83%" stop-color="#efefef"/><stop offset="46.67%" stop-color="#efefef"/><stop offset="47.50%" stop-color="#efefef"/><stop offset="48.33%" stop-color="#efefef"/><stop offset="49.17%" stop-color="#efefef"/><stop offset="50.00%" stop-color="#efefef"/><stop offset="50.83%" stop-color="#efefef"/><stop offset="51.67%" stop-color="#efefef"/><stop offset="52.50%" stop-color="#efefef"/><stop offset="53.33%" stop-color="#efefef"/><stop offset="54.17%" stop-color="#efefef"/><stop offset="55.00%" stop-color="#efefef"/><stop offset="55.83%" stop-color="#efefef"/><stop offset="56.67%" stop-color="#efefef"/><stop offset="57.50%" stop-color="#efefef"/><stop offset="58.33%" stop-color="#efefef"/><stop offset="59.17%" stop-color="#efefef"/><stop offset="60.00%" stop-color="#efefef"/><stop offset="60.83%" stop-color="#efefef"/><stop offset="61.67%" stop-color="#efefef"/><stop offset="62.50%" stop-color="#efefef"/><stop offset="63.33%" stop-color="#efefef"/><stop offset="64.17%" stop-color="#efefef"/><stop offset="65.00%" stop-color="#efefef"/><stop offset="65.83%" stop-color="#efefef"/><stop offset="66.67%" stop-color="#efefef"/><stop offset="67.50%" stop-color="#efefef"/><stop offset="68.33%" stop-color="#efeeee"/><stop offset="69.17%" stop-color="#efeeee"/><stop offset="70.00%" stop-color="#eeeeee"/><stop offset="70.83%" stop-color="#eeeded"/><stop offset="71.67%" stop-color="#eeebec"/><stop offset="72.50%" stop-color="#ede7e9"/><stop offset="73.33%" stop-color="#ece2e6"/><stop offset="74.17%" stop-color="#ebdbe1"/><stop offset="75.00%" stop-color="#ead1da"/><stop offset="75.83%" stop-color="#e8c5d2"/><stop offset="76.67%" stop-color="#e6b8c9"/><stop offset="77.50%" stop-color="#e4abc1"/><stop offset="78.33%" stop-color="#e3a1bb"/><stop offset="79.17%" stop-color="#e39eb9"/><stop offset="80.00%" stop-color="#e3a1bb"/><stop offset="80.83%" stop-color="#e4abc1"/><stop offset="81.67%" stop-color="#e6b8c9"/><stop offset="82.50%" stop-color="#e8c5d2"/><stop offset="83.33%" stop-color="#ead1da"/><stop offset="84.17%" stop-color="#ebdbe1"/><stop offset="85.00%" stop-color="#ece2e6"/><stop offset="85.83%" stop-color="#ede7e9"/><stop offset="86.67%" stop-color="#eeebec"/><stop offset="87.50%" stop-color="#eeeded"/><stop offset="88.33%" stop-color="#eeeeee"/><stop offset="89.17%" stop-color="#efeeee"/><stop offset="90.00%" stop-color="#efeeee"/><stop offset="90.83%" stop-color="#efefef"/><stop offset="91.67%" stop-color="#efefef"/><stop offset="92.50%" stop-color="#efefef"/><stop offset="93.33%" stop-color="#efefef"/><stop offset="94.17%" stop-color="#efefef"/><stop offset="95.00%" stop-color="#efefef"/><stop offset="95.83%" stop-color="#efefef"/><stop offset="96.67%" stop-color="#efefef"/><stop offset="97.50%" stop-color="#efefef"/><stop offset="98.33%" stop-color="#efefef"/><stop offset="99.17%" stop-color="#efefef"/><stop offset="100.00%" stop-color="#efefef"/></linearGradient>
+    <clipPath id="win-out-0112">
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75"/>
+    </clipPath>
+    <clipPath id="win-in-0112">
+      <rect x="-4.25" y="-6.00" width="8.50" height="12.00" rx="1.25" ry="1.25"/>
+    </clipPath>
+    <!-- Curved 3D plastic bezel chamfer shading (11.5x15.5 outer R=2.75 rounding down to 8.5x12.0 inner R=1.25) -->
+    <linearGradient id="bevel-grad-0112" x1="58.7%" y1="99.2%" x2="41.3%" y2="0.8%">
+      <stop offset="0%"   stop-color="#868686"/>
+      <stop offset="48%"  stop-color="#b1b1b1"/>
+      <stop offset="100%" stop-color="#cecece"/>
+    </linearGradient>
+    <!-- True 3D cast shadow mask on the recessed z=-3.0 mm LFA plane:
+         white = in shadow (darkens BOTH recessed plastic & 5.0 mm LFA strip!), black = directly lit! -->
+    <mask id="sh-mask-0112" maskUnits="userSpaceOnUse" x="-6.5" y="-8.5" width="13.0" height="17.0">
+      <rect x="-6.5" y="-8.5" width="13.0" height="17.0" fill="#ffffff"/>
+      <rect x="-5.198" y="-9.560" width="9.30" height="12.90" rx="1.65" ry="1.65" fill="#000000" filter="url(#penumbra-blur)"/>
+    </mask></defs>
+  <rect width="279.4" height="215.9" fill="#ffffff"/>
+
+  <text x="17.5" y="14.2" font-family="Helvetica, Arial, sans-serif" font-size="4.4" font-weight="700" fill="#0f172a">
+    LFA Smart Fiducial + Code 128C — Printable Live-Phone Test Phantom Sheet (1:1 mm)
+  </text>
+  <text x="17.5" y="19.5" font-family="Helvetica, Arial, sans-serif" font-size="2.40" fill="#334155">
+    Outer bevel 11.5×15.5 (R=2.75) rounding 3 mm down to 8.5×12.0 (R=1.25) inner opening • 5.0 mm strip • True 3D cast shadows ONTO strip!
+  </text>
+  <line x1="17.5" y1="22.0" x2="264.0" y2="22.0" stroke="#cbd5e1" stroke-width="0.35"/>
+
+  
+    <g id="phantom-0101" transform="translate(34.00, 44.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="#bcbcbc" stroke="#94a3b8" stroke-width="0.18"/>
+      
+    <g transform="translate(0.00, 0.00) rotate(0.00)">
+      <!-- 1. Rounded curved bezel chamfer wall (outer 11.5x15.5 R=2.75) -->
+      <g clip-path="url(#win-out-0101)">
+        <rect x="-5.75" y="-7.75" width="11.50" height="15.50" fill="url(#bevel-grad-0101)"/>
+        <!-- Subtle inner-slope contour lines hinting 3D curvature -->
+        <rect x="-5.00" y="-6.88" width="10.00" height="13.76" rx="2.00" ry="2.00" fill="none" stroke="#1e293b" stroke-width="0.14" opacity="0.22"/>
+      </g>
+      <!-- 2. Recessed 8.5 x 12.0 mm (R=1.25) inner aperture at z = -3.0 mm containing the 5.0 mm LFA strip -->
+      <g clip-path="url(#win-in-0101)">
+        <!-- Recessed matte gray cassette floor beside the 5.0 mm strip -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" fill="#b1b1b1"/>
+        <!-- Exact 5.0 mm wide nitrocellulose LFA strip (centered X in [-2.50, +2.50]) -->
+        <rect x="-2.50" y="-6.00" width="5.00" height="12.00" fill="url(#strip-grad-0101)"/>
+        <line x1="-2.50" y1="-6.00" x2="-2.50" y2="6.00" stroke="#334155" stroke-width="0.12" opacity="0.45"/>
+        <line x1="+2.50" y1="-6.00" x2="+2.50" y2="6.00" stroke="#334155" stroke-width="0.12" opacity="0.45"/>
+        <!-- REAL 3D CAST SHADOW OVERLAY sweeping across BOTH plastic floor AND the 5.0 mm LFA strip! -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" fill="#000000" fill-opacity="0.34" mask="url(#sh-mask-0101)"/>
+        <!-- Subtle cavity ambient-occlusion shadow right at the 8.5x12.0 inner lip -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" rx="1.25" ry="1.25" fill="none" stroke="#000000" stroke-width="0.55" opacity="0.22"/>
+      </g>
+      <!-- Soft outer transition rim where sticker meets rounded bezel -->
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#334155" stroke-width="0.18" opacity="0.55"/>
+    </g>
+      <rect x="-14.5" y="-7.65" width="7.5" height="15.3" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text>
+      
+    <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+    <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+    <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+    <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text>
+    <text x="10.90" y="7.65" text-anchor="middle" font-family="Courier, monospace" font-size="1.38" font-weight="700" fill="#1e293b">r=0.00</text>
+    <text x="10.90" y="9.05" text-anchor="middle" font-family="Courier, monospace" font-size="1.32" fill="#334155">VS=0.0</text>
+      <rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.970" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-0.550" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="0.110" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="1.870" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="2.530" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/>
+      <text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0101</text>
+      
+      <g transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <text x="0" y="20.20" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.90" font-weight="700" fill="#0f172a">#0101 • Negative (Overhead) • r=0.00 • VS=0.0</text>
+    </g>
+    <g id="phantom-0102" transform="translate(92.00, 44.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="#bcbcbc" stroke="#94a3b8" stroke-width="0.18"/>
+      
+    <g transform="translate(0.00, 0.00) rotate(0.00)">
+      <!-- 1. Rounded curved bezel chamfer wall (outer 11.5x15.5 R=2.75) -->
+      <g clip-path="url(#win-out-0102)">
+        <rect x="-5.75" y="-7.75" width="11.50" height="15.50" fill="url(#bevel-grad-0102)"/>
+        <!-- Subtle inner-slope contour lines hinting 3D curvature -->
+        <rect x="-5.00" y="-6.88" width="10.00" height="13.76" rx="2.00" ry="2.00" fill="none" stroke="#1e293b" stroke-width="0.14" opacity="0.22"/>
+      </g>
+      <!-- 2. Recessed 8.5 x 12.0 mm (R=1.25) inner aperture at z = -3.0 mm containing the 5.0 mm LFA strip -->
+      <g clip-path="url(#win-in-0102)">
+        <!-- Recessed matte gray cassette floor beside the 5.0 mm strip -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" fill="#b1b1b1"/>
+        <!-- Exact 5.0 mm wide nitrocellulose LFA strip (centered X in [-2.50, +2.50]) -->
+        <rect x="-2.50" y="-6.00" width="5.00" height="12.00" fill="url(#strip-grad-0102)"/>
+        <line x1="-2.50" y1="-6.00" x2="-2.50" y2="6.00" stroke="#334155" stroke-width="0.12" opacity="0.45"/>
+        <line x1="+2.50" y1="-6.00" x2="+2.50" y2="6.00" stroke="#334155" stroke-width="0.12" opacity="0.45"/>
+        <!-- REAL 3D CAST SHADOW OVERLAY sweeping across BOTH plastic floor AND the 5.0 mm LFA strip! -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" fill="#000000" fill-opacity="0.42" mask="url(#sh-mask-0102)"/>
+        <!-- Subtle cavity ambient-occlusion shadow right at the 8.5x12.0 inner lip -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" rx="1.25" ry="1.25" fill="none" stroke="#000000" stroke-width="0.55" opacity="0.22"/>
+      </g>
+      <!-- Soft outer transition rim where sticker meets rounded bezel -->
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#334155" stroke-width="0.18" opacity="0.55"/>
+    </g>
+      <rect x="-14.5" y="-7.65" width="7.5" height="15.3" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text>
+      
+    <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+    <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+    <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+    <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text>
+    <text x="10.90" y="7.65" text-anchor="middle" font-family="Courier, monospace" font-size="1.38" font-weight="700" fill="#1e293b">r=0.10</text>
+    <text x="10.90" y="9.05" text-anchor="middle" font-family="Courier, monospace" font-size="1.32" fill="#334155">VS=0.8</text>
+      <rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.970" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-0.550" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="0.330" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="1.650" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="2.750" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/>
+      <text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0102</text>
+      
+      <g transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <text x="0" y="20.20" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.90" font-weight="700" fill="#0f172a">#0102 • LoD (42° Side Shadow) • r=0.10 • VS=0.8</text>
+    </g>
+    <g id="phantom-0103" transform="translate(150.00, 44.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="#bcbcbc" stroke="#94a3b8" stroke-width="0.18"/>
+      
+    <g transform="translate(0.00, 0.00) rotate(0.00)">
+      <!-- 1. Rounded curved bezel chamfer wall (outer 11.5x15.5 R=2.75) -->
+      <g clip-path="url(#win-out-0103)">
+        <rect x="-5.75" y="-7.75" width="11.50" height="15.50" fill="url(#bevel-grad-0103)"/>
+        <!-- Subtle inner-slope contour lines hinting 3D curvature -->
+        <rect x="-5.00" y="-6.88" width="10.00" height="13.76" rx="2.00" ry="2.00" fill="none" stroke="#1e293b" stroke-width="0.14" opacity="0.22"/>
+      </g>
+      <!-- 2. Recessed 8.5 x 12.0 mm (R=1.25) inner aperture at z = -3.0 mm containing the 5.0 mm LFA strip -->
+      <g clip-path="url(#win-in-0103)">
+        <!-- Recessed matte gray cassette floor beside the 5.0 mm strip -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" fill="#b1b1b1"/>
+        <!-- Exact 5.0 mm wide nitrocellulose LFA strip (centered X in [-2.50, +2.50]) -->
+        <rect x="-2.50" y="-6.00" width="5.00" height="12.00" fill="url(#strip-grad-0103)"/>
+        <line x1="-2.50" y1="-6.00" x2="-2.50" y2="6.00" stroke="#334155" stroke-width="0.12" opacity="0.45"/>
+        <line x1="+2.50" y1="-6.00" x2="+2.50" y2="6.00" stroke="#334155" stroke-width="0.12" opacity="0.45"/>
+        <!-- REAL 3D CAST SHADOW OVERLAY sweeping across BOTH plastic floor AND the 5.0 mm LFA strip! -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" fill="#000000" fill-opacity="0.45" mask="url(#sh-mask-0103)"/>
+        <!-- Subtle cavity ambient-occlusion shadow right at the 8.5x12.0 inner lip -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" rx="1.25" ry="1.25" fill="none" stroke="#000000" stroke-width="0.55" opacity="0.22"/>
+      </g>
+      <!-- Soft outer transition rim where sticker meets rounded bezel -->
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#334155" stroke-width="0.18" opacity="0.55"/>
+    </g>
+      <rect x="-14.5" y="-7.65" width="7.5" height="15.3" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text>
+      
+    <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+    <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+    <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+    <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text>
+    <text x="10.90" y="7.65" text-anchor="middle" font-family="Courier, monospace" font-size="1.38" font-weight="700" fill="#1e293b">r=0.25</text>
+    <text x="10.90" y="9.05" text-anchor="middle" font-family="Courier, monospace" font-size="1.32" fill="#334155">VS=2.8</text>
+      <rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.970" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-0.770" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-0.110" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="1.870" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="2.530" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/>
+      <text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0103</text>
+      
+      <g transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <text x="0" y="20.20" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.90" font-weight="700" fill="#0f172a">#0103 • Weak (50° Side Onto T) • r=0.25 • VS=2.8</text>
+    </g>
+    <g id="phantom-0104" transform="translate(208.00, 44.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="#bcbcbc" stroke="#94a3b8" stroke-width="0.18"/>
+      
+    <g transform="translate(0.00, 0.00) rotate(0.00)">
+      <!-- 1. Rounded curved bezel chamfer wall (outer 11.5x15.5 R=2.75) -->
+      <g clip-path="url(#win-out-0104)">
+        <rect x="-5.75" y="-7.75" width="11.50" height="15.50" fill="url(#bevel-grad-0104)"/>
+        <!-- Subtle inner-slope contour lines hinting 3D curvature -->
+        <rect x="-5.00" y="-6.88" width="10.00" height="13.76" rx="2.00" ry="2.00" fill="none" stroke="#1e293b" stroke-width="0.14" opacity="0.22"/>
+      </g>
+      <!-- 2. Recessed 8.5 x 12.0 mm (R=1.25) inner aperture at z = -3.0 mm containing the 5.0 mm LFA strip -->
+      <g clip-path="url(#win-in-0104)">
+        <!-- Recessed matte gray cassette floor beside the 5.0 mm strip -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" fill="#b1b1b1"/>
+        <!-- Exact 5.0 mm wide nitrocellulose LFA strip (centered X in [-2.50, +2.50]) -->
+        <rect x="-2.50" y="-6.00" width="5.00" height="12.00" fill="url(#strip-grad-0104)"/>
+        <line x1="-2.50" y1="-6.00" x2="-2.50" y2="6.00" stroke="#334155" stroke-width="0.12" opacity="0.45"/>
+        <line x1="+2.50" y1="-6.00" x2="+2.50" y2="6.00" stroke="#334155" stroke-width="0.12" opacity="0.45"/>
+        <!-- REAL 3D CAST SHADOW OVERLAY sweeping across BOTH plastic floor AND the 5.0 mm LFA strip! -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" fill="#000000" fill-opacity="0.42" mask="url(#sh-mask-0104)"/>
+        <!-- Subtle cavity ambient-occlusion shadow right at the 8.5x12.0 inner lip -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" rx="1.25" ry="1.25" fill="none" stroke="#000000" stroke-width="0.55" opacity="0.22"/>
+      </g>
+      <!-- Soft outer transition rim where sticker meets rounded bezel -->
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#334155" stroke-width="0.18" opacity="0.55"/>
+    </g>
+      <rect x="-14.5" y="-7.65" width="7.5" height="15.3" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text>
+      
+    <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+    <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+    <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+    <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text>
+    <text x="10.90" y="7.65" text-anchor="middle" font-family="Courier, monospace" font-size="1.38" font-weight="700" fill="#1e293b">r=0.45</text>
+    <text x="10.90" y="9.05" text-anchor="middle" font-family="Courier, monospace" font-size="1.32" fill="#334155">VS=4.4</text>
+      <rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.970" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-0.770" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="0.110" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="2.090" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="2.750" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/>
+      <text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0104</text>
+      
+      <g transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <text x="0" y="20.20" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.90" font-weight="700" fill="#0f172a">#0104 • Low-Mod (46° Top-Left) • r=0.45 • VS=4.4</text>
+    </g>
+    <g id="phantom-0105" transform="translate(34.00, 100.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="#bcbcbc" stroke="#94a3b8" stroke-width="0.18"/>
+      
+    <g transform="translate(0.00, 0.00) rotate(0.00)">
+      <!-- 1. Rounded curved bezel chamfer wall (outer 11.5x15.5 R=2.75) -->
+      <g clip-path="url(#win-out-0105)">
+        <rect x="-5.75" y="-7.75" width="11.50" height="15.50" fill="url(#bevel-grad-0105)"/>
+        <!-- Subtle inner-slope contour lines hinting 3D curvature -->
+        <rect x="-5.00" y="-6.88" width="10.00" height="13.76" rx="2.00" ry="2.00" fill="none" stroke="#1e293b" stroke-width="0.14" opacity="0.22"/>
+      </g>
+      <!-- 2. Recessed 8.5 x 12.0 mm (R=1.25) inner aperture at z = -3.0 mm containing the 5.0 mm LFA strip -->
+      <g clip-path="url(#win-in-0105)">
+        <!-- Recessed matte gray cassette floor beside the 5.0 mm strip -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" fill="#b1b1b1"/>
+        <!-- Exact 5.0 mm wide nitrocellulose LFA strip (centered X in [-2.50, +2.50]) -->
+        <rect x="-2.50" y="-6.00" width="5.00" height="12.00" fill="url(#strip-grad-0105)"/>
+        <line x1="-2.50" y1="-6.00" x2="-2.50" y2="6.00" stroke="#334155" stroke-width="0.12" opacity="0.45"/>
+        <line x1="+2.50" y1="-6.00" x2="+2.50" y2="6.00" stroke="#334155" stroke-width="0.12" opacity="0.45"/>
+        <!-- REAL 3D CAST SHADOW OVERLAY sweeping across BOTH plastic floor AND the 5.0 mm LFA strip! -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" fill="#000000" fill-opacity="0.48" mask="url(#sh-mask-0105)"/>
+        <!-- Subtle cavity ambient-occlusion shadow right at the 8.5x12.0 inner lip -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" rx="1.25" ry="1.25" fill="none" stroke="#000000" stroke-width="0.55" opacity="0.22"/>
+      </g>
+      <!-- Soft outer transition rim where sticker meets rounded bezel -->
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#334155" stroke-width="0.18" opacity="0.55"/>
+    </g>
+      <rect x="-14.5" y="-7.65" width="7.5" height="15.3" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text>
+      
+    <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+    <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+    <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+    <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text>
+    <text x="10.90" y="7.65" text-anchor="middle" font-family="Courier, monospace" font-size="1.38" font-weight="700" fill="#1e293b">r=0.65</text>
+    <text x="10.90" y="9.05" text-anchor="middle" font-family="Courier, monospace" font-size="1.32" fill="#334155">VS=5.1</text>
+      <rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.970" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-0.550" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="0.110" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="1.650" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="2.310" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/>
+      <text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0105</text>
+      
+      <g transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <text x="0" y="20.20" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.90" font-weight="700" fill="#0f172a">#0105 • Mod (54° Steep Side) • r=0.65 • VS=5.1</text>
+    </g>
+    <g id="phantom-0106" transform="translate(92.00, 100.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="#bcbcbc" stroke="#94a3b8" stroke-width="0.18"/>
+      
+    <g transform="translate(0.00, 0.00) rotate(0.00)">
+      <!-- 1. Rounded curved bezel chamfer wall (outer 11.5x15.5 R=2.75) -->
+      <g clip-path="url(#win-out-0106)">
+        <rect x="-5.75" y="-7.75" width="11.50" height="15.50" fill="url(#bevel-grad-0106)"/>
+        <!-- Subtle inner-slope contour lines hinting 3D curvature -->
+        <rect x="-5.00" y="-6.88" width="10.00" height="13.76" rx="2.00" ry="2.00" fill="none" stroke="#1e293b" stroke-width="0.14" opacity="0.22"/>
+      </g>
+      <!-- 2. Recessed 8.5 x 12.0 mm (R=1.25) inner aperture at z = -3.0 mm containing the 5.0 mm LFA strip -->
+      <g clip-path="url(#win-in-0106)">
+        <!-- Recessed matte gray cassette floor beside the 5.0 mm strip -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" fill="#b1b1b1"/>
+        <!-- Exact 5.0 mm wide nitrocellulose LFA strip (centered X in [-2.50, +2.50]) -->
+        <rect x="-2.50" y="-6.00" width="5.00" height="12.00" fill="url(#strip-grad-0106)"/>
+        <line x1="-2.50" y1="-6.00" x2="-2.50" y2="6.00" stroke="#334155" stroke-width="0.12" opacity="0.45"/>
+        <line x1="+2.50" y1="-6.00" x2="+2.50" y2="6.00" stroke="#334155" stroke-width="0.12" opacity="0.45"/>
+        <!-- REAL 3D CAST SHADOW OVERLAY sweeping across BOTH plastic floor AND the 5.0 mm LFA strip! -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" fill="#000000" fill-opacity="0.44" mask="url(#sh-mask-0106)"/>
+        <!-- Subtle cavity ambient-occlusion shadow right at the 8.5x12.0 inner lip -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" rx="1.25" ry="1.25" fill="none" stroke="#000000" stroke-width="0.55" opacity="0.22"/>
+      </g>
+      <!-- Soft outer transition rim where sticker meets rounded bezel -->
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#334155" stroke-width="0.18" opacity="0.55"/>
+    </g>
+      <rect x="-14.5" y="-7.65" width="7.5" height="15.3" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text>
+      
+    <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+    <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+    <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+    <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text>
+    <text x="10.90" y="7.65" text-anchor="middle" font-family="Courier, monospace" font-size="1.38" font-weight="700" fill="#1e293b">r=0.90</text>
+    <text x="10.90" y="9.05" text-anchor="middle" font-family="Courier, monospace" font-size="1.32" fill="#334155">VS=5.8</text>
+      <rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.970" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-0.770" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="0.110" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="1.430" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="2.530" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/>
+      <text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0106</text>
+      
+      <g transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <text x="0" y="20.20" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.90" font-weight="700" fill="#0f172a">#0106 • Strong (48° Bot-Right) • r=0.90 • VS=5.8</text>
+    </g>
+    <g id="phantom-0107" transform="translate(150.00, 100.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="#bcbcbc" stroke="#94a3b8" stroke-width="0.18"/>
+      
+    <g transform="translate(0.00, 0.00) rotate(0.00)">
+      <!-- 1. Rounded curved bezel chamfer wall (outer 11.5x15.5 R=2.75) -->
+      <g clip-path="url(#win-out-0107)">
+        <rect x="-5.75" y="-7.75" width="11.50" height="15.50" fill="url(#bevel-grad-0107)"/>
+        <!-- Subtle inner-slope contour lines hinting 3D curvature -->
+        <rect x="-5.00" y="-6.88" width="10.00" height="13.76" rx="2.00" ry="2.00" fill="none" stroke="#1e293b" stroke-width="0.14" opacity="0.22"/>
+      </g>
+      <!-- 2. Recessed 8.5 x 12.0 mm (R=1.25) inner aperture at z = -3.0 mm containing the 5.0 mm LFA strip -->
+      <g clip-path="url(#win-in-0107)">
+        <!-- Recessed matte gray cassette floor beside the 5.0 mm strip -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" fill="#b1b1b1"/>
+        <!-- Exact 5.0 mm wide nitrocellulose LFA strip (centered X in [-2.50, +2.50]) -->
+        <rect x="-2.50" y="-6.00" width="5.00" height="12.00" fill="url(#strip-grad-0107)"/>
+        <line x1="-2.50" y1="-6.00" x2="-2.50" y2="6.00" stroke="#334155" stroke-width="0.12" opacity="0.45"/>
+        <line x1="+2.50" y1="-6.00" x2="+2.50" y2="6.00" stroke="#334155" stroke-width="0.12" opacity="0.45"/>
+        <!-- REAL 3D CAST SHADOW OVERLAY sweeping across BOTH plastic floor AND the 5.0 mm LFA strip! -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" fill="#000000" fill-opacity="0.40" mask="url(#sh-mask-0107)"/>
+        <!-- Subtle cavity ambient-occlusion shadow right at the 8.5x12.0 inner lip -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" rx="1.25" ry="1.25" fill="none" stroke="#000000" stroke-width="0.55" opacity="0.22"/>
+      </g>
+      <!-- Soft outer transition rim where sticker meets rounded bezel -->
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#334155" stroke-width="0.18" opacity="0.55"/>
+    </g>
+      <rect x="-14.5" y="-7.65" width="7.5" height="15.3" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text>
+      
+    <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+    <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+    <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+    <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text>
+    <text x="10.90" y="7.65" text-anchor="middle" font-family="Courier, monospace" font-size="1.38" font-weight="700" fill="#1e293b">r=1.20</text>
+    <text x="10.90" y="9.05" text-anchor="middle" font-family="Courier, monospace" font-size="1.32" fill="#334155">VS=6.6</text>
+      <rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.970" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-0.770" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="0.330" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="1.650" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="2.750" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/>
+      <text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0107</text>
+      
+      <g transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <text x="0" y="20.20" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.90" font-weight="700" fill="#0f172a">#0107 • V.Strong (35° Top) • r=1.20 • VS=6.6</text>
+    </g>
+    <g id="phantom-0108" transform="translate(208.00, 100.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="#bcbcbc" stroke="#94a3b8" stroke-width="0.18"/>
+      
+    <g transform="translate(0.00, 0.00) rotate(0.00)">
+      <!-- 1. Rounded curved bezel chamfer wall (outer 11.5x15.5 R=2.75) -->
+      <g clip-path="url(#win-out-0108)">
+        <rect x="-5.75" y="-7.75" width="11.50" height="15.50" fill="url(#bevel-grad-0108)"/>
+        <!-- Subtle inner-slope contour lines hinting 3D curvature -->
+        <rect x="-5.00" y="-6.88" width="10.00" height="13.76" rx="2.00" ry="2.00" fill="none" stroke="#1e293b" stroke-width="0.14" opacity="0.22"/>
+      </g>
+      <!-- 2. Recessed 8.5 x 12.0 mm (R=1.25) inner aperture at z = -3.0 mm containing the 5.0 mm LFA strip -->
+      <g clip-path="url(#win-in-0108)">
+        <!-- Recessed matte gray cassette floor beside the 5.0 mm strip -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" fill="#b1b1b1"/>
+        <!-- Exact 5.0 mm wide nitrocellulose LFA strip (centered X in [-2.50, +2.50]) -->
+        <rect x="-2.50" y="-6.00" width="5.00" height="12.00" fill="url(#strip-grad-0108)"/>
+        <line x1="-2.50" y1="-6.00" x2="-2.50" y2="6.00" stroke="#334155" stroke-width="0.12" opacity="0.45"/>
+        <line x1="+2.50" y1="-6.00" x2="+2.50" y2="6.00" stroke="#334155" stroke-width="0.12" opacity="0.45"/>
+        <!-- REAL 3D CAST SHADOW OVERLAY sweeping across BOTH plastic floor AND the 5.0 mm LFA strip! -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" fill="#000000" fill-opacity="0.46" mask="url(#sh-mask-0108)"/>
+        <!-- Subtle cavity ambient-occlusion shadow right at the 8.5x12.0 inner lip -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" rx="1.25" ry="1.25" fill="none" stroke="#000000" stroke-width="0.55" opacity="0.22"/>
+      </g>
+      <!-- Soft outer transition rim where sticker meets rounded bezel -->
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#334155" stroke-width="0.18" opacity="0.55"/>
+    </g>
+      <rect x="-14.5" y="-7.65" width="7.5" height="15.3" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text>
+      
+    <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+    <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+    <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+    <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text>
+    <text x="10.90" y="7.65" text-anchor="middle" font-family="Courier, monospace" font-size="1.38" font-weight="700" fill="#1e293b">r=1.00</text>
+    <text x="10.90" y="9.05" text-anchor="middle" font-family="Courier, monospace" font-size="1.32" fill="#334155">VS=5.8</text>
+      <rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.970" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-0.550" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="0.330" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="1.870" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="2.310" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/>
+      <text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0108</text>
+      
+      <g transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <text x="0" y="20.20" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.90" font-weight="700" fill="#0f172a">#0108 • 1.00 Match (52° Side) • r=1.00 • VS=5.8</text>
+    </g>
+    <g id="phantom-0109" transform="translate(34.00, 156.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="#bcbcbc" stroke="#94a3b8" stroke-width="0.18"/>
+      
+    <g transform="translate(0.90, -0.70) rotate(0.00)">
+      <!-- 1. Rounded curved bezel chamfer wall (outer 11.5x15.5 R=2.75) -->
+      <g clip-path="url(#win-out-0109)">
+        <rect x="-5.75" y="-7.75" width="11.50" height="15.50" fill="url(#bevel-grad-0109)"/>
+        <!-- Subtle inner-slope contour lines hinting 3D curvature -->
+        <rect x="-5.00" y="-6.88" width="10.00" height="13.76" rx="2.00" ry="2.00" fill="none" stroke="#1e293b" stroke-width="0.14" opacity="0.22"/>
+      </g>
+      <!-- 2. Recessed 8.5 x 12.0 mm (R=1.25) inner aperture at z = -3.0 mm containing the 5.0 mm LFA strip -->
+      <g clip-path="url(#win-in-0109)">
+        <!-- Recessed matte gray cassette floor beside the 5.0 mm strip -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" fill="#b1b1b1"/>
+        <!-- Exact 5.0 mm wide nitrocellulose LFA strip (centered X in [-2.50, +2.50]) -->
+        <rect x="-2.50" y="-6.00" width="5.00" height="12.00" fill="url(#strip-grad-0109)"/>
+        <line x1="-2.50" y1="-6.00" x2="-2.50" y2="6.00" stroke="#334155" stroke-width="0.12" opacity="0.45"/>
+        <line x1="+2.50" y1="-6.00" x2="+2.50" y2="6.00" stroke="#334155" stroke-width="0.12" opacity="0.45"/>
+        <!-- REAL 3D CAST SHADOW OVERLAY sweeping across BOTH plastic floor AND the 5.0 mm LFA strip! -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" fill="#000000" fill-opacity="0.44" mask="url(#sh-mask-0109)"/>
+        <!-- Subtle cavity ambient-occlusion shadow right at the 8.5x12.0 inner lip -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" rx="1.25" ry="1.25" fill="none" stroke="#000000" stroke-width="0.55" opacity="0.22"/>
+      </g>
+      <!-- Soft outer transition rim where sticker meets rounded bezel -->
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#334155" stroke-width="0.18" opacity="0.55"/>
+    </g>
+      <rect x="-14.5" y="-7.65" width="7.5" height="15.3" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text>
+      
+    <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+    <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+    <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+    <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text>
+    <text x="10.90" y="7.65" text-anchor="middle" font-family="Courier, monospace" font-size="1.38" font-weight="700" fill="#1e293b">r=0.45</text>
+    <text x="10.90" y="9.05" text-anchor="middle" font-family="Courier, monospace" font-size="1.32" fill="#334155">VS=4.4</text>
+      <rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.970" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-0.550" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="0.110" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="1.650" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="2.750" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/>
+      <text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0109</text>
+      
+      <g transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <text x="0" y="20.20" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.90" font-weight="700" fill="#0f172a">#0109 • Shift (+0.9,-0.7) 48° • r=0.45 • VS=4.4</text>
+    </g>
+    <g id="phantom-0110" transform="translate(92.00, 156.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="#bcbcbc" stroke="#94a3b8" stroke-width="0.18"/>
+      
+    <g transform="translate(-1.00, 0.80) rotate(0.00)">
+      <!-- 1. Rounded curved bezel chamfer wall (outer 11.5x15.5 R=2.75) -->
+      <g clip-path="url(#win-out-0110)">
+        <rect x="-5.75" y="-7.75" width="11.50" height="15.50" fill="url(#bevel-grad-0110)"/>
+        <!-- Subtle inner-slope contour lines hinting 3D curvature -->
+        <rect x="-5.00" y="-6.88" width="10.00" height="13.76" rx="2.00" ry="2.00" fill="none" stroke="#1e293b" stroke-width="0.14" opacity="0.22"/>
+      </g>
+      <!-- 2. Recessed 8.5 x 12.0 mm (R=1.25) inner aperture at z = -3.0 mm containing the 5.0 mm LFA strip -->
+      <g clip-path="url(#win-in-0110)">
+        <!-- Recessed matte gray cassette floor beside the 5.0 mm strip -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" fill="#b1b1b1"/>
+        <!-- Exact 5.0 mm wide nitrocellulose LFA strip (centered X in [-2.50, +2.50]) -->
+        <rect x="-2.50" y="-6.00" width="5.00" height="12.00" fill="url(#strip-grad-0110)"/>
+        <line x1="-2.50" y1="-6.00" x2="-2.50" y2="6.00" stroke="#334155" stroke-width="0.12" opacity="0.45"/>
+        <line x1="+2.50" y1="-6.00" x2="+2.50" y2="6.00" stroke="#334155" stroke-width="0.12" opacity="0.45"/>
+        <!-- REAL 3D CAST SHADOW OVERLAY sweeping across BOTH plastic floor AND the 5.0 mm LFA strip! -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" fill="#000000" fill-opacity="0.45" mask="url(#sh-mask-0110)"/>
+        <!-- Subtle cavity ambient-occlusion shadow right at the 8.5x12.0 inner lip -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" rx="1.25" ry="1.25" fill="none" stroke="#000000" stroke-width="0.55" opacity="0.22"/>
+      </g>
+      <!-- Soft outer transition rim where sticker meets rounded bezel -->
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#334155" stroke-width="0.18" opacity="0.55"/>
+    </g>
+      <rect x="-14.5" y="-7.65" width="7.5" height="15.3" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text>
+      
+    <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+    <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+    <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+    <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text>
+    <text x="10.90" y="7.65" text-anchor="middle" font-family="Courier, monospace" font-size="1.38" font-weight="700" fill="#1e293b">r=0.65</text>
+    <text x="10.90" y="9.05" text-anchor="middle" font-family="Courier, monospace" font-size="1.32" fill="#334155">VS=5.1</text>
+      <rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.970" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-0.550" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="0.330" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="1.870" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="2.530" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/>
+      <text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0110</text>
+      
+      <g transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <text x="0" y="20.20" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.90" font-weight="700" fill="#0f172a">#0110 • Shift (-1.0,+0.8) 52° • r=0.65 • VS=5.1</text>
+    </g>
+    <g id="phantom-0111" transform="translate(150.00, 156.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="#bcbcbc" stroke="#94a3b8" stroke-width="0.18"/>
+      
+    <g transform="translate(0.40, 0.30) rotate(2.50)">
+      <!-- 1. Rounded curved bezel chamfer wall (outer 11.5x15.5 R=2.75) -->
+      <g clip-path="url(#win-out-0111)">
+        <rect x="-5.75" y="-7.75" width="11.50" height="15.50" fill="url(#bevel-grad-0111)"/>
+        <!-- Subtle inner-slope contour lines hinting 3D curvature -->
+        <rect x="-5.00" y="-6.88" width="10.00" height="13.76" rx="2.00" ry="2.00" fill="none" stroke="#1e293b" stroke-width="0.14" opacity="0.22"/>
+      </g>
+      <!-- 2. Recessed 8.5 x 12.0 mm (R=1.25) inner aperture at z = -3.0 mm containing the 5.0 mm LFA strip -->
+      <g clip-path="url(#win-in-0111)">
+        <!-- Recessed matte gray cassette floor beside the 5.0 mm strip -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" fill="#b1b1b1"/>
+        <!-- Exact 5.0 mm wide nitrocellulose LFA strip (centered X in [-2.50, +2.50]) -->
+        <rect x="-2.50" y="-6.00" width="5.00" height="12.00" fill="url(#strip-grad-0111)"/>
+        <line x1="-2.50" y1="-6.00" x2="-2.50" y2="6.00" stroke="#334155" stroke-width="0.12" opacity="0.45"/>
+        <line x1="+2.50" y1="-6.00" x2="+2.50" y2="6.00" stroke="#334155" stroke-width="0.12" opacity="0.45"/>
+        <!-- REAL 3D CAST SHADOW OVERLAY sweeping across BOTH plastic floor AND the 5.0 mm LFA strip! -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" fill="#000000" fill-opacity="0.42" mask="url(#sh-mask-0111)"/>
+        <!-- Subtle cavity ambient-occlusion shadow right at the 8.5x12.0 inner lip -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" rx="1.25" ry="1.25" fill="none" stroke="#000000" stroke-width="0.55" opacity="0.22"/>
+      </g>
+      <!-- Soft outer transition rim where sticker meets rounded bezel -->
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#334155" stroke-width="0.18" opacity="0.55"/>
+    </g>
+      <rect x="-14.5" y="-7.65" width="7.5" height="15.3" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text>
+      
+    <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+    <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+    <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+    <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text>
+    <text x="10.90" y="7.65" text-anchor="middle" font-family="Courier, monospace" font-size="1.38" font-weight="700" fill="#1e293b">r=0.45</text>
+    <text x="10.90" y="9.05" text-anchor="middle" font-family="Courier, monospace" font-size="1.32" fill="#334155">VS=4.4</text>
+      <rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.970" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-0.330" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="0.330" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="2.090" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="2.530" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/>
+      <text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0111</text>
+      
+      <g transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <text x="0" y="20.20" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.90" font-weight="700" fill="#0f172a">#0111 • Skew (+2.5°) 45° • r=0.45 • VS=4.4</text>
+    </g>
+    <g id="phantom-0112" transform="translate(208.00, 156.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="#bcbcbc" stroke="#94a3b8" stroke-width="0.18"/>
+      
+    <g transform="translate(-0.50, -0.40) rotate(-2.50)">
+      <!-- 1. Rounded curved bezel chamfer wall (outer 11.5x15.5 R=2.75) -->
+      <g clip-path="url(#win-out-0112)">
+        <rect x="-5.75" y="-7.75" width="11.50" height="15.50" fill="url(#bevel-grad-0112)"/>
+        <!-- Subtle inner-slope contour lines hinting 3D curvature -->
+        <rect x="-5.00" y="-6.88" width="10.00" height="13.76" rx="2.00" ry="2.00" fill="none" stroke="#1e293b" stroke-width="0.14" opacity="0.22"/>
+      </g>
+      <!-- 2. Recessed 8.5 x 12.0 mm (R=1.25) inner aperture at z = -3.0 mm containing the 5.0 mm LFA strip -->
+      <g clip-path="url(#win-in-0112)">
+        <!-- Recessed matte gray cassette floor beside the 5.0 mm strip -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" fill="#b1b1b1"/>
+        <!-- Exact 5.0 mm wide nitrocellulose LFA strip (centered X in [-2.50, +2.50]) -->
+        <rect x="-2.50" y="-6.00" width="5.00" height="12.00" fill="url(#strip-grad-0112)"/>
+        <line x1="-2.50" y1="-6.00" x2="-2.50" y2="6.00" stroke="#334155" stroke-width="0.12" opacity="0.45"/>
+        <line x1="+2.50" y1="-6.00" x2="+2.50" y2="6.00" stroke="#334155" stroke-width="0.12" opacity="0.45"/>
+        <!-- REAL 3D CAST SHADOW OVERLAY sweeping across BOTH plastic floor AND the 5.0 mm LFA strip! -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" fill="#000000" fill-opacity="0.46" mask="url(#sh-mask-0112)"/>
+        <!-- Subtle cavity ambient-occlusion shadow right at the 8.5x12.0 inner lip -->
+        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" rx="1.25" ry="1.25" fill="none" stroke="#000000" stroke-width="0.55" opacity="0.22"/>
+      </g>
+      <!-- Soft outer transition rim where sticker meets rounded bezel -->
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#334155" stroke-width="0.18" opacity="0.55"/>
+    </g>
+      <rect x="-14.5" y="-7.65" width="7.5" height="15.3" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text>
+      
+    <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+    <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+    <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+    <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text>
+    <text x="10.90" y="7.65" text-anchor="middle" font-family="Courier, monospace" font-size="1.38" font-weight="700" fill="#1e293b">r=0.00</text>
+    <text x="10.90" y="9.05" text-anchor="middle" font-family="Courier, monospace" font-size="1.32" fill="#334155">VS=0.0</text>
+      <rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.970" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-0.990" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-0.110" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="1.870" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="2.750" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/>
+      <text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0112</text>
+      
+      <g transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <text x="0" y="20.20" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.90" font-weight="700" fill="#0f172a">#0112 • Neg + Skew (-2.5°) 50° • r=0.00 • VS=0.0</text>
+    </g>
+  <text x="258.0" y="25.0" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" font-weight="700" fill="#065f46">LOT REF</text>
+    <rect x="252.0" y="27.50" width="12.0" height="11.0" fill="#f5f5f5" stroke="#333333" stroke-width="0.22"/>
+    <text x="258.0" y="41.30" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.0" font-weight="700" fill="#1e293b">W90</text>
+    <rect x="252.0" y="45.30" width="12.0" height="11.0" fill="#dddddd" stroke="#333333" stroke-width="0.22"/>
+    <text x="258.0" y="59.10" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.0" font-weight="700" fill="#1e293b">G72</text>
+    <rect x="252.0" y="63.10" width="12.0" height="11.0" fill="#bfbfbf" stroke="#333333" stroke-width="0.22"/>
+    <text x="258.0" y="76.90" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.0" font-weight="700" fill="#1e293b">G52</text>
+    <rect x="252.0" y="80.90" width="12.0" height="11.0" fill="#9e9e9e" stroke="#333333" stroke-width="0.22"/>
+    <text x="258.0" y="94.70" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.0" font-weight="700" fill="#1e293b">G34</text>
+    <rect x="252.0" y="98.70" width="12.0" height="11.0" fill="#767676" stroke="#333333" stroke-width="0.22"/>
+    <text x="258.0" y="112.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.0" font-weight="700" fill="#1e293b">G18</text>
+    <rect x="252.0" y="116.50" width="12.0" height="11.0" fill="#141414" stroke="#333333" stroke-width="0.22"/>
+    <text x="258.0" y="130.30" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.0" font-weight="700" fill="#1e293b">K05</text>
+    <rect x="252.0" y="134.30" width="12.0" height="11.0" fill="#e57368" stroke="#333333" stroke-width="0.22"/>
+    <text x="258.0" y="148.10" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.0" font-weight="700" fill="#1e293b">R-L</text>
+    <rect x="252.0" y="152.10" width="12.0" height="11.0" fill="#cf2e26" stroke="#333333" stroke-width="0.22"/>
+    <text x="258.0" y="165.90" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.0" font-weight="700" fill="#1e293b">R-M</text>
+    <rect x="252.0" y="169.90" width="12.0" height="11.0" fill="#8e1515" stroke="#333333" stroke-width="0.22"/>
+    <text x="258.0" y="183.70" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.0" font-weight="700" fill="#1e293b">R-D</text>
+  
+  <g transform="translate(17.5, 196.0)">
+    <rect x="0" y="0" width="100.0" height="4.8" fill="#ffffff" stroke="#000000" stroke-width="0.25"/>
+    <rect x="0" y="0" width="50.0" height="2.4" fill="#111111"/><line x1="0" y1="0" x2="0" y2="4.8" stroke="#000000" stroke-width="0.22"/><text x="0" y="7.8" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" fill="#111111">0</text><line x1="10" y1="0" x2="10" y2="4.8" stroke="#000000" stroke-width="0.22"/><text x="10" y="7.8" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" fill="#111111">10</text><line x1="20" y1="0" x2="20" y2="4.8" stroke="#000000" stroke-width="0.22"/><text x="20" y="7.8" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" fill="#111111">20</text><line x1="30" y1="0" x2="30" y2="4.8" stroke="#000000" stroke-width="0.22"/><text x="30" y="7.8" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" fill="#111111">30</text><line x1="40" y1="0" x2="40" y2="4.8" stroke="#000000" stroke-width="0.22"/><text x="40" y="7.8" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" fill="#111111">40</text><line x1="50" y1="0" x2="50" y2="4.8" stroke="#000000" stroke-width="0.22"/><text x="50" y="7.8" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" fill="#111111">50</text><line x1="60" y1="0" x2="60" y2="4.8" stroke="#000000" stroke-width="0.22"/><text x="60" y="7.8" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" fill="#111111">60</text><line x1="70" y1="0" x2="70" y2="4.8" stroke="#000000" stroke-width="0.22"/><text x="70" y="7.8" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" fill="#111111">70</text><line x1="80" y1="0" x2="80" y2="4.8" stroke="#000000" stroke-width="0.22"/><text x="80" y="7.8" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" fill="#111111">80</text><line x1="90" y1="0" x2="90" y2="4.8" stroke="#000000" stroke-width="0.22"/><text x="90" y="7.8" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" fill="#111111">90</text><line x1="100" y1="0" x2="100" y2="4.8" stroke="#000000" stroke-width="0.22"/><text x="100" y="7.8" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" fill="#111111">100</text><text x="103.5" y="3.5" font-family="Helvetica, Arial, sans-serif" font-size="2.3" font-weight="700" fill="#b91c1c">100.0 mm SCALE CHECK</text></g>
+
+  <text x="148.0" y="199.5" font-family="Helvetica, Arial, sans-serif" font-size="2.15" font-weight="700" fill="#1e293b">
+    fia config: strip_length_mm=11.4, strip_width_mm=5.0, control_guess_norm_x=0.81, rect_l=25, rect_w=23, sq=6
+  </text>
+  <text x="148.0" y="203.2" font-family="Helvetica, Arial, sans-serif" font-size="1.95" fill="#475569">
+    Corner micro-print shows exact target Calibrated AUC_lin(T/C) ("r=...") &amp; Flow Flip Visual Score ("VS=...") for instant live phone checking.
+  </text>
+</svg>

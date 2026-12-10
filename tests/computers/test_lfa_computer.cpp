@@ -526,6 +526,798 @@ void testFiniteBetaPriorAndAssumedDirection() {
     }
 }
 
+void testCalibratedAucLinSmartFiducialAndGlide() {
+    // Helper: render a synthetic 1120x560 NanoAct Red LFA strip surrounded by the exact
+    // 2-Ink 4-Corner Smart Fiducial label (45x13 mm grid, 3.5 mm tiles, 5-deg slanted K/W edge),
+    // passed through a configurable camera ISP (Phone A clean sRGB vs Phone B harsh S-curve + CCM + strip glare).
+    struct SynthCamera {
+        bool harsh_phone_b = false;
+        float strip_only_glare = 0.0f; // Additive specular glare on glossy wet NC membrane ONLY (not on matte label!)
+        float test_zone_glare = 0.0f;  // Localized glare patch over Test line (for glide-scan rejection test)
+        float cy_shift_px = 0.0f;      // Perpendicular translation for multi-angle glide scan
+        bool draw_fiducials = true;
+        float rect_l_mm = 45.0f;
+        float rect_w_mm = 13.0f;
+        float square_mm = 7.0f;
+        float off_l_mm = 0.0f;
+        float off_w_mm = 0.0f;
+    };
+
+    const fia::tools::SmartFiducialConfig sf_cfg;
+    const float ppm = 18.0f;
+    const int W = 1120, H = 560;
+    const float cx0 = 560.0f;
+    const float ctrl_u_mm = 4.16f; // matches control_guess_norm_x = 0.66 on 26 mm strip
+    const float test_u_mm = ctrl_u_mm - 5.0f;
+    const float sigma_mm = 0.90f / 2.35482f;
+    // True linear reflectance drops on NanoAct Red lines (Control = 0.44, Test = 0.198 -> true ratio = 0.4500)
+    const double true_ratio = 0.198 / 0.44;
+
+    auto srgbEncode = [](float lin) -> float {
+        float x = std::max(0.0f, std::min(1.0f, lin));
+        return (x <= 0.0031308f) ? (12.92f * x) : (1.055f * std::pow(x, 1.0f / 2.4f) - 0.055f);
+    };
+
+    auto applyISP = [&](std::array<float, 3> d65_lin, bool harsh_b) -> std::array<uint8_t, 3> {
+        std::array<float, 3> enc = {0, 0, 0};
+        if (!harsh_b) {
+            for (int c = 0; c < 3; ++c) enc[c] = srgbEncode(d65_lin[c]);
+        } else {
+            // Harsh Phone B: strong negative off-diagonal CCM + warm shift + 3% lens flare + punchy S-curve CRF
+            const double r = d65_lin[0], g = d65_lin[1], b = d65_lin[2];
+            double cr = std::max(0.0, 1.30 * r - 0.22 * g - 0.08 * b);
+            double cg = std::max(0.0, -0.25 * r + 1.50 * g - 0.25 * b);
+            double cb = std::max(0.0, -0.05 * r - 0.16 * g + 1.21 * b);
+            // Realistic smartphone AE (W 90% sits ~228/255, leaving headroom for specular sheen)
+            const double wb[3] = {0.84 * cr + 0.03, 0.78 * cg + 0.03, 0.70 * cb + 0.03};
+            for (int c = 0; c < 3; ++c) {
+                float g_s = srgbEncode(static_cast<float>(wb[c]));
+                float s_c = g_s + 0.085f * std::sin(2.0f * 3.14159265f * g_s - 3.14159265f);
+                enc[c] = std::max(0.0f, std::min(1.0f, s_c));
+            }
+        }
+        return {
+            static_cast<uint8_t>(std::round(enc[0] * 255.0f)),
+            static_cast<uint8_t>(std::round(enc[1] * 255.0f)),
+            static_cast<uint8_t>(std::round(enc[2] * 255.0f))
+        };
+    };
+
+    auto renderScene = [&](const SynthCamera& cam) -> fia::ImageU8 {
+        fia::ImageU8 img(W, H, fia::PixelFormat::RGBA8, 0);
+        const float cy0 = 280.0f + cam.cy_shift_px;
+        const float hl = 0.5f * cam.rect_l_mm;
+        const float hw = 0.5f * cam.rect_w_mm;
+        const float t = 0.5f * cam.square_mm; // sub-square side = square_mm / 2
+        const float border_mm = 0.22f;        // tight black border directly around outer 2x2 square (zero white halo!)
+        const float tan5 = std::tan(5.0f * 3.14159265f / 180.0f);
+        const std::array<fia::Point2f, 4> corners = {{
+            {cam.off_l_mm - hl, cam.off_w_mm - hw},
+            {cam.off_l_mm + hl, cam.off_w_mm - hw},
+            {cam.off_l_mm - hl, cam.off_w_mm + hw},
+            {cam.off_l_mm + hl, cam.off_w_mm + hw}
+        }};
+        const std::array<float, 4> mid_grays = {0.72f, 0.52f, 0.34f, 0.18f};
+
+        for (int y = 0; y < H; ++y) {
+            uint8_t* row = img.row(y);
+            const float v_mm = (static_cast<float>(y) - cy0) / ppm;
+            for (int x = 0; x < W; ++x) {
+                const float u_mm = (static_cast<float>(x) - cx0) / ppm;
+                // Default dark matte bench/cassette housing
+                std::array<float, 3> lin = {0.10f, 0.11f, 0.12f};
+
+                // Bright nitrocellulose membrane strip (26.0 x 4.5 mm; wet NC blank ~0.72 linear)
+                if (std::abs(u_mm) <= 13.0f && std::abs(v_mm) <= 2.25f) {
+                    const float g_c = std::exp(-0.5f * std::pow((u_mm - ctrl_u_mm) / sigma_mm, 2.0f));
+                    const float g_t = std::exp(-0.5f * std::pow((u_mm - test_u_mm) / sigma_mm, 2.0f));
+                    // NanoAct Red spectral drops (strong Green/Blue absorption, mild Red absorption)
+                    float r = 0.72f - 0.08f * g_c - 0.036f * g_t;
+                    float g = 0.72f - 0.44f * g_c - 0.198f * g_t;
+                    float b = 0.71f - 0.35f * g_c - 0.1575f * g_t;
+                    // Optional strip-only uniform glare (wet glossy NC surface specular reflection)
+                    r += cam.strip_only_glare;
+                    g += cam.strip_only_glare;
+                    b += cam.strip_only_glare;
+                    // Optional localized glare band over Test line (non-saturated sheen)
+                    if (cam.test_zone_glare > 0.0f) {
+                        const float gl = cam.test_zone_glare * std::exp(-0.5f * std::pow((u_mm - test_u_mm) / 1.4f, 2.0f));
+                        r += gl; g += gl; b += gl;
+                    }
+                    lin = {std::min(0.95f, r), std::min(0.95f, g), std::min(0.95f, b)};
+                } else if (cam.draw_fiducials) {
+                    // Check the 4 Smart Fiducial 2x2 corner quads
+                    for (int ci = 0; ci < 4; ++ci) {
+                        const float du = u_mm - corners[static_cast<size_t>(ci)].x;
+                        const float dv = v_mm - corners[static_cast<size_t>(ci)].y;
+                        if (std::abs(du) <= t && std::abs(dv) <= t) {
+                            if (std::abs(du) >= t - border_mm || std::abs(dv) >= t - border_mm) {
+                                // Tight black border directly hugging the 4 sub-squares (zero 90% white halo)
+                                lin = {0.03f, 0.03f, 0.03f};
+                            } else if (dv < 0.0f) {
+                                // Top half: K 5% (left) vs W 90% (right) with 5-deg slanted MTF edge!
+                                const float edge_u = (dv + 0.5f * t) * tan5;
+                                const float refl = (du < edge_u) ? 0.05f : 0.90f;
+                                lin = {refl, refl, refl};
+                            } else if (du < 0.0f) {
+                                // Bottom-left tile: corner-specific mid-gray [72, 52, 34, 18%]
+                                const float g_val = mid_grays[static_cast<size_t>(ci)];
+                                lin = {g_val, g_val, g_val};
+                            } else {
+                                // Bottom-right tile: Red-L (TL), Red-M (TR), Red-D (BL), Gray 52% anchor (BR)
+                                if (ci < 3) {
+                                    lin = sf_cfg.red_d65_srgb[static_cast<size_t>(ci)];
+                                } else {
+                                    lin = {0.52f, 0.52f, 0.52f};
+                                }
+                            }
+                            break;
+                        }
+                    }
+                }
+
+                const auto rgb = applyISP(lin, cam.harsh_phone_b);
+                row[x * 4 + 0] = rgb[0];
+                row[x * 4 + 1] = rgb[1];
+                row[x * 4 + 2] = rgb[2];
+                row[x * 4 + 3] = 255;
+            }
+        }
+        return img;
+    };
+
+    // 1. Compare Legacy vs SmartFiducial across Phone A (clean D65) and Phone B (S-curve + CCM + 10% strip-only glare!)
+    const auto img_a = renderScene({false, 0.00f, 0.0f, 0.0f, true});
+    const auto img_b = renderScene({true,  0.10f, 0.0f, 0.0f, true});
+
+    auto runCalMode = [&](const char* cal_mode, const char* hydration, const fia::ImageU8& img) -> fia::ResultPacket {
+        fia::computers::LfaComputer comp;
+        std::string cfg_json = std::string("{") +
+            "\"guide_orientation\":\"landscape\"," +
+            "\"local_bg_mode\":\"warrick\"," +
+            "\"compute_auc\":true," +
+            "\"rolling_frames\":1," +
+            "\"calibration_mode\":\"" + cal_mode + "\"," +
+            "\"hydration_state\":\"" + hydration + "\"" +
+            "}";
+        std::string err;
+        EXPECT_TRUE(comp.configure(cfg_json, err));
+        return comp.compute(img.view(), {1, 33.3});
+    };
+
+    const auto leg_a = runCalMode("legacy", "dry", img_a);
+    const auto leg_b = runCalMode("legacy", "dry", img_b);
+    const auto sf_a  = runCalMode("smart_fiducial", "dry", img_a);
+    const auto sf_b  = runCalMode("smart_fiducial", "wet", img_b);
+
+    EXPECT_TRUE(leg_a.status.ok && leg_b.status.ok);
+    EXPECT_TRUE(sf_a.status.ok && sf_b.status.ok);
+
+    const double leg_ra = extractJsonNum(leg_a.data_json, "auc_ratio_to_control", leg_a.data_json.find("\"T_A\""));
+    const double leg_rb = extractJsonNum(leg_b.data_json, "auc_ratio_to_control", leg_b.data_json.find("\"T_A\""));
+    const double sf_ra  = extractJsonNum(sf_a.data_json,  "auc_ratio_to_control", sf_a.data_json.find("\"T_A\""));
+    const double sf_rb  = extractJsonNum(sf_b.data_json,  "auc_ratio_to_control", sf_b.data_json.find("\"T_A\""));
+
+    const double sf_fids_b = extractJsonNum(sf_b.data_json, "fiducials_found");
+    const double sf_psf_b  = extractJsonNum(sf_b.data_json, "psf_sigma_mm");
+    const double sf_rmse_b = extractJsonNum(sf_b.data_json, "ccm_fit_rmse");
+
+    const double leg_diff_pct = 100.0 * std::abs(leg_rb - leg_ra) / std::max(1e-6, leg_ra);
+    const double sf_diff_pct  = 100.0 * std::abs(sf_rb - sf_ra) / std::max(1e-6, sf_ra);
+    const double sf_err_a_pct = 100.0 * std::abs(sf_ra - true_ratio) / true_ratio;
+    const double sf_err_b_pct = 100.0 * std::abs(sf_rb - true_ratio) / true_ratio;
+
+    std::printf("[SmartFiducial Calib] true=%.4f | Legacy A=%.4f B=%.4f (diff=%.1f%%) | SmartFid A=%.4f B=%.4f (diff=%.1f%%, errA=%.1f%%, errB=%.1f%%, fids=%.0f, psf=%.3fmm, rmse=%.4f)\n",
+                true_ratio, leg_ra, leg_rb, leg_diff_pct, sf_ra, sf_rb, sf_diff_pct, sf_err_a_pct, sf_err_b_pct,
+                sf_fids_b, sf_psf_b, sf_rmse_b);
+
+    EXPECT_TRUE(sf_fids_b == 4.0);
+    EXPECT_TRUE(sf_psf_b > 0.01 && sf_psf_b < 0.5);
+    EXPECT_TRUE(sf_rmse_b < 0.03);
+    EXPECT_TRUE(sf_a.data_json.find("\"hydration_state\":\"dry\"") != std::string::npos);
+    EXPECT_TRUE(sf_b.data_json.find("\"hydration_state\":\"wet\"") != std::string::npos);
+    // SmartFiducial must dramatically beat Legacy on Phone A vs harsh Phone B + 10% strip-only glare!
+    EXPECT_TRUE(sf_diff_pct < 5.0);
+    EXPECT_TRUE(sf_diff_pct < leg_diff_pct);
+    EXPECT_TRUE(sf_err_a_pct < 5.0);
+    EXPECT_TRUE(sf_err_b_pct < 6.0);
+
+    // 2. Graceful fallback when smart_fiducial is enabled on a label-free strip
+    {
+        const auto img_nolabel = renderScene({false, 0.0f, 0.0f, 0.0f, false});
+        const auto pkt_fb = runCalMode("smart_fiducial", "wet", img_nolabel);
+        EXPECT_TRUE(pkt_fb.status.ok);
+        EXPECT_TRUE(pkt_fb.data_json.find("\"fallback\":\"linear_srgb\"") != std::string::npos);
+        const double fids = extractJsonNum(pkt_fb.data_json, "fiducials_found");
+        EXPECT_TRUE(fids < 4.0);
+        std::printf("[SmartFiducial Fallback] no-label strip -> ok=true, fids=%.0f, fallback=linear_srgb\n", fids);
+    }
+
+    // 3. Fiducial-free linear_srgb + glide_lower_envelope multi-angle glare rejection
+    {
+        fia::computers::LfaComputer comp_glide;
+        std::string err;
+        EXPECT_TRUE(comp_glide.configure(
+            "{\"guide_orientation\":\"auto\",\"local_bg_mode\":\"warrick\",\"compute_auc\":true,"
+            "\"calibration_mode\":\"linear_srgb\",\"hydration_state\":\"wet\","
+            "\"scan_mode\":\"glide_lower_envelope\",\"rolling_frames\":5,\"rolling_outlier_confidence\":0.0}", err));
+
+        // 5-frame perpendicular glide across the frame (-140..+140 px -> ~18 deg angular span),
+        // with a localized non-saturated specular sheen hitting the Test line on frames 2 & 3!
+        const float shifts[5] = {-140.0f, -70.0f, 0.0f, 70.0f, 140.0f};
+        const float test_glares[5] = {0.0f, 0.10f, 0.16f, 0.0f, 0.0f};
+        fia::ResultPacket last_glide;
+        for (int i = 0; i < 5; ++i) {
+            auto f_img = renderScene({false, 0.0f, test_glares[i], shifts[i], false});
+            last_glide = comp_glide.compute(f_img.view(), {static_cast<uint64_t>(i + 1), (i + 1) * 33.3});
+        }
+        EXPECT_TRUE(last_glide.status.ok);
+        const double span_deg = extractJsonNum(last_glide.data_json, "angle_span_deg");
+        const double glide_ratio = extractJsonNum(last_glide.data_json, "auc_ratio_to_control",
+                                                  last_glide.data_json.find("\"T_A\""));
+
+        // Compare against a single glared frame (frame 3 with 0.16 localized sheen on Test line)
+        auto f_glared = renderScene({false, 0.0f, 0.16f, 0.0f, false});
+        const auto single_glared = runCalMode("linear_srgb", "wet", f_glared);
+        const double glared_ratio = extractJsonNum(single_glared.data_json, "auc_ratio_to_control",
+                                                   single_glared.data_json.find("\"T_A\""));
+
+        std::printf("[Glide Lower Envelope] span=%.1f deg | glared_single=%.4f -> glide_fused=%.4f (true=%.4f)\n",
+                    span_deg, glared_ratio, glide_ratio, true_ratio);
+        EXPECT_TRUE(span_deg > 10.0);
+        EXPECT_TRUE(last_glide.data_json.find("\"scan_mode\":\"glide_lower_envelope\"") != std::string::npos);
+        EXPECT_TRUE(std::abs(glide_ratio - true_ratio) < std::abs(glared_ratio - true_ratio));
+        EXPECT_NEAR(glide_ratio, true_ratio, 0.04);
+    }
+
+    // 4. Custom repositioned sticker geometry (L/W + outer square_mm + offset + tight black border + 4-square guide + visual score)
+    {
+        SynthCamera custom_cam;
+        custom_cam.harsh_phone_b = true;
+        custom_cam.strip_only_glare = 0.08f;
+        custom_cam.rect_l_mm = 34.0f;
+        custom_cam.rect_w_mm = 11.0f;
+        custom_cam.square_mm = 5.0f; // 5.0 mm outer square -> 2.5 mm sub-squares with tight black border!
+        // True sticker applied at (-2.0, +0.8) + 1.4mm hand placement error -> (-0.8, +1.5)!
+        custom_cam.off_l_mm = -0.8f;
+        custom_cam.off_w_mm = +1.5f;
+        const auto img_custom = renderScene(custom_cam);
+
+        fia::computers::LfaComputer comp_cust;
+        std::string err;
+        EXPECT_TRUE(comp_cust.configure(
+            "{\"guide_orientation\":\"landscape\",\"local_bg_mode\":\"warrick\",\"compute_auc\":true,"
+            "\"rolling_frames\":1,\"calibration_mode\":\"smart_fiducial\",\"hydration_state\":\"wet\","
+            "\"fiducial_square_mm\":5.0,\"fiducial_rect_l_mm\":34.0,\"fiducial_rect_w_mm\":11.0,"
+            "\"fiducial_offset_l_mm\":-2.0,\"fiducial_offset_w_mm\":0.8}", err));
+        const auto pkt_c = comp_cust.compute(img_custom.view(), {1, 33.3});
+        EXPECT_TRUE(pkt_c.status.ok);
+        const double fids_c = extractJsonNum(pkt_c.data_json, "fiducials_found");
+        const size_t ta_pos = pkt_c.data_json.find("\"T_A\"");
+        const double ratio_c = extractJsonNum(pkt_c.data_json, "auc_ratio_to_control", ta_pos);
+        const double vscore_t = extractJsonNum(pkt_c.data_json, "visual_score", ta_pos);
+        const double vscore_c = extractJsonNum(pkt_c.data_json, "visual_score", pkt_c.data_json.find("\"control\""));
+
+        // Verify live overlay shows the 4 fiducial guide squares INSTEAD of the Control tick mark!
+        int guide_fid_cnt = 0;
+        int guide_tick_cnt = 0;
+        int detected_fid_poly_cnt = 0;
+        for (const auto& ov : pkt_c.overlays) {
+            if (ov.role.rfind("guide_fid_", 0) == 0) ++guide_fid_cnt;
+            if (ov.role == "guide_tick") ++guide_tick_cnt;
+            if (ov.role.rfind("fid_", 0) == 0 && ov.kind == fia::OverlayPrimitive::Kind::Polygon) ++detected_fid_poly_cnt;
+        }
+        std::printf("[Custom Sticker Layout] sq=5.0mm (tight border), LxW=34x11mm, off=(-2.0,+0.8)+jitter -> fids=%.0f, ratio=%.4f (true=%.4f), visual_score T=%.2f C=%.2f, guide_sq=%d, ticks=%d\n",
+                    fids_c, ratio_c, true_ratio, vscore_t, vscore_c, guide_fid_cnt, guide_tick_cnt);
+        EXPECT_TRUE(fids_c == 4.0);
+        EXPECT_NEAR(ratio_c, true_ratio, 0.025);
+        EXPECT_TRUE(guide_fid_cnt == 4);
+        EXPECT_TRUE(guide_tick_cnt == 0);
+        EXPECT_TRUE(detected_fid_poly_cnt == 4);
+        // Verify continuous Flow Flip decimal visual score (0..9) & cross-phone consistency vs clean Phone A!
+        const double vscore_ta_clean = extractJsonNum(sf_a.data_json, "visual_score", sf_a.data_json.find("\"T_A\""));
+        EXPECT_TRUE(vscore_t > 2.5 && vscore_t < 4.5);
+        EXPECT_NEAR(vscore_t, vscore_ta_clean, 0.75);
+        EXPECT_TRUE(vscore_c > vscore_t && vscore_c <= 9.0);
+    }
+}
+
+void testPortraitDefaultFlipControlSideAndFiducialAuto() {
+    // Helper: render an oriented RGBA strip at arbitrary angle_deg (0=Right, 180=Left, +90=Bottom, -90=Top)
+    // with optional 4-corner Smart Fiducial sticker aligned to the strip's true (+L, +W) axes!
+    const fia::tools::SmartFiducialConfig sf_cfg;
+    const float ppm = 18.0f;
+    const float sigma_mm = 0.90f / 2.35482f;
+    const double true_ratio = 0.198 / 0.44;
+    auto srgbEncode = [](float lin) -> uint8_t {
+        float x = std::max(0.0f, std::min(1.0f, lin));
+        float s = (x <= 0.0031308f) ? (12.92f * x) : (1.055f * std::pow(x, 1.0f / 2.4f) - 0.055f);
+        return static_cast<uint8_t>(std::round(s * 255.0f));
+    };
+
+    auto renderOrientedStrip = [&](int W, int H, float strip_angle_deg, bool add_wrong_side_decoy, bool with_fiducials) -> fia::ImageU8 {
+        fia::ImageU8 img(W, H, fia::PixelFormat::RGBA8, 0);
+        const float cx0 = 0.5f * static_cast<float>(W);
+        const float cy0 = 0.5f * static_cast<float>(H);
+        const float rad = strip_angle_deg * 3.14159265f / 180.0f;
+        const float ux = std::cos(rad), uy = std::sin(rad);
+        const float vx = -uy, vy = ux;
+        const float ctrl_u_mm = 4.16f;
+        const float test_u_mm = ctrl_u_mm - 5.2f;
+        const float decoy_u_mm = ctrl_u_mm + 5.0f;
+        const float hl = 0.5f * 42.0f, hw = 0.5f * 13.0f, t = 3.0f;
+        const float tan5 = std::tan(5.0f * 3.14159265f / 180.0f);
+        const std::array<fia::Point2f, 4> corners = {{{-hl, -hw}, {+hl, -hw}, {-hl, +hw}, {+hl, +hw}}};
+        const std::array<float, 4> mid_grays = {0.72f, 0.52f, 0.34f, 0.18f};
+
+        for (int y = 0; y < H; ++y) {
+            uint8_t* row = img.row(y);
+            for (int x = 0; x < W; ++x) {
+                const float dx = static_cast<float>(x) - cx0;
+                const float dy = static_cast<float>(y) - cy0;
+                const float u_mm = (dx * ux + dy * uy) / ppm;
+                const float v_mm = (dx * vx + dy * vy) / ppm;
+                std::array<float, 3> lin = {0.10f, 0.11f, 0.12f};
+
+                if (std::abs(u_mm) <= 13.0f && std::abs(v_mm) <= 2.25f) {
+                    const float g_c = std::exp(-0.5f * std::pow((u_mm - ctrl_u_mm) / sigma_mm, 2.0f));
+                    const float g_t = std::exp(-0.5f * std::pow((u_mm - test_u_mm) / sigma_mm, 2.0f));
+                    const float g_d = add_wrong_side_decoy
+                        ? std::exp(-0.5f * std::pow((u_mm - decoy_u_mm) / sigma_mm, 2.0f))
+                        : 0.0f;
+                    float r = 0.78f - 0.08f * g_c - 0.036f * g_t - 0.07f * g_d;
+                    float g = 0.78f - 0.44f * g_c - 0.198f * g_t - 0.38f * g_d;
+                    float b = 0.77f - 0.35f * g_c - 0.1575f * g_t - 0.30f * g_d;
+                    lin = {std::max(0.02f, r), std::max(0.02f, g), std::max(0.02f, b)};
+                } else if (with_fiducials) {
+                    for (int ci = 0; ci < 4; ++ci) {
+                        const float du = u_mm - corners[static_cast<size_t>(ci)].x;
+                        const float dv = v_mm - corners[static_cast<size_t>(ci)].y;
+                        if (std::abs(du) <= t && std::abs(dv) <= t) {
+                            if (std::abs(du) >= t - 0.22f || std::abs(dv) >= t - 0.22f) {
+                                lin = {0.03f, 0.03f, 0.03f};
+                            } else if (dv < 0.0f) {
+                                const float edge_u = (dv + 0.5f * t) * tan5;
+                                const float refl = (du < edge_u) ? 0.05f : 0.90f;
+                                lin = {refl, refl, refl};
+                            } else if (du < 0.0f) {
+                                const float gv = mid_grays[static_cast<size_t>(ci)];
+                                lin = {gv, gv, gv};
+                            } else if (ci < 3) {
+                                lin = sf_cfg.red_d65_srgb[static_cast<size_t>(ci)];
+                            } else {
+                                lin = {0.52f, 0.52f, 0.52f};
+                            }
+                            break;
+                        }
+                    }
+                }
+                row[x * 4 + 0] = srgbEncode(lin[0]);
+                row[x * 4 + 1] = srgbEncode(lin[1]);
+                row[x * 4 + 2] = srgbEncode(lin[2]);
+                row[x * 4 + 3] = 255;
+            }
+        }
+        return img;
+    };
+
+    // 1. Portrait NEW DEFAULT: Control BELOW Test (+90 deg), rejecting a strong decoy BELOW Control!
+    {
+        auto img_p = renderOrientedStrip(640, 960, +90.0f, true, false);
+        fia::computers::LfaComputer comp;
+        std::string err;
+        EXPECT_TRUE(comp.configure(
+            "{\"guide_orientation\":\"portrait\",\"local_bg_mode\":\"warrick\",\"rolling_frames\":1}", err));
+        auto pkt = comp.compute(img_p.view(), {1, 33.3});
+        EXPECT_TRUE(pkt.status.ok);
+        EXPECT_TRUE(pkt.data_json.find("\"effective_control_side\":\"bottom\"") != std::string::npos);
+        const double ang = extractJsonNum(pkt.data_json, "angle_deg");
+        const double pk_mm = extractJsonNum(pkt.data_json, "peak_x_mm", pkt.data_json.find("\"T_A\""));
+        float tick_y = -1.0f;
+        for (const auto& ov : pkt.overlays) {
+            if (ov.role == "guide_tick" && ov.coords.size() >= 4) { tick_y = ov.coords[1]; break; }
+        }
+        std::printf("[Portrait Default (Bottom)] ang=%.1f deg, tick_y=%.0f/960, T_A peak=%.2f mm (decoy below rejected!)\n",
+                    ang, tick_y, pk_mm);
+        EXPECT_NEAR(ang, 90.0, 2.0);
+        EXPECT_TRUE(tick_y > 540.0f); // Bottom half of 960px frame (0.65 * 959 = 623)
+        EXPECT_NEAR(pk_mm, -5.2, 0.45);
+    }
+
+    // 2. Portrait parameterized override: control_side="top" (-90 deg, Control ABOVE Test)
+    {
+        auto img_pt = renderOrientedStrip(640, 960, -90.0f, false, false);
+        fia::computers::LfaComputer comp;
+        std::string err;
+        EXPECT_TRUE(comp.configure(
+            "{\"guide_orientation\":\"portrait\",\"control_side\":\"top\",\"local_bg_mode\":\"warrick\",\"rolling_frames\":1}", err));
+        auto pkt = comp.compute(img_pt.view(), {1, 33.3});
+        EXPECT_TRUE(pkt.status.ok);
+        EXPECT_TRUE(pkt.data_json.find("\"effective_control_side\":\"top\"") != std::string::npos);
+        const double ang = extractJsonNum(pkt.data_json, "angle_deg");
+        const double pk_mm = extractJsonNum(pkt.data_json, "peak_x_mm", pkt.data_json.find("\"T_A\""));
+        float tick_y = 9999.0f;
+        for (const auto& ov : pkt.overlays) {
+            if (ov.role == "guide_tick" && ov.coords.size() >= 4) { tick_y = ov.coords[1]; break; }
+        }
+        std::printf("[Portrait Top Override]     ang=%.1f deg, tick_y=%.0f/960, T_A peak=%.2f mm\n", ang, tick_y, pk_mm);
+        EXPECT_NEAR(ang, -90.0, 2.0);
+        EXPECT_TRUE(tick_y < 420.0f); // Top half of 960px frame (0.35 * 959 = 336)
+        EXPECT_NEAR(pk_mm, -5.2, 0.45);
+    }
+
+    // 3. Landscape parameterized override: control_side="left" (180 deg, Control on LEFT, Test on RIGHT)
+    {
+        auto img_ll = renderOrientedStrip(960, 640, 180.0f, false, false);
+        fia::computers::LfaComputer comp;
+        std::string err;
+        EXPECT_TRUE(comp.configure(
+            "{\"guide_orientation\":\"landscape\",\"control_side\":\"left\",\"local_bg_mode\":\"warrick\",\"rolling_frames\":1}", err));
+        auto pkt = comp.compute(img_ll.view(), {1, 33.3});
+        EXPECT_TRUE(pkt.status.ok);
+        EXPECT_TRUE(pkt.data_json.find("\"effective_control_side\":\"left\"") != std::string::npos);
+        float tick_x = 9999.0f;
+        for (const auto& ov : pkt.overlays) {
+            if (ov.role == "guide_tick" && ov.coords.size() >= 4) { tick_x = ov.coords[0]; break; }
+        }
+        const double pk_mm = extractJsonNum(pkt.data_json, "peak_x_mm", pkt.data_json.find("\"T_A\""));
+        std::printf("[Landscape Left Override]   tick_x=%.0f/960, T_A peak=%.2f mm\n", tick_x, pk_mm);
+        EXPECT_TRUE(tick_x < 420.0f); // Left half of 960px frame (0.35 * 959 = 336)
+        EXPECT_NEAR(pk_mm, -5.2, 0.45);
+    }
+
+    // 4. Calibrated (SmartFiducial) mode auto-disables manual control_side ("right") and
+    //    auto-resolves a 180-deg upside-down strip + fiducials (180 deg) cleanly!
+    {
+        auto img_flip = renderOrientedStrip(1060, 560, 180.0f, false, true);
+        fia::computers::LfaComputer comp;
+        std::string err;
+        EXPECT_TRUE(comp.configure(
+            "{\"guide_orientation\":\"landscape\",\"control_side\":\"right\",\"calibration_mode\":\"smart_fiducial\","
+            "\"fiducial_rect_l_mm\":42.0,\"fiducial_rect_w_mm\":13.0,\"fiducial_square_mm\":6.0,"
+            "\"local_bg_mode\":\"warrick\",\"compute_auc\":true,\"rolling_frames\":1}", err));
+        auto pkt = comp.compute(img_flip.view(), {1, 33.3});
+        EXPECT_TRUE(pkt.status.ok);
+        EXPECT_TRUE(pkt.data_json.find("\"effective_control_side\":\"auto\"") != std::string::npos);
+        const double fids = extractJsonNum(pkt.data_json, "fiducials_found");
+        const double ang_f = extractJsonNum(pkt.data_json, "angle_deg");
+        const double csig_f = extractJsonNum(pkt.data_json, "signal", pkt.data_json.find("\"control\""));
+        const double tsig_f = extractJsonNum(pkt.data_json, "signal", pkt.data_json.find("\"T_A\""));
+        const double ratio = extractJsonNum(pkt.data_json, "auc_ratio_to_control", pkt.data_json.find("\"T_A\""));
+        const double pk_mm = extractJsonNum(pkt.data_json, "peak_x_mm", pkt.data_json.find("\"T_A\""));
+        const bool fl180 = (pkt.data_json.find("\"fiducials_flipped_180\":true") != std::string::npos);
+        std::printf("[Calibrated Auto-Side Flip] req=right -> eff=auto, ang=%.1f, fl180=%d, fids=%.0f, C=%.1f, T=%.1f, T_A=%.2f mm, ratio=%.4f (true=%.4f)\n",
+                    ang_f, fl180 ? 1 : 0, fids, csig_f, tsig_f, pk_mm, ratio, true_ratio);
+        EXPECT_TRUE(fids == 4.0);
+        EXPECT_TRUE(pkt.data_json.find("\"fiducials_upstream\":true") != std::string::npos);
+        EXPECT_NEAR(pk_mm, -5.2, 0.45);
+        EXPECT_NEAR(ratio, true_ratio, 0.03);
+    }
+
+    // 5. Standalone Upstream Fiducial Registration at +90 deg Portrait AND tilted +15 deg off-center!
+    {
+        auto img_p90 = renderOrientedStrip(640, 1020, +90.0f, false, true);
+        fia::computers::LfaComputer comp_p;
+        std::string err;
+        EXPECT_TRUE(comp_p.configure(
+            "{\"guide_orientation\":\"portrait\",\"calibration_mode\":\"smart_fiducial\","
+            "\"fiducial_rect_l_mm\":42.0,\"fiducial_rect_w_mm\":13.0,\"fiducial_square_mm\":6.0,"
+            "\"fiducial_roi_tighten_frac\":0.45,\"local_bg_mode\":\"warrick\",\"compute_auc\":true,\"rolling_frames\":1}", err));
+        auto pkt_p = comp_p.compute(img_p90.view(), {1, 33.3});
+        EXPECT_TRUE(pkt_p.status.ok);
+        EXPECT_TRUE(pkt_p.data_json.find("\"fiducials_upstream\":true") != std::string::npos);
+        const double ang_p = extractJsonNum(pkt_p.data_json, "angle_deg");
+        const double ratio_p = extractJsonNum(pkt_p.data_json, "auc_ratio_to_control", pkt_p.data_json.find("\"T_A\""));
+        std::printf("[Upstream Fiducial +90 deg] ang=%.1f deg, upstream=true, ratio=%.4f (true=%.4f)\n",
+                    ang_p, ratio_p, true_ratio);
+        EXPECT_NEAR(ang_p, 90.0, 2.0);
+        EXPECT_NEAR(ratio_p, true_ratio, 0.03);
+
+        // Tilted +15 deg (tests Tier-2 rotation-invariant X-junction quad finder!)
+        auto img_t15 = renderOrientedStrip(1060, 620, +15.0f, false, true);
+        fia::computers::LfaComputer comp_t;
+        EXPECT_TRUE(comp_t.configure(
+            "{\"guide_orientation\":\"auto\",\"calibration_mode\":\"smart_fiducial\","
+            "\"fiducial_rect_l_mm\":42.0,\"fiducial_rect_w_mm\":13.0,\"fiducial_square_mm\":6.0,"
+            "\"local_bg_mode\":\"warrick\",\"compute_auc\":true,\"rolling_frames\":1}", err));
+        auto pkt_t = comp_t.compute(img_t15.view(), {1, 33.3});
+        EXPECT_TRUE(pkt_t.status.ok);
+        EXPECT_TRUE(pkt_t.data_json.find("\"fiducials_upstream\":true") != std::string::npos);
+        const double ang_t = extractJsonNum(pkt_t.data_json, "angle_deg");
+        const double ratio_t = extractJsonNum(pkt_t.data_json, "auc_ratio_to_control", pkt_t.data_json.find("\"T_A\""));
+        std::printf("[Upstream Fiducial +15 deg] ang=%.1f deg, upstream=true, ratio=%.4f (true=%.4f)\n",
+                    ang_t, ratio_t, true_ratio);
+        EXPECT_NEAR(ang_t, 15.0, 2.0);
+        EXPECT_NEAR(ratio_t, true_ratio, 0.03);
+    }
+
+    // 6. Negative-Strip 9-Frame Rolling Lock + Python/R Honest Background Noise Parity
+    {
+        fia::corpus::LfaPhantomSpec neg_spec;
+        neg_spec.px_per_mm = 22.0f;
+        neg_spec.control_offset_from_center_mm = 4.5f;
+        // Negative strip: Control ONLY (zero Test line!)
+        neg_spec.lines = {
+            {"C", 0.0f, 0.90f, 85.0f, 0.18f, 1.00f, 0.72f}
+        };
+        auto neg_master = fia::corpus::renderMasterLfaScene(neg_spec);
+        auto neg_traj = fia::corpus::generateTrajectory(fia::corpus::TrajectoryKind::FreeHandJitterHold, neg_master, 30.0);
+        fia::computers::LfaComputer comp_neg;
+        std::string err;
+        EXPECT_TRUE(comp_neg.configure(
+            "{\"guide_orientation\":\"landscape\",\"local_bg_mode\":\"warrick\",\"compute_auc\":true,"
+            "\"rolling_frames\":9,\"rolling_outlier_confidence\":0.99}", err));
+
+        fia::ResultPacket last_neg;
+        for (int i = 0; i < 9; ++i) {
+            auto fr = fia::corpus::renderTrajectoryFrame(neg_master, neg_traj.frames[static_cast<size_t>(i)],
+                                                         9000u + static_cast<uint32_t>(i));
+            last_neg = comp_neg.compute(fr.view(), {static_cast<uint64_t>(i + 1), (i + 1) * 33.3});
+        }
+        const double neg_t_sig = extractJsonNum(last_neg.data_json, "signal", last_neg.data_json.find("\"T_A\""));
+        const double neg_c_sig = extractJsonNum(last_neg.data_json, "signal", last_neg.data_json.find("\"control\""));
+        std::printf("[Negative 9-Frame Lock]     state=%s, stable=%d, C=%.1f, honest_neg_T=%.2f\n",
+                    fia::statusStateToString(last_neg.status.state), last_neg.status.stable ? 1 : 0, neg_c_sig, neg_t_sig);
+        EXPECT_TRUE(last_neg.status.ok);
+        EXPECT_TRUE(last_neg.status.stable);
+        EXPECT_TRUE(last_neg.status.state == fia::StatusState::Locked);
+        EXPECT_TRUE(neg_t_sig >= 0.0 && neg_t_sig < 8.0);
+    }
+
+    // 7. Stationary Glare & Inter-Fiducial Consistency Gates (clean, smooth gradient, 1-corner glare, approaching clip)
+    {
+        auto renderFidGlareScene = [&](float lr_grad_frac, float tl_corner_glare_lin, float strip_boost_lin) -> fia::ImageU8 {
+            const int W = 1060, H = 560;
+            fia::ImageU8 img(W, H, fia::PixelFormat::RGBA8, 0);
+            const float cx0 = 0.5f * static_cast<float>(W);
+            const float cy0 = 0.5f * static_cast<float>(H);
+            const float hl = 21.0f, hw = 6.5f, t = 3.0f, border_mm = 0.22f;
+            const float tan5 = std::tan(5.0f * 3.14159265f / 180.0f);
+            const std::array<fia::Point2f, 4> corners = {{{-hl, -hw}, {+hl, -hw}, {-hl, +hw}, {+hl, +hw}}};
+            const std::array<float, 4> mid_grays = {0.72f, 0.52f, 0.34f, 0.18f};
+            for (int y = 0; y < H; ++y) {
+                uint8_t* row = img.row(y);
+                const float v_mm = (static_cast<float>(y) - cy0) / ppm;
+                for (int x = 0; x < W; ++x) {
+                    const float u_mm = (static_cast<float>(x) - cx0) / ppm;
+                    // Smooth left-to-right lighting gradient (1.0 +/- 0.5*lr_grad_frac)
+                    const float illum = 0.86f * (1.0f + 0.5f * lr_grad_frac * std::max(-1.0f, std::min(1.0f, u_mm / hl)));
+                    std::array<float, 3> lin = {0.10f, 0.11f, 0.12f};
+                    if (std::abs(u_mm) <= 13.0f && std::abs(v_mm) <= 2.25f) {
+                        const float g_c = std::exp(-0.5f * std::pow((u_mm - 4.0f) / sigma_mm, 2.0f));
+                        const float g_t = std::exp(-0.5f * std::pow((u_mm + 1.2f) / sigma_mm, 2.0f));
+                        lin = {
+                            illum * (0.74f - 0.08f * g_c - 0.036f * g_t) + strip_boost_lin,
+                            illum * (0.74f - 0.44f * g_c - 0.198f * g_t) + strip_boost_lin,
+                            illum * (0.73f - 0.35f * g_c - 0.1575f * g_t) + strip_boost_lin
+                        };
+                    } else {
+                        for (int ci = 0; ci < 4; ++ci) {
+                            const float du = u_mm - corners[static_cast<size_t>(ci)].x;
+                            const float dv = v_mm - corners[static_cast<size_t>(ci)].y;
+                            if (std::abs(du) <= t && std::abs(dv) <= t) {
+                                if (std::abs(du) >= t - border_mm || std::abs(dv) >= t - border_mm) {
+                                    lin = {0.03f, 0.03f, 0.03f};
+                                } else if (dv < 0.0f) {
+                                    const float edge_u = (dv + 0.5f * t) * tan5;
+                                    const float refl = (du < edge_u) ? 0.05f : 0.90f;
+                                    lin = {illum * refl, illum * refl, illum * refl};
+                                } else if (du < 0.0f) {
+                                    const float gv = mid_grays[static_cast<size_t>(ci)];
+                                    lin = {illum * gv, illum * gv, illum * gv};
+                                } else if (ci < 3) {
+                                    const auto& rd = sf_cfg.red_d65_srgb[static_cast<size_t>(ci)];
+                                    lin = {illum * rd[0], illum * rd[1], illum * rd[2]};
+                                } else {
+                                    lin = {illum * 0.52f, illum * 0.52f, illum * 0.52f};
+                                }
+                                // Optional punctate glare spot hitting ONLY corner 0 (TL)
+                                if (ci == 0 && tl_corner_glare_lin > 0.0f) {
+                                    lin[0] += tl_corner_glare_lin;
+                                    lin[1] += tl_corner_glare_lin;
+                                    lin[2] += tl_corner_glare_lin;
+                                }
+                                break;
+                            }
+                        }
+                    }
+                    row[x * 4 + 0] = srgbEncode(lin[0]);
+                    row[x * 4 + 1] = srgbEncode(lin[1]);
+                    row[x * 4 + 2] = srgbEncode(lin[2]);
+                    row[x * 4 + 3] = 255;
+                }
+            }
+            return img;
+        };
+
+        const std::string cfg_sf =
+            "{\"guide_orientation\":\"landscape\",\"calibration_mode\":\"smart_fiducial\","
+            "\"fiducial_rect_l_mm\":42.0,\"fiducial_rect_w_mm\":13.0,\"fiducial_square_mm\":6.0,"
+            "\"local_bg_mode\":\"warrick\",\"rolling_frames\":1,\"lock_required_frames\":1}";
+
+        // (a) Smooth 18% left-to-right lighting gradient -> planar twist ~0 -> passes cleanly & locks!
+        {
+            auto img_grad = renderFidGlareScene(0.18f, 0.0f, 0.0f);
+            fia::computers::LfaComputer comp;
+            std::string err;
+            EXPECT_TRUE(comp.configure(cfg_sf, err));
+            auto pkt = comp.compute(img_grad.view(), {1, 33.3});
+            const double twist = extractJsonNum(pkt.data_json, "w90_twist_pct");
+            std::printf("[Glare Gate Smooth 18%% Grad] ok=%d, stable=%d, twist=%.2f%%, warn=%d\n",
+                        pkt.status.ok ? 1 : 0, pkt.status.stable ? 1 : 0, twist,
+                        pkt.data_json.find("\"glare_warning\":true") != std::string::npos ? 1 : 0);
+            EXPECT_TRUE(pkt.status.ok);
+            EXPECT_TRUE(pkt.status.stable);
+            EXPECT_TRUE(pkt.data_json.find("\"fiducial_consistency_ok\":true") != std::string::npos);
+            EXPECT_TRUE(pkt.data_json.find("\"glare_warning\":false") != std::string::npos);
+            EXPECT_TRUE(twist < 2.0);
+        }
+
+        // (b) Sub-clipping punctate glare (+0.09 linear) on ONLY TL fiducial corner -> breaks K05 spread & planarity -> warns FIDUCIAL_GLARE_SKEW & blocks lock!
+        {
+            auto img_skew = renderFidGlareScene(0.0f, 0.09f, 0.0f);
+            fia::computers::LfaComputer comp;
+            std::string err;
+            EXPECT_TRUE(comp.configure(cfg_sf, err));
+            auto pkt = comp.compute(img_skew.view(), {1, 33.3});
+            const double twist = extractJsonNum(pkt.data_json, "w90_twist_pct");
+            const double ksp = extractJsonNum(pkt.data_json, "k05_spread_pct");
+            std::printf("[Glare Gate 1-Corner Skew]   ok=%d, stable=%d, twist=%.2f%%, k05_spread=%.2f%%, msg=\"%s\"\n",
+                        pkt.status.ok ? 1 : 0, pkt.status.stable ? 1 : 0, twist, ksp, pkt.status.message.c_str());
+            EXPECT_TRUE(pkt.status.ok);
+            EXPECT_TRUE(!pkt.status.stable);
+            EXPECT_TRUE(pkt.data_json.find("\"fiducial_consistency_ok\":false") != std::string::npos);
+            EXPECT_TRUE(pkt.data_json.find("\"glare_warning\":true") != std::string::npos);
+            EXPECT_TRUE(pkt.data_json.find("\"warning_code\":\"FIDUCIAL_GLARE_SKEW\"") != std::string::npos);
+        }
+
+        // (c) Strip highlight approaching clip (~248 DN, below 252 hard clip) -> warns & blocks lock!
+        {
+            auto img_clip = renderFidGlareScene(0.0f, 0.0f, 0.30f);
+            fia::computers::LfaComputer comp;
+            std::string err;
+            EXPECT_TRUE(comp.configure(cfg_sf, err));
+            auto pkt = comp.compute(img_clip.view(), {1, 33.3});
+            const double p98 = extractJsonNum(pkt.data_json, "strip_p98_rgb");
+            std::printf("[Glare Gate Approaching Clip] ok=%d, stable=%d, strip_p98=%.1f, msg=\"%s\"\n",
+                        pkt.status.ok ? 1 : 0, pkt.status.stable ? 1 : 0, p98, pkt.status.message.c_str());
+            EXPECT_TRUE(pkt.status.ok);
+            EXPECT_TRUE(!pkt.status.stable);
+            EXPECT_TRUE(p98 >= 245.0 && p98 < 252.0);
+            EXPECT_TRUE(pkt.data_json.find("\"glare_warning\":true") != std::string::npos);
+        }
+    }
+
+    // 8. End-to-End 1D Code 128C Device ID Barcode Decode on Portrait 33x35 mm Sticker (Black on 50% Gray!)
+    {
+        // Encode "0427" in ISO/IEC 15417 Code 128C: StartC(105) + 04 + 27 + Check((105+1*4+2*27)%103=60) + Stop(106)
+        const std::string pat_0427 =
+            std::string("211232") + // 105 Start C
+            "121322" +              // 04
+            "312212" +              // 27
+            "314111" +              // 60 Checksum
+            "2331112";              // 106 Stop (total 57 modules)
+        std::vector<int> bar_mods;
+        bar_mods.reserve(57);
+        for (size_t i = 0; i < pat_0427.size(); ++i) {
+            const int cnt = pat_0427[i] - '0';
+            const int is_bar = (i % 2 == 0) ? 1 : 0;
+            for (int k = 0; k < cnt; ++k) bar_mods.push_back(is_bar);
+        }
+        EXPECT_TRUE(bar_mods.size() == 57);
+
+        auto renderPortraitCassetteWithBarcode = [&](bool draw_barcode, float extra_angle_deg) -> fia::ImageU8 {
+            const int W = 720, H = 960;
+            const float ppm_b = 22.0f;
+            fia::ImageU8 img(W, H, fia::PixelFormat::RGBA8, 0);
+            const float cx0 = 0.5f * static_cast<float>(W);
+            const float cy0 = 0.5f * static_cast<float>(H);
+            const float rad = (90.0f + extra_angle_deg) * 0.017453292519943295f;
+            const float ux = std::cos(rad), uy = std::sin(rad); // +L downward
+            const float vx = -uy, vy = ux;                      // +W leftward
+            const float hl = 12.5f, hw = 11.5f, t = 3.0f, border_mm = 0.22f;
+            const float tan5 = std::tan(5.0f * 3.14159265f / 180.0f);
+            const std::array<fia::Point2f, 4> corners = {{{-hl, -hw}, {+hl, -hw}, {-hl, +hw}, {+hl, +hw}}};
+            const std::array<float, 4> mid_grays = {0.72f, 0.52f, 0.34f, 0.18f};
+            const float mod_mm = 0.22f;
+            const float bar_total_mm = 57.0f * mod_mm; // 12.54 mm
+
+            for (int y = 0; y < H; ++y) {
+                uint8_t* row = img.row(y);
+                const float dy = static_cast<float>(y) - cy0;
+                for (int x = 0; x < W; ++x) {
+                    const float dx = static_cast<float>(x) - cx0;
+                    const float l_mm = (dx * ux + dy * uy) / ppm_b;
+                    const float w_mm = (dx * vx + dy * vy) / ppm_b;
+                    // 50% matte gray sticker surround inside 33x35 mm, dark bench outside
+                    const bool on_sticker = (std::abs(l_mm) <= 17.5f && std::abs(w_mm) <= 16.5f);
+                    std::array<float, 3> lin = on_sticker
+                        ? std::array<float, 3>{0.48f, 0.48f, 0.48f}
+                        : std::array<float, 3>{0.10f, 0.11f, 0.12f};
+
+                    // Strip centered inside 11.5 x 15.5 mm window: T at L=-1.5 mm, C at L=+3.5 mm
+                    if (std::abs(l_mm) <= 7.75f && std::abs(w_mm) <= 2.25f) {
+                        const float g_c = std::exp(-0.5f * std::pow((l_mm - 3.5f) / sigma_mm, 2.0f));
+                        const float g_t = std::exp(-0.5f * std::pow((l_mm + 1.5f) / sigma_mm, 2.0f));
+                        lin = {
+                            0.74f - 0.08f * g_c - 0.036f * g_t,
+                            0.74f - 0.44f * g_c - 0.198f * g_t,
+                            0.73f - 0.35f * g_c - 0.1575f * g_t
+                        };
+                    } else if (draw_barcode && std::abs(l_mm + hl) <= 3.0f && std::abs(w_mm) <= 0.5f * bar_total_mm) {
+                        // Portrait left-to-right X = -w_mm -> map [-bar_total/2..+bar_total/2] to [0..57)
+                        const float x_bar = (-w_mm) + 0.5f * bar_total_mm;
+                        const int mi = std::max(0, std::min(56, static_cast<int>(std::floor(x_bar / mod_mm))));
+                        if (bar_mods[static_cast<size_t>(mi)] == 1) {
+                            lin = {0.04f, 0.04f, 0.04f}; // Black bar directly on 50% matte gray!
+                        }
+                    } else {
+                        for (int ci = 0; ci < 4; ++ci) {
+                            const float du = l_mm - corners[static_cast<size_t>(ci)].x;
+                            const float dv = w_mm - corners[static_cast<size_t>(ci)].y;
+                            if (std::abs(du) <= t && std::abs(dv) <= t) {
+                                if (std::abs(du) >= t - border_mm || std::abs(dv) >= t - border_mm) {
+                                    lin = {0.03f, 0.03f, 0.03f};
+                                } else if (dv < 0.0f) {
+                                    const float edge_u = (dv + 0.5f * t) * tan5;
+                                    const float refl = (du < edge_u) ? 0.05f : 0.90f;
+                                    lin = {refl, refl, refl};
+                                } else if (du < 0.0f) {
+                                    const float gv = mid_grays[static_cast<size_t>(ci)];
+                                    lin = {gv, gv, gv};
+                                } else if (ci < 3) {
+                                    const auto& rd = sf_cfg.red_d65_srgb[static_cast<size_t>(ci)];
+                                    lin = {rd[0], rd[1], rd[2]};
+                                } else {
+                                    lin = {0.52f, 0.52f, 0.52f};
+                                }
+                                break;
+                            }
+                        }
+                    }
+                    row[x * 4 + 0] = srgbEncode(lin[0]);
+                    row[x * 4 + 1] = srgbEncode(lin[1]);
+                    row[x * 4 + 2] = srgbEncode(lin[2]);
+                    row[x * 4 + 3] = 255;
+                }
+            }
+            return img;
+        };
+
+        const std::string cfg_bc =
+            "{\"guide_orientation\":\"portrait\",\"calibration_mode\":\"smart_fiducial\","
+            "\"fiducial_rect_l_mm\":25.0,\"fiducial_rect_w_mm\":23.0,\"fiducial_square_mm\":6.0,"
+            "\"local_bg_mode\":\"warrick\",\"rolling_frames\":1,\"lock_required_frames\":1}";
+
+        // (a) Tilted +6 deg Portrait cassette with black-on-gray Code 128C "0427" -> decodes "0427" + exact T/C!
+        {
+            auto img_bc = renderPortraitCassetteWithBarcode(true, 6.0f);
+            fia::computers::LfaComputer comp;
+            std::string err;
+            EXPECT_TRUE(comp.configure(cfg_bc, err));
+            auto pkt = comp.compute(img_bc.view(), {1, 33.3});
+            const double pk_mm = extractJsonNum(pkt.data_json, "peak_x_mm", pkt.data_json.find("\"T_A\""));
+            const bool has_id = (pkt.data_json.find("\"device_id\":\"0427\"") != std::string::npos);
+            std::printf("[Code 128C Device ID (+6°)] ok=%d, stable=%d, decoded_0427=%d, T_A=%.2f mm\n",
+                        pkt.status.ok ? 1 : 0, pkt.status.stable ? 1 : 0, has_id ? 1 : 0, pk_mm);
+            EXPECT_TRUE(pkt.status.ok);
+            EXPECT_TRUE(has_id);
+            EXPECT_NEAR(pk_mm, -5.0, 0.40);
+        }
+
+        // (b) Same cassette WITHOUT barcode -> returns empty device_id:"" (zero false positives!)
+        {
+            auto img_no = renderPortraitCassetteWithBarcode(false, 0.0f);
+            fia::computers::LfaComputer comp;
+            std::string err;
+            EXPECT_TRUE(comp.configure(cfg_bc, err));
+            auto pkt = comp.compute(img_no.view(), {1, 33.3});
+            EXPECT_TRUE(pkt.status.ok);
+            EXPECT_TRUE(pkt.data_json.find("\"device_id\":\"\"") != std::string::npos);
+        }
+    }
+}
+
 } // namespace
 
 int main() {
@@ -534,6 +1326,8 @@ int main() {
     testFixedRoiAndHotReloadConfig();
     testRollingProfileAggregationAndDualLocalBg();
     testFiniteBetaPriorAndAssumedDirection();
+    testCalibratedAucLinSmartFiducialAndGlide();
+    testPortraitDefaultFlipControlSideAndFiducialAuto();
 
     if (g_failures == 0) {
         std::cout << "\n[PASS] All LfaComputer harsh-lighting & 6-trajectory stress tests passed!\n";

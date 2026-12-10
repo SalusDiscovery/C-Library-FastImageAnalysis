@@ -1,6 +1,7 @@
 #pragma once
 
 #include "fia/tools/color.hpp"
+#include "fia/tools/color_calib.hpp"
 #include "fia/tools/computer.hpp"
 #include "fia/tools/signal.hpp"
 
@@ -19,8 +20,16 @@ enum class LfaRegistrationMode : uint8_t {
 
 enum class LfaGuideOrientation : uint8_t {
     Auto = 0,      // Unconstrained 0..180 deg search (no viewfinder orientation prior)
-    Landscape = 1, // Horizontal center guideline (flow +X = 0 deg, C tick mark on right)
-    Portrait = 2   // Vertical center guideline (flow -Y = -90 deg, C tick mark near top)
+    Landscape = 1, // Horizontal center guideline (default: Control on right, +X = 0 deg)
+    Portrait = 2   // Vertical center guideline (default: Control below Test, +Y = +90 deg)
+};
+
+enum class LfaControlSide : uint8_t {
+    Auto = 0,      // Default: auto/disabled in SmartFiducial (fiducials decide); else Right (Landscape) / Bottom (Portrait)
+    Right = 1,     // Control on right (+X = 0 deg, Test on left)
+    Left = 2,      // Control on left (-X = 180 deg, Test on right)
+    Bottom = 3,    // Control below Test (+Y = +90 deg, Test above Control) — Portrait default
+    Top = 4        // Control above Test (-Y = -90 deg, Test below Control)
 };
 
 enum class LfaConjugateColor : uint8_t {
@@ -46,6 +55,22 @@ enum class LfaLocalBgMode : uint8_t {
     Warrick = 1        // Two-step ALS baseline (y=0) + Warrick window.auc peak selection & AUC
 };
 
+enum class LfaCalibrationMode : uint8_t {
+    Legacy = 0,        // Default: 100% identical to legacy sRGB channel quantification
+    LinearSrgb = 1,    // Fiducial-free upgrade: IEC sRGB inverse EOTF -> linear reflectance drop (AUC_lin)
+    SmartFiducial = 2  // Canonical v1: 2-Ink 4-Corner Smart Fiducial PCHIP CRF + Root-Poly CCM -> calibrated AUC_lin
+};
+
+enum class LfaHydrationState : uint8_t {
+    Wet = 0,           // Fresh/wet assay read (explicit widget parameter for dual Wet/Dry lot calibration curves)
+    Dry = 1            // Dried strip read (explicit widget parameter for dual Wet/Dry lot calibration curves)
+};
+
+enum class LfaScanMode : uint8_t {
+    Stationary = 0,         // Default: existing rolling ESD median/mean aggregation
+    GlideLowerEnvelope = 1  // Multi-angle glide: tracks strip angle alpha(v) & fuses glare-free reflectance envelope
+};
+
 struct LfaTargetLine {
     std::string id;        // e.g. "T_B", "T_A"
     float offset_mm = 0.0f; // Offset from Control anchor in mm (negative = left, positive = right)
@@ -56,10 +81,14 @@ struct LfaConfig {
     tools::ChannelMode channel = tools::ChannelMode::Green; // Profile quantification channel (G optimal for magenta)
     LfaConjugateColor conjugate_color = LfaConjugateColor::Magenta; // Detection conjugate cue ("magenta" or "any")
 
-    // Guide / viewfinder orientation, Control-line tick mark prior & overlay styling
+    // Guide / viewfinder orientation, Control-line side & tick mark prior & overlay styling
     LfaGuideOrientation guide_orientation = LfaGuideOrientation::Auto;
-    float guide_tick_norm = 0.65f;       // Control target along center axis (0.65 -> right in landscape, top in portrait; Test on assumed side)
+    LfaControlSide control_side = LfaControlSide::Auto; // Programmatic Control side (auto/disabled in SmartFiducial; default Right/Bottom)
+    float guide_tick_norm = 0.65f;       // Control target along center axis (0.65 -> right/bottom, 1-0.65 -> left/top)
     float guide_pos_sigma_frac = 0.075f; // Spatial Gaussian prior sigma around tick mark (fraction of min(W,H))
+    float guide_roi_along_frac = 0.24f;  // Rotated elliptical Control ROI semi-axis along strip axis (fraction of frame length)
+    float guide_roi_perp_frac = 0.18f;   // Rotated elliptical Control ROI semi-axis across strip (fraction of frame width)
+    float fiducial_roi_tighten_frac = 0.45f; // Single multiplier tightening the Control ellipse when fiducials lock upstream
     float guide_angle_sigma_deg = 12.0f; // Angular Gaussian prior sigma around guide orientation
     float guide_max_angle_dev_deg = 32.0f; // Hard angular gate around chosen guide orientation
     bool guide_tick_dot = false;         // false = symmetrical dashed perpendicular Control line; true = circle/dot marker
@@ -87,15 +116,15 @@ struct LfaConfig {
     // Target test lines relative to Control anchor (0.0 mm) — single Test line T_A by default
     LfaTestSpacingMode test_spacing_mode = LfaTestSpacingMode::Millimeters;
     float test_offset_strip_mult = -1.25f; // Used when test_spacing_mode == StripWidthMult (offset = mult * strip_width_mm)
-    float test_search_sigma_mm = 1.0f;     // Positional prior scale (mm) at peak (sets Beta concentration k = t*(1-t)*(L/sigma)^2)
+    float test_search_sigma_mm = 1.5f;     // Positional prior scale (mm) at peak (sets Beta concentration k = t*(1-t)*(L/sigma)^2 = 4.0; see study 07)
     float test_min_dist_mm = 3.5f;         // Finite Beta window start distance from Control (mm); t = 0 here (weight = 0)
     float test_beta_mode_t = 0.2f;         // Normalized Beta peak location in (0, 1); 0.2 maps 5.0 mm -> window length 5*(5-3.5) = 7.5 mm (to 11.0 mm)
     bool test_use_beta = true;             // true = finite-support skewed Beta prior on [d_min, d_min + (d_mode - d_min)/mode_t]; false = Gaussian
     float test_dist_rank_power = 0.0f;     // Optional 1/DistRank^p factor layered on Test prior (0.0 = pure prior)
     float magenta_ratio_penalty = 2.0f;    // Exponent p for ratio-based magenta discriminator (G/max(R,B))^p vs neutral shadows
     bool auto_test_direction = true;       // In unguided Auto mode, search toward strip interior; in Guided mode, uses assumed direction
-    float min_peak_mad_mult = 3.5f;        // # of background MADs required for a Test peak to pull anchor away from guess
-    float min_peak_abs_floor = 4.0f;       // Minimum absolute amplitude floor (0..255 scale) for peak pull (0 = pure MAD)
+    float min_peak_mad_mult = 0.0f;        // Optional MAD pull threshold (0 = Python/R honest noise parity via Beta prior!)
+    float min_peak_abs_floor = 0.0f;       // Optional absolute amplitude floor for peak pull (0 = preserve negative noise blips)
     float min_line_snr = 4.0f;             // SNR threshold above bg_noise_mad for positive line confidence
     std::vector<LfaTargetLine> test_lines = {
         {"T_A", -5.0f}
@@ -129,12 +158,12 @@ struct LfaConfig {
     float baseline_neg_floor = -25.0f;   // Optional soft lower floor when baseline_clip_negative=false
     bool stretch_smoothed = false;       // false = Python FlowAnalysisScripts (raw z), true = R LFAReaderApp (x.smooth)
 
-    // Noise suppression parameters
+    // Noise suppression parameters (Python/R parity: keep honest subtle membrane noise around baseline!)
     float noise_level = 4.0f;        // Manual noise level (ignored if auto_noise_level = true)
     bool auto_noise_level = false;   // If true, sets noise_level = auto_noise_sigma_mult * estimateBackgroundMAD()
     float auto_noise_sigma_mult = 3.0f;
-    float suppression_factor = 1.0f; // 1.0 = off (gentle default); 3..5 for aggressive low-signal suppression
-    int median_window = 5;
+    float suppression_factor = 1.0f; // 1.0 = identity/off (Python default); >1 for nonlinear suppression
+    int median_window = 1;           // 1 = off (Python default, preserves honest subtle background noise blips!)
 
     // Quality & safety gates
     float min_px_per_mm = 4.5f;        // Below -> DEGRADED (TOO_FAR); supports 1x sensor feeds under 2x browser pseudo-zoom
@@ -161,8 +190,8 @@ struct LfaConfig {
     int burst_frames = 5;            // Default number of frames N to aggregate on explicit burst capture
     int burst_buffer_capacity = 16;  // Ring-buffer capacity (automatically >= max(burst_frames, rolling_frames))
     LfaBurstAggMode burst_agg_mode = LfaBurstAggMode::ProfileMedian;
-    float burst_scale_penalty = 8.0f; // Regularization penalty lambda*(s - 1)^2 discouraging spurious scaling on faint/neg strips
-    float burst_max_scale_dev = 0.06f; // Tightly constrained +/-6% profile scale search around s = 1.0
+    float burst_scale_penalty = 12.0f; // Regularization penalty lambda*(s - 1)^2 discouraging spurious scaling on neg strips
+    float burst_max_scale_dev = 0.02f; // Tight +/-2% hand-jitter profile scale bound (0% when fiducials supply exact scale!)
 
     // Real-time rolling 1D profile aggregation (emits a single consistent ResultPacket every frame!)
     // Allowed odd values: {1, 3, 5, 7, 9, 11, 13, 15} (recommended live rolling preset: 9)
@@ -180,6 +209,14 @@ struct LfaConfig {
     // Output options
     bool include_vectors = true;
     bool compute_auc = true;
+
+    // Radiometric calibration & glide-scan options (100% opt-in; defaults preserve legacy behavior byte-for-byte)
+    LfaCalibrationMode calibration_mode = LfaCalibrationMode::Legacy;
+    LfaHydrationState hydration_state = LfaHydrationState::Wet; // Manual widget parameter (Wet vs Dry lot curve)
+    LfaScanMode scan_mode = LfaScanMode::Stationary;
+    tools::SmartFiducialConfig fiducial_config = {};
+    tools::VisualScoreCard visual_scorecard = {}; // Flow Flip 0..9 visual scorecard PCHIP translator
+    float glide_lower_quantile = 0.25f; // Lower reflectance envelope quantile (0.25 -> 75th pct of absorbance drop)
 };
 
 struct LfaLineMeasurement {
@@ -197,6 +234,7 @@ struct LfaLineMeasurement {
     float confidence = 0.0f;
     double auc = 0.0;                  // Raw pixel-unit trapezoidal AUC along profile x-axis
     double auc_ratio_to_control = 0.0; // Scale-invariant AUC_T / AUC_C ratio
+    float visual_score = 0.0f;         // Continuous decimal Visual Scoring Card score (0.0 .. 9.0)
 };
 
 // Specialized Lateral Flow Assay Computer implementing IComputer by composing `fia::tools`.
@@ -261,14 +299,16 @@ private:
     StripPoseEstimate detectStripIlluminationFlattened(const ImageF32& gray) const;
     QuantOutput quantifyCanonicalPatch(const ImageF32& patch, float px_per_mm, bool refine_tilt,
                                        float control_guess_norm_x_override = -1.0f,
-                                       const std::vector<float>* chroma_profile = nullptr) const;
+                                       const std::vector<float>* chroma_profile = nullptr,
+                                       bool linear_diff_mode = false) const;
     QuantOutput quantifyFrom1DProfile(const std::vector<float>& raw_profile,
                                       float control_x_px,
                                       float control_y_px,
                                       float control_response,
                                       float px_per_mm,
                                       bool already_flattened = false,
-                                      const std::vector<float>* chroma_profile = nullptr) const;
+                                      const std::vector<float>* chroma_profile = nullptr,
+                                      bool linear_diff_mode = false) const;
     struct RollingStats {
         int used_frames = 1;
         int buffer_count = 1;
@@ -276,6 +316,43 @@ private:
         int culled_frames = 0;
         uint64_t key_frame_index = 0;
         float latest_scale_to_ref = 1.0f;
+        float angle_span_deg = 0.0f;
+        float glare_slope_pct = 0.0f;
+    };
+
+    struct CalibrationStats {
+        LfaCalibrationMode requested_mode = LfaCalibrationMode::Legacy;
+        bool applied = false;
+        std::string fallback = "none";
+        LfaHydrationState hydration_state = LfaHydrationState::Wet;
+        LfaScanMode scan_mode = LfaScanMode::Stationary;
+        LfaControlSide requested_control_side = LfaControlSide::Auto;
+        LfaControlSide effective_control_side = LfaControlSide::Auto;
+        bool fiducials_flipped_180 = false;
+        bool fiducials_upstream = false;
+        int fiducials_found = 0;
+        float psf_sigma_mm = 0.0f;
+        float ccm_fit_rmse = 0.0f;
+        float shading_asymmetry = 0.0f;
+        float black_asymmetry = 0.0f;
+        float view_angle_deg = 0.0f;
+        float blank_reflectance = 0.0f;
+
+        // Stationary glare & inter-fiducial consistency diagnostics
+        bool fiducial_consistency_ok = true;
+        bool glare_warning = false;
+        bool hard_clipped = false;
+        float strip_p98_rgb = 0.0f;
+        float strip_hard_clip_frac = 0.0f;
+        float w90_max_rgb = 0.0f;
+        float w90_twist_pct = 0.0f;
+        float k05_spread_pct = 0.0f;
+        float crf_loo_max_pct = 0.0f;
+        float neutral_chroma_dev_pct = 0.0f;
+        float dynamic_range_dn = 0.0f;
+        std::string warning_code;
+        std::string warning_message;
+        std::string device_id;
     };
 
     struct BufferedPatch {
@@ -289,6 +366,9 @@ private:
         Pose2D pose;
         float focus_var = 0.0f;
         float glare_frac = 0.0f;
+        float view_angle_deg = 0.0f;
+        float blank_reflectance = 0.0f;
+        bool fiducial_metric_scale = false; // True when patch was rectified via exact 4-corner fiducial homography
         uint64_t frame_index = 0;
         double timestamp_ms = 0.0;
         int img_w = 0;
@@ -302,7 +382,8 @@ private:
                               float focus_var, float glare_frac,
                               const RollingStats& rolling,
                               float strip_len_px, float strip_wid_px,
-                              float ctrl_world_x, float ctrl_world_y) const;
+                              float ctrl_world_x, float ctrl_world_y,
+                              const CalibrationStats* cal = nullptr) const;
     void appendOverlays(ResultPacket& pkt, const Pose2D& pose, int patch_w, int patch_h,
                         float step, float canon_ppm, const QuantOutput* q,
                         const std::string& box_color,
@@ -324,6 +405,8 @@ private:
     double last_buffered_ts_ms_ = -1.0;
     std::deque<float> ctrl_signal_history_; // Recent quantified Control peaks for result-based lock steadiness
     std::deque<BufferedPatch> burst_patches_;
+    CalibrationStats last_cal_stats_;
+    std::string last_device_id_;
 };
 
 } // namespace computers

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="37mm" height="39mm" viewBox="0 0 37 39">
+  <g id="sticker-artwork">
+    
+    <g id="sticker-0001" transform="translate(18.50, 19.50)">
+      <g id="gray-tile-0001"><rect x="-18.50" y="-19.50" width="37.00" height="39.00" fill="#bcbcbc"/></g>
+      <g id="scorecard-0001"><rect x="-14.50" y="-7.65" width="7.50" height="15.30" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text></g>
+      <g id="tc-0001">
+      <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+      <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text></g>
+      <g id="barcode-code128c-0001"><rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-3.190" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-0.550" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="0.110" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="1.650" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="2.530" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/></g>
+      <g id="id-text-0001"><text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0001</text></g>
+      <g id="fiducials-0001">
+      <g id="fid-tl-0001" transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-tr-0001" transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-bl-0001" transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-br-0001" transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g></g>
+    </g>
+  </g>
+  <!-- Toggleable Illustrator cutter & alignment guide layer (hide before printing!) -->
+  <g id="cutter-die-paths-hide-to-print" opacity="0.85">
+    
+    <g id="cut-0001" transform="translate(18.50, 19.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="none" stroke="#ff00ff" stroke-width="0.15"/>
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#00aaff" stroke-width="0.15"/>
+      <rect x="-2.25" y="-7.75" width="4.50" height="15.50" fill="none" stroke="#64748b" stroke-width="0.12" stroke-dasharray="0.8,0.6"/>
+      <line x1="-2.25" y1="-1.50" x2="2.25" y2="-1.50" stroke="#e11d48" stroke-width="0.90" opacity="0.45"/>
+      <line x1="-2.25" y1="3.50" x2="2.25" y2="3.50" stroke="#be123c" stroke-width="0.90" opacity="0.75"/>
+      <circle cx="0" cy="0" r="0.30" fill="none" stroke="#0284c7" stroke-width="0.15"/>
+      <circle cx="0" cy="1.0" r="0.30" fill="none" stroke="#059669" stroke-width="0.15"/>
+    </g>
+  </g>
+</svg>

@@ -256,7 +256,9 @@ float angleDiffMod360(float a, float b) {
 struct ViewfinderGuide {
     bool active = false;
     bool portrait = false;
-    float guide_angle_deg = 0.0f; // 0 deg (+X right) for Landscape, -90 deg (-Y up) for Portrait
+    bool has_control_side_prior = false; // False when SmartFiducial ("calibrated") auto-disables manual control_side
+    fia::computers::LfaControlSide effective_control_side = fia::computers::LfaControlSide::Auto;
+    float guide_angle_deg = 0.0f; // 0 (Right), 180 (Left), +90 (Bottom), -90 (Top)
     float tick_x = 0.0f;
     float tick_y = 0.0f;
     float axis_x1 = 0.0f, axis_y1 = 0.0f;
@@ -267,6 +269,49 @@ struct ViewfinderGuide {
     float perim_w = 0.0f, perim_h = 0.0f;
 };
 
+const char* controlSideToString(fia::computers::LfaControlSide s) {
+    switch (s) {
+        case fia::computers::LfaControlSide::Right:  return "right";
+        case fia::computers::LfaControlSide::Left:   return "left";
+        case fia::computers::LfaControlSide::Bottom: return "bottom";
+        case fia::computers::LfaControlSide::Top:    return "top";
+        case fia::computers::LfaControlSide::Auto:
+        default:                                     return "auto";
+    }
+}
+
+fia::computers::LfaControlSide resolveEffectiveControlSide(const fia::computers::LfaConfig& cfg) {
+    // In calibrated SmartFiducial mode, manual control_side is auto/disabled:
+    // the 4 fiducial marks (3 Red + 1 Gray BR anchor) resolve orientation automatically!
+    if (cfg.calibration_mode == fia::computers::LfaCalibrationMode::SmartFiducial) {
+        return fia::computers::LfaControlSide::Auto;
+    }
+    if (cfg.guide_orientation == fia::computers::LfaGuideOrientation::Portrait) {
+        if (cfg.control_side == fia::computers::LfaControlSide::Top) {
+            return fia::computers::LfaControlSide::Top;
+        }
+        return fia::computers::LfaControlSide::Bottom; // Portrait default: Control BELOW Test (+90 deg)
+    }
+    if (cfg.guide_orientation == fia::computers::LfaGuideOrientation::Landscape) {
+        if (cfg.control_side == fia::computers::LfaControlSide::Left) {
+            return fia::computers::LfaControlSide::Left;
+        }
+        return fia::computers::LfaControlSide::Right;  // Landscape default: Control on RIGHT (0 deg)
+    }
+    return cfg.control_side;
+}
+
+float controlSideToAngleDeg(fia::computers::LfaControlSide side) {
+    switch (side) {
+        case fia::computers::LfaControlSide::Left:   return 180.0f;
+        case fia::computers::LfaControlSide::Bottom: return 90.0f;
+        case fia::computers::LfaControlSide::Top:    return -90.0f;
+        case fia::computers::LfaControlSide::Right:
+        case fia::computers::LfaControlSide::Auto:
+        default:                                     return 0.0f;
+    }
+}
+
 ViewfinderGuide computeViewfinderGuide(const fia::computers::LfaConfig& cfg, int w, int h) {
     ViewfinderGuide g;
     if (cfg.guide_orientation == fia::computers::LfaGuideOrientation::Auto || w <= 0 || h <= 0) {
@@ -274,6 +319,8 @@ ViewfinderGuide computeViewfinderGuide(const fia::computers::LfaConfig& cfg, int
     }
     g.active = true;
     g.portrait = (cfg.guide_orientation == fia::computers::LfaGuideOrientation::Portrait);
+    g.effective_control_side = resolveEffectiveControlSide(cfg);
+    g.has_control_side_prior = (g.effective_control_side != fia::computers::LfaControlSide::Auto);
     const float fw = static_cast<float>(w - 1);
     const float fh = static_cast<float>(h - 1);
     const float tn = clampf(cfg.guide_tick_norm, 0.15f, 0.85f);
@@ -308,29 +355,30 @@ ViewfinderGuide computeViewfinderGuide(const fia::computers::LfaConfig& cfg, int
     const float tick_half = 0.5f * ctrl_len;
 
     if (!g.portrait) {
-        // Landscape: horizontal center line, +X flow toward Control on right (tn ~ 0.65)
-        g.guide_angle_deg = 0.0f;
-        g.tick_x = tn * fw;
+        const bool ctrl_left = (g.effective_control_side == fia::computers::LfaControlSide::Left);
+        g.guide_angle_deg = ctrl_left ? 180.0f : 0.0f;
+        g.tick_x = (ctrl_left ? (1.0f - tn) : tn) * fw;
         g.tick_y = 0.5f * fh;
         g.axis_x1 = 0.06f * fw; g.axis_y1 = 0.5f * fh;
         g.axis_x2 = 0.94f * fw; g.axis_y2 = 0.5f * fh;
         g.tick_x1 = g.tick_x;   g.tick_y1 = g.tick_y - tick_half;
         g.tick_x2 = g.tick_x;   g.tick_y2 = g.tick_y + tick_half;
-        g.perim_x = g.tick_x - len_test;
+        g.perim_x = ctrl_left ? (g.tick_x - len_other) : (g.tick_x - len_test);
         g.perim_y = g.tick_y - tick_half;
         g.perim_w = len_test + len_other;
         g.perim_h = ctrl_len;
     } else {
-        // Portrait: vertical center line, -Y flow UP toward Control near top (1 - tn ~ 0.35)
-        g.guide_angle_deg = -90.0f;
+        // Portrait default: Control BELOW Test (+Y = +90 deg, tn ~ 0.65); optional Top (-90 deg, 1 - tn ~ 0.35)
+        const bool ctrl_top = (g.effective_control_side == fia::computers::LfaControlSide::Top);
+        g.guide_angle_deg = ctrl_top ? -90.0f : 90.0f;
         g.tick_x = 0.5f * fw;
-        g.tick_y = (1.0f - tn) * fh;
+        g.tick_y = (ctrl_top ? (1.0f - tn) : tn) * fh;
         g.axis_x1 = 0.5f * fw;  g.axis_y1 = 0.06f * fh;
         g.axis_x2 = 0.5f * fw;  g.axis_y2 = 0.94f * fh;
         g.tick_x1 = g.tick_x - tick_half; g.tick_y1 = g.tick_y;
         g.tick_x2 = g.tick_x + tick_half; g.tick_y2 = g.tick_y;
         g.perim_x = g.tick_x - tick_half;
-        g.perim_y = g.tick_y - len_other;
+        g.perim_y = ctrl_top ? (g.tick_y - len_other) : (g.tick_y - len_test);
         g.perim_w = ctrl_len;
         g.perim_h = len_other + len_test;
     }
@@ -469,6 +517,7 @@ void LfaComputer::reset() {
     last_buffered_ts_ms_ = -1.0;
     ctrl_signal_history_.clear();
     burst_patches_.clear();
+    last_device_id_.clear();
 }
 
 bool LfaComputer::configure(std::string_view json_config, std::string& error_out) {
@@ -476,6 +525,9 @@ bool LfaComputer::configure(std::string_view json_config, std::string& error_out
 
     const auto prev_reg = cfg_.registration_mode;
     const auto prev_orient = cfg_.guide_orientation;
+    const auto prev_ctrl_side = cfg_.control_side;
+    const auto prev_cal = cfg_.calibration_mode;
+    const auto prev_scan = cfg_.scan_mode;
 
     std::string s;
     double d = 0.0;
@@ -499,9 +551,23 @@ bool LfaComputer::configure(std::string_view json_config, std::string& error_out
             return false;
         }
     }
+    if (findJsonString(json_config, "control_side", s)) {
+        if (s == "auto" || s == "disabled") cfg_.control_side = LfaControlSide::Auto;
+        else if (s == "right") cfg_.control_side = LfaControlSide::Right;
+        else if (s == "left") cfg_.control_side = LfaControlSide::Left;
+        else if (s == "bottom" || s == "below" || s == "down") cfg_.control_side = LfaControlSide::Bottom;
+        else if (s == "top" || s == "above" || s == "up") cfg_.control_side = LfaControlSide::Top;
+        else {
+            error_out = "Invalid control_side: " + s;
+            return false;
+        }
+    }
     if (findJsonNumber(json_config, "guide_tick_norm", d)) cfg_.guide_tick_norm = static_cast<float>(d);
     if (findJsonNumber(json_config, "guide_tick_len_frac", d)) cfg_.guide_tick_len_frac = clampf(static_cast<float>(d), 0.01f, 0.40f);
     if (findJsonNumber(json_config, "guide_pos_sigma_frac", d)) cfg_.guide_pos_sigma_frac = static_cast<float>(d);
+    if (findJsonNumber(json_config, "guide_roi_along_frac", d)) cfg_.guide_roi_along_frac = clampf(static_cast<float>(d), 0.04f, 0.60f);
+    if (findJsonNumber(json_config, "guide_roi_perp_frac", d)) cfg_.guide_roi_perp_frac = clampf(static_cast<float>(d), 0.04f, 0.60f);
+    if (findJsonNumber(json_config, "fiducial_roi_tighten_frac", d)) cfg_.fiducial_roi_tighten_frac = clampf(static_cast<float>(d), 0.15f, 1.0f);
     if (findJsonNumber(json_config, "guide_angle_sigma_deg", d)) cfg_.guide_angle_sigma_deg = static_cast<float>(d);
     if (findJsonNumber(json_config, "guide_max_angle_dev_deg", d)) cfg_.guide_max_angle_dev_deg = static_cast<float>(d);
     if (findJsonString(json_config, "channel", s)) {
@@ -664,7 +730,52 @@ bool LfaComputer::configure(std::string_view json_config, std::string& error_out
     if (findJsonBool(json_config, "include_vectors", b)) cfg_.include_vectors = b;
     if (findJsonBool(json_config, "compute_auc", b)) cfg_.compute_auc = b;
 
-    if (cfg_.registration_mode != prev_reg || cfg_.guide_orientation != prev_orient) {
+    if (findJsonString(json_config, "calibration_mode", s)) {
+        if (s == "legacy") cfg_.calibration_mode = LfaCalibrationMode::Legacy;
+        else if (s == "linear_srgb" || s == "linear") cfg_.calibration_mode = LfaCalibrationMode::LinearSrgb;
+        else if (s == "smart_fiducial" || s == "fiducial" || s == "calibrated") cfg_.calibration_mode = LfaCalibrationMode::SmartFiducial;
+        else {
+            error_out = "Invalid calibration_mode: " + s;
+            return false;
+        }
+    }
+    if (findJsonString(json_config, "hydration_state", s)) {
+        if (s == "wet") cfg_.hydration_state = LfaHydrationState::Wet;
+        else if (s == "dry") cfg_.hydration_state = LfaHydrationState::Dry;
+        else {
+            error_out = "Invalid hydration_state: " + s;
+            return false;
+        }
+    }
+    if (findJsonString(json_config, "scan_mode", s)) {
+        if (s == "stationary") cfg_.scan_mode = LfaScanMode::Stationary;
+        else if (s == "glide_lower_envelope" || s == "glide") cfg_.scan_mode = LfaScanMode::GlideLowerEnvelope;
+        else {
+            error_out = "Invalid scan_mode: " + s;
+            return false;
+        }
+    }
+    // Strip-referenced Smart Fiducial sticker geometry (L along strip flow axis, W across strip width,
+    // square_mm = outer side length of one 2x2 fiducial square containing 4 sub-squares of square_mm/2).
+    // Legacy aliases (`fiducial_grid_w_mm`, `fiducial_grid_h_mm`, `fiducial_tile_mm`, `fiducial_offset_x/y_mm`) preserved.
+    if (findJsonNumber(json_config, "fiducial_grid_w_mm", d)) cfg_.fiducial_config.rect_l_mm = std::max(6.0f, static_cast<float>(d));
+    if (findJsonNumber(json_config, "fiducial_rect_l_mm", d)) cfg_.fiducial_config.rect_l_mm = std::max(6.0f, static_cast<float>(d));
+    if (findJsonNumber(json_config, "fiducial_grid_h_mm", d)) cfg_.fiducial_config.rect_w_mm = std::max(4.0f, static_cast<float>(d));
+    if (findJsonNumber(json_config, "fiducial_rect_w_mm", d)) cfg_.fiducial_config.rect_w_mm = std::max(4.0f, static_cast<float>(d));
+    if (findJsonNumber(json_config, "fiducial_tile_mm", d)) cfg_.fiducial_config.square_mm = std::max(1.6f, 2.0f * static_cast<float>(d));
+    if (findJsonNumber(json_config, "fiducial_square_mm", d)) cfg_.fiducial_config.square_mm = std::max(1.6f, static_cast<float>(d));
+    if (findJsonNumber(json_config, "fiducial_offset_x_mm", d)) cfg_.fiducial_config.offset_l_mm = static_cast<float>(d);
+    if (findJsonNumber(json_config, "fiducial_offset_l_mm", d)) cfg_.fiducial_config.offset_l_mm = static_cast<float>(d);
+    if (findJsonNumber(json_config, "fiducial_offset_y_mm", d)) cfg_.fiducial_config.offset_w_mm = static_cast<float>(d);
+    if (findJsonNumber(json_config, "fiducial_offset_w_mm", d)) cfg_.fiducial_config.offset_w_mm = static_cast<float>(d);
+    if (findJsonNumber(json_config, "fiducial_search_radius_mm", d)) cfg_.fiducial_config.search_radius_mm = std::max(0.0f, static_cast<float>(d));
+    if (findJsonNumber(json_config, "visual_card_white_reflectance", d)) {
+        cfg_.visual_scorecard.card_white_reflectance = clampf(static_cast<float>(d), 0.50f, 1.00f);
+    }
+    if (findJsonNumber(json_config, "glide_lower_quantile", d)) cfg_.glide_lower_quantile = clampf(static_cast<float>(d), 0.05f, 0.50f);
+
+    if (cfg_.registration_mode != prev_reg || cfg_.guide_orientation != prev_orient ||
+        cfg_.control_side != prev_ctrl_side || cfg_.calibration_mode != prev_cal || cfg_.scan_mode != prev_scan) {
         reset();
     }
 
@@ -1086,24 +1197,32 @@ LfaComputer::StripPoseEstimate LfaComputer::detectStripByControlLine(const Image
         anc.dip_g = min_dip_g;
         anc.chroma_purity = chroma_purity;
 
-        // Guided spatial proximity prior + hard corridor gate around yellow Control guide dot
-        // so distant shadows or lines way above/right of the guide cannot hijack Control!
+        // Guided rotated elliptical spatial proximity prior + hard elliptical ROI gate around Control guide tick:
+        //   (d_along / R_along)^2 + (d_perp / R_perp)^2 <= 1  along guide_angle_deg
+        // (skipped when SmartFiducial disables manual control_side so upside-down strips are found cleanly!)
         float guide_pos_prior = 1.0f;
-        if (guide.active && min_img_dim > 1.0f) {
-            const float d_perp = guide.portrait
-                ? std::abs(anc.x_full - guide.tick_x) / min_img_dim
-                : std::abs(anc.y_full - guide.tick_y) / min_img_dim;
-            const float d_along = guide.portrait
-                ? std::abs(anc.y_full - guide.tick_y) / min_img_dim
-                : std::abs(anc.x_full - guide.tick_x) / min_img_dim;
-            if (d_perp > 0.25f || d_along > 0.28f) continue;
-            const float d_tick = std::hypot(anc.x_full - guide.tick_x, anc.y_full - guide.tick_y) / min_img_dim;
-            const float sig_p = std::max(0.03f, cfg_.guide_pos_sigma_frac);
-            const float sig_perp = 0.65f * sig_p;
-            const float sig_tick = 0.95f * sig_p;
-            const float perp_w = 0.008f + 0.992f * std::exp(-0.5f * (d_perp * d_perp) / (sig_perp * sig_perp));
-            const float tick_w = 0.015f + 0.985f * std::exp(-0.5f * (d_tick * d_tick) / (sig_tick * sig_tick));
-            guide_pos_prior = perp_w * tick_w;
+        if (guide.active && guide.has_control_side_prior && min_img_dim > 1.0f) {
+            const float g_rad = guide.guide_angle_deg * kDegToRad;
+            const float gux = std::cos(g_rad), guy = std::sin(g_rad);
+            const float gvx = -guy, gvy = gux;
+            const float dx_t = anc.x_full - guide.tick_x;
+            const float dy_t = anc.y_full - guide.tick_y;
+            const float d_along_px = dx_t * gux + dy_t * guy;
+            const float d_perp_px  = dx_t * gvx + dy_t * gvy;
+            const float img_along = guide.portrait ? static_cast<float>(gray.height) : static_cast<float>(gray.width);
+            const float img_perp  = guide.portrait ? static_cast<float>(gray.width)  : static_cast<float>(gray.height);
+            const float r_along = std::max(24.0f, cfg_.guide_roi_along_frac * img_along);
+            const float r_perp  = std::max(20.0f, cfg_.guide_roi_perp_frac  * img_perp);
+            const float ell_r2 = (d_along_px / r_along) * (d_along_px / r_along) +
+                                 (d_perp_px  / r_perp)  * (d_perp_px  / r_perp);
+            if (ell_r2 > 1.0f) continue;
+
+            const float sig_p = std::max(0.03f, cfg_.guide_pos_sigma_frac) * min_img_dim;
+            const float sig_along = std::max(8.0f, 1.05f * sig_p);
+            const float sig_perp  = std::max(6.0f, 0.65f * sig_p);
+            const float norm_d2 = (d_along_px / sig_along) * (d_along_px / sig_along) +
+                                  (d_perp_px  / sig_perp)  * (d_perp_px  / sig_perp);
+            guide_pos_prior = 0.010f + 0.990f * std::exp(-0.5f * norm_d2);
         }
 
         // Temporal anchor tracking continuity prior (when live tracking is already locked onto a strip,
@@ -1392,11 +1511,11 @@ LfaComputer::StripPoseEstimate LfaComputer::detectStripByControlLine(const Image
             const float want_other_mm = clampf(4.0f, 3.0f, cfg_.strip_length_mm * 0.25f);
             float want_neg = -want_test_mm * ppm;
             float want_pos = want_other_mm * ppm;
-            // In Guided mode (Landscape / Portrait), strictly place the longer Test-side span along the
-            // assumed Test direction (left of Control in Landscape, below Control in Portrait) for maximum
-            // stability. In unguided Auto mode, fall back to whichever side of Control has more membrane.
+            // In Guided mode with an active Control-side prior, strictly place the longer Test-side span
+            // along the assumed Test direction. When control_side is Auto/disabled (unguided or SmartFiducial),
+            // fall back to whichever side of Control has more membrane!
             bool test_on_pos = false;
-            if (guide.active) {
+            if (guide.active && guide.has_control_side_prior) {
                 test_on_pos = (angleDiffMod360(refined_angle, guide.guide_angle_deg) > 90.0f);
             } else {
                 test_on_pos = (std::abs(u_pos) > std::abs(u_neg) * 1.08f);
@@ -1417,7 +1536,7 @@ LfaComputer::StripPoseEstimate LfaComputer::detectStripByControlLine(const Image
             was_clamped = true;
             float want_neg = -cfg_.control_guess_norm_x * max_phys_len;
             float want_pos = (1.0f - cfg_.control_guess_norm_x) * max_phys_len;
-            if (guide.active && angleDiffMod360(refined_angle, guide.guide_angle_deg) > 90.0f) {
+            if (guide.active && guide.has_control_side_prior && angleDiffMod360(refined_angle, guide.guide_angle_deg) > 90.0f) {
                 std::swap(want_neg, want_pos);
                 want_neg = -want_neg;
                 want_pos = -want_pos;
@@ -1440,7 +1559,7 @@ LfaComputer::StripPoseEstimate LfaComputer::detectStripByControlLine(const Image
         float win_cy = anc_cy + u_mid * uy1;
         float anc_norm_x = (0.0f - u_neg) / std::max(1.0f, vis_len);
 
-        if (guide.active) {
+        if (guide.active && guide.has_control_side_prior) {
             if (angleDiffMod360(final_angle, guide.guide_angle_deg) > 90.0f) {
                 final_angle = normalizeAngle180(final_angle + 180.0f);
                 anc_norm_x = 1.0f - anc_norm_x;
@@ -1540,7 +1659,8 @@ LfaComputer::StripPoseEstimate LfaComputer::detectStripByControlLine(const Image
         }
 
         // Project Control tick mark onto the Stage-2 refined oriented window's +u axis
-        if (guide.active) {
+        // (only when a static Control-side tick mark prior is active — disabled in SmartFiducial mode!)
+        if (guide.active && guide.has_control_side_prior) {
             const float frad = final_angle * kDegToRad;
             const float fux = std::cos(frad), fuy = std::sin(frad);
             const float tick_u_from_center = (guide.tick_x - win_cx) * fux + (guide.tick_y - win_cy) * fuy;
@@ -1799,7 +1919,8 @@ LfaComputer::QuantOutput LfaComputer::quantifyCanonicalPatch(const ImageF32& pat
                                                              float px_per_mm,
                                                              bool refine_tilt,
                                                              float control_guess_norm_x_override,
-                                                             const std::vector<float>* chroma_profile) const {
+                                                             const std::vector<float>* chroma_profile,
+                                                             bool linear_diff_mode) const {
     QuantOutput q;
     if (patch.empty() || px_per_mm <= 0.0f) return q;
 
@@ -1924,7 +2045,7 @@ LfaComputer::QuantOutput LfaComputer::quantifyCanonicalPatch(const ImageF32& pat
         z = tools::adjustIntensity(prof.signal, 0.0f, 255.0f, 255.0f, 0.0f);
     }
 
-    auto out_q = quantifyFrom1DProfile(z, q.control_x_patch, q.control_y_patch, q.control_response, px_per_mm, false, chroma_profile);
+    auto out_q = quantifyFrom1DProfile(z, q.control_x_patch, q.control_y_patch, q.control_response, px_per_mm, false, chroma_profile, linear_diff_mode);
     out_q.tilt_refinement_deg = q.tilt_refinement_deg;
     return out_q;
 }
@@ -1935,7 +2056,8 @@ LfaComputer::QuantOutput LfaComputer::quantifyFrom1DProfile(const std::vector<fl
                                                             float control_response,
                                                             float px_per_mm,
                                                             bool already_flattened,
-                                                            const std::vector<float>* chroma_profile) const {
+                                                            const std::vector<float>* chroma_profile,
+                                                            bool linear_diff_mode) const {
     QuantOutput q;
     const int L = static_cast<int>(raw_profile.size());
     if (L < 20 || px_per_mm <= 0.0f) return q;
@@ -1958,7 +2080,18 @@ LfaComputer::QuantOutput LfaComputer::quantifyFrom1DProfile(const std::vector<fl
         // 2. Baseline-relative contrast stretching (preserves negative excursions when baseline_clip_negative=false
         //    so Step-2 local shoulder baselines do not suffer upward clipping bias!)
         const auto& stretch_src = cfg_.stretch_smoothed ? z2.smoothed : z;
-        sig_rel = tools::adjustIntensity(stretch_src, z2.baseline, 255.0f, 0.0f, 255.0f, cfg_.baseline_clip_negative);
+        if (linear_diff_mode) {
+            // Pure calibrated linear reflectance drop: sig_rel(x) = 255 * (R_bg(x) - R_cal(x))
+            // Analytically cancels uniform strip-only glare (+g) on BOTH individual AUCs and AUC_T/AUC_C!
+            sig_rel.resize(static_cast<size_t>(L));
+            for (int i = 0; i < L; ++i) {
+                float v = stretch_src[static_cast<size_t>(i)] - z2.baseline[static_cast<size_t>(i)];
+                if (cfg_.baseline_clip_negative && v < 0.0f) v = 0.0f;
+                sig_rel[static_cast<size_t>(i)] = v;
+            }
+        } else {
+            sig_rel = tools::adjustIntensity(stretch_src, z2.baseline, 255.0f, 0.0f, 255.0f, cfg_.baseline_clip_negative);
+        }
         if (!cfg_.baseline_clip_negative && cfg_.baseline_neg_floor > -1e5f) {
             for (float& v : sig_rel) {
                 if (v < cfg_.baseline_neg_floor) v = cfg_.baseline_neg_floor;
@@ -2000,11 +2133,11 @@ LfaComputer::QuantOutput LfaComputer::quantifyFrom1DProfile(const std::vector<fl
     std::vector<LineSlot> slots;
     slots.push_back({"C", 0.0f, q.control_x_patch, true, false});
 
-    // In Guided mode (Landscape / Portrait), strictly use the assumed Test direction
-    // (negative offset from Control: left in Landscape, below in Portrait) for maximum stability.
-    // In unguided Auto mode, search from Control toward the longer interior half of the strip.
-    const bool use_auto_dir = cfg_.auto_test_direction &&
-                              (cfg_.guide_orientation == LfaGuideOrientation::Auto);
+    // When an explicit Control side is active (non-fiducial Guided or manual control_side) OR when
+    // SmartFiducial has locked & verified +u toward Control (`linear_diff_mode == true`), strictly search
+    // the negative side of Control (-u). Otherwise search toward the longer interior half of the strip.
+    const bool force_neg_side = (resolveEffectiveControlSide(cfg_) != LfaControlSide::Auto) || linear_diff_mode;
+    const bool use_auto_dir = cfg_.auto_test_direction && !force_neg_side;
     const float dir_to_center = (q.control_x_patch >= 0.5f * static_cast<float>(L)) ? -1.0f : +1.0f;
 
     if (cfg_.test_spacing_mode == LfaTestSpacingMode::Auto) {
@@ -2031,14 +2164,13 @@ LfaComputer::QuantOutput LfaComputer::quantifyFrom1DProfile(const std::vector<fl
         // In Guided mode (Landscape / Portrait), strictly one-sided: LEFT in Landscape, DOWN in Portrait.
         const std::string tid = cfg_.test_lines.empty() ? "T_A" : cfg_.test_lines[0].id;
         const float raw_off = cfg_.test_offset_strip_mult * cfg_.strip_width_mm;
-        const float off_mm = (cfg_.guide_orientation != LfaGuideOrientation::Auto)
+        const float off_mm = force_neg_side
             ? -std::abs(raw_off)
             : (use_auto_dir ? (dir_to_center * std::abs(raw_off)) : raw_off);
         slots.push_back({tid, off_mm, q.control_x_patch + off_mm * px_per_mm, false, false});
     } else {
         for (const auto& tl : cfg_.test_lines) {
-            // In Guided mode (Landscape / Portrait), strictly one-sided: LEFT ONLY in Landscape, DOWN ONLY in Portrait!
-            const float off_mm = (cfg_.guide_orientation != LfaGuideOrientation::Auto)
+            const float off_mm = force_neg_side
                 ? -std::abs(tl.offset_mm)
                 : (use_auto_dir ? (dir_to_center * std::abs(tl.offset_mm)) : tl.offset_mm);
             slots.push_back({tl.id, off_mm, q.control_x_patch + off_mm * px_per_mm, false, false});
@@ -2220,6 +2352,8 @@ LfaComputer::QuantOutput LfaComputer::quantifyFrom1DProfile(const std::vector<fl
         // assumed Test direction (0 at d_min = 3.5 mm, peak 1.0 at mode_t = 0.2 -> 5.0 mm, 0 at d_max = 11.0 mm,
         // giving a finite 5 * (5.0 - 3.5) = 7.5 mm search window!). Control line anchoring stays untouched.
         float anchor_x = sl.expected_x;
+        bool found_warrick_cand = false;
+        int best_warrick_idx = -1;
         const float beta_mode_t = clampf(cfg_.test_beta_mode_t, 0.05f, 0.95f);
         const bool use_beta_win = (!sl.is_control && !sl.auto_search && cfg_.test_use_beta &&
                                    std::abs(sl.offset_mm) > cfg_.test_min_dist_mm + 0.1f);
@@ -2243,32 +2377,75 @@ LfaComputer::QuantOutput LfaComputer::quantifyFrom1DProfile(const std::vector<fl
             const int z_lo = clampi(static_cast<int>(std::ceil(z_lo_f)), 2, L - 3);
             const int z_hi = clampi(static_cast<int>(std::floor(z_hi_f)), z_lo, L - 3);
             if (z_hi - z_lo >= 6) {
-                std::vector<float> z_sub(z3.begin() + z_lo, z3.begin() + z_hi + 1);
-                const int neigh = std::max(3, sw_px / 2);
-                auto cands = tools::findPeaks1D({}, z_sub, neigh, 0.0f, false, false);
-                if (!cands.empty()) {
-                    std::vector<float> dists(cands.size());
-                    for (size_t ci = 0; ci < cands.size(); ++ci) {
-                        const float gx = static_cast<float>(z_lo + cands[ci].index);
-                        dists[ci] = std::abs(gx - sl.expected_x);
+                // Configurable noise-floor threshold (# of MADs + optional floor); defaults to 0.0 for honest noise parity
+                const float min_pull_amp = std::max(cfg_.min_peak_mad_mult * q.bg_noise_mad,
+                                                    cfg_.min_peak_abs_floor);
+                struct ScoredCand {
+                    int global_idx;
+                    float sub_x;
+                    float height;
+                };
+                std::vector<ScoredCand> scands;
+
+                if (cfg_.local_bg_mode == LfaLocalBgMode::Warrick) {
+                    // Unified Warrick Test scan: slide Control's shoulder window `w_auc` across the entire
+                    // [3.5, 11.0] mm Beta search region, collecting EVERY valid Warrick chord-window peak!
+                    const int z_pad_lo = clampi(z_lo - half_w_auc, 0, L - 1);
+                    const int z_pad_hi = clampi(z_hi + half_w_auc, z_pad_lo, L - 1);
+                    const int z_pad_n = z_pad_hi - z_pad_lo + 1;
+                    const int eff_w = std::min(w_auc, z_pad_n);
+                    if (eff_w >= 5) {
+                        std::vector<float> z3_pad(z3.begin() + z_pad_lo, z3.begin() + z_pad_hi + 1);
+                        // Use subtract_chord=true during candidate discovery so any Step-1 global-ALS
+                        // pedestal or residual drift cancels identically across [3.5, 11.0] mm!
+                        auto wpks = tools::findPeaksWindowAUC(z3_pad, eff_w, true, cfg_.peak_edge_precision);
+                        scands.reserve(wpks.size());
+                        for (const auto& wp : wpks) {
+                            const int gp = z_pad_lo + wp.peak_index;
+                            if (gp < z_lo || gp > z_hi) continue;
+                            // Deduplicate by peak_index (keeping first = highest-AUC Warrick window per crest)
+                            bool dup = false;
+                            for (const auto& ex : scands) {
+                                if (ex.global_idx == gp) { dup = true; break; }
+                            }
+                            if (!dup) {
+                                // Use true local peak prominence above the Warrick shoulder chord (`peak_max - chord_at_peak`)
+                                // so any Step-1 global-ALS pedestal or residual linear drift cancels identically!
+                                const float local_h = std::max(0.0f, wp.peak_max - wp.chord_at_peak);
+                                scands.push_back({gp, static_cast<float>(z_pad_lo) + wp.peak_sub_index, local_h});
+                            }
+                        }
+                    }
+                } else {
+                    std::vector<float> z_sub(z3.begin() + z_lo, z3.begin() + z_hi + 1);
+                    const int neigh = std::max(3, sw_px / 2);
+                    auto cands = tools::findPeaks1D({}, z_sub, neigh, 0.0f, false, false);
+                    scands.reserve(cands.size());
+                    for (const auto& c : cands) {
+                        const int gp = z_lo + c.index;
+                        scands.push_back({gp, static_cast<float>(gp), c.y});
+                    }
+                }
+
+                if (!scands.empty()) {
+                    std::vector<float> dists(scands.size());
+                    for (size_t ci = 0; ci < scands.size(); ++ci) {
+                        dists[ci] = std::abs(scands[ci].sub_x - sl.expected_x);
                     }
                     std::vector<float> dranks;
                     if (cfg_.test_dist_rank_power > 0.0f) {
                         dranks = tools::computeRanks(dists);
                     }
 
-                    // Configurable noise-floor threshold (# of MADs + optional floor) to avoid pulling on noise
-                    const float min_pull_amp = std::max(cfg_.min_peak_mad_mult * q.bg_noise_mad,
-                                                        cfg_.min_peak_abs_floor);
                     double best_score = -1.0;
                     float best_x = sl.expected_x;
-                    float best_val = 0.0f;
+                    int best_idx = -1;
+                    float best_val = -1.0f;
 
-                    for (size_t ci = 0; ci < cands.size(); ++ci) {
-                        const float val = std::max(0.0f, cands[ci].y);
+                    for (size_t ci = 0; ci < scands.size(); ++ci) {
+                        const float val = std::max(0.0f, scands[ci].height);
                         if (val < min_pull_amp) continue;
-                        const float gx = static_cast<float>(z_lo + cands[ci].index);
-                        const float cand_x_mm = (gx - q.control_x_patch) / px_per_mm;
+                        const float cand_x_mm = (scands[ci].sub_x - q.control_x_patch) / px_per_mm;
                         const double pos_w = evalTestPosWeight(cand_x_mm, sl.offset_mm);
                         if (pos_w <= 1e-6) continue;
                         double rank_div = 1.0;
@@ -2279,7 +2456,7 @@ LfaComputer::QuantOutput LfaComputer::quantifyFrom1DProfile(const std::vector<fl
                         const double sc_base = (static_cast<double>(val) * pos_w) / std::max(1.0, rank_div);
                         double chroma_mult = 1.0;
                         if (has_chroma) {
-                            const float r_rel = evalPeakRelGreenRatio(z_lo + cands[ci].index);
+                            const float r_rel = evalPeakRelGreenRatio(scands[ci].global_idx);
                             if (r_rel > 0.0f) {
                                 // Pure smooth continuous ratio penalty: score / (G / max(R, B))^p (zero hard thresholds/clamps!)
                                 const double ratio_pen = std::pow(static_cast<double>(r_rel),
@@ -2290,12 +2467,17 @@ LfaComputer::QuantOutput LfaComputer::quantifyFrom1DProfile(const std::vector<fl
                         const double sc = sc_base * chroma_mult;
                         if (sc > best_score) {
                             best_score = sc;
-                            best_x = gx;
+                            best_x = scands[ci].sub_x;
+                            best_idx = scands[ci].global_idx;
                             best_val = val;
                         }
                     }
-                    if (best_val >= min_pull_amp) {
+                    if (best_idx >= 0 && best_val >= min_pull_amp) {
                         anchor_x = best_x;
+                        if (cfg_.local_bg_mode == LfaLocalBgMode::Warrick) {
+                            found_warrick_cand = true;
+                            best_warrick_idx = best_idx;
+                        }
                     }
                 }
             }
@@ -2355,32 +2537,70 @@ LfaComputer::QuantOutput LfaComputer::quantifyFrom1DProfile(const std::vector<fl
         m.left_x_mm = (static_cast<float>(s_lo_g) - q.control_x_patch) / px_per_mm;
         m.right_x_mm = (static_cast<float>(s_hi_g) - q.control_x_patch) / px_per_mm;
 
-        // Helper: find best Warrick window.auc peak on `diff_pad` whose peak_index lies inside [s_lo_g..s_hi_g]
-        auto findBestWarrickPeakInRange = [&](int target_pk_g, bool require_near_target) -> tools::WindowPeakAUC {
+        // Helper: find best Warrick window.auc peak on `diff_pad` whose peak_index lies inside [s_lo_g..s_hi_g].
+        // When `use_beta_score == true`, ranks every valid Warrick peak by `height * W_Beta * M_chroma`
+        // (matching the full-region scan) instead of unweighted AUC!
+        auto findBestWarrickPeakInRange = [&](int target_pk_g, bool require_near_target, bool use_beta_score) -> tools::WindowPeakAUC {
             tools::WindowPeakAUC best;
             const int cn = static_cast<int>(diff_pad.size());
             const int eff_w = std::min(w_auc, cn);
             if (eff_w < 5) return best;
             auto wpks = tools::findPeaksWindowAUC(diff_pad, eff_w, false, cfg_.peak_edge_precision);
             const int near_tol = std::max(2, sw_px / 2);
+            double best_sc = -1.0;
             for (const auto& wp : wpks) {
                 const int gp = pad_lo + wp.peak_index;
                 if (gp < s_lo_g || gp > s_hi_g) continue;
                 if (require_near_target && std::abs(gp - target_pk_g) > near_tol) continue;
-                best = wp;
-                best.x1 += pad_lo;
-                best.x2 += pad_lo;
-                best.peak_index += pad_lo;
-                best.peak_sub_index += static_cast<float>(pad_lo);
-                return best; // Already sorted descending by auc, then peak_max!
+                if (!use_beta_score) {
+                    best = wp;
+                    best.x1 += pad_lo;
+                    best.x2 += pad_lo;
+                    best.peak_index += pad_lo;
+                    best.peak_sub_index += static_cast<float>(pad_lo);
+                    return best; // Already sorted descending by auc, then peak_max!
+                }
+                const float val = std::max(0.0f, wp.peak_max - wp.chord_at_peak);
+                const float cand_x_mm = (static_cast<float>(pad_lo) + wp.peak_sub_index - q.control_x_patch) / px_per_mm;
+                const double pos_w = evalTestPosWeight(cand_x_mm, sl.offset_mm);
+                if (pos_w <= 1e-6) continue;
+                double chroma_mult = 1.0;
+                if (has_chroma) {
+                    const float r_rel = evalPeakRelGreenRatio(gp);
+                    if (r_rel > 0.0f) {
+                        const double ratio_pen = std::pow(static_cast<double>(r_rel),
+                                                          static_cast<double>(cfg_.magenta_ratio_penalty));
+                        chroma_mult = 1.0 / std::max(0.05, ratio_pen);
+                    }
+                }
+                const double sc = static_cast<double>(val) * pos_w * chroma_mult;
+                if (sc > best_sc) {
+                    best_sc = sc;
+                    best = wp;
+                    best.x1 += pad_lo;
+                    best.x2 += pad_lo;
+                    best.peak_index += pad_lo;
+                    best.peak_sub_index += static_cast<float>(pad_lo);
+                }
             }
             return best;
         };
 
         bool has_peak = false;
         if (cfg_.local_bg_mode == LfaLocalBgMode::Warrick) {
-            // Warrick method on Step-2 local-ALS-subtracted curve (`y = 0` is the local ALS baseline!)
-            auto wp = findBestWarrickPeakInRange(-1, false);
+            // Pure Warrick method on Step-2 local-ALS-subtracted curve (`y = 0` is the local ALS baseline).
+            // No apples-to-oranges fallback: if zero valid Warrick peaks exist, honestly report 0.0 / edges_valid=false.
+            tools::WindowPeakAUC wp;
+            if (!sl.is_control && !sl.auto_search && cfg_.test_search_sigma_mm > 0.0f) {
+                if (found_warrick_cand && best_warrick_idx >= 0) {
+                    wp = findBestWarrickPeakInRange(best_warrick_idx, true, false);
+                }
+                if (!wp.valid) {
+                    wp = findBestWarrickPeakInRange(-1, false, true);
+                }
+            } else {
+                wp = findBestWarrickPeakInRange(-1, false, false);
+            }
             if (wp.valid) {
                 has_peak = true;
                 const int local_pk_i = clampi(wp.peak_index - win_lo, 0, static_cast<int>(local_als.baseline.size()) - 1);
@@ -2407,7 +2627,7 @@ LfaComputer::QuantOutput LfaComputer::quantifyFrom1DProfile(const std::vector<fl
                 m.peak_lo = local_als.baseline[static_cast<size_t>(pk.index)];
                 m.signal = std::max(0.0f, m.peak_hi - m.peak_lo);
 
-                auto wp = findBestWarrickPeakInRange(global_i, true);
+                auto wp = findBestWarrickPeakInRange(global_i, true, false);
                 int auc_lo_l = s_lo;
                 int auc_hi_l = s_hi;
                 if (wp.valid) {
@@ -2503,7 +2723,8 @@ std::string LfaComputer::buildDataJson(const Pose2D& pose, const QuantOutput& q,
                                        float focus_var, float glare_frac,
                                        const RollingStats& rolling,
                                        float strip_len_px, float strip_wid_px,
-                                       float ctrl_world_x, float ctrl_world_y) const {
+                                       float ctrl_world_x, float ctrl_world_y,
+                                       const CalibrationStats* cal) const {
     const bool emit_auc = cfg_.compute_auc || (cfg_.local_bg_mode == LfaLocalBgMode::Warrick);
     const float ctrl_norm_x = (q.x_mm.size() > 1)
         ? clampf(q.control_x_patch / static_cast<float>(q.x_mm.size() - 1), 0.0f, 1.0f)
@@ -2537,13 +2758,56 @@ std::string LfaComputer::buildDataJson(const Pose2D& pose, const QuantOutput& q,
     out += ",\"rolling_target\":"; out += std::to_string(rolling.target_frames);
     out += ",\"rolling_culled\":"; out += std::to_string(rolling.culled_frames);
     out += ",\"key_frame_index\":"; out += std::to_string(rolling.key_frame_index);
-    out += "},\"control\":{\"id\":\"C\",\"signal\":"; appendNum(out, q.control.signal, 3);
+    if (cal != nullptr) {
+        auto calModeStr = [](LfaCalibrationMode m) -> const char* {
+            switch (m) {
+                case LfaCalibrationMode::LinearSrgb: return "linear_srgb";
+                case LfaCalibrationMode::SmartFiducial: return "smart_fiducial";
+                case LfaCalibrationMode::Legacy: default: return "legacy";
+            }
+        };
+        out += "},\"calibration\":{\"mode\":\""; out += calModeStr(cal->requested_mode);
+        out += "\",\"applied\":"; out += cal->applied ? "true" : "false";
+        out += ",\"fallback\":\""; out += jsonEscape(cal->fallback);
+        out += "\",\"hydration_state\":\""; out += (cal->hydration_state == LfaHydrationState::Dry) ? "dry" : "wet";
+        out += "\",\"scan_mode\":\""; out += (cal->scan_mode == LfaScanMode::GlideLowerEnvelope) ? "glide_lower_envelope" : "stationary";
+        out += "\",\"control_side\":\""; out += controlSideToString(cal->requested_control_side);
+        out += "\",\"effective_control_side\":\""; out += controlSideToString(cal->effective_control_side);
+        out += "\",\"fiducials_flipped_180\":"; out += cal->fiducials_flipped_180 ? "true" : "false";
+        out += ",\"fiducials_upstream\":"; out += cal->fiducials_upstream ? "true" : "false";
+        out += ",\"fiducials_found\":"; out += std::to_string(cal->fiducials_found);
+        out += ",\"psf_sigma_mm\":"; appendNum(out, cal->psf_sigma_mm, 3);
+        out += ",\"ccm_fit_rmse\":"; appendNum(out, cal->ccm_fit_rmse, 4);
+        out += ",\"shading_asymmetry\":"; appendNum(out, cal->shading_asymmetry, 4);
+        out += ",\"black_asymmetry\":"; appendNum(out, cal->black_asymmetry, 2);
+        out += ",\"view_angle_deg\":"; appendNum(out, cal->view_angle_deg, 2);
+        out += ",\"angle_span_deg\":"; appendNum(out, rolling.angle_span_deg, 2);
+        out += ",\"glare_slope_pct\":"; appendNum(out, rolling.glare_slope_pct, 2);
+        out += ",\"blank_reflectance\":"; appendNum(out, cal->blank_reflectance, 4);
+        out += ",\"fiducial_consistency_ok\":"; out += cal->fiducial_consistency_ok ? "true" : "false";
+        out += ",\"glare_warning\":"; out += cal->glare_warning ? "true" : "false";
+        out += ",\"strip_p98_rgb\":"; appendNum(out, cal->strip_p98_rgb, 1);
+        out += ",\"w90_max_rgb\":"; appendNum(out, cal->w90_max_rgb, 1);
+        out += ",\"w90_twist_pct\":"; appendNum(out, cal->w90_twist_pct, 2);
+        out += ",\"k05_spread_pct\":"; appendNum(out, cal->k05_spread_pct, 2);
+        out += ",\"crf_loo_max_pct\":"; appendNum(out, cal->crf_loo_max_pct, 2);
+        out += ",\"neutral_chroma_dev_pct\":"; appendNum(out, cal->neutral_chroma_dev_pct, 2);
+        out += ",\"dynamic_range_dn\":"; appendNum(out, cal->dynamic_range_dn, 1);
+        out += ",\"warning_code\":\""; out += jsonEscape(cal->warning_code);
+        out += "\",\"warning_message\":\""; out += jsonEscape(cal->warning_message);
+        out += "\",\"device_id\":\""; out += jsonEscape(cal->device_id);
+        out += "\"";
+    }
+    out += "},\"device_id\":\"";
+    out += jsonEscape((cal != nullptr) ? cal->device_id : std::string{});
+    out += "\",\"control\":{\"id\":\"C\",\"signal\":"; appendNum(out, q.control.signal, 3);
     out += ",\"peak_hi\":"; appendNum(out, q.control.peak_hi, 3);
     out += ",\"peak_lo\":"; appendNum(out, q.control.peak_lo, 3);
     out += ",\"peak_x_mm\":"; appendNum(out, q.control.peak_x_mm, 3);
     out += ",\"left_x_mm\":"; appendNum(out, q.control.left_x_mm, 3);
     out += ",\"right_x_mm\":"; appendNum(out, q.control.right_x_mm, 3);
     out += ",\"edges_valid\":"; out += q.control.edges_valid ? "true" : "false";
+    out += ",\"visual_score\":"; appendNum(out, q.control.visual_score, 2);
     if (emit_auc) {
         out += ",\"auc\":"; appendNum(out, q.control.auc, 2);
     }
@@ -2568,6 +2832,7 @@ std::string LfaComputer::buildDataJson(const Pose2D& pose, const QuantOutput& q,
             out += ",\"auc\":"; appendNum(out, t.auc, 2);
             out += ",\"auc_ratio_to_control\":"; appendNum(out, t.auc_ratio_to_control, 4);
         }
+        out += ",\"visual_score\":"; appendNum(out, t.visual_score, 2);
         out.push_back('}');
     }
     out += "]}";
@@ -2658,10 +2923,69 @@ void LfaComputer::appendOverlays(ResultPacket& pkt, const Pose2D& pose, int patc
 }
 
 void LfaComputer::appendViewfinderGuideOverlays(ResultPacket& pkt, int img_w, int img_h) const {
+    const float res_scale = clampf(static_cast<float>(std::min(img_w, img_h)) / 720.0f, 0.75f, 2.0f);
+
+    // In SmartFiducial mode, replace the Control-line tick mark with the 4 fiducial guide square outlines
+    // proportioned to (fiducial_rect_l_mm, fiducial_rect_w_mm, fiducial_square_mm, offset_l/w).
+    // Aligning the 4 printed corner squares into these boxes immediately resolves orientation and rough strip
+    // location while still running full strip & Control-line registration inside!
+    if (cfg_.calibration_mode == LfaCalibrationMode::SmartFiducial) {
+        const bool portrait = (cfg_.guide_orientation == LfaGuideOrientation::Portrait);
+        const float fw = static_cast<float>(std::max(1, img_w));
+        const float fh = static_cast<float>(std::max(1, img_h));
+        const auto& fc = cfg_.fiducial_config;
+        const float span_l = std::max(4.0f, fc.rect_l_mm + fc.square_mm);
+        const float span_w = std::max(4.0f, fc.rect_w_mm + fc.square_mm);
+
+        const float max_x = 0.74f * fw;
+        const float max_y = 0.74f * fh;
+        const float ppm = portrait
+            ? std::min(max_x / span_w, max_y / span_l)
+            : std::min(max_x / span_l, max_y / span_w);
+
+        const float cx = 0.5f * fw;
+        const float cy = 0.5f * fh;
+        const float sq_px = fc.square_mm * ppm;
+        const float half_sq = 0.5f * sq_px;
+        const float hl = 0.5f * fc.rect_l_mm;
+        const float hw = 0.5f * fc.rect_w_mm;
+        const float guide_lw = std::max(2.0f, 3.0f * res_scale);
+
+        // Subtle dashed strip-zone box centered at the expected strip midpoint relative to the fiducial grid:
+        //   Landscape (+L = +X right, +W = +Y down)
+        //   Portrait  (+L = +Y down toward Control at bottom, +W = -X left -> 90 deg CW from Landscape!)
+        const float strip_cx = portrait ? (cx + fc.offset_w_mm * ppm) : (cx - fc.offset_l_mm * ppm);
+        const float strip_cy = portrait ? (cy - fc.offset_l_mm * ppm) : (cy - fc.offset_w_mm * ppm);
+        const float sw_px = cfg_.strip_width_mm * ppm;
+        const float sl_px = cfg_.strip_length_mm * ppm;
+        pkt.overlays.push_back(OverlayPrimitive::makeRect(
+            strip_cx - 0.5f * (portrait ? sw_px : sl_px),
+            strip_cy - 0.5f * (portrait ? sl_px : sw_px),
+            portrait ? sw_px : sl_px,
+            portrait ? sl_px : sw_px,
+            "guide_perimeter", "rgba(148,163,184,0.65)", std::max(1.5f, 2.0f * res_scale), true));
+
+        // 4 Fiducial corner guide squares [TL, TR, BL, BR]:
+        //   Landscape (+L = +X right, +W = +Y down)
+        //   Portrait  (+L = +Y down,  +W = -X left -> 90 deg CW from Landscape, putting Control at bottom!)
+        const float rel_l[4] = {-hl, +hl, -hl, +hl};
+        const float rel_w[4] = {-hw, -hw, +hw, +hw};
+        const char* roles[4] = {"guide_fid_tl", "guide_fid_tr", "guide_fid_bl", "guide_fid_br"};
+        const char* labels[4] = {"TL", "TR", "BL", "BR"};
+        const char* colors[4] = {"rgba(239,68,68,0.92)", "rgba(239,68,68,0.92)", "rgba(239,68,68,0.92)", "rgba(56,189,248,0.95)"};
+        for (int i = 0; i < 4; ++i) {
+            const float fx = portrait ? (cx - rel_w[i] * ppm) : (cx + rel_l[i] * ppm);
+            const float fy = portrait ? (cy + rel_l[i] * ppm) : (cy + rel_w[i] * ppm);
+            pkt.overlays.push_back(OverlayPrimitive::makeRect(
+                fx - half_sq, fy - half_sq, sq_px, sq_px,
+                roles[i], colors[i], guide_lw, true, labels[i]));
+        }
+        return;
+    }
+
     const ViewfinderGuide g = computeViewfinderGuide(cfg_, img_w, img_h);
     if (!g.active) return;
     // Scale thickness smoothly with image resolution so the guide stays crisp on both 640p and 1280p+ phones
-    const float res_scale = clampf(static_cast<float>(std::min(img_w, img_h)) / 720.0f, 0.75f, 2.0f);
     const float lw = cfg_.guide_line_width * res_scale;
     const float dot_r = cfg_.guide_dot_radius * res_scale;
 
@@ -2746,7 +3070,13 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
     }
 
     // 2. Determine strip pose & scale (px_per_mm)
+    //    In SmartFiducial ("calibrated") mode, run UPSTREAM standalone 4-corner fiducial registration FIRST
+    //    (zero strip dependency, resolves all 4 rotations 0/90/180/270 deg + exact metric homography H!),
+    //    then refine strip centerline & Control peak inside the tightened elliptical Control ROI!
     StripPoseEstimate est;
+    tools::SmartFiducialModel sf_model_up;
+    float fiducial_v_shift_mm = 0.0f;
+
     if (cfg_.registration_mode == LfaRegistrationMode::FixedRoi) {
         est.found = true;
         est.pose.valid = true;
@@ -2757,9 +3087,125 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
         est.measured_length_px = static_cast<float>(gray.width);
         est.measured_width_px = static_cast<float>(gray.height);
     } else {
-        // Primary: Control-line-anchored multi-scale detector with clean-white-flank + parallel-wall context!
-        // Handles bare strips, white plastic cassettes, portrait/landscape, and cluttered desks.
-        est = detectStripByControlLine(frame, gray, use_roi ? cfg_.roi : Rect{});
+        if (cfg_.calibration_mode == LfaCalibrationMode::SmartFiducial) {
+            // Compute Tier-1 viewfinder 4-square guide hints matching appendViewfinderGuideOverlays
+            const bool portrait = (cfg_.guide_orientation == LfaGuideOrientation::Portrait);
+            const float fw = static_cast<float>(std::max(1, frame.width));
+            const float fh = static_cast<float>(std::max(1, frame.height));
+            const auto& fc = cfg_.fiducial_config;
+            const float span_l = std::max(4.0f, fc.rect_l_mm + fc.square_mm);
+            const float span_w = std::max(4.0f, fc.rect_w_mm + fc.square_mm);
+            const float ppm_g = portrait
+                ? std::min(0.74f * fw / span_w, 0.74f * fh / span_l)
+                : std::min(0.74f * fw / span_l, 0.74f * fh / span_w);
+            const float hl = 0.5f * fc.rect_l_mm;
+            const float hw = 0.5f * fc.rect_w_mm;
+            const float rel_l[4] = {-hl, +hl, -hl, +hl};
+            const float rel_w[4] = {-hw, -hw, +hw, +hw};
+            std::array<Point2f, 4> guide_hints;
+            for (int i = 0; i < 4; ++i) {
+                guide_hints[static_cast<size_t>(i)] = {
+                    portrait ? (0.5f * fw - rel_w[i] * ppm_g) : (0.5f * fw + rel_l[i] * ppm_g),
+                    portrait ? (0.5f * fh + rel_l[i] * ppm_g) : (0.5f * fh + rel_w[i] * ppm_g)
+                };
+            }
+
+            sf_model_up = tools::detectSmartFiducialUpstream(frame, fc, &guide_hints, fc.square_mm * ppm_g);
+            if (sf_model_up.valid && sf_model_up.metric_to_img.valid &&
+                sf_model_up.inferred_strip_pose.valid && sf_model_up.inferred_strip_pose.px_per_mm > 2.0f) {
+                // Stage 2: Bounded transverse strip-centerline refinement (+/-2.5 mm around H(0,0))
+                // absorbs hand-applied sticker placement error while retaining exact homography scale & angle!
+                const auto& H = sf_model_up.metric_to_img;
+                const float ppm_f = sf_model_up.inferred_strip_pose.px_per_mm;
+                const float half_scan_mm = 0.5f * cfg_.strip_width_mm + 2.5f;
+                const int n_v = 45;
+                const float dv_mm = (2.0f * half_scan_mm) / static_cast<float>(n_v - 1);
+                const float u_slices[7] = {-7.0f, -4.5f, -2.0f, 0.0f, 2.0f, 4.5f, 7.0f};
+                std::vector<float> v_shifts, sharps;
+                for (float u_s : u_slices) {
+                    if (std::abs(u_s) > 0.45f * cfg_.strip_length_mm) continue;
+                    std::vector<float> vprof(static_cast<size_t>(n_v), 0.0f);
+                    for (int vi = 0; vi < n_v; ++vi) {
+                        const float vm = -half_scan_mm + static_cast<float>(vi) * dv_mm;
+                        const Point2f ip = H.map({u_s, vm});
+                        vprof[static_cast<size_t>(vi)] = sampleBilinearClamped(gray, ip.x, ip.y);
+                    }
+                    float vt = 0.0f, vb = 0.0f, sh = 0.0f;
+                    const float half_w_idx = (0.5f * cfg_.strip_width_mm) / dv_mm;
+                    if (findWindowWallsByGradient(vprof, half_w_idx, vt, vb, sh)) {
+                        const float w_meas_mm = (vb - vt) * dv_mm;
+                        if (w_meas_mm > 0.65f * cfg_.strip_width_mm && w_meas_mm < 1.40f * cfg_.strip_width_mm) {
+                            const float mid_mm = (0.5f * (vt + vb) - 0.5f * static_cast<float>(n_v - 1)) * dv_mm;
+                            if (std::abs(mid_mm) <= 2.5f) {
+                                v_shifts.push_back(mid_mm);
+                                sharps.push_back(sh);
+                            }
+                        }
+                    }
+                }
+                if (!v_shifts.empty()) {
+                    std::sort(v_shifts.begin(), v_shifts.end());
+                    fiducial_v_shift_mm = v_shifts[v_shifts.size() / 2];
+                }
+                float med_sharp = 0.28f;
+                if (!sharps.empty()) {
+                    std::sort(sharps.begin(), sharps.end());
+                    med_sharp = std::max(0.18f, sharps[sharps.size() / 2]);
+                }
+
+                // Tightened elliptical Control-line search along +L using `fiducial_roi_tighten_frac`:
+                // Cap search half-radius strictly below 0.58 * expected Test separation so a strong Test line
+                // (T >= C) can NEVER steal the Control anchor, while still absorbing +/-2.5 mm sticker offset!
+                const float ctrl_exp_u_mm = (cfg_.control_guess_norm_x - 0.5f) * cfg_.strip_length_mm;
+                const float img_long_mm = static_cast<float>(std::max(frame.width, frame.height)) / ppm_f;
+                float min_test_sep_mm = 5.0f;
+                for (const auto& tl : cfg_.test_lines) {
+                    if (std::abs(tl.offset_mm) > 1.0f) min_test_sep_mm = std::min(min_test_sep_mm, std::abs(tl.offset_mm));
+                }
+                const float safe_cap_mm = std::max(2.2f, std::min(0.42f * cfg_.strip_length_mm, 0.58f * min_test_sep_mm));
+                const float r_along_mm = clampf(
+                    cfg_.fiducial_roi_tighten_frac * cfg_.guide_roi_along_frac * img_long_mm,
+                    2.2f, safe_cap_mm);
+                const float u_lo = std::max(-0.45f * cfg_.strip_length_mm, ctrl_exp_u_mm - r_along_mm);
+                const float u_hi = std::min(+0.45f * cfg_.strip_length_mm, ctrl_exp_u_mm + r_along_mm);
+                float best_ctrl_u = ctrl_exp_u_mm;
+                float best_ctrl_sc = -1e9f;
+                for (float um = u_lo; um <= u_hi + 1e-4f; um += 0.25f) {
+                    const Point2f pc = H.map({um, fiducial_v_shift_mm});
+                    const Point2f pl = H.map({um - 1.5f * cfg_.stripe_width_mm, fiducial_v_shift_mm});
+                    const Point2f pr = H.map({um + 1.5f * cfg_.stripe_width_mm, fiducial_v_shift_mm});
+                    const float g_c = sampleBilinearClamped(gray, pc.x, pc.y);
+                    const float g_f = 0.5f * (sampleBilinearClamped(gray, pl.x, pl.y) + sampleBilinearClamped(gray, pr.x, pr.y));
+                    const float dip = g_f - g_c;
+                    const float du_n = (um - ctrl_exp_u_mm) / std::max(1.2f, 0.60f * r_along_mm);
+                    const float ell_w = std::exp(-0.5f * du_n * du_n);
+                    const float sc = dip * (0.08f + 0.92f * ell_w);
+                    if (sc > best_ctrl_sc) {
+                        best_ctrl_sc = sc;
+                        best_ctrl_u = um;
+                    }
+                }
+
+                const Point2f shifted_c = H.map({0.0f, fiducial_v_shift_mm});
+                est.found = true;
+                est.clipped_edge = false;
+                est.pose.valid = true;
+                est.pose.cx = shifted_c.x;
+                est.pose.cy = shifted_c.y;
+                est.pose.angle_deg = sf_model_up.inferred_strip_pose.angle_deg;
+                est.pose.px_per_mm = ppm_f;
+                est.measured_length_px = cfg_.strip_length_mm * ppm_f;
+                est.measured_width_px = cfg_.strip_width_mm * ppm_f;
+                est.edge_sharpness = med_sharp;
+                est.wall_inliers = 10; // Exact homography orientation — no noisy ink-tilt wobble!
+                est.control_hint_norm_x = clampf(0.5f + best_ctrl_u / std::max(1.0f, cfg_.strip_length_mm), 0.12f, 0.90f);
+            }
+        }
+
+        if (!est.found) {
+            // Fallback / standard path: Control-line-anchored multi-scale detector with rotated elliptical Control ROI!
+            est = detectStripByControlLine(frame, gray, use_roi ? cfg_.roi : Rect{});
+        }
     }
 
     if (!est.found || !est.pose.valid) {
@@ -2770,16 +3216,20 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
             ctrl_signal_history_.clear();
             burst_patches_.clear();
             last_buffered_ts_ms_ = -1.0;
+            last_device_id_.clear();
         }
         pkt.status.state = StatusState::Searching;
         pkt.status.ok = false;
         pkt.status.stable = false;
         pkt.status.confidence = 0.0f;
         pkt.status.codes = {"NO_STRIP_FOUND"};
-        pkt.status.message = (cfg_.guide_orientation != LfaGuideOrientation::Auto)
-            ? "Align strip along center line with C at tick mark"
-            : "Place LFA strip in view";
-        if (cfg_.guide_orientation != LfaGuideOrientation::Auto) {
+        pkt.status.message = (cfg_.calibration_mode == LfaCalibrationMode::SmartFiducial)
+            ? "Align 4 fiducial squares into guide boxes"
+            : ((cfg_.guide_orientation != LfaGuideOrientation::Auto)
+                ? "Align strip along center line with C at tick mark"
+                : "Place LFA strip in view");
+        if (cfg_.calibration_mode == LfaCalibrationMode::SmartFiducial ||
+            cfg_.guide_orientation != LfaGuideOrientation::Auto) {
             appendViewfinderGuideOverlays(pkt, gray.width, gray.height);
         } else {
             const float gw = 0.65f * static_cast<float>(gray.width);
@@ -2872,12 +3322,13 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
         }
     }
 
-    // Hard one-sided orientation invariant in Guided mode:
-    //   Landscape: angle near 0 deg (+u = RIGHT -> negative offset = STRICTLY LEFT ONLY)
-    //   Portrait:  angle near -90 deg (+u = UP  -> negative offset = STRICTLY DOWN ONLY)
+    // Hard one-sided orientation invariant when a static Control side is active
+    // (Landscape: Right 0 deg / Left 180 deg; Portrait: Bottom +90 deg default / Top -90 deg).
+    // Automatically disabled in calibrated SmartFiducial mode so fiducial marks resolve 180-deg flip!
+    const LfaControlSide eff_ctrl_side = resolveEffectiveControlSide(cfg_);
     if (cfg_.registration_mode != LfaRegistrationMode::FixedRoi &&
-        cfg_.guide_orientation != LfaGuideOrientation::Auto) {
-        const float target_ang = (cfg_.guide_orientation == LfaGuideOrientation::Portrait) ? -90.0f : 0.0f;
+        eff_ctrl_side != LfaControlSide::Auto) {
+        const float target_ang = controlSideToAngleDeg(eff_ctrl_side);
         if (angleDiffMod360(est.pose.angle_deg, target_ang) > 90.0f) {
             est.pose.angle_deg = normalizeAngle180(est.pose.angle_deg + 180.0f);
         }
@@ -2980,18 +3431,259 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
         : sampleChromaProfile(est.pose);
     const std::vector<float>* chroma_ptr = chroma_prof.empty() ? nullptr : &chroma_prof;
 
+    // 3b. Opt-in Radiometric Calibration (SmartFiducial or fiducial-free LinearSrgb -> Calibrated AUC_lin)
+    //     When calibration_mode == Legacy (default), this entire block is bypassed for 100% legacy parity.
+    CalibrationStats cal_stats;
+    cal_stats.requested_mode = cfg_.calibration_mode;
+    cal_stats.hydration_state = cfg_.hydration_state;
+    cal_stats.scan_mode = cfg_.scan_mode;
+    cal_stats.requested_control_side = cfg_.control_side;
+    cal_stats.effective_control_side = eff_ctrl_side;
+    {
+        // Perpendicular view angle alpha(t) from strip center vs frame center (for glide-scan diagnostics)
+        const float rad_v = est.pose.angle_deg * 0.017453292519943295f;
+        const float vx = -std::sin(rad_v), vy = std::cos(rad_v);
+        const float d_perp = (est.pose.cx - 0.5f * static_cast<float>(frame.width)) * vx +
+                             (est.pose.cy - 0.5f * static_cast<float>(frame.height)) * vy;
+        const float f_px = 0.78f * static_cast<float>(std::max(frame.width, frame.height));
+        cal_stats.view_angle_deg = std::atan2(d_perp, std::max(1.0f, f_px)) * 57.29577951308232f;
+    }
+
+    tools::SmartFiducialModel sf_model;
+    bool use_linear_diff = false;
+
+    auto sampleCalibratedLinearPatch = [&](const Pose2D& p) -> ImageF32 {
+        ImageF32 out(canon_w, canon_h, 0.0f);
+        const bool is_rgb = (frame.format == PixelFormat::RGBA8 || frame.format == PixelFormat::RGB8 ||
+                             frame.format == PixelFormat::BGRA8);
+        const int bpp = (frame.format == PixelFormat::RGB8) ? 3 : 4;
+        const int r_idx = (frame.format == PixelFormat::BGRA8) ? 2 : 0;
+        const int g_idx = 1;
+        const int b_idx = (frame.format == PixelFormat::BGRA8) ? 0 : 2;
+        const float rad_p = p.angle_deg * 0.017453292519943295f;
+        const float ux = std::cos(rad_p), uy = std::sin(rad_p);
+        const float vx = -uy, vy = ux;
+        const float hw = 0.5f * static_cast<float>(canon_w - 1);
+        const float hh = 0.5f * static_cast<float>(canon_h - 1);
+
+        auto selectChannel = [&](const std::array<float, 3>& rgb_lin) -> float {
+            switch (cfg_.channel) {
+                case tools::ChannelMode::Red: return 255.0f * rgb_lin[0];
+                case tools::ChannelMode::Blue: return 255.0f * rgb_lin[2];
+                case tools::ChannelMode::Luma:
+                    return 255.0f * (0.2126f * rgb_lin[0] + 0.7152f * rgb_lin[1] + 0.0722f * rgb_lin[2]);
+                case tools::ChannelMode::GreenOverRed:
+                    return rgb_lin[1] / std::max(1e-3f, rgb_lin[0]);
+                case tools::ChannelMode::RedOverGreen:
+                    return rgb_lin[0] / std::max(1e-3f, rgb_lin[1]);
+                case tools::ChannelMode::Green:
+                default:
+                    return 255.0f * rgb_lin[1];
+            }
+        };
+
+        std::vector<float> inner_max_rgb;
+        inner_max_rgb.reserve(static_cast<size_t>(canon_w * canon_h));
+        int inner_total = 0;
+        int inner_hard_clip = 0;
+        const int ix_lo = static_cast<int>(0.08f * static_cast<float>(canon_w));
+        const int ix_hi = static_cast<int>(0.92f * static_cast<float>(canon_w));
+        const int iy_lo = static_cast<int>(0.15f * static_cast<float>(canon_h));
+        const int iy_hi = static_cast<int>(0.85f * static_cast<float>(canon_h));
+        const float hard_clip_dn = cfg_.fiducial_config.hard_clip_dn;
+
+        for (int yi = 0; yi < canon_h; ++yi) {
+            const float v = (static_cast<float>(yi) - hh) * step;
+            const float v_mm = fiducial_v_shift_mm + (static_cast<float>(yi) - hh) / std::max(1e-3f, canon_ppm);
+            const bool in_y = (yi >= iy_lo && yi < iy_hi);
+            float* dst_row = out.row(yi);
+            for (int xi = 0; xi < canon_w; ++xi) {
+                float sx = 0.0f, sy = 0.0f;
+                if (sf_model.valid && sf_model.detected_upstream && sf_model.metric_to_img.valid) {
+                    // Perspective-free metric homography warp directly from the 4 fiducial X-junctions!
+                    const float u_mm = (static_cast<float>(xi) - hw) / std::max(1e-3f, canon_ppm);
+                    const Point2f ip = sf_model.metric_to_img.map({u_mm, v_mm});
+                    sx = clampf(ip.x, 0.0f, static_cast<float>(frame.width - 1));
+                    sy = clampf(ip.y, 0.0f, static_cast<float>(frame.height - 1));
+                } else {
+                    const float u = (static_cast<float>(xi) - hw) * step;
+                    sx = clampf(p.cx + u * ux + v * vx, 0.0f, static_cast<float>(frame.width - 1));
+                    sy = clampf(p.cy + u * uy + v * vy, 0.0f, static_cast<float>(frame.height - 1));
+                }
+                if (!is_rgb) {
+                    const float g = tools::sampleBilinear(gray, sx, sy);
+                    if (in_y && xi >= ix_lo && xi < ix_hi) {
+                        inner_max_rgb.push_back(g);
+                        ++inner_total;
+                        if (g >= hard_clip_dn) ++inner_hard_clip;
+                    }
+                    const float gl = tools::srgbByteToLinear01(g);
+                    dst_row[xi] = 255.0f * gl;
+                    continue;
+                }
+                const int x0 = static_cast<int>(std::floor(sx));
+                const int y0 = static_cast<int>(std::floor(sy));
+                const int x1 = std::min(x0 + 1, frame.width - 1);
+                const int y1 = std::min(y0 + 1, frame.height - 1);
+                const float ax = sx - static_cast<float>(x0);
+                const float ay = sy - static_cast<float>(y0);
+                const uint8_t* p00 = frame.data + static_cast<size_t>(y0) * frame.stride_bytes + static_cast<size_t>(x0) * bpp;
+                const uint8_t* p10 = frame.data + static_cast<size_t>(y0) * frame.stride_bytes + static_cast<size_t>(x1) * bpp;
+                const uint8_t* p01 = frame.data + static_cast<size_t>(y1) * frame.stride_bytes + static_cast<size_t>(x0) * bpp;
+                const uint8_t* p11 = frame.data + static_cast<size_t>(y1) * frame.stride_bytes + static_cast<size_t>(x1) * bpp;
+                const float w00 = (1.0f - ax) * (1.0f - ay);
+                const float w10 = ax * (1.0f - ay);
+                const float w01 = (1.0f - ax) * ay;
+                const float w11 = ax * ay;
+                const float r = w00 * p00[r_idx] + w10 * p10[r_idx] + w01 * p01[r_idx] + w11 * p11[r_idx];
+                const float g = w00 * p00[g_idx] + w10 * p10[g_idx] + w01 * p01[g_idx] + w11 * p11[g_idx];
+                const float b = w00 * p00[b_idx] + w10 * p10[b_idx] + w01 * p01[b_idx] + w11 * p11[b_idx];
+                if (in_y && xi >= ix_lo && xi < ix_hi) {
+                    const float mrgb = std::max({r, g, b});
+                    inner_max_rgb.push_back(mrgb);
+                    ++inner_total;
+                    if (mrgb >= hard_clip_dn) ++inner_hard_clip;
+                }
+                const std::array<float, 3> rgb_lin = sf_model.valid
+                    ? sf_model.calibrateByteRGB(r, g, b)
+                    : std::array<float, 3>{tools::srgbByteToLinear01(r), tools::srgbByteToLinear01(g), tools::srgbByteToLinear01(b)};
+                dst_row[xi] = selectChannel(rgb_lin);
+            }
+        }
+        if (!inner_max_rgb.empty()) {
+            const size_t idx98 = std::min(inner_max_rgb.size() - 1,
+                                          static_cast<size_t>(std::floor(0.98 * static_cast<double>(inner_max_rgb.size()))));
+            std::nth_element(inner_max_rgb.begin(), inner_max_rgb.begin() + static_cast<ptrdiff_t>(idx98), inner_max_rgb.end());
+            cal_stats.strip_p98_rgb = inner_max_rgb[idx98];
+            cal_stats.strip_hard_clip_frac = static_cast<float>(inner_hard_clip) / static_cast<float>(std::max(1, inner_total));
+        }
+        return out;
+    };
+
+    if (cfg_.calibration_mode != LfaCalibrationMode::Legacy) {
+        if (cfg_.calibration_mode == LfaCalibrationMode::SmartFiducial &&
+            cfg_.registration_mode != LfaRegistrationMode::FixedRoi) {
+            if (sf_model_up.valid) {
+                sf_model = std::move(sf_model_up);
+            } else {
+                sf_model = tools::detectSmartFiducialLabel(frame, est.pose, est.pose.px_per_mm, cfg_.fiducial_config);
+            }
+            cal_stats.fiducials_found = sf_model.fiducials_found;
+            cal_stats.fiducials_upstream = sf_model.detected_upstream;
+            if (sf_model.valid) {
+                cal_stats.applied = true;
+                cal_stats.fiducials_flipped_180 = sf_model.flipped_180;
+                cal_stats.psf_sigma_mm = sf_model.psf_sigma_mm;
+                cal_stats.ccm_fit_rmse = sf_model.ccm_fit_rmse;
+                cal_stats.shading_asymmetry = sf_model.shading_asymmetry;
+                cal_stats.black_asymmetry = sf_model.black_asymmetry;
+                cal_stats.fiducial_consistency_ok = sf_model.consistency_ok;
+                cal_stats.glare_warning = sf_model.glare_warning;
+                cal_stats.hard_clipped = sf_model.hard_clipped;
+                cal_stats.w90_max_rgb = sf_model.w90_max_rgb;
+                cal_stats.w90_twist_pct = 100.0f * sf_model.w90_twist_frac;
+                cal_stats.k05_spread_pct = 100.0f * sf_model.k05_spread_frac;
+                cal_stats.crf_loo_max_pct = 100.0f * sf_model.crf_loo_max_frac;
+                cal_stats.neutral_chroma_dev_pct = 100.0f * sf_model.neutral_chroma_dev;
+                cal_stats.dynamic_range_dn = sf_model.dynamic_range_dn;
+                cal_stats.warning_code = sf_model.warning_code;
+                cal_stats.warning_message = sf_model.warning_message;
+                if (!sf_model.device_id.empty()) {
+                    last_device_id_ = sf_model.device_id;
+                }
+                cal_stats.device_id = !sf_model.device_id.empty() ? sf_model.device_id : last_device_id_;
+                use_linear_diff = true;
+                // Fiducial-driven orientation & pose snap on fallback path: once all 4 fiducials solve
+                // exact metric homography H, snap pose & Control hint cleanly so strong Test lines (T >= C)
+                // can never leave est.pose anchored upside-down on the Test line!
+                if (!sf_model.detected_upstream) {
+                    if (sf_model.inferred_strip_pose.valid) {
+                        est.pose = sf_model.inferred_strip_pose;
+                        est.control_hint_norm_x = cfg_.control_guess_norm_x;
+                    } else if (sf_model.flipped_180) {
+                        est.pose.angle_deg = normalizeAngle180(est.pose.angle_deg + 180.0f);
+                        if (est.control_hint_norm_x >= 0.0f && est.control_hint_norm_x <= 1.0f) {
+                            est.control_hint_norm_x = 1.0f - est.control_hint_norm_x;
+                        }
+                    }
+                    chroma_prof = sampleChromaProfile(est.pose);
+                    chroma_ptr = chroma_prof.empty() ? nullptr : &chroma_prof;
+                }
+            } else {
+                cal_stats.applied = true;
+                cal_stats.fallback = "linear_srgb";
+                use_linear_diff = false; // Without label exposure anchor, keep baseline-relative scaling in LinearSrgb!
+            }
+        } else {
+            cal_stats.applied = true;
+            use_linear_diff = false;
+        }
+        patch = sampleCalibratedLinearPatch(est.pose);
+    }
+
     // 4. Quantify canonical patch + guarded sub-degree Control-line tilt refinement.
     //    When Stage-2 full-corridor wall fitting already achieved high confidence (>= 6 parallel wall inliers),
     //    do NOT let a naturally slanted hand-printed Control ink band pull the box off the physical strip edges!
     const bool allow_ink_tilt = (cfg_.registration_mode != LfaRegistrationMode::FixedRoi) && (est.wall_inliers < 6);
-    auto q = quantifyCanonicalPatch(patch, canon_ppm, allow_ink_tilt, est.control_hint_norm_x, chroma_ptr);
+    auto q = quantifyCanonicalPatch(patch, canon_ppm, allow_ink_tilt, est.control_hint_norm_x, chroma_ptr, use_linear_diff);
     if (q.valid && allow_ink_tilt &&
         std::abs(q.tilt_refinement_deg) > 0.35f && std::abs(q.tilt_refinement_deg) < 4.0f) {
         est.pose.angle_deg = normalizeAngle180(est.pose.angle_deg + q.tilt_refinement_deg);
-        patch = tools::sampleOrientedPatch(gray, {est.pose.cx, est.pose.cy}, est.pose.angle_deg, canon_w, canon_h, step, step);
+        patch = (cfg_.calibration_mode != LfaCalibrationMode::Legacy)
+            ? sampleCalibratedLinearPatch(est.pose)
+            : tools::sampleOrientedPatch(gray, {est.pose.cx, est.pose.cy}, est.pose.angle_deg, canon_w, canon_h, step, step);
         chroma_prof = sampleChromaProfile(est.pose);
         chroma_ptr = chroma_prof.empty() ? nullptr : &chroma_prof;
-        q = quantifyCanonicalPatch(patch, canon_ppm, false, est.control_hint_norm_x, chroma_ptr);
+        q = quantifyCanonicalPatch(patch, canon_ppm, false, est.control_hint_norm_x, chroma_ptr, use_linear_diff);
+    }
+
+    if (q.valid && !q.global_bg.empty()) {
+        std::vector<float> bg_sorted = q.global_bg;
+        std::sort(bg_sorted.begin(), bg_sorted.end());
+        const float med_z_bg = bg_sorted[bg_sorted.size() / 2];
+        cal_stats.blank_reflectance = clampf((255.0f - med_z_bg) / 255.0f, 0.0f, 1.25f);
+    }
+
+    // Stationary glare & highlight-headroom check inside the fiducial/strip bounds (SmartFiducial mode)
+    if (cfg_.calibration_mode == LfaCalibrationMode::SmartFiducial && sf_model.valid) {
+        const auto& fc = cfg_.fiducial_config;
+        if (cal_stats.strip_hard_clip_frac > 0.01f) {
+            cal_stats.hard_clipped = true;
+            cal_stats.glare_warning = true;
+            if (cal_stats.warning_code.empty()) {
+                cal_stats.warning_code = "GLARE_SATURATED";
+                cal_stats.warning_message = "Bright glare clipped on strip — shift phone angle slightly";
+            }
+        }
+        if (cal_stats.hard_clipped) {
+            steady_streak_ = 0;
+            ctrl_signal_history_.clear();
+            pkt.status.state = StatusState::Degraded;
+            pkt.status.ok = false;
+            pkt.status.stable = false;
+            pkt.status.confidence = 0.45f;
+            pkt.status.codes = {cal_stats.warning_code.empty() ? "GLARE_SATURATED" : cal_stats.warning_code};
+            pkt.status.message = cal_stats.warning_message.empty()
+                ? "Bright glare clipped — shift phone angle slightly"
+                : cal_stats.warning_message;
+            pkt.data_json = "null";
+            appendViewfinderGuideOverlays(pkt, gray.width, gray.height);
+            appendOverlays(pkt, est.pose, canon_w, canon_h, step, canon_ppm, nullptr, "#f59e0b");
+            return finish(pkt);
+        }
+        if (!cal_stats.glare_warning) {
+            if (cal_stats.strip_p98_rgb >= fc.warn_clip_dn) {
+                cal_stats.glare_warning = true;
+                cal_stats.warning_code = "GLARE_APPROACHING_CLIP";
+                cal_stats.warning_message = "Bright glare approaching clip — shift phone angle slightly";
+            } else if (cal_stats.blank_reflectance > fc.strip_glare_rbg_max ||
+                       (sf_model.w90_median_luma > 20.0f &&
+                        cal_stats.strip_p98_rgb > sf_model.w90_median_luma + fc.strip_glare_excess_dn)) {
+                cal_stats.glare_warning = true;
+                cal_stats.warning_code = "STRIP_GLARE";
+                cal_stats.warning_message = "Glare on strip — shift phone angle slightly";
+            }
+        }
     }
 
     if (!q.valid || q.control.signal < cfg_.min_control_signal) {
@@ -3002,6 +3694,7 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
             ctrl_signal_history_.clear();
             burst_patches_.clear();
             last_buffered_ts_ms_ = -1.0;
+            last_device_id_.clear();
         }
         pkt.status.state = StatusState::Searching;
         pkt.status.ok = false;
@@ -3029,10 +3722,10 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
     has_prev_pose_ = true;
 
     // Buffer valid canonical patch + Control-anchored 1D profiles for rolling/burst aggregation!
-    // Skip pushing duplicate video frames when an identical non-zero timestamp arrives twice.
+    // Skip pushing duplicate video frames OR glared/fiducial-warning frames so they never poison the rolling average.
     const bool is_dup_ts = (meta.timestamp_ms > 0.0 && std::abs(meta.timestamp_ms - last_buffered_ts_ms_) < 1e-6);
     const int cap = std::max(cfg_.burst_buffer_capacity, std::max(cfg_.burst_frames, cfg_.rolling_frames));
-    if (cap > 0 && !is_dup_ts) {
+    if (cap > 0 && !is_dup_ts && !cal_stats.glare_warning) {
         if (!burst_patches_.empty() &&
             (burst_patches_.front().patch.width != patch.width || burst_patches_.front().patch.height != patch.height)) {
             burst_patches_.clear();
@@ -3044,7 +3737,9 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
         burst_patches_.push_back({
             patch, q.raw_profile, q.sig_rel_raw, chroma_prof,
             q.control_x_patch, q.control_y_patch, q.control_response,
-            est.pose, focus_var, glare_frac, meta.frame_index, meta.timestamp_ms, frame.width, frame.height
+            est.pose, focus_var, glare_frac, cal_stats.view_angle_deg, cal_stats.blank_reflectance,
+            sf_model.valid,
+            meta.frame_index, meta.timestamp_ms, frame.width, frame.height
         });
         if (meta.timestamp_ms > 0.0) {
             last_buffered_ts_ms_ = meta.timestamp_ms;
@@ -3086,12 +3781,9 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
         }
     }
 
-    // 5c. Result-Based Steadiness Lock (`Tracking` -> `Locked`):
-    //     Steadiness is judged on the OUTPUT measurement rather than raw input camera pixels:
-    //       1. Quantified Control peak stays within +/-lock_max_ctrl_rel_dev (default 6%) for
-    //          `lock_win` consecutive frames (`rolling_frames` when rolling, else `lock_required_frames`).
-    //       2. At most `lock_max_culled_outliers` (default 2 -> 7/9, 8/9, 9/9 OK) ESD outlier frames
-    //          discarded in the active rolling window (`0` if `lock_require_zero_outliers == true`).
+    // 5c. Control-Driven Result-Based Steadiness Lock (`Tracking` -> `Locked`):
+    //     Depends ONLY on Control peak % range (never blocked by blank-membrane test-zone noise on negatives!)
+    //     plus enough frames buffered (and 4 fiducials locked when in SmartFiducial mode with fiducials present).
     const int lock_win = (cfg_.rolling_frames > 1)
         ? cfg_.rolling_frames
         : std::max(1, cfg_.lock_required_frames);
@@ -3114,25 +3806,75 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
         ctrl_steady = (max_rel_dev <= cfg_.lock_max_ctrl_rel_dev);
     }
     const int max_allowed_culled = cfg_.lock_require_zero_outliers ? 0 : std::max(0, cfg_.lock_max_culled_outliers);
-    const bool outliers_ok = (rolling_stats.culled_frames <= max_allowed_culled);
+    const int min_retained = std::max(1, lock_win - max_allowed_culled);
+    const bool retained_ok = (cfg_.rolling_frames <= 1) || (rolling_stats.used_frames >= min_retained);
     const bool rolling_full_ok = (cfg_.rolling_frames <= 1 || rolling_stats.buffer_count >= cfg_.rolling_frames);
-    const bool locked = ctrl_steady && outliers_ok && rolling_full_ok;
+    const bool locked = ctrl_steady && retained_ok && rolling_full_ok && !cal_stats.glare_warning;
+    if (cal_stats.glare_warning) {
+        ctrl_signal_history_.clear();
+    }
     steady_streak_ = locked ? lock_win : static_cast<int>(ctrl_signal_history_.size());
+
+    // 5d. Translate calibrated peak drop -> continuous decimal Flow Flip Visual Score (0.0 .. 9.0)
+    auto scoreLine = [&](LfaLineMeasurement& m) {
+        if (use_linear_diff) {
+            // SmartFiducial calibrated absolute linear reflectance drop (glare-invariant!):
+            // normalize against matte scorecard white paper reflectance (default 0.90)
+            const float norm_drop = m.signal / std::max(1.0f, 255.0f * cfg_.visual_scorecard.card_white_reflectance);
+            m.visual_score = cfg_.visual_scorecard.mapLinearDropToScore(norm_drop);
+        } else if (cfg_.calibration_mode != LfaCalibrationMode::Legacy) {
+            // LinearSrgb baseline-normalized linear drop (already 255 * dG_lin)
+            m.visual_score = cfg_.visual_scorecard.mapLinearDropToScore(m.signal / 255.0f);
+        } else {
+            // Legacy sRGB baseline-normalized drop (maps via sRGB scorecard knots)
+            m.visual_score = cfg_.visual_scorecard.mapSrgbDropToScore(m.signal / 255.0f);
+        }
+    };
+    scoreLine(q_out.control);
+    for (auto& tm : q_out.tests) scoreLine(tm);
 
     // 6. Populate universal ResultPacket (`schema_version: "1.0"`)
     pkt.status.state = locked ? StatusState::Locked : StatusState::Tracking;
     pkt.status.ok = true;
     pkt.status.stable = locked;
-    pkt.status.confidence = clampf(0.5f + 0.5f * std::min(1.0f, q_out.control.signal / 40.0f), 0.0f, 1.0f);
-    pkt.status.message = locked ? "Locked" : "Tracking strip — hold steady";
+    pkt.status.confidence = cal_stats.glare_warning
+        ? 0.45f
+        : clampf(0.5f + 0.5f * std::min(1.0f, q_out.control.signal / 40.0f), 0.0f, 1.0f);
+    if (cal_stats.glare_warning) {
+        if (!cal_stats.warning_code.empty()) pkt.status.codes.push_back(cal_stats.warning_code);
+        pkt.status.message = cal_stats.warning_message.empty()
+            ? "Glare detected — shift phone angle slightly"
+            : cal_stats.warning_message;
+    } else {
+        pkt.status.message = locked ? "Locked" : "Tracking strip — hold steady";
+    }
+    last_cal_stats_ = cal_stats;
     pkt.data_json = buildDataJson(est.pose, q_out, focus_var, glare_frac, rolling_stats,
                                   static_cast<float>(canon_w) * step, static_cast<float>(canon_h) * step,
-                                  prev_ctrl_x_, prev_ctrl_y_);
+                                  prev_ctrl_x_, prev_ctrl_y_, &cal_stats);
 
     appendViewfinderGuideOverlays(pkt, gray.width, gray.height);
     appendOverlays(pkt, est.pose, canon_w, canon_h, step, canon_ppm, &q_out,
-                   locked ? "#22c55e" : "#38bdf8",
+                   cal_stats.glare_warning ? "#f59e0b" : (locked ? "#22c55e" : "#38bdf8"),
                    live_ctrl_x_patch, live_ctrl_y_patch, rolling_stats.latest_scale_to_ref);
+    if (sf_model.valid && sf_model.metric_to_img.valid) {
+        const auto& fc = cfg_.fiducial_config;
+        const float hl = 0.5f * fc.rect_l_mm;
+        const float hw = 0.5f * fc.rect_w_mm;
+        const float t = fc.subTileMm();
+        const float cx_m[4] = {fc.offset_l_mm - hl, fc.offset_l_mm + hl, fc.offset_l_mm - hl, fc.offset_l_mm + hl};
+        const float cy_m[4] = {fc.offset_w_mm - hw, fc.offset_w_mm - hw, fc.offset_w_mm + hw, fc.offset_w_mm + hw};
+        const char* corner_ids[4] = {"fid_tl", "fid_tr", "fid_bl", "fid_br"};
+        for (int i = 0; i < 4; ++i) {
+            std::vector<Point2f> sq_pts = {
+                sf_model.metric_to_img.map({cx_m[i] - t, cy_m[i] - t}),
+                sf_model.metric_to_img.map({cx_m[i] + t, cy_m[i] - t}),
+                sf_model.metric_to_img.map({cx_m[i] + t, cy_m[i] + t}),
+                sf_model.metric_to_img.map({cx_m[i] - t, cy_m[i] + t})
+            };
+            pkt.overlays.push_back(OverlayPrimitive::makePolygon(std::move(sq_pts), corner_ids[i], "#06b6d4", 2.0f, false));
+        }
+    }
 
     if (cfg_.include_vectors) {
         pkt.vectors.push_back({"x_mm", std::move(q_out.x_mm)});
@@ -3223,9 +3965,12 @@ LfaComputer::QuantOutput LfaComputer::aggregateBufferedProfiles(
         }
         const float xc_aligned = bp->control_x_patch + best_shift;
 
-        // Phase 2: Control-anchored regularized scaling (anchored at u = 0)
+        // Phase 2: Control-anchored regularized scaling (anchored at u = 0).
+        // When both frames were rectified via exact 4-corner fiducial homography, exact physical scale is
+        // already known — bypass 1D profile stretching completely (`s = 1.0`)!
         float best_scale = 1.0f;
-        if (cfg_.burst_max_scale_dev > 1e-4f && cfg_.burst_scale_penalty < 1e5f) {
+        const bool exact_fiducial_scale = (bp->fiducial_metric_scale && ref->fiducial_metric_scale);
+        if (!exact_fiducial_scale && cfg_.burst_max_scale_dev > 1e-4f && cfg_.burst_scale_penalty < 1e5f) {
             auto evalProfileMSE = [&](float s) -> double {
                 double err = 0.0;
                 int cnt = 0;
@@ -3298,7 +4043,11 @@ LfaComputer::QuantOutput LfaComputer::aggregateBufferedProfiles(
             d_rmse[fi] = static_cast<float>(std::sqrt(ss / static_cast<double>(span)));
         }
 
-        auto esd = tools::detectUpperOutliersESD(d_rmse, cfg_.rolling_outlier_confidence, cfg_.rolling_max_cull);
+        // Floor sub-1-DN sensor quantization jitter (<= 0.65 DN on 0..255 scale) so ultra-clean & negative
+        // rolling bursts never suffer false-positive ESD culling while real glare/smudge outliers still trigger!
+        std::vector<float> d_esd(d_rmse.size());
+        for (size_t fi = 0; fi < d_rmse.size(); ++fi) d_esd[fi] = std::max(0.65f, d_rmse[fi]);
+        auto esd = tools::detectUpperOutliersESD(d_esd, cfg_.rolling_outlier_confidence, cfg_.rolling_max_cull, 0.20f);
         stats_out.culled_frames = esd.outlier_count;
         int retained = 0;
         for (size_t fi = 0; fi < frames.size(); ++fi) {
@@ -3307,14 +4056,99 @@ LfaComputer::QuantOutput LfaComputer::aggregateBufferedProfiles(
         }
         stats_out.used_frames = std::max(1, retained);
 
-        // Mean-aggregate the ESD-cleaned retained profiles (optimal 1/sqrt(N-k*) Gaussian reduction!)
-        const double inv_ret = 1.0 / static_cast<double>(stats_out.used_frames);
-        for (int x = 0; x < L; ++x) {
-            double s = 0.0;
-            for (size_t fi = 0; fi < frames.size(); ++fi) {
-                if (keep[fi]) s += static_cast<double>(aligned_sig[fi][static_cast<size_t>(x)]);
+        // Compute angular span & glare slope across buffered glide frames
+        float ang_min = frames[0]->view_angle_deg, ang_max = frames[0]->view_angle_deg;
+        double sum_a = 0.0, sum_r = 0.0;
+        for (const auto* bp : frames) {
+            ang_min = std::min(ang_min, bp->view_angle_deg);
+            ang_max = std::max(ang_max, bp->view_angle_deg);
+            sum_a += static_cast<double>(bp->view_angle_deg);
+            sum_r += static_cast<double>(bp->blank_reflectance);
+        }
+        stats_out.angle_span_deg = ang_max - ang_min;
+        if (stats_out.angle_span_deg > 1.0f && frames.size() >= 3) {
+            const double ma = sum_a / static_cast<double>(frames.size());
+            const double mr = sum_r / static_cast<double>(frames.size());
+            double cov = 0.0, var_a = 0.0;
+            for (const auto* bp : frames) {
+                const double da = static_cast<double>(bp->view_angle_deg) - ma;
+                const double dr = static_cast<double>(bp->blank_reflectance) - mr;
+                cov += da * dr;
+                var_a += da * da;
             }
-            agg_sig[static_cast<size_t>(x)] = static_cast<float>(s * inv_ret);
+            if (var_a > 1e-6 && mr > 0.05) {
+                const double slope = cov / var_a; // reflectance change per degree
+                stats_out.glare_slope_pct = static_cast<float>(
+                    100.0 * std::abs(slope) * static_cast<double>(stats_out.angle_span_deg) / mr);
+            }
+        }
+
+        if (cfg_.scan_mode == LfaScanMode::GlideLowerEnvelope && frames.size() >= 3) {
+            // In inverted absorbance drop space (`sig_rel`), glare washes out contrast (LOWERS sig_rel).
+            // Taking the upper absorbance quantile (1 - glide_lower_quantile, default 75th pct = 25th pct
+            // lower reflectance envelope!) among kept frames cleanly rejects localized glare dips!
+            const float q_abs = clampf(1.0f - cfg_.glide_lower_quantile, 0.50f, 0.95f);
+            std::vector<float> col;
+            col.reserve(frames.size());
+            for (int x = 0; x < L; ++x) {
+                col.clear();
+                for (size_t fi = 0; fi < frames.size(); ++fi) {
+                    if (keep[fi]) col.push_back(aligned_sig[fi][static_cast<size_t>(x)]);
+                }
+                if (col.empty()) continue;
+                std::sort(col.begin(), col.end());
+                const float fidx = q_abs * static_cast<float>(col.size() - 1);
+                const size_t i0 = static_cast<size_t>(std::floor(fidx));
+                const size_t i1 = std::min(col.size() - 1, i0 + 1);
+                const float frac = fidx - static_cast<float>(i0);
+                agg_sig[static_cast<size_t>(x)] = col[i0] * (1.0f - frac) + col[i1] * frac;
+            }
+        } else {
+            // Mean-aggregate the ESD-cleaned retained profiles (optimal 1/sqrt(N-k*) Gaussian reduction!)
+            const double inv_ret = 1.0 / static_cast<double>(stats_out.used_frames);
+            for (int x = 0; x < L; ++x) {
+                double s = 0.0;
+                for (size_t fi = 0; fi < frames.size(); ++fi) {
+                    if (keep[fi]) s += static_cast<double>(aligned_sig[fi][static_cast<size_t>(x)]);
+                }
+                agg_sig[static_cast<size_t>(x)] = static_cast<float>(s * inv_ret);
+            }
+        }
+    } else if (cfg_.scan_mode == LfaScanMode::GlideLowerEnvelope && frames.size() >= 3) {
+        float ang_min = frames[0]->view_angle_deg, ang_max = frames[0]->view_angle_deg;
+        double sum_a = 0.0, sum_r = 0.0;
+        for (const auto* bp : frames) {
+            ang_min = std::min(ang_min, bp->view_angle_deg);
+            ang_max = std::max(ang_max, bp->view_angle_deg);
+            sum_a += static_cast<double>(bp->view_angle_deg);
+            sum_r += static_cast<double>(bp->blank_reflectance);
+        }
+        stats_out.angle_span_deg = ang_max - ang_min;
+        if (stats_out.angle_span_deg > 1.0f) {
+            const double ma = sum_a / static_cast<double>(frames.size());
+            const double mr = sum_r / static_cast<double>(frames.size());
+            double cov = 0.0, var_a = 0.0;
+            for (const auto* bp : frames) {
+                const double da = static_cast<double>(bp->view_angle_deg) - ma;
+                const double dr = static_cast<double>(bp->blank_reflectance) - mr;
+                cov += da * dr;
+                var_a += da * da;
+            }
+            if (var_a > 1e-6 && mr > 0.05) {
+                stats_out.glare_slope_pct = static_cast<float>(
+                    100.0 * std::abs(cov / var_a) * static_cast<double>(stats_out.angle_span_deg) / mr);
+            }
+        }
+        const float q_abs = clampf(1.0f - cfg_.glide_lower_quantile, 0.50f, 0.95f);
+        std::vector<float> col(frames.size());
+        for (int x = 0; x < L; ++x) {
+            for (size_t fi = 0; fi < frames.size(); ++fi) col[fi] = aligned_sig[fi][static_cast<size_t>(x)];
+            std::sort(col.begin(), col.end());
+            const float fidx = q_abs * static_cast<float>(col.size() - 1);
+            const size_t i0 = static_cast<size_t>(std::floor(fidx));
+            const size_t i1 = std::min(col.size() - 1, i0 + 1);
+            const float frac = fidx - static_cast<float>(i0);
+            agg_sig[static_cast<size_t>(x)] = col[i0] * (1.0f - frac) + col[i1] * frac;
         }
     } else if (cfg_.burst_agg_mode == LfaBurstAggMode::ProfileMean) {
         const double inv_n = 1.0 / static_cast<double>(frames.size());
@@ -3447,6 +4281,21 @@ ResultPacket LfaComputer::computeRegisteredBurstAverage(int max_frames) const {
     pkt.status.message = q.valid ? "Registered burst capture complete" : "Burst quantification failed";
 
     if (q.valid) {
+        const bool burst_linear_diff = (cfg_.calibration_mode == LfaCalibrationMode::SmartFiducial &&
+                                        last_cal_stats_.applied && last_cal_stats_.fallback.empty());
+        auto scoreBurstLine = [&](LfaLineMeasurement& m) {
+            if (burst_linear_diff) {
+                const float norm_drop = m.signal / std::max(1.0f, 255.0f * cfg_.visual_scorecard.card_white_reflectance);
+                m.visual_score = cfg_.visual_scorecard.mapLinearDropToScore(norm_drop);
+            } else if (cfg_.calibration_mode != LfaCalibrationMode::Legacy) {
+                m.visual_score = cfg_.visual_scorecard.mapLinearDropToScore(m.signal / 255.0f);
+            } else {
+                m.visual_score = cfg_.visual_scorecard.mapSrgbDropToScore(m.signal / 255.0f);
+            }
+        };
+        scoreBurstLine(q.control);
+        for (auto& tm : q.tests) scoreBurstLine(tm);
+
         const float step = latest.pose.px_per_mm / std::max(1e-3f, canon_ppm);
         const float rad_c = latest.pose.angle_deg * 0.017453292519943295f;
         const float live_cx = use_profile_mode ? latest.control_x_patch : q.control_x_patch;
@@ -3457,7 +4306,7 @@ ResultPacket LfaComputer::computeRegisteredBurstAverage(int max_frames) const {
         const float ctrl_wy = latest.pose.cy + u_c * std::sin(rad_c) + v_c * std::cos(rad_c);
         pkt.data_json = buildDataJson(latest.pose, q, focus_sum * inv_n, glare_sum * inv_n, rolling_stats,
                                       static_cast<float>(pw) * step, static_cast<float>(ph) * step,
-                                      ctrl_wx, ctrl_wy);
+                                      ctrl_wx, ctrl_wy, &last_cal_stats_);
         appendViewfinderGuideOverlays(pkt, latest.img_w, latest.img_h);
         appendOverlays(pkt, latest.pose, pw, ph, step, canon_ppm, &q, "#22c55e",
                        live_cx, live_cy, rolling_stats.latest_scale_to_ref);

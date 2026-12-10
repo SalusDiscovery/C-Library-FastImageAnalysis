@@ -1,0 +1,153 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 540" width="1240" height="540">
+  <defs>
+    <style>
+      .title { font: 700 19px system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; fill: #0f172a; }
+      .sub { font: 400 13px system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; fill: #475569; }
+      .sec { font: 700 13px system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; fill: #ffffff; letter-spacing: 0.4px; }
+      .bt { font: 700 12.5px system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; fill: #0f172a; }
+      .bs { font: 400 11px system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; fill: #334155; }
+      .eq { font: 600 11px ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace; fill: #1e293b; }
+      .warn-t { font: 700 12.5px system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; fill: #991b1b; }
+      .warn-s { font: 500 11.5px system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; fill: #7f1d1d; }
+    </style>
+    <marker id="ar" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <marker id="ag" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#059669"/>
+    </marker>
+  </defs>
+
+  <rect width="1240" height="540" fill="#ffffff" rx="12"/>
+  <rect width="1240" height="62" fill="#f8fafc" rx="12"/>
+  <line x1="0" y1="62" x2="1240" y2="62" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="26" y="30" class="title">Figure 4. Inside the Smartphone ISP: Forward Distortion vs. Exact Non-Commutative Inverse Order</text>
+  <text x="26" y="50" class="sub">Because f_CRF(·) is nonlinear and M_CCM mixes channels, operators do NOT commute: you must invert CRF before CCM, and CCM before Kubelka-Munk.</text>
+
+  <!-- FORWARD ISP ROW -->
+  <rect x="24" y="82" width="1192" height="142" rx="10" fill="#fef2f2" stroke="#fca5a5" stroke-width="1.5"/>
+  <rect x="24" y="82" width="1192" height="26" rx="10" fill="#b91c1c"/>
+  <text x="38" y="99" class="sec">FORWARD SMARTPHONE ISP PIPELINE (RAW LINEAR LIGHT → CONSUMER 8-BIT sRGB / WebRTC FRAME)</text>
+
+  <!-- Boxes 1..6 -->
+  <g transform="translate(38, 120)">
+    <rect width="156" height="90" rx="8" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="10" y="20" class="bt">1. Linear Sensor RAW</text>
+    <text x="10" y="38" class="bs">Bayer demosaic +</text>
+    <text x="10" y="53" class="bs">black level subtract</text>
+    <text x="10" y="76" class="eq">ρ = [ρ_R, ρ_G, ρ_B]ᵀ</text>
+  </g>
+  <line x1="194" y1="165" x2="218" y2="165" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+
+  <g transform="translate(222, 120)">
+    <rect width="160" height="90" rx="8" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="10" y="20" class="bt">2. AE + Auto WB</text>
+    <text x="10" y="38" class="bs">Diagonal von Kries</text>
+    <text x="10" y="53" class="bs">gain scaling (varies!)</text>
+    <text x="10" y="76" class="eq">ρ' = τ·diag(g_R,g_G,g_B)ρ</text>
+  </g>
+  <line x1="382" y1="165" x2="406" y2="165" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+
+  <g transform="translate(410, 120)">
+    <rect width="194" height="90" rx="8" fill="#fff7ed" stroke="#f97316" stroke-width="2"/>
+    <text x="10" y="20" class="bt">3. CCT-Dependent CCM</text>
+    <text x="10" y="38" class="bs">Mixes R,G,B to boost chroma!</text>
+    <text x="10" y="55" class="eq">G_lin=-0.26R+1.54G-0.28B</text>
+    <text x="10" y="76" class="bs" fill="#c2410c">Shifts dynamically with CCT</text>
+  </g>
+  <line x1="604" y1="165" x2="628" y2="165" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+
+  <g transform="translate(632, 120)">
+    <rect width="188" height="90" rx="8" fill="#fff7ed" stroke="#dc2626" stroke-width="2"/>
+    <text x="10" y="20" class="bt">4. Tone Curve / CRF</text>
+    <text x="10" y="38" class="bs">sRGB γ≈2.2 + proprietary</text>
+    <text x="10" y="53" class="bs">S-curve + local HDR map</text>
+    <text x="10" y="76" class="eq">y_c = f_CRF( x_lin,c )</text>
+  </g>
+  <line x1="820" y1="165" x2="844" y2="165" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+
+  <g transform="translate(848, 120)">
+    <rect width="166" height="90" rx="8" fill="#fff" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="10" y="20" class="bt">5. Sharpen + Denoise</text>
+    <text x="10" y="38" class="bs">Unsharp mask halos</text>
+    <text x="10" y="53" class="bs">around dark C/T lines</text>
+    <text x="10" y="76" class="bs">+ spatial noise filter</text>
+  </g>
+  <line x1="1014" y1="165" x2="1038" y2="165" stroke="#475569" stroke-width="2" marker-end="url(#ar)"/>
+
+  <g transform="translate(1042, 120)">
+    <rect width="158" height="90" rx="8" fill="#fee2e2" stroke="#ef4444" stroke-width="1.5"/>
+    <text x="10" y="20" class="bt">6. 8-bit Quant + Clip</text>
+    <text x="10" y="38" class="bs">RGBA8 [0..255] via</text>
+    <text x="10" y="53" class="bs">WebRTC / JPEG 4:2:0</text>
+    <text x="10" y="76" class="eq">Chroma subsampling!</text>
+  </g>
+
+  <!-- STRICT INVERSE PIPELINE ROW -->
+  <rect x="24" y="246" width="1192" height="142" rx="10" fill="#ecfdf5" stroke="#6ee7b7" stroke-width="1.5"/>
+  <rect x="24" y="246" width="1192" height="26" rx="10" fill="#047857"/>
+  <text x="38" y="263" class="sec">STRICT MATHEMATICAL INVERSE PIPELINE (INVERT OUTERMOST NONLINEARITIES FIRST!)</text>
+
+  <g transform="translate(38, 284)">
+    <rect width="210" height="90" rx="8" fill="#fff" stroke="#10b981" stroke-width="1.8"/>
+    <text x="10" y="20" class="bt">Inv-1. Neutral Wedge PCHIP</text>
+    <text x="10" y="38" class="bs">Fit f⁻¹_c(y) per channel from</text>
+    <text x="10" y="53" class="bs">6 matte gray patches (0.05–0.90)</text>
+    <text x="10" y="75" class="eq">→ Removes CRF, AE &amp; Flare</text>
+  </g>
+  <line x1="248" y1="329" x2="274" y2="329" stroke="#059669" stroke-width="2.2" marker-end="url(#ag)"/>
+
+  <g transform="translate(278, 284)">
+    <rect width="234" height="90" rx="8" fill="#fff" stroke="#10b981" stroke-width="1.8"/>
+    <text x="10" y="20" class="bt">Inv-2. Root-Poly CCM (3×6)</text>
+    <text x="10" y="38" class="bs">Fit Finlayson deg-2 root-poly on</text>
+    <text x="10" y="53" class="bs">linearized gray + 7 color swatches</text>
+    <text x="10" y="75" class="eq">→ Removes CCM, SSF &amp; CCT</text>
+  </g>
+  <line x1="512" y1="329" x2="538" y2="329" stroke="#059669" stroke-width="2.2" marker-end="url(#ag)"/>
+
+  <g transform="translate(542, 284)">
+    <rect width="206" height="90" rx="8" fill="#fff" stroke="#10b981" stroke-width="1.8"/>
+    <text x="10" y="20" class="bt">Inv-3. Shading &amp; PSF Gate</text>
+    <text x="10" y="38" class="bs">Divide by smooth local ALS</text>
+    <text x="10" y="53" class="bs">bg(x) in LINEAR space; gate</text>
+    <text x="10" y="75" class="eq">σ_PSF &lt; 0.25mm (or deconvolve)</text>
+  </g>
+  <line x1="748" y1="329" x2="774" y2="329" stroke="#059669" stroke-width="2.2" marker-end="url(#ag)"/>
+
+  <g transform="translate(778, 284)">
+    <rect width="206" height="90" rx="8" fill="#fff" stroke="#10b981" stroke-width="1.8"/>
+    <text x="10" y="20" class="bt">Inv-4. Saunderson + KM</text>
+    <text x="10" y="38" class="bs">Invert k₁,k₂ boundary optics,</text>
+    <text x="10" y="53" class="bs">then F(R∞) = (1-R∞)²/(2R∞)</text>
+    <text x="10" y="75" class="eq">Δ(K/S) = F(R_line) - F(R_bg)</text>
+  </g>
+  <line x1="984" y1="329" x2="1010" y2="329" stroke="#059669" stroke-width="2.2" marker-end="url(#ag)"/>
+
+  <g transform="translate(1014, 284)">
+    <rect width="186" height="90" rx="8" fill="#d1fae5" stroke="#059669" stroke-width="2"/>
+    <text x="10" y="20" class="bt">Inv-5. Physical AUC</text>
+    <text x="10" y="38" class="bs">Integrate Δ(K/S) over mm</text>
+    <text x="10" y="53" class="bs">using fiducial px/mm scale</text>
+    <text x="10" y="75" class="eq">Invariant across phones!</text>
+  </g>
+
+  <!-- TWO CRITICAL SUBTLETIES BOXES -->
+  <g transform="translate(24, 410)">
+    <rect width="584" height="108" rx="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.8"/>
+    <text x="16" y="24" class="warn-t" fill="#92400e">SUBTLETY A: Why a Neutral Grayscale Wedge Alone Cannot Fix Camera Variation</text>
+    <text x="16" y="46" class="bs">On any neutral gray patch, R = G = B = ρ. Every row of a valid CCM sums to 1.0:</text>
+    <text x="16" y="66" class="eq">G_out = (-0.26 + 1.54 - 0.28) · ρ = 1.00 · ρ   ← Off-diagonal cross-talk vanishes on gray!</text>
+    <text x="16" y="88" class="bs">On a red/magenta AuNP line (R ≫ G), -0.26·R slashes G_out far below true green reflectance.</text>
+    <text x="16" y="102" class="bs" font-weight="700">→ Chromatic swatches are mathematically mandatory to observe and invert the CCM.</text>
+  </g>
+
+  <g transform="translate(632, 410)">
+    <rect width="584" height="108" rx="10" fill="#fef2f2" stroke="#ef4444" stroke-width="1.8"/>
+    <text x="16" y="24" class="warn-t">SUBTLETY B: Local Tone Mapping (HDR) &amp; Spatial Proximity</text>
+    <text x="16" y="46" class="bs">Modern iOS/Android ISPs apply spatially varying local tone mapping (LTM) and highlight recovery:</text>
+    <text x="16" y="66" class="eq">y(x) = f_local( x_lin(x) ; neighborhood_mean(x) )</text>
+    <text x="16" y="88" class="bs">A calibration card held 5 cm away experiences a DIFFERENT local tone curve than the strip.</text>
+    <text x="16" y="102" class="bs" font-weight="700">→ Placing the neutral wedge &amp; swatches immediately adjacent (&lt;5 mm) keeps LTM matched!</text>
+  </g>
+</svg>

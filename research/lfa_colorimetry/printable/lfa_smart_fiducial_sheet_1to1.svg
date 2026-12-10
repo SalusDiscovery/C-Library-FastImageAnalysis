@@ -1,0 +1,1115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="279.4mm" height="215.9mm" viewBox="0 0 279.4 215.9">
+  <g id="page-background">
+    <rect width="279.4" height="215.9" fill="#ffffff"/>
+  </g>
+
+  
+  <g id="datum-trim-lines">
+    <line x1="10.00" y1="10.00" x2="245.00" y2="10.00" stroke="#000000" stroke-width="0.28"/>
+    <line x1="10.00" y1="10.00" x2="10.00" y2="175.00" stroke="#000000" stroke-width="0.28"/>
+    <circle cx="10.00" cy="10.00" r="0.85" fill="none" stroke="#000000" stroke-width="0.22"/>
+    <text x="15.00" y="12.20" font-family="Helvetica, Arial, sans-serif" font-size="1.95" font-weight="700" fill="#111111">TOP TRIM DATUM (Y = 10.00 mm • 5.00 mm ABOVE STICKER [0,0] CUT • 3.00 mm ABOVE GRAY BLEED)</text>
+    <text x="12.20" y="174.00" transform="rotate(-90 12.20 174.00)" font-family="Helvetica, Arial, sans-serif" font-size="1.95" font-weight="700" fill="#111111">LEFT TRIM DATUM (X = 10.00 mm • 5.00 mm LEFT OF STICKER [0,0] CUT • 3.00 mm LEFT OF BLEED)</text>
+  </g>
+
+  <g id="stickers-24x-artwork">
+    
+    <g id="sticker-0001" transform="translate(31.50, 32.50)">
+      <g id="gray-tile-0001"><rect x="-18.50" y="-19.50" width="37.00" height="39.00" fill="#bcbcbc"/></g>
+      <g id="scorecard-0001"><rect x="-14.50" y="-7.65" width="7.50" height="15.30" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text></g>
+      <g id="tc-0001">
+      <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+      <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text></g>
+      <g id="barcode-code128c-0001"><rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-3.190" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-0.550" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="0.110" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="1.650" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="2.530" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/></g>
+      <g id="id-text-0001"><text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0001</text></g>
+      <g id="fiducials-0001">
+      <g id="fid-tl-0001" transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-tr-0001" transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-bl-0001" transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-br-0001" transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g></g>
+    </g>
+    <g id="sticker-0002" transform="translate(70.50, 32.50)">
+      <g id="gray-tile-0002"><rect x="-18.50" y="-19.50" width="37.00" height="39.00" fill="#bcbcbc"/></g>
+      <g id="scorecard-0002"><rect x="-14.50" y="-7.65" width="7.50" height="15.30" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text></g>
+      <g id="tc-0002">
+      <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+      <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text></g>
+      <g id="barcode-code128c-0002"><rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-3.190" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-0.550" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="0.330" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="1.650" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="2.530" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/></g>
+      <g id="id-text-0002"><text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0002</text></g>
+      <g id="fiducials-0002">
+      <g id="fid-tl-0002" transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-tr-0002" transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-bl-0002" transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-br-0002" transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g></g>
+    </g>
+    <g id="sticker-0003" transform="translate(109.50, 32.50)">
+      <g id="gray-tile-0003"><rect x="-18.50" y="-19.50" width="37.00" height="39.00" fill="#bcbcbc"/></g>
+      <g id="scorecard-0003"><rect x="-14.50" y="-7.65" width="7.50" height="15.30" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text></g>
+      <g id="tc-0003">
+      <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+      <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text></g>
+      <g id="barcode-code128c-0003"><rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-3.190" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-0.770" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-0.110" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="1.870" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="2.750" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/></g>
+      <g id="id-text-0003"><text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0003</text></g>
+      <g id="fiducials-0003">
+      <g id="fid-tl-0003" transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-tr-0003" transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-bl-0003" transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-br-0003" transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g></g>
+    </g>
+    <g id="sticker-0004" transform="translate(148.50, 32.50)">
+      <g id="gray-tile-0004"><rect x="-18.50" y="-19.50" width="37.00" height="39.00" fill="#bcbcbc"/></g>
+      <g id="scorecard-0004"><rect x="-14.50" y="-7.65" width="7.50" height="15.30" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text></g>
+      <g id="tc-0004">
+      <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+      <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text></g>
+      <g id="barcode-code128c-0004"><rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-3.190" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-0.770" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="0.110" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="1.870" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="2.750" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/></g>
+      <g id="id-text-0004"><text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0004</text></g>
+      <g id="fiducials-0004">
+      <g id="fid-tl-0004" transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-tr-0004" transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-bl-0004" transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-br-0004" transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g></g>
+    </g>
+    <g id="sticker-0005" transform="translate(187.50, 32.50)">
+      <g id="gray-tile-0005"><rect x="-18.50" y="-19.50" width="37.00" height="39.00" fill="#bcbcbc"/></g>
+      <g id="scorecard-0005"><rect x="-14.50" y="-7.65" width="7.50" height="15.30" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text></g>
+      <g id="tc-0005">
+      <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+      <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text></g>
+      <g id="barcode-code128c-0005"><rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-3.190" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-0.550" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="0.110" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="1.430" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="2.310" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/></g>
+      <g id="id-text-0005"><text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0005</text></g>
+      <g id="fiducials-0005">
+      <g id="fid-tl-0005" transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-tr-0005" transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-bl-0005" transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-br-0005" transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g></g>
+    </g>
+    <g id="sticker-0006" transform="translate(226.50, 32.50)">
+      <g id="gray-tile-0006"><rect x="-18.50" y="-19.50" width="37.00" height="39.00" fill="#bcbcbc"/></g>
+      <g id="scorecard-0006"><rect x="-14.50" y="-7.65" width="7.50" height="15.30" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text></g>
+      <g id="tc-0006">
+      <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+      <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text></g>
+      <g id="barcode-code128c-0006"><rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-3.190" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-0.770" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="0.110" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="1.650" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="2.530" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/></g>
+      <g id="id-text-0006"><text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0006</text></g>
+      <g id="fiducials-0006">
+      <g id="fid-tl-0006" transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-tr-0006" transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-bl-0006" transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-br-0006" transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g></g>
+    </g>
+    <g id="sticker-0007" transform="translate(31.50, 73.50)">
+      <g id="gray-tile-0007"><rect x="-18.50" y="-19.50" width="37.00" height="39.00" fill="#bcbcbc"/></g>
+      <g id="scorecard-0007"><rect x="-14.50" y="-7.65" width="7.50" height="15.30" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text></g>
+      <g id="tc-0007">
+      <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+      <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text></g>
+      <g id="barcode-code128c-0007"><rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-3.190" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-0.770" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="0.330" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="1.650" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="2.530" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/></g>
+      <g id="id-text-0007"><text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0007</text></g>
+      <g id="fiducials-0007">
+      <g id="fid-tl-0007" transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-tr-0007" transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-bl-0007" transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-br-0007" transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g></g>
+    </g>
+    <g id="sticker-0008" transform="translate(70.50, 73.50)">
+      <g id="gray-tile-0008"><rect x="-18.50" y="-19.50" width="37.00" height="39.00" fill="#bcbcbc"/></g>
+      <g id="scorecard-0008"><rect x="-14.50" y="-7.65" width="7.50" height="15.30" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text></g>
+      <g id="tc-0008">
+      <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+      <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text></g>
+      <g id="barcode-code128c-0008"><rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-3.190" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-0.550" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="0.330" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="1.870" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="2.970" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/></g>
+      <g id="id-text-0008"><text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0008</text></g>
+      <g id="fiducials-0008">
+      <g id="fid-tl-0008" transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-tr-0008" transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-bl-0008" transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-br-0008" transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g></g>
+    </g>
+    <g id="sticker-0009" transform="translate(109.50, 73.50)">
+      <g id="gray-tile-0009"><rect x="-18.50" y="-19.50" width="37.00" height="39.00" fill="#bcbcbc"/></g>
+      <g id="scorecard-0009"><rect x="-14.50" y="-7.65" width="7.50" height="15.30" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text></g>
+      <g id="tc-0009">
+      <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+      <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text></g>
+      <g id="barcode-code128c-0009"><rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-3.190" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-0.550" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="0.110" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="1.870" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="2.530" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/></g>
+      <g id="id-text-0009"><text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0009</text></g>
+      <g id="fiducials-0009">
+      <g id="fid-tl-0009" transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-tr-0009" transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-bl-0009" transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-br-0009" transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g></g>
+    </g>
+    <g id="sticker-0010" transform="translate(148.50, 73.50)">
+      <g id="gray-tile-0010"><rect x="-18.50" y="-19.50" width="37.00" height="39.00" fill="#bcbcbc"/></g>
+      <g id="scorecard-0010"><rect x="-14.50" y="-7.65" width="7.50" height="15.30" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text></g>
+      <g id="tc-0010">
+      <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+      <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text></g>
+      <g id="barcode-code128c-0010"><rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-3.190" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-0.550" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="0.330" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="1.870" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="2.750" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/></g>
+      <g id="id-text-0010"><text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0010</text></g>
+      <g id="fiducials-0010">
+      <g id="fid-tl-0010" transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-tr-0010" transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-bl-0010" transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-br-0010" transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g></g>
+    </g>
+    <g id="sticker-0011" transform="translate(187.50, 73.50)">
+      <g id="gray-tile-0011"><rect x="-18.50" y="-19.50" width="37.00" height="39.00" fill="#bcbcbc"/></g>
+      <g id="scorecard-0011"><rect x="-14.50" y="-7.65" width="7.50" height="15.30" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text></g>
+      <g id="tc-0011">
+      <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+      <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text></g>
+      <g id="barcode-code128c-0011"><rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-3.190" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-0.330" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="0.330" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="1.870" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="2.530" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/></g>
+      <g id="id-text-0011"><text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0011</text></g>
+      <g id="fiducials-0011">
+      <g id="fid-tl-0011" transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-tr-0011" transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-bl-0011" transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-br-0011" transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g></g>
+    </g>
+    <g id="sticker-0012" transform="translate(226.50, 73.50)">
+      <g id="gray-tile-0012"><rect x="-18.50" y="-19.50" width="37.00" height="39.00" fill="#bcbcbc"/></g>
+      <g id="scorecard-0012"><rect x="-14.50" y="-7.65" width="7.50" height="15.30" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text></g>
+      <g id="tc-0012">
+      <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+      <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text></g>
+      <g id="barcode-code128c-0012"><rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-3.190" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-0.990" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-0.110" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="2.090" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="2.750" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/></g>
+      <g id="id-text-0012"><text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0012</text></g>
+      <g id="fiducials-0012">
+      <g id="fid-tl-0012" transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-tr-0012" transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-bl-0012" transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-br-0012" transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g></g>
+    </g>
+    <g id="sticker-0013" transform="translate(31.50, 114.50)">
+      <g id="gray-tile-0013"><rect x="-18.50" y="-19.50" width="37.00" height="39.00" fill="#bcbcbc"/></g>
+      <g id="scorecard-0013"><rect x="-14.50" y="-7.65" width="7.50" height="15.30" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text></g>
+      <g id="tc-0013">
+      <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+      <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text></g>
+      <g id="barcode-code128c-0013"><rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-3.190" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-0.770" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-0.110" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="2.090" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="2.750" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/></g>
+      <g id="id-text-0013"><text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0013</text></g>
+      <g id="fiducials-0013">
+      <g id="fid-tl-0013" transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-tr-0013" transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-bl-0013" transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-br-0013" transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g></g>
+    </g>
+    <g id="sticker-0014" transform="translate(70.50, 114.50)">
+      <g id="gray-tile-0014"><rect x="-18.50" y="-19.50" width="37.00" height="39.00" fill="#bcbcbc"/></g>
+      <g id="scorecard-0014"><rect x="-14.50" y="-7.65" width="7.50" height="15.30" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text></g>
+      <g id="tc-0014">
+      <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+      <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text></g>
+      <g id="barcode-code128c-0014"><rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-3.190" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-0.770" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="0.110" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="1.650" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/></g>
+      <g id="id-text-0014"><text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0014</text></g>
+      <g id="fiducials-0014">
+      <g id="fid-tl-0014" transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-tr-0014" transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-bl-0014" transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-br-0014" transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g></g>
+    </g>
+    <g id="sticker-0015" transform="translate(109.50, 114.50)">
+      <g id="gray-tile-0015"><rect x="-18.50" y="-19.50" width="37.00" height="39.00" fill="#bcbcbc"/></g>
+      <g id="scorecard-0015"><rect x="-14.50" y="-7.65" width="7.50" height="15.30" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text></g>
+      <g id="tc-0015">
+      <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+      <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text></g>
+      <g id="barcode-code128c-0015"><rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-3.190" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-0.990" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="0.110" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="2.090" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="2.750" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/></g>
+      <g id="id-text-0015"><text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0015</text></g>
+      <g id="fiducials-0015">
+      <g id="fid-tl-0015" transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-tr-0015" transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-bl-0015" transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-br-0015" transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g></g>
+    </g>
+    <g id="sticker-0016" transform="translate(148.50, 114.50)">
+      <g id="gray-tile-0016"><rect x="-18.50" y="-19.50" width="37.00" height="39.00" fill="#bcbcbc"/></g>
+      <g id="scorecard-0016"><rect x="-14.50" y="-7.65" width="7.50" height="15.30" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text></g>
+      <g id="tc-0016">
+      <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+      <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text></g>
+      <g id="barcode-code128c-0016"><rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-3.190" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-0.770" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="0.110" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="1.870" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/></g>
+      <g id="id-text-0016"><text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0016</text></g>
+      <g id="fiducials-0016">
+      <g id="fid-tl-0016" transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-tr-0016" transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-bl-0016" transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-br-0016" transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g></g>
+    </g>
+    <g id="sticker-0017" transform="translate(187.50, 114.50)">
+      <g id="gray-tile-0017"><rect x="-18.50" y="-19.50" width="37.00" height="39.00" fill="#bcbcbc"/></g>
+      <g id="scorecard-0017"><rect x="-14.50" y="-7.65" width="7.50" height="15.30" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text></g>
+      <g id="tc-0017">
+      <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+      <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text></g>
+      <g id="barcode-code128c-0017"><rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-3.190" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-0.770" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="0.330" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="1.430" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="2.530" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/></g>
+      <g id="id-text-0017"><text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0017</text></g>
+      <g id="fiducials-0017">
+      <g id="fid-tl-0017" transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-tr-0017" transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-bl-0017" transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-br-0017" transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g></g>
+    </g>
+    <g id="sticker-0018" transform="translate(226.50, 114.50)">
+      <g id="gray-tile-0018"><rect x="-18.50" y="-19.50" width="37.00" height="39.00" fill="#bcbcbc"/></g>
+      <g id="scorecard-0018"><rect x="-14.50" y="-7.65" width="7.50" height="15.30" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text></g>
+      <g id="tc-0018">
+      <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+      <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text></g>
+      <g id="barcode-code128c-0018"><rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-3.190" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-0.550" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="0.550" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="1.870" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="2.970" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/></g>
+      <g id="id-text-0018"><text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0018</text></g>
+      <g id="fiducials-0018">
+      <g id="fid-tl-0018" transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-tr-0018" transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-bl-0018" transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-br-0018" transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g></g>
+    </g>
+    <g id="sticker-0019" transform="translate(31.50, 155.50)">
+      <g id="gray-tile-0019"><rect x="-18.50" y="-19.50" width="37.00" height="39.00" fill="#bcbcbc"/></g>
+      <g id="scorecard-0019"><rect x="-14.50" y="-7.65" width="7.50" height="15.30" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text></g>
+      <g id="tc-0019">
+      <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+      <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text></g>
+      <g id="barcode-code128c-0019"><rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-3.190" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-0.550" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-0.110" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="2.090" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="2.530" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/></g>
+      <g id="id-text-0019"><text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0019</text></g>
+      <g id="fiducials-0019">
+      <g id="fid-tl-0019" transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-tr-0019" transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-bl-0019" transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-br-0019" transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g></g>
+    </g>
+    <g id="sticker-0020" transform="translate(70.50, 155.50)">
+      <g id="gray-tile-0020"><rect x="-18.50" y="-19.50" width="37.00" height="39.00" fill="#bcbcbc"/></g>
+      <g id="scorecard-0020"><rect x="-14.50" y="-7.65" width="7.50" height="15.30" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text></g>
+      <g id="tc-0020">
+      <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+      <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text></g>
+      <g id="barcode-code128c-0020"><rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-3.190" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-0.550" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="0.110" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="1.430" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="2.090" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/></g>
+      <g id="id-text-0020"><text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0020</text></g>
+      <g id="fiducials-0020">
+      <g id="fid-tl-0020" transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-tr-0020" transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-bl-0020" transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-br-0020" transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g></g>
+    </g>
+    <g id="sticker-0021" transform="translate(109.50, 155.50)">
+      <g id="gray-tile-0021"><rect x="-18.50" y="-19.50" width="37.00" height="39.00" fill="#bcbcbc"/></g>
+      <g id="scorecard-0021"><rect x="-14.50" y="-7.65" width="7.50" height="15.30" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text></g>
+      <g id="tc-0021">
+      <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+      <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text></g>
+      <g id="barcode-code128c-0021"><rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-3.190" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-0.770" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="0.330" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="1.870" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="2.530" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/></g>
+      <g id="id-text-0021"><text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0021</text></g>
+      <g id="fiducials-0021">
+      <g id="fid-tl-0021" transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-tr-0021" transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-bl-0021" transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-br-0021" transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g></g>
+    </g>
+    <g id="sticker-0022" transform="translate(148.50, 155.50)">
+      <g id="gray-tile-0022"><rect x="-18.50" y="-19.50" width="37.00" height="39.00" fill="#bcbcbc"/></g>
+      <g id="scorecard-0022"><rect x="-14.50" y="-7.65" width="7.50" height="15.30" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text></g>
+      <g id="tc-0022">
+      <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+      <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text></g>
+      <g id="barcode-code128c-0022"><rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-3.190" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-0.550" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="0.330" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="1.430" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="2.750" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/></g>
+      <g id="id-text-0022"><text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0022</text></g>
+      <g id="fiducials-0022">
+      <g id="fid-tl-0022" transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-tr-0022" transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-bl-0022" transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-br-0022" transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g></g>
+    </g>
+    <g id="sticker-0023" transform="translate(187.50, 155.50)">
+      <g id="gray-tile-0023"><rect x="-18.50" y="-19.50" width="37.00" height="39.00" fill="#bcbcbc"/></g>
+      <g id="scorecard-0023"><rect x="-14.50" y="-7.65" width="7.50" height="15.30" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text></g>
+      <g id="tc-0023">
+      <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+      <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text></g>
+      <g id="barcode-code128c-0023"><rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-3.190" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-0.550" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="0.110" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="1.870" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="2.750" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/></g>
+      <g id="id-text-0023"><text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0023</text></g>
+      <g id="fiducials-0023">
+      <g id="fid-tl-0023" transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-tr-0023" transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-bl-0023" transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-br-0023" transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g></g>
+    </g>
+    <g id="sticker-0024" transform="translate(226.50, 155.50)">
+      <g id="gray-tile-0024"><rect x="-18.50" y="-19.50" width="37.00" height="39.00" fill="#bcbcbc"/></g>
+      <g id="scorecard-0024"><rect x="-14.50" y="-7.65" width="7.50" height="15.30" rx="0.6" fill="#ffffff" stroke="#334155" stroke-width="0.18"/><rect x="-11.65" y="-6.93" width="4.15" height="0.90" fill="#fcf7fb" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-5.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">1</text><rect x="-11.65" y="-5.31" width="4.15" height="0.90" fill="#f9f3f6" stroke="#cbd5e1" stroke-width="0.08"/><text x="-13.05" y="-4.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">2</text><rect x="-11.65" y="-3.69" width="4.15" height="0.90" fill="#f6edef" stroke="none" stroke-width="0"/><text x="-13.05" y="-2.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">3</text><rect x="-11.65" y="-2.07" width="4.15" height="0.90" fill="#f4e7eb" stroke="none" stroke-width="0"/><text x="-13.05" y="-1.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">4</text><rect x="-11.65" y="-0.45" width="4.15" height="0.90" fill="#edd3da" stroke="none" stroke-width="0"/><text x="-13.05" y="0.50" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">5</text><rect x="-11.65" y="1.17" width="4.15" height="0.90" fill="#deafbf" stroke="none" stroke-width="0"/><text x="-13.05" y="2.12" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">6</text><rect x="-11.65" y="2.79" width="4.15" height="0.90" fill="#cd7f99" stroke="none" stroke-width="0"/><text x="-13.05" y="3.74" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">7</text><rect x="-11.65" y="4.41" width="4.15" height="0.90" fill="#ba3664" stroke="none" stroke-width="0"/><text x="-13.05" y="5.36" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">8</text><rect x="-11.65" y="6.03" width="4.15" height="0.90" fill="#ae1d3c" stroke="none" stroke-width="0"/><text x="-13.05" y="6.98" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">9</text></g>
+      <g id="tc-0024">
+      <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
+      <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
+      <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text></g>
+      <g id="barcode-code128c-0024"><rect x="-6.270" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-5.610" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="-4.950" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-3.850" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-3.190" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-2.310" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="-1.430" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="-0.550" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="0.110" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="0.990" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="2.090" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="2.530" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="3.410" y="-15.500" width="0.440" height="6.000" fill="#111111"/><rect x="4.510" y="-15.500" width="0.660" height="6.000" fill="#111111"/><rect x="5.390" y="-15.500" width="0.220" height="6.000" fill="#111111"/><rect x="5.830" y="-15.500" width="0.440" height="6.000" fill="#111111"/></g>
+      <g id="id-text-0024"><text x="0" y="14.745" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="6.25" font-weight="700" fill="#111111">0024</text></g>
+      <g id="fiducials-0024">
+      <g id="fid-tl-0024" transform="translate(11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#dddddd"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#e57368"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-tr-0024" transform="translate(11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#cf2e26"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-bl-0024" transform="translate(-11.500, -12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#9e9e9e"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#8e1515"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g>
+      <g id="fid-br-0024" transform="translate(-11.500, 12.500) rotate(90)">
+        <rect x="-3.000" y="-3.000" width="6.000" height="3.000" fill="#f5f5f5"/>
+        <polygon points="-3.000,-3.000 0.1312,-3.000 -0.1312,0 -3.000,0" fill="#141414"/>
+        <rect x="-3.000" y="0" width="3.000" height="3.000" fill="#767676"/>
+        <rect x="0" y="0" width="3.000" height="3.000" fill="#bfbfbf"/>
+        <rect x="-3.000" y="-3.000" width="6.000" height="6.000" fill="none" stroke="#111111" stroke-width="0.22"/>
+      </g></g>
+    </g>
+  </g>
+
+  <g id="spectro-lot-swatches">
+    <text x="258.0" y="13.5" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" font-weight="700" fill="#065f46">LOT SPECTRO</text>
+    <rect x="252.00" y="16.00" width="12.0" height="12.0" fill="#f5f5f5" stroke="#333333" stroke-width="0.22"/>
+    <text x="258.00" y="31.00" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" font-weight="700" fill="#1e293b">W90</text>
+    <rect x="252.00" y="35.00" width="12.0" height="12.0" fill="#dddddd" stroke="#333333" stroke-width="0.22"/>
+    <text x="258.00" y="50.00" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" font-weight="700" fill="#1e293b">G72</text>
+    <rect x="252.00" y="54.00" width="12.0" height="12.0" fill="#bfbfbf" stroke="#333333" stroke-width="0.22"/>
+    <text x="258.00" y="69.00" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" font-weight="700" fill="#1e293b">G52</text>
+    <rect x="252.00" y="73.00" width="12.0" height="12.0" fill="#9e9e9e" stroke="#333333" stroke-width="0.22"/>
+    <text x="258.00" y="88.00" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" font-weight="700" fill="#1e293b">G34</text>
+    <rect x="252.00" y="92.00" width="12.0" height="12.0" fill="#767676" stroke="#333333" stroke-width="0.22"/>
+    <text x="258.00" y="107.00" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" font-weight="700" fill="#1e293b">G18</text>
+    <rect x="252.00" y="111.00" width="12.0" height="12.0" fill="#141414" stroke="#333333" stroke-width="0.22"/>
+    <text x="258.00" y="126.00" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" font-weight="700" fill="#1e293b">K05</text>
+    <rect x="252.00" y="130.00" width="12.0" height="12.0" fill="#e57368" stroke="#333333" stroke-width="0.22"/>
+    <text x="258.00" y="145.00" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" font-weight="700" fill="#1e293b">R-L</text>
+    <rect x="252.00" y="149.00" width="12.0" height="12.0" fill="#cf2e26" stroke="#333333" stroke-width="0.22"/>
+    <text x="258.00" y="164.00" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" font-weight="700" fill="#1e293b">R-M</text>
+    <rect x="252.00" y="168.00" width="12.0" height="12.0" fill="#8e1515" stroke="#333333" stroke-width="0.22"/>
+    <text x="258.00" y="183.00" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" font-weight="700" fill="#1e293b">R-D</text>
+  </g>
+
+  
+  <g id="scale-ruler-100mm" transform="translate(15.0, 186.5)">
+    <rect x="0" y="0" width="100.0" height="4.8" fill="#ffffff" stroke="#000000" stroke-width="0.25"/>
+    <rect x="0" y="0" width="50.0" height="2.4" fill="#111111"/><line x1="0" y1="0" x2="0" y2="4.8" stroke="#000000" stroke-width="0.22"/><text x="0" y="7.8" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" fill="#111111">0</text><line x1="10" y1="0" x2="10" y2="4.8" stroke="#000000" stroke-width="0.22"/><text x="10" y="7.8" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" fill="#111111">10</text><line x1="20" y1="0" x2="20" y2="4.8" stroke="#000000" stroke-width="0.22"/><text x="20" y="7.8" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" fill="#111111">20</text><line x1="30" y1="0" x2="30" y2="4.8" stroke="#000000" stroke-width="0.22"/><text x="30" y="7.8" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" fill="#111111">30</text><line x1="40" y1="0" x2="40" y2="4.8" stroke="#000000" stroke-width="0.22"/><text x="40" y="7.8" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" fill="#111111">40</text><line x1="50" y1="0" x2="50" y2="4.8" stroke="#000000" stroke-width="0.22"/><text x="50" y="7.8" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" fill="#111111">50</text><line x1="60" y1="0" x2="60" y2="4.8" stroke="#000000" stroke-width="0.22"/><text x="60" y="7.8" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" fill="#111111">60</text><line x1="70" y1="0" x2="70" y2="4.8" stroke="#000000" stroke-width="0.22"/><text x="70" y="7.8" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" fill="#111111">70</text><line x1="80" y1="0" x2="80" y2="4.8" stroke="#000000" stroke-width="0.22"/><text x="80" y="7.8" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" fill="#111111">80</text><line x1="90" y1="0" x2="90" y2="4.8" stroke="#000000" stroke-width="0.22"/><text x="90" y="7.8" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" fill="#111111">90</text><line x1="100" y1="0" x2="100" y2="4.8" stroke="#000000" stroke-width="0.22"/><text x="100" y="7.8" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="2.2" fill="#111111">100</text>
+    <text x="103.5" y="3.5" font-family="Helvetica, Arial, sans-serif" font-size="2.3" font-weight="700" fill="#b91c1c">100.0 mm SCALE CHECK</text>
+  </g>
+
+  <g id="sheet-spec-footer" font-family="Helvetica, Arial, sans-serif" fill="#1e293b">
+    <text x="148.0" y="189.0" font-size="2.35" font-weight="700">L=25.0 W=23.0 SQ=6.0mm | Cut: 33.0×35.0mm (+2mm bleed, 2mm gap) | Pitch: 39.0×41.0mm</text>
+    <text x="148.0" y="192.8" font-size="2.15" fill="#334155">Window: 11.5×15.5mm (R=2.75) | T=-1.5, C=+3.5mm | Code 128C (0.22mm X-dim) | 6×4 = 24/sheet</text>
+    <text x="148.0" y="196.4" font-size="1.95" fill="#475569">Datum (10,10) → Sticker [0,0] Cut (+5.0,+5.0mm), Center (+21.5,+22.5mm) | Cutter span: 235×165mm (fits 300×200)</text>
+  </g>
+
+  <!-- Cutter die paths (magenta=33x35 outer cut, cyan=11.5x15.5 R=2.75 window). Hidden by default; unhide in AI for cutter! -->
+  <g id="cutter-die-paths-hide-to-print" display="none">
+    
+    <g id="cut-0001" transform="translate(31.50, 32.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="none" stroke="#ff00ff" stroke-width="0.15"/>
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#00aaff" stroke-width="0.15"/>
+    </g>
+    <g id="cut-0002" transform="translate(70.50, 32.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="none" stroke="#ff00ff" stroke-width="0.15"/>
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#00aaff" stroke-width="0.15"/>
+    </g>
+    <g id="cut-0003" transform="translate(109.50, 32.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="none" stroke="#ff00ff" stroke-width="0.15"/>
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#00aaff" stroke-width="0.15"/>
+    </g>
+    <g id="cut-0004" transform="translate(148.50, 32.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="none" stroke="#ff00ff" stroke-width="0.15"/>
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#00aaff" stroke-width="0.15"/>
+    </g>
+    <g id="cut-0005" transform="translate(187.50, 32.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="none" stroke="#ff00ff" stroke-width="0.15"/>
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#00aaff" stroke-width="0.15"/>
+    </g>
+    <g id="cut-0006" transform="translate(226.50, 32.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="none" stroke="#ff00ff" stroke-width="0.15"/>
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#00aaff" stroke-width="0.15"/>
+    </g>
+    <g id="cut-0007" transform="translate(31.50, 73.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="none" stroke="#ff00ff" stroke-width="0.15"/>
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#00aaff" stroke-width="0.15"/>
+    </g>
+    <g id="cut-0008" transform="translate(70.50, 73.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="none" stroke="#ff00ff" stroke-width="0.15"/>
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#00aaff" stroke-width="0.15"/>
+    </g>
+    <g id="cut-0009" transform="translate(109.50, 73.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="none" stroke="#ff00ff" stroke-width="0.15"/>
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#00aaff" stroke-width="0.15"/>
+    </g>
+    <g id="cut-0010" transform="translate(148.50, 73.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="none" stroke="#ff00ff" stroke-width="0.15"/>
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#00aaff" stroke-width="0.15"/>
+    </g>
+    <g id="cut-0011" transform="translate(187.50, 73.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="none" stroke="#ff00ff" stroke-width="0.15"/>
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#00aaff" stroke-width="0.15"/>
+    </g>
+    <g id="cut-0012" transform="translate(226.50, 73.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="none" stroke="#ff00ff" stroke-width="0.15"/>
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#00aaff" stroke-width="0.15"/>
+    </g>
+    <g id="cut-0013" transform="translate(31.50, 114.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="none" stroke="#ff00ff" stroke-width="0.15"/>
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#00aaff" stroke-width="0.15"/>
+    </g>
+    <g id="cut-0014" transform="translate(70.50, 114.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="none" stroke="#ff00ff" stroke-width="0.15"/>
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#00aaff" stroke-width="0.15"/>
+    </g>
+    <g id="cut-0015" transform="translate(109.50, 114.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="none" stroke="#ff00ff" stroke-width="0.15"/>
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#00aaff" stroke-width="0.15"/>
+    </g>
+    <g id="cut-0016" transform="translate(148.50, 114.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="none" stroke="#ff00ff" stroke-width="0.15"/>
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#00aaff" stroke-width="0.15"/>
+    </g>
+    <g id="cut-0017" transform="translate(187.50, 114.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="none" stroke="#ff00ff" stroke-width="0.15"/>
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#00aaff" stroke-width="0.15"/>
+    </g>
+    <g id="cut-0018" transform="translate(226.50, 114.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="none" stroke="#ff00ff" stroke-width="0.15"/>
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#00aaff" stroke-width="0.15"/>
+    </g>
+    <g id="cut-0019" transform="translate(31.50, 155.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="none" stroke="#ff00ff" stroke-width="0.15"/>
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#00aaff" stroke-width="0.15"/>
+    </g>
+    <g id="cut-0020" transform="translate(70.50, 155.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="none" stroke="#ff00ff" stroke-width="0.15"/>
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#00aaff" stroke-width="0.15"/>
+    </g>
+    <g id="cut-0021" transform="translate(109.50, 155.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="none" stroke="#ff00ff" stroke-width="0.15"/>
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#00aaff" stroke-width="0.15"/>
+    </g>
+    <g id="cut-0022" transform="translate(148.50, 155.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="none" stroke="#ff00ff" stroke-width="0.15"/>
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#00aaff" stroke-width="0.15"/>
+    </g>
+    <g id="cut-0023" transform="translate(187.50, 155.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="none" stroke="#ff00ff" stroke-width="0.15"/>
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#00aaff" stroke-width="0.15"/>
+    </g>
+    <g id="cut-0024" transform="translate(226.50, 155.50)">
+      <rect x="-16.50" y="-17.50" width="33.00" height="35.00" rx="2.00" ry="2.00" fill="none" stroke="#ff00ff" stroke-width="0.15"/>
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#00aaff" stroke-width="0.15"/>
+    </g>
+  </g>
+</svg>

@@ -1,4 +1,5 @@
 #include "fia/tools/color.hpp"
+#include "fia/tools/color_calib.hpp"
 #include "fia/tools/computer.hpp"
 #include "fia/tools/filter.hpp"
 #include "fia/tools/geometry.hpp"
@@ -541,6 +542,127 @@ void testResultPacketJsonSerialization() {
     EXPECT_TRUE(json_ds.size() < 900); // Downsampled to 20 pts is compact!
 }
 
+void testColorCalibPrimitives() {
+    // 1. Exact IEC 61966-2-1 sRGB EOTF checks
+    EXPECT_NEAR(fia::tools::srgbToLinear01(0.0f), 0.0, 1e-6);
+    EXPECT_NEAR(fia::tools::srgbToLinear01(1.0f), 1.0, 1e-6);
+    EXPECT_NEAR(fia::tools::srgbToLinear01(0.5f), 0.214041, 1e-4);
+    EXPECT_NEAR(fia::tools::srgbByteToLinear01(127.5f), 0.214041, 1e-4);
+    EXPECT_NEAR(fia::tools::srgbToLinear01(0.04045f), 0.04045 / 12.92, 1e-5);
+
+    // 2. MonotonePchip1D: exact monotone inversion of a harsh synthetic Phone B S-curve + glare offset
+    auto encodePhoneB = [](float lin) -> float {
+        float x = std::max(0.0f, std::min(1.0f, 0.92f * lin + 0.04f));
+        float g = (x <= 0.0031308f) ? (12.92f * x) : (1.055f * std::pow(x, 1.0f / 2.4f) - 0.055f);
+        // Punchy S-curve contrast boost
+        float s = g + 0.08f * std::sin(2.0f * 3.14159265f * g - 3.14159265f);
+        return std::max(0.0f, std::min(1.0f, s));
+    };
+    const std::vector<float> ref_R = {0.90f, 0.72f, 0.52f, 0.34f, 0.18f, 0.05f};
+    std::vector<float> obs_x;
+    for (float r : ref_R) obs_x.push_back(encodePhoneB(r));
+
+    fia::tools::MonotonePchip1D pchip;
+    EXPECT_TRUE(pchip.fit(obs_x, ref_R));
+    EXPECT_TRUE(pchip.valid());
+    // Must pass exactly through all 6 knots and remain strictly monotone between them
+    for (size_t i = 0; i < ref_R.size(); ++i) {
+        EXPECT_NEAR(pchip.eval(obs_x[i]), ref_R[i], 1e-4);
+    }
+    float prev_y = -1.0f;
+    for (int k = 10; k <= 95; ++k) {
+        float y = pchip.eval(static_cast<float>(k) * 0.01f);
+        EXPECT_TRUE(y >= prev_y - 1e-5f);
+        prev_y = y;
+    }
+    // Mid-interval accuracy check at true reflectance 0.42
+    EXPECT_NEAR(pchip.eval(encodePhoneB(0.42f)), 0.42, 0.012);
+
+    // 3. Homography3x3 projective warp accuracy
+    std::array<fia::Point2f, 4> src_pts = {{{-22.5f, -6.5f}, {22.5f, -6.5f}, {-22.5f, 6.5f}, {22.5f, 6.5f}}};
+    // Apply a known perspective transform: scale=15 px/mm, shift=(400,250), slight keystone
+    auto trueWarp = [](fia::Point2f p) -> fia::Point2f {
+        double x = p.x, y = p.y;
+        double w = 1.0 + 0.0025 * x - 0.003 * y;
+        return {
+            static_cast<float>((400.0 + 15.0 * x + 1.2 * y) / w),
+            static_cast<float>((250.0 - 0.8 * x + 14.5 * y) / w)
+        };
+    };
+    std::array<fia::Point2f, 4> dst_pts = {
+        trueWarp(src_pts[0]), trueWarp(src_pts[1]), trueWarp(src_pts[2]), trueWarp(src_pts[3])
+    };
+    fia::tools::Homography3x3 H;
+    EXPECT_TRUE(H.solveFrom4Points(src_pts, dst_pts));
+    fia::Point2f test_m = {7.3f, -2.1f};
+    fia::Point2f mapped = H.map(test_m);
+    fia::Point2f expected = trueWarp(test_m);
+    EXPECT_NEAR(mapped.x, expected.x, 1e-3);
+    EXPECT_NEAR(mapped.y, expected.y, 1e-3);
+
+    // 4. End-to-end 2-Ink Smart Fiducial color model under harsh Phone B ISP:
+    //    warm illuminant + aggressive negative off-diagonal CCM + 8% uniform flare + S-curve CRF!
+    fia::tools::SmartFiducialConfig sf_cfg;
+    auto simHarshPhoneB = [&](std::array<float, 3> d65_rgb) -> std::array<float, 3> {
+        // Aggressive Phone B CCM (rows sum to 1.0 on neutrals, strong R->G cross-talk)
+        const double r = d65_rgb[0], g = d65_rgb[1], b = d65_rgb[2];
+        double cr = std::max(0.0, 1.32 * r - 0.24 * g - 0.08 * b);
+        double cg = std::max(0.0, -0.26 * r + 1.54 * g - 0.28 * b);
+        double cb = std::max(0.0, -0.06 * r - 0.18 * g + 1.24 * b);
+        // Add 8% uniform optical flare and warm white-balance shift before S-curve CRF
+        return {
+            encodePhoneB(static_cast<float>(0.96 * cr + 0.08)),
+            encodePhoneB(static_cast<float>(0.90 * cg + 0.08)),
+            encodePhoneB(static_cast<float>(0.82 * cb + 0.08))
+        };
+    };
+
+    std::array<std::array<float, 3>, 6> obs_neut;
+    for (int i = 0; i < 6; ++i) {
+        float r = sf_cfg.neutral_reflectances[static_cast<size_t>(i)];
+        obs_neut[static_cast<size_t>(i)] = simHarshPhoneB({r, r, r});
+    }
+    std::array<std::array<float, 3>, 3> obs_red;
+    for (int i = 0; i < 3; ++i) {
+        obs_red[static_cast<size_t>(i)] = simHarshPhoneB(sf_cfg.red_d65_srgb[static_cast<size_t>(i)]);
+    }
+
+    fia::tools::SmartFiducialModel model;
+    EXPECT_TRUE(fia::tools::fitSmartFiducialColorModel(obs_neut, obs_red, sf_cfg, model));
+    EXPECT_TRUE(model.valid);
+    EXPECT_TRUE(model.ccm_fit_rmse < 0.02f);
+
+    // Test on an UNSEEN NanoAct Red test line reflectance (interpolated crimson between Red-L & Red-M)
+    std::array<float, 3> true_nanoact = {0.72f, 0.11f, 0.09f};
+    auto obs_nanoact = simHarshPhoneB(true_nanoact);
+    auto cal_nanoact = model.calibrateByteRGB(obs_nanoact[0] * 255.0f, obs_nanoact[1] * 255.0f, obs_nanoact[2] * 255.0f);
+    // Green channel (primary NanoAct Red quantification channel) should recover true 0.11 within 0.025!
+    EXPECT_NEAR(cal_nanoact[0], true_nanoact[0], 0.03);
+    EXPECT_NEAR(cal_nanoact[1], true_nanoact[1], 0.025);
+    EXPECT_NEAR(cal_nanoact[2], true_nanoact[2], 0.03);
+
+    // 5. Flow Flip 0..9 Visual Scoring Card monotonic PCHIP translation
+    fia::tools::VisualScoreCard vsc;
+    EXPECT_NEAR(vsc.mapLinearDropToScore(0.0f), 0.0, 1e-4);
+    EXPECT_NEAR(vsc.mapLinearDropToScore(-0.05f), 0.0, 1e-4);
+    EXPECT_NEAR(vsc.mapLinearDropToScore(0.1037f), 2.0, 1e-3);
+    EXPECT_NEAR(vsc.mapLinearDropToScore(0.1531f), 3.0, 1e-3);
+    EXPECT_NEAR(vsc.mapLinearDropToScore(0.5713f), 6.0, 1e-3);
+    EXPECT_NEAR(vsc.mapLinearDropToScore(0.9877f), 9.0, 1e-3);
+    EXPECT_NEAR(vsc.mapLinearDropToScore(1.10f), 9.0, 1e-4);
+    // Mid-interval decimal visual score check between 2 (0.1037) and 3 (0.1531) -> ~2.3
+    const float sc23 = vsc.mapLinearDropToScore(0.1185f);
+    EXPECT_TRUE(sc23 > 2.2f && sc23 < 2.4f);
+    // Verify strict monotonicity across entire [0..1] range
+    float prev_sc = -1.0f;
+    for (int k = 0; k <= 100; ++k) {
+        float sc = vsc.mapLinearDropToScore(static_cast<float>(k) * 0.01f);
+        EXPECT_TRUE(sc >= prev_sc - 1e-5f);
+        prev_sc = sc;
+    }
+    EXPECT_NEAR(vsc.mapSrgbDropToScore(0.3137f), 6.0, 1e-3);
+}
+
 void runBenchmarks() {
     using Clock = std::chrono::steady_clock;
 
@@ -596,6 +718,7 @@ int main() {
     testPentadiagonalALSAndSignalPrimitives();
     testExtendedVectorAndBackgroundTools();
     testResultPacketJsonSerialization();
+    testColorCalibPrimitives();
 
     if (g_failures == 0) {
         std::cout << "[PASS] All fia::tools unit tests passed!\n";

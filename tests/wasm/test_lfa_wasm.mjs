@@ -83,7 +83,7 @@ function makeSyntheticLfaRGBA(w, h, angleDeg, scale, gradX, seed = 1) {
 async function main() {
   const wasmSizeKb = fs.statSync(wasmBinPath).size / 1024;
   console.log(`WASM binary size: ${wasmSizeKb.toFixed(1)} KB (${wasmBinPath})`);
-  assert.ok(wasmSizeKb < 300, `Expected WASM binary < 300 KB, got ${wasmSizeKb.toFixed(1)} KB`);
+  assert.ok(wasmSizeKb < 400, `Expected WASM binary < 400 KB, got ${wasmSizeKb.toFixed(1)} KB`);
 
   const mod = await createFiaLfaModule();
   const handle = mod._fia_lfa_create();
@@ -191,6 +191,42 @@ async function main() {
   const avgRollMs = rollTimes.reduce((a, b) => a + b, 0) / rollTimes.length;
   console.log(`  Roll5: avg=${avgRollMs.toFixed(2)} ms/frame | Warrick TA=${rollPkt.data.lines[0].signal.toFixed(1)}, AUC=${rollPkt.data.lines[0].auc.toFixed(1)}, edges=[${rollPkt.data.lines[0].left_x_mm.toFixed(2)}, ${rollPkt.data.lines[0].right_x_mm.toFixed(2)}] mm, key=#${rollPkt.data.quality.key_frame_index}`);
   assert.ok(avgRollMs < 25.0, `Expected WASM rolling latency < 25 ms/frame, got ${avgRollMs.toFixed(2)} ms`);
+
+  // Verify opt-in calibrated AUC_lin (linear_srgb) + hydration_state + glide_lower_envelope config & JSON schema
+  const calCfg = JSON.stringify({
+    registration_mode: 'auto_strip',
+    channel: 'G',
+    local_bg_mode: 'warrick',
+    compute_auc: true,
+    calibration_mode: 'linear_srgb',
+    hydration_state: 'wet',
+    scan_mode: 'glide_lower_envelope',
+    rolling_frames: 4
+  });
+  const cLen = mod.lengthBytesUTF8(calCfg) + 1;
+  const cPtr = mod._fia_alloc(cLen);
+  mod.stringToUTF8(calCfg, cPtr, cLen);
+  assert.equal(mod._fia_configure(handle, cPtr), 1, 'calibration fia_configure failed');
+  mod._fia_free(cPtr);
+  mod._fia_reset(handle);
+
+  let calPkt = null;
+  for (let i = 0; i < 4; i++) {
+    const rgba = makeSyntheticLfaRGBA(W, H, 14.0, 1.0, 45.0, 300 + i);
+    mod.HEAPU8.set(rgba, rgbaPtr);
+    const jp = mod._fia_compute_rgba(handle, rgbaPtr, W, H, i + 1, (i + 1) * 33.3, 0, 128);
+    calPkt = JSON.parse(mod.UTF8ToString(jp));
+  }
+  assert.equal(calPkt.status.ok, true);
+  assert.ok(calPkt.data.calibration, 'Expected data.calibration block');
+  assert.equal(calPkt.data.calibration.mode, 'linear_srgb');
+  assert.equal(calPkt.data.calibration.applied, true);
+  assert.equal(calPkt.data.calibration.hydration_state, 'wet');
+  assert.equal(calPkt.data.calibration.scan_mode, 'glide_lower_envelope');
+  assert.ok(calPkt.data.lines[0].auc > 5.0 && calPkt.data.lines[0].auc_ratio_to_control > 0.05);
+  assert.ok(calPkt.data.lines[0].visual_score > 0.5 && calPkt.data.lines[0].visual_score <= 9.0, 'Expected valid decimal visual_score');
+  assert.ok(calPkt.data.control.visual_score > calPkt.data.lines[0].visual_score, 'Expected Control visual_score > Test visual_score');
+  console.log(`  Calib: mode=${calPkt.data.calibration.mode}, hydration=${calPkt.data.calibration.hydration_state}, scan=${calPkt.data.calibration.scan_mode}, AUC_ratio=${calPkt.data.lines[0].auc_ratio_to_control.toFixed(4)}, visual_score=${calPkt.data.lines[0].visual_score.toFixed(2)}`);
 
   mod._fia_free(rgbaPtr);
   mod._fia_destroy(handle);

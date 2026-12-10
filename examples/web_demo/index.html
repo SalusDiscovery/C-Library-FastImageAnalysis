@@ -323,7 +323,7 @@
   <script>
     const videoEl = document.getElementById('video');
     const simCanvas = document.getElementById('sim-canvas');
-    const simCtx = simCanvas.getContext('2d');
+    const simCtx = simCanvas.getContext('2d', { colorSpace: 'srgb' });
     const imgEl = document.getElementById('img-preview');
     const overlayEl = document.getElementById('overlay-layer');
     const livePlotEl = document.getElementById('live-plot');
