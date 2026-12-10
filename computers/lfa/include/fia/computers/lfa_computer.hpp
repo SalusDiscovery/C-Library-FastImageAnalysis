@@ -84,11 +84,12 @@ struct LfaConfig {
     // Guide / viewfinder orientation, Control-line side & tick mark prior & overlay styling
     LfaGuideOrientation guide_orientation = LfaGuideOrientation::Auto;
     LfaControlSide control_side = LfaControlSide::Auto; // Programmatic Control side (auto/disabled in SmartFiducial; default Right/Bottom)
+    float guide_view_zoom = 1.0f;        // Client CSS preview zoom factor (e.g. 2.0 on phone) so guides & ROI match visible screen scale!
     float guide_tick_norm = 0.65f;       // Control target along center axis (0.65 -> right/bottom, 1-0.65 -> left/top)
-    float guide_pos_sigma_frac = 0.075f; // Spatial Gaussian prior sigma around tick mark (fraction of min(W,H))
-    float guide_roi_along_frac = 0.24f;  // Rotated elliptical Control ROI semi-axis along strip axis (fraction of frame length)
-    float guide_roi_perp_frac = 0.18f;   // Rotated elliptical Control ROI semi-axis across strip (fraction of frame width)
-    float fiducial_roi_tighten_frac = 0.45f; // Single multiplier tightening the Control ellipse when fiducials lock upstream
+    float guide_pos_sigma_frac = 0.065f; // Spatial Gaussian prior sigma around tick mark (fraction of min(W,H) / guide_view_zoom)
+    float guide_roi_along_frac = 0.20f;  // Rotated elliptical Control ROI semi-axis along strip axis (fraction of frame length / guide_view_zoom)
+    float guide_roi_perp_frac = 0.09f;   // Rotated elliptical Control ROI semi-axis across strip (fraction of frame width / guide_view_zoom)
+    float fiducial_roi_tighten_frac = 0.45f; // Single multiplier tightening Control ROI (along & across) when fiducials lock upstream
     float guide_angle_sigma_deg = 12.0f; // Angular Gaussian prior sigma around guide orientation
     float guide_max_angle_dev_deg = 32.0f; // Hard angular gate around chosen guide orientation
     bool guide_tick_dot = false;         // false = symmetrical dashed perpendicular Control line; true = circle/dot marker

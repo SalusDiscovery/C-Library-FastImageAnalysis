@@ -323,7 +323,9 @@ ViewfinderGuide computeViewfinderGuide(const fia::computers::LfaConfig& cfg, int
     g.has_control_side_prior = (g.effective_control_side != fia::computers::LfaControlSide::Auto);
     const float fw = static_cast<float>(w - 1);
     const float fh = static_cast<float>(h - 1);
-    const float tn = clampf(cfg.guide_tick_norm, 0.15f, 0.85f);
+    const float gz = clampf(cfg.guide_view_zoom, 1.0f, 4.0f);
+    const float tn_raw = clampf(cfg.guide_tick_norm, 0.15f, 0.85f);
+    const float tn = 0.5f + (tn_raw - 0.5f) / gz;
 
     // Derive physical analysis-zone perimeter from strip_width_mm and Control-anchored spans
     // (exact same formula as fixed_box_from_control: default 14.0 mm Test + 4.0 mm Control = 18.0 x 4.5 mm)
@@ -339,13 +341,13 @@ ViewfinderGuide computeViewfinderGuide(const fia::computers::LfaConfig& cfg, int
     const float want_other_mm = clampf(4.0f, 3.0f, cfg.strip_length_mm * 0.25f);
     const float strip_w_mm = std::max(1.0f, cfg.strip_width_mm);
 
-    float ctrl_len = clampf(cfg.guide_tick_len_frac, 0.01f, 0.40f) * static_cast<float>(w);
+    float ctrl_len = (clampf(cfg.guide_tick_len_frac, 0.01f, 0.40f) / gz) * static_cast<float>(w);
     float ppm_guide = ctrl_len / strip_w_mm;
     float len_test = want_test_mm * ppm_guide;
     float len_other = want_other_mm * ppm_guide;
 
-    // Preserve exact physical aspect ratio while preventing clipping on extreme sensor aspect ratios
-    const float axis_span = g.portrait ? (0.86f * fh) : (0.86f * fw);
+    // Preserve exact physical aspect ratio while preventing clipping inside the active viewport (1 / gz)
+    const float axis_span = (g.portrait ? (0.86f * fh) : (0.86f * fw)) / gz;
     if (len_test + len_other > axis_span && (len_test + len_other) > 1.0f) {
         const float shrink = axis_span / (len_test + len_other);
         ctrl_len *= shrink;
@@ -562,11 +564,12 @@ bool LfaComputer::configure(std::string_view json_config, std::string& error_out
             return false;
         }
     }
+    if (findJsonNumber(json_config, "guide_view_zoom", d)) cfg_.guide_view_zoom = clampf(static_cast<float>(d), 1.0f, 4.0f);
     if (findJsonNumber(json_config, "guide_tick_norm", d)) cfg_.guide_tick_norm = static_cast<float>(d);
     if (findJsonNumber(json_config, "guide_tick_len_frac", d)) cfg_.guide_tick_len_frac = clampf(static_cast<float>(d), 0.01f, 0.40f);
-    if (findJsonNumber(json_config, "guide_pos_sigma_frac", d)) cfg_.guide_pos_sigma_frac = static_cast<float>(d);
+    if (findJsonNumber(json_config, "guide_pos_sigma_frac", d)) cfg_.guide_pos_sigma_frac = clampf(static_cast<float>(d), 0.01f, 0.40f);
     if (findJsonNumber(json_config, "guide_roi_along_frac", d)) cfg_.guide_roi_along_frac = clampf(static_cast<float>(d), 0.04f, 0.60f);
-    if (findJsonNumber(json_config, "guide_roi_perp_frac", d)) cfg_.guide_roi_perp_frac = clampf(static_cast<float>(d), 0.04f, 0.60f);
+    if (findJsonNumber(json_config, "guide_roi_perp_frac", d)) cfg_.guide_roi_perp_frac = clampf(static_cast<float>(d), 0.02f, 0.60f);
     if (findJsonNumber(json_config, "fiducial_roi_tighten_frac", d)) cfg_.fiducial_roi_tighten_frac = clampf(static_cast<float>(d), 0.15f, 1.0f);
     if (findJsonNumber(json_config, "guide_angle_sigma_deg", d)) cfg_.guide_angle_sigma_deg = static_cast<float>(d);
     if (findJsonNumber(json_config, "guide_max_angle_dev_deg", d)) cfg_.guide_max_angle_dev_deg = static_cast<float>(d);
@@ -1199,30 +1202,50 @@ LfaComputer::StripPoseEstimate LfaComputer::detectStripByControlLine(const Image
 
         // Guided rotated elliptical spatial proximity prior + hard elliptical ROI gate around Control guide tick:
         //   (d_along / R_along)^2 + (d_perp / R_perp)^2 <= 1  along guide_angle_deg
-        // (skipped when SmartFiducial disables manual control_side so upside-down strips are found cleanly!)
+        // Scaled by 1 / guide_view_zoom so phone CSS pseudo-zoom (e.g. 2x) keeps exact visible-viewport ROI bounds!
+        // In SmartFiducial fallback (when 4 fiducials have not locked yet), still enforce a symmetric perpendicular
+        // ROI gate around the strip centerline so adjacent scorecard bars & T/C tick marks can NEVER be grabbed!
         float guide_pos_prior = 1.0f;
-        if (guide.active && guide.has_control_side_prior && min_img_dim > 1.0f) {
+        if (guide.active && min_img_dim > 1.0f) {
+            const float gz = clampf(cfg_.guide_view_zoom, 1.0f, 4.0f);
             const float g_rad = guide.guide_angle_deg * kDegToRad;
             const float gux = std::cos(g_rad), guy = std::sin(g_rad);
             const float gvx = -guy, gvy = gux;
-            const float dx_t = anc.x_full - guide.tick_x;
-            const float dy_t = anc.y_full - guide.tick_y;
-            const float d_along_px = dx_t * gux + dy_t * guy;
-            const float d_perp_px  = dx_t * gvx + dy_t * gvy;
             const float img_along = guide.portrait ? static_cast<float>(gray.height) : static_cast<float>(gray.width);
             const float img_perp  = guide.portrait ? static_cast<float>(gray.width)  : static_cast<float>(gray.height);
-            const float r_along = std::max(24.0f, cfg_.guide_roi_along_frac * img_along);
-            const float r_perp  = std::max(20.0f, cfg_.guide_roi_perp_frac  * img_perp);
-            const float ell_r2 = (d_along_px / r_along) * (d_along_px / r_along) +
-                                 (d_perp_px  / r_perp)  * (d_perp_px  / r_perp);
-            if (ell_r2 > 1.0f) continue;
+            const float r_along = std::max(20.0f, (cfg_.guide_roi_along_frac / gz) * img_along);
+            const float r_perp  = std::max(14.0f, (cfg_.guide_roi_perp_frac  / gz) * img_perp);
+            const float sig_p = (std::max(0.015f, cfg_.guide_pos_sigma_frac) / gz) * min_img_dim;
+            const float sig_along = std::max(8.0f, 1.00f * sig_p);
+            const float sig_perp  = std::max(5.0f, 0.38f * sig_p); // Steep horizontal/transverse penalty rejects side scorecard & T/C ticks!
 
-            const float sig_p = std::max(0.03f, cfg_.guide_pos_sigma_frac) * min_img_dim;
-            const float sig_along = std::max(8.0f, 1.05f * sig_p);
-            const float sig_perp  = std::max(6.0f, 0.65f * sig_p);
-            const float norm_d2 = (d_along_px / sig_along) * (d_along_px / sig_along) +
-                                  (d_perp_px  / sig_perp)  * (d_perp_px  / sig_perp);
-            guide_pos_prior = 0.010f + 0.990f * std::exp(-0.5f * norm_d2);
+            if (guide.has_control_side_prior) {
+                const float dx_t = anc.x_full - guide.tick_x;
+                const float dy_t = anc.y_full - guide.tick_y;
+                const float d_along_px = dx_t * gux + dy_t * guy;
+                const float d_perp_px  = dx_t * gvx + dy_t * gvy;
+                const float ell_r2 = (d_along_px / r_along) * (d_along_px / r_along) +
+                                     (d_perp_px  / r_perp)  * (d_perp_px  / r_perp);
+                if (ell_r2 > 1.0f) continue;
+
+                const float norm_d2 = (d_along_px / sig_along) * (d_along_px / sig_along) +
+                                      (d_perp_px  / sig_perp)  * (d_perp_px  / sig_perp);
+                guide_pos_prior = 0.002f + 0.998f * std::exp(-0.5f * norm_d2);
+            } else {
+                // Symmetric centerline corridor for SmartFiducial fallback (allows 0/180 deg flips along the strip
+                // while hard-excluding off-axis scorecard bars and T/C tick marks!)
+                const float dx_c = anc.x_full - 0.5f * static_cast<float>(gray.width - 1);
+                const float dy_c = anc.y_full - 0.5f * static_cast<float>(gray.height - 1);
+                const float d_along_px = dx_c * gux + dy_c * guy;
+                const float d_perp_px  = dx_c * gvx + dy_c * gvy;
+                const float r_along_sym = std::max(36.0f, (0.38f / gz) * img_along);
+                const float ell_r2 = (d_along_px / r_along_sym) * (d_along_px / r_along_sym) +
+                                     (d_perp_px  / r_perp)      * (d_perp_px  / r_perp);
+                if (ell_r2 > 1.0f) continue;
+
+                const float norm_perp = d_perp_px / sig_perp;
+                guide_pos_prior = 0.005f + 0.995f * std::exp(-0.5f * norm_perp * norm_perp);
+            }
         }
 
         // Temporal anchor tracking continuity prior (when live tracking is already locked onto a strip,
@@ -2933,12 +2956,13 @@ void LfaComputer::appendViewfinderGuideOverlays(ResultPacket& pkt, int img_w, in
         const bool portrait = (cfg_.guide_orientation == LfaGuideOrientation::Portrait);
         const float fw = static_cast<float>(std::max(1, img_w));
         const float fh = static_cast<float>(std::max(1, img_h));
+        const float gz = clampf(cfg_.guide_view_zoom, 1.0f, 4.0f);
         const auto& fc = cfg_.fiducial_config;
         const float span_l = std::max(4.0f, fc.rect_l_mm + fc.square_mm);
         const float span_w = std::max(4.0f, fc.rect_w_mm + fc.square_mm);
 
-        const float max_x = 0.74f * fw;
-        const float max_y = 0.74f * fh;
+        const float max_x = (0.74f / gz) * fw;
+        const float max_y = (0.74f / gz) * fh;
         const float ppm = portrait
             ? std::min(max_x / span_w, max_y / span_l)
             : std::min(max_x / span_l, max_y / span_w);
@@ -2949,7 +2973,7 @@ void LfaComputer::appendViewfinderGuideOverlays(ResultPacket& pkt, int img_w, in
         const float half_sq = 0.5f * sq_px;
         const float hl = 0.5f * fc.rect_l_mm;
         const float hw = 0.5f * fc.rect_w_mm;
-        const float guide_lw = std::max(2.0f, 3.0f * res_scale);
+        const float guide_lw = std::max(1.0f, (3.0f * res_scale) / gz);
 
         // Subtle dashed strip-zone box centered at the expected strip midpoint relative to the fiducial grid:
         //   Landscape (+L = +X right, +W = +Y down)
@@ -2963,7 +2987,7 @@ void LfaComputer::appendViewfinderGuideOverlays(ResultPacket& pkt, int img_w, in
             strip_cy - 0.5f * (portrait ? sl_px : sw_px),
             portrait ? sw_px : sl_px,
             portrait ? sl_px : sw_px,
-            "guide_perimeter", "rgba(148,163,184,0.65)", std::max(1.5f, 2.0f * res_scale), true));
+            "guide_perimeter", "rgba(148,163,184,0.65)", std::max(1.0f, (2.0f * res_scale) / gz), true));
 
         // 4 Fiducial corner guide squares [TL, TR, BL, BR]:
         //   Landscape (+L = +X right, +W = +Y down)
@@ -2985,9 +3009,10 @@ void LfaComputer::appendViewfinderGuideOverlays(ResultPacket& pkt, int img_w, in
 
     const ViewfinderGuide g = computeViewfinderGuide(cfg_, img_w, img_h);
     if (!g.active) return;
-    // Scale thickness smoothly with image resolution so the guide stays crisp on both 640p and 1280p+ phones
-    const float lw = cfg_.guide_line_width * res_scale;
-    const float dot_r = cfg_.guide_dot_radius * res_scale;
+    // Scale thickness smoothly with image resolution and client CSS view zoom so the guide stays crisp
+    const float gz = clampf(cfg_.guide_view_zoom, 1.0f, 4.0f);
+    const float lw = (cfg_.guide_line_width * res_scale) / gz;
+    const float dot_r = (cfg_.guide_dot_radius * res_scale) / gz;
 
     // 1. Thin solid blue outer perimeter marking the LFA analysis zone (helps hold a consistent distance)
     if (g.perim_w > 4.0f && g.perim_h > 4.0f) {
@@ -3092,12 +3117,13 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
             const bool portrait = (cfg_.guide_orientation == LfaGuideOrientation::Portrait);
             const float fw = static_cast<float>(std::max(1, frame.width));
             const float fh = static_cast<float>(std::max(1, frame.height));
+            const float gz = clampf(cfg_.guide_view_zoom, 1.0f, 4.0f);
             const auto& fc = cfg_.fiducial_config;
             const float span_l = std::max(4.0f, fc.rect_l_mm + fc.square_mm);
             const float span_w = std::max(4.0f, fc.rect_w_mm + fc.square_mm);
             const float ppm_g = portrait
-                ? std::min(0.74f * fw / span_w, 0.74f * fh / span_l)
-                : std::min(0.74f * fw / span_l, 0.74f * fh / span_w);
+                ? std::min((0.74f / gz) * fw / span_w, (0.74f / gz) * fh / span_l)
+                : std::min((0.74f / gz) * fw / span_l, (0.74f / gz) * fh / span_w);
             const float hl = 0.5f * fc.rect_l_mm;
             const float hw = 0.5f * fc.rect_w_mm;
             const float rel_l[4] = {-hl, +hl, -hl, +hl};
@@ -3113,11 +3139,13 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
             sf_model_up = tools::detectSmartFiducialUpstream(frame, fc, &guide_hints, fc.square_mm * ppm_g);
             if (sf_model_up.valid && sf_model_up.metric_to_img.valid &&
                 sf_model_up.inferred_strip_pose.valid && sf_model_up.inferred_strip_pose.px_per_mm > 2.0f) {
-                // Stage 2: Bounded transverse strip-centerline refinement (+/-2.5 mm around H(0,0))
-                // absorbs hand-applied sticker placement error while retaining exact homography scale & angle!
+                // Stage 2: Bounded transverse strip-centerline refinement around H(0,0)
+                // absorbs hand-applied sticker placement error while retaining exact homography scale & angle;
+                // tightened proportionally with `fiducial_roi_tighten_frac`!
                 const auto& H = sf_model_up.metric_to_img;
                 const float ppm_f = sf_model_up.inferred_strip_pose.px_per_mm;
-                const float half_scan_mm = 0.5f * cfg_.strip_width_mm + 2.5f;
+                const float max_v_shift_mm = clampf(cfg_.fiducial_roi_tighten_frac * 4.0f, 0.8f, 2.5f);
+                const float half_scan_mm = 0.5f * cfg_.strip_width_mm + max_v_shift_mm;
                 const int n_v = 45;
                 const float dv_mm = (2.0f * half_scan_mm) / static_cast<float>(n_v - 1);
                 const float u_slices[7] = {-7.0f, -4.5f, -2.0f, 0.0f, 2.0f, 4.5f, 7.0f};
@@ -3136,7 +3164,7 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
                         const float w_meas_mm = (vb - vt) * dv_mm;
                         if (w_meas_mm > 0.65f * cfg_.strip_width_mm && w_meas_mm < 1.40f * cfg_.strip_width_mm) {
                             const float mid_mm = (0.5f * (vt + vb) - 0.5f * static_cast<float>(n_v - 1)) * dv_mm;
-                            if (std::abs(mid_mm) <= 2.5f) {
+                            if (std::abs(mid_mm) <= max_v_shift_mm) {
                                 v_shifts.push_back(mid_mm);
                                 sharps.push_back(sh);
                             }

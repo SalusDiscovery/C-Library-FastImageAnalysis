@@ -159,6 +159,56 @@ function buildStripGradientDef(gradId, dGC, dGT) {
   return `<linearGradient id="${gradId}" x1="0%" y1="0%" x2="0%" y2="100%">${stops.join("")}</linearGradient>`;
 }
 
+// Pure-vector rounded-rectangle SVG subpath (Illustrator-native, zero <clipPath> needed!)
+function roundedRectSubpath(x, y, w, h, r) {
+  const rr = Math.max(0, Math.min(r, 0.5 * w, 0.5 * h));
+  const x0 = x, y0 = y, x1 = x + w, y1 = y + h;
+  return (
+    `M ${(x0 + rr).toFixed(3)} ${y0.toFixed(3)} ` +
+    `L ${(x1 - rr).toFixed(3)} ${y0.toFixed(3)} ` +
+    `A ${rr.toFixed(3)} ${rr.toFixed(3)} 0 0 1 ${x1.toFixed(3)} ${(y0 + rr).toFixed(3)} ` +
+    `L ${x1.toFixed(3)} ${(y1 - rr).toFixed(3)} ` +
+    `A ${rr.toFixed(3)} ${rr.toFixed(3)} 0 0 1 ${(x1 - rr).toFixed(3)} ${y1.toFixed(3)} ` +
+    `L ${(x0 + rr).toFixed(3)} ${y1.toFixed(3)} ` +
+    `A ${rr.toFixed(3)} ${rr.toFixed(3)} 0 0 1 ${x0.toFixed(3)} ${(y1 - rr).toFixed(3)} ` +
+    `L ${x0.toFixed(3)} ${(y0 + rr).toFixed(3)} ` +
+    `A ${rr.toFixed(3)} ${rr.toFixed(3)} 0 0 1 ${(x0 + rr).toFixed(3)} ${y0.toFixed(3)} Z`
+  );
+}
+
+// Build Illustrator-native feathered 3D cast-shadow compound paths (ZERO <mask>, ZERO <filter>, ZERO <clipPath>!)
+// Each penumbra step draws an even-odd compound path (Inner Aperture A minus Lit Patch A ∩ B_k),
+// staying 100% strictly inside the 8.5 x 12.0 mm (R=1.25) opening while sweeping across BOTH floor & 5.0 mm strip!
+function buildVectorCastShadows(litShiftX, litShiftY, totalOpacity) {
+  const ax0 = -4.25, ay0 = -6.00, ax1 = 4.25, ay1 = 6.00, rA = 1.25;
+  const outerLoop = roundedRectSubpath(ax0, ay0, ax1 - ax0, ay1 - ay0, rA);
+  const steps = 6;
+  const penumbraHalfMm = 0.52;
+  // Compounding step alpha so 1 - (1 - a)^steps == totalOpacity
+  const stepAlpha = 1.0 - Math.pow(Math.max(0.05, 1.0 - totalOpacity), 1.0 / steps);
+  let out = "";
+  for (let k = 0; k < steps; k++) {
+    const u = (k / (steps - 1)) * 2.0 - 1.0; // -1 .. +1
+    const exp = u * penumbraHalfMm;
+    const bx0 = -4.65 + litShiftX - exp;
+    const bx1 = +4.65 + litShiftX + exp;
+    const by0 = -6.45 + litShiftY - exp;
+    const by1 = +6.45 + litShiftY + exp;
+    const cx0 = Math.max(ax0, bx0);
+    const cy0 = Math.max(ay0, by0);
+    const cx1 = Math.min(ax1, bx1);
+    const cy1 = Math.min(ay1, by1);
+    if (cx1 - cx0 > 0.2 && cy1 - cy0 > 0.2) {
+      const holeR = Math.min(1.45, Math.max(rA, 1.35 + 0.15 * exp), 0.49 * Math.min(cx1 - cx0, cy1 - cy0));
+      const holeLoop = roundedRectSubpath(cx0, cy0, cx1 - cx0, cy1 - cy0, holeR);
+      out += `<path d="${outerLoop} ${holeLoop}" fill="#000000" fill-opacity="${stepAlpha.toFixed(3)}" fill-rule="evenodd"/>`;
+    } else {
+      out += `<path d="${outerLoop}" fill="#000000" fill-opacity="${stepAlpha.toFixed(3)}"/>`;
+    }
+  }
+  return out;
+}
+
 function renderPhantom(cx, cy, ph) {
   const ratio = ph.dGT / ph.dGC;
   const vs = mapDgLinToVisualScore(ph.dGT / 0.90);
@@ -166,10 +216,7 @@ function renderPhantom(cx, cy, ph) {
   const vsStr = vs.toFixed(1);
 
   const gradId = `strip-grad-${ph.id}`;
-  const outClipId = `win-out-${ph.id}`;
-  const inClipId = `win-in-${ph.id}`;
   const bevelGradId = `bevel-grad-${ph.id}`;
-  const shMaskId = `sh-mask-${ph.id}`;
 
   // 3D shadow shift of the rounded bezel aperture projected 3.0 mm down onto the LFA plane!
   // Light comes FROM azimuth `az` (deg, 0=right, 90=down, 180=left, 270=up) at elevation `el` off vertical.
@@ -188,24 +235,12 @@ function renderPhantom(cx, cy, ph) {
 
   const defs = `
     ${buildStripGradientDef(gradId, ph.dGC, ph.dGT)}
-    <clipPath id="${outClipId}">
-      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75"/>
-    </clipPath>
-    <clipPath id="${inClipId}">
-      <rect x="-4.25" y="-6.00" width="8.50" height="12.00" rx="1.25" ry="1.25"/>
-    </clipPath>
     <!-- Curved 3D plastic bezel chamfer shading (11.5x15.5 outer R=2.75 rounding down to 8.5x12.0 inner R=1.25) -->
     <linearGradient id="${bevelGradId}" x1="${gx1.toFixed(1)}%" y1="${gy1.toFixed(1)}%" x2="${gx2.toFixed(1)}%" y2="${gy2.toFixed(1)}%">
       <stop offset="0%"   stop-color="${linToHex(0.24, 0.24, 0.24)}"/>
       <stop offset="48%"  stop-color="${linToHex(0.44, 0.44, 0.44)}"/>
       <stop offset="100%" stop-color="${linToHex(0.62, 0.62, 0.62)}"/>
-    </linearGradient>
-    <!-- True 3D cast shadow mask on the recessed z=-3.0 mm LFA plane:
-         white = in shadow (darkens BOTH recessed plastic & 5.0 mm LFA strip!), black = directly lit! -->
-    <mask id="${shMaskId}" maskUnits="userSpaceOnUse" x="-6.5" y="-8.5" width="13.0" height="17.0">
-      <rect x="-6.5" y="-8.5" width="13.0" height="17.0" fill="#ffffff"/>
-      <rect x="${(-4.65 + litShiftX).toFixed(3)}" y="${(-6.45 + litShiftY).toFixed(3)}" width="9.30" height="12.90" rx="1.65" ry="1.65" fill="#000000" filter="url(#penumbra-blur)"/>
-    </mask>`;
+    </linearGradient>`;
 
   const fids =
     fiducialQuadPortrait(+11.5, -12.5, 6.0, SW.G72.hex, SW.RED_L.hex) +
@@ -232,30 +267,26 @@ function renderPhantom(cx, cy, ph) {
     <text x="10.90" y="7.65" text-anchor="middle" font-family="Courier, monospace" font-size="1.38" font-weight="700" fill="#1e293b">r=${ratioStr}</text>
     <text x="10.90" y="9.05" text-anchor="middle" font-family="Courier, monospace" font-size="1.32" fill="#334155">VS=${vsStr}</text>`;
 
-  // 3D Rounded Bezel (11.5x15.5 R=2.75 -> 8.5x12.0 R=1.25) + 5.0 mm LFA strip + True 3D Cast Shadow ONTO Strip!
+  // 3D Rounded Bezel (11.5x15.5 R=2.75 -> 8.5x12.0 R=1.25) + 5.0 mm LFA strip + Illustrator-native pure-vector 3D Cast Shadows!
+  // Zero <clipPath>, zero <mask>, zero <filter> so Adobe Illustrator imports cleanly with zero Tiny-roundtrip warnings!
+  const castShadowsSvg = buildVectorCastShadows(litShiftX, litShiftY, ph.shOp);
   const windowSvg = `
     <g transform="translate(${ph.dx.toFixed(2)}, ${ph.dy.toFixed(2)}) rotate(${ph.rot.toFixed(2)})">
       <!-- 1. Rounded curved bezel chamfer wall (outer 11.5x15.5 R=2.75) -->
-      <g clip-path="url(#${outClipId})">
-        <rect x="-5.75" y="-7.75" width="11.50" height="15.50" fill="url(#${bevelGradId})"/>
-        <!-- Subtle inner-slope contour lines hinting 3D curvature -->
-        <rect x="-5.00" y="-6.88" width="10.00" height="13.76" rx="2.00" ry="2.00" fill="none" stroke="#1e293b" stroke-width="0.14" opacity="0.22"/>
-      </g>
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="url(#${bevelGradId})"/>
+      <rect x="-5.00" y="-6.88" width="10.00" height="13.76" rx="2.00" ry="2.00" fill="none" stroke="#1e293b" stroke-width="0.14" stroke-opacity="0.22"/>
       <!-- 2. Recessed 8.5 x 12.0 mm (R=1.25) inner aperture at z = -3.0 mm containing the 5.0 mm LFA strip -->
-      <g clip-path="url(#${inClipId})">
-        <!-- Recessed matte gray cassette floor beside the 5.0 mm strip -->
-        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" fill="${linToHex(0.44, 0.44, 0.44)}"/>
-        <!-- Exact 5.0 mm wide nitrocellulose LFA strip (centered X in [-2.50, +2.50]) -->
-        <rect x="-2.50" y="-6.00" width="5.00" height="12.00" fill="url(#${gradId})"/>
-        <line x1="-2.50" y1="-6.00" x2="-2.50" y2="6.00" stroke="#334155" stroke-width="0.12" opacity="0.45"/>
-        <line x1="+2.50" y1="-6.00" x2="+2.50" y2="6.00" stroke="#334155" stroke-width="0.12" opacity="0.45"/>
-        <!-- REAL 3D CAST SHADOW OVERLAY sweeping across BOTH plastic floor AND the 5.0 mm LFA strip! -->
-        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" fill="#000000" fill-opacity="${ph.shOp.toFixed(2)}" mask="url(#${shMaskId})"/>
-        <!-- Subtle cavity ambient-occlusion shadow right at the 8.5x12.0 inner lip -->
-        <rect x="-4.25" y="-6.00" width="8.50" height="12.00" rx="1.25" ry="1.25" fill="none" stroke="#000000" stroke-width="0.55" opacity="0.22"/>
-      </g>
+      <rect x="-4.25" y="-6.00" width="8.50" height="12.00" rx="1.25" ry="1.25" fill="${linToHex(0.44, 0.44, 0.44)}"/>
+      <!-- Exact 5.0 mm wide nitrocellulose LFA strip (centered X in [-2.50, +2.50], strictly clear of R=1.25 corners!) -->
+      <rect x="-2.50" y="-6.00" width="5.00" height="12.00" fill="url(#${gradId})"/>
+      <line x1="-2.50" y1="-6.00" x2="-2.50" y2="6.00" stroke="#334155" stroke-width="0.12" stroke-opacity="0.45"/>
+      <line x1="2.50" y1="-6.00" x2="2.50" y2="6.00" stroke="#334155" stroke-width="0.12" stroke-opacity="0.45"/>
+      <!-- 3. Pure-vector 6-layer feathered 3D cast shadows sweeping across BOTH plastic floor & 5.0 mm LFA strip! -->
+      ${castShadowsSvg}
+      <!-- Subtle cavity ambient-occlusion rim right inside the 8.5x12.0 inner lip -->
+      <rect x="-4.25" y="-6.00" width="8.50" height="12.00" rx="1.25" ry="1.25" fill="none" stroke="#000000" stroke-width="0.48" stroke-opacity="0.22"/>
       <!-- Soft outer transition rim where sticker meets rounded bezel -->
-      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#334155" stroke-width="0.18" opacity="0.55"/>
+      <rect x="-5.75" y="-7.75" width="11.50" height="15.50" rx="2.75" ry="2.75" fill="none" stroke="#334155" stroke-width="0.18" stroke-opacity="0.55"/>
     </g>`;
 
   const caption = `#${ph.id} • ${ph.label} • r=${ratio.toFixed(2)} • VS=${vsStr}`;
@@ -278,10 +309,7 @@ function renderPhantom(cx, cy, ph) {
 
 const PAGE_W = 279.4;
 const PAGE_H = 215.9;
-let allDefs = `
-    <filter id="penumbra-blur" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="0.52"/>
-    </filter>`;
+let allDefs = "";
 let allBodies = "";
 
 PHANTOMS.forEach((ph, idx) => {

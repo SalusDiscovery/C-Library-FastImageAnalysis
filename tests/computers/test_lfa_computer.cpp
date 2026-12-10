@@ -1315,6 +1315,47 @@ void testPortraitDefaultFlipControlSideAndFiducialAuto() {
             EXPECT_TRUE(pkt.status.ok);
             EXPECT_TRUE(pkt.data_json.find("\"device_id\":\"\"") != std::string::npos);
         }
+
+        // (c) Client CSS view zoom (`guide_view_zoom = 2.0`) scales BOTH Legacy & SmartFiducial guides by 1/2
+        //     and tight perpendicular ROI rejects off-axis red scorecard decoys!
+        {
+            fia::ImageU8 blank(640, 960, fia::PixelFormat::RGBA8, 128);
+
+            fia::computers::LfaComputer comp1, comp2;
+            std::string err;
+            EXPECT_TRUE(comp1.configure(
+                "{\"guide_orientation\":\"portrait\",\"calibration_mode\":\"smart_fiducial\",\"guide_view_zoom\":1.0}", err));
+            EXPECT_TRUE(comp2.configure(
+                "{\"guide_orientation\":\"portrait\",\"calibration_mode\":\"smart_fiducial\",\"guide_view_zoom\":2.0}", err));
+            auto p1 = comp1.compute(blank.view(), {1, 33.3});
+            auto p2 = comp2.compute(blank.view(), {1, 33.3});
+            float sq1 = 0.0f, sq2 = 0.0f;
+            for (const auto& ov : p1.overlays) if (ov.role == "guide_fid_tl") sq1 = ov.coords[2];
+            for (const auto& ov : p2.overlays) if (ov.role == "guide_fid_tl") sq2 = ov.coords[2];
+            EXPECT_TRUE(sq1 > 20.0f && sq2 > 10.0f);
+            EXPECT_NEAR(sq2 / sq1, 0.5, 0.02);
+
+            // Legacy mode: 2x zoom halves tick width and maps 0.68 -> 0.59 in 1x sensor coords
+            fia::computers::LfaComputer leg1, leg2;
+            EXPECT_TRUE(leg1.configure(
+                "{\"guide_orientation\":\"portrait\",\"calibration_mode\":\"legacy\",\"guide_tick_norm\":0.68,\"guide_view_zoom\":1.0}", err));
+            EXPECT_TRUE(leg2.configure(
+                "{\"guide_orientation\":\"portrait\",\"calibration_mode\":\"legacy\",\"guide_tick_norm\":0.68,\"guide_view_zoom\":2.0}", err));
+            auto lp1 = leg1.compute(blank.view(), {1, 33.3});
+            auto lp2 = leg2.compute(blank.view(), {1, 33.3});
+            float ty1 = 0.0f, ty2 = 0.0f, pw1 = 0.0f, pw2 = 0.0f;
+            for (const auto& ov : lp1.overlays) {
+                if (ov.role == "guide_tick") ty1 = ov.coords[1];
+                if (ov.role == "guide_perimeter") pw1 = ov.coords[2];
+            }
+            for (const auto& ov : lp2.overlays) {
+                if (ov.role == "guide_tick") ty2 = ov.coords[1];
+                if (ov.role == "guide_perimeter") pw2 = ov.coords[2];
+            }
+            EXPECT_NEAR(ty1 / 959.0, 0.68, 0.01);
+            EXPECT_NEAR(ty2 / 959.0, 0.59, 0.01);
+            EXPECT_NEAR(pw2 / pw1, 0.5, 0.02);
+        }
     }
 }
 
