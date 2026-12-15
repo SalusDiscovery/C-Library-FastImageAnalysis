@@ -197,17 +197,17 @@ function renderStickerTile(cx, cy, idNum) {
     scBars += `<text x="${(scX + 1.45).toFixed(2)}" y="${(by + 0.50).toFixed(2)}" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="1.42" font-weight="700" fill="#1e293b">${lv.score}</text>`;
   });
 
-  // Right-side T & C markers: 2.4x larger (5.40 mm bold) + 3x longer tick lines (1.80 mm)
-  const tickX1 = hwWin + 0.20;      // +5.95 mm
-  const tickX2 = tickX1 + 1.80;     // +7.75 mm
+  // Right-side T & C markers: isotropic white (W90) dots + white bold T & C (zero dark-ridge decoy!)
+  const dotX = hwWin + 1.20;        // +6.95 mm
+  const dotR = 0.65;                // 1.30 mm diameter crisp white dot
   const tcX = 10.60;
   const tcFont = 5.40;
   const tcBaseOff = 0.359 * tcFont; // 1.939 mm
   const tcSvg = `
-      <line x1="${tickX1.toFixed(2)}" y1="${GEOM.testY.toFixed(2)}" x2="${tickX2.toFixed(2)}" y2="${GEOM.testY.toFixed(2)}" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
-      <text x="${tcX.toFixed(2)}" y="${(GEOM.testY + tcBaseOff).toFixed(3)}" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="${tcFont.toFixed(2)}" font-weight="700" fill="#111111">T</text>
-      <line x1="${tickX1.toFixed(2)}" y1="${GEOM.ctrlY.toFixed(2)}" x2="${tickX2.toFixed(2)}" y2="${GEOM.ctrlY.toFixed(2)}" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
-      <text x="${tcX.toFixed(2)}" y="${(GEOM.ctrlY + tcBaseOff).toFixed(3)}" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="${tcFont.toFixed(2)}" font-weight="700" fill="#111111">C</text>`;
+      <circle cx="${dotX.toFixed(2)}" cy="${GEOM.testY.toFixed(2)}" r="${dotR.toFixed(2)}" fill="${SW.W90.hex}"/>
+      <text x="${tcX.toFixed(2)}" y="${(GEOM.testY + tcBaseOff).toFixed(3)}" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="${tcFont.toFixed(2)}" font-weight="700" fill="${SW.W90.hex}">T</text>
+      <circle cx="${dotX.toFixed(2)}" cy="${GEOM.ctrlY.toFixed(2)}" r="${dotR.toFixed(2)}" fill="${SW.W90.hex}"/>
+      <text x="${tcX.toFixed(2)}" y="${(GEOM.ctrlY + tcBaseOff).toFixed(3)}" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="${tcFont.toFixed(2)}" font-weight="700" fill="${SW.W90.hex}">C</text>`;
 
   return `
     <g id="sticker-${idStr}" transform="translate(${cx.toFixed(2)}, ${cy.toFixed(2)})">

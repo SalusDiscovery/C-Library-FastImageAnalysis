@@ -1220,15 +1220,17 @@ LfaComputer::StripPoseEstimate LfaComputer::detectStripByControlLine(const Image
         const float chroma_purity = clampf((max_d - std::max(0.0f, min_d)) / std::max(10.0f, max_d), 0.0f, 1.0f);
 
         // Magenta conjugate check: green channel absorbs strongly relative to red and/or blue!
-        // Rejects achromatic black cartridge text, QR codes, barcodes, and gray shadows on RGB frames.
+        // Rejects achromatic black cartridge text, T/C tick marks, QR codes, barcodes, and neutral shadows on RGB frames.
         const bool is_color_frame = (frame.format != PixelFormat::Gray8 && frame.format != PixelFormat::GrayF32);
         const float magenta_excess = std::max(0.0f, dG - std::min(dR, dB));
         const float magenta_purity = clampf(magenta_excess / std::max(10.0f, dG), 0.0f, 1.0f);
         float chroma_mult = 1.0f + 2.8f * chroma_purity;
         if (is_color_frame && cfg_.conjugate_color == LfaConjugateColor::Magenta) {
-            // Smooth, continuous chroma weighting (no piecewise threshold jump on dark/borderline Control lines!)
             const float dye_signal = std::max(magenta_purity, 0.75f * chroma_purity);
-            chroma_mult = 0.28f + 4.5f * dye_signal;
+            // Hard-reject strongly dark achromatic ink (e.g. black T/C tick marks, printed lines, dark shadows)
+            // where R, G, and B all drop nearly equally while real magenta/gold-NP bands absorb preferentially in G!
+            if (min_dip_g >= 22.0f && dye_signal < 0.14f) continue;
+            chroma_mult = 0.04f + 4.8f * dye_signal;
         }
 
         // Saturating contrast term so pitch-black printed text (dip=200) cannot overpower a genuine
@@ -1283,15 +1285,26 @@ LfaComputer::StripPoseEstimate LfaComputer::detectStripByControlLine(const Image
                                       (d_perp_px  / sig_perp)  * (d_perp_px  / sig_perp);
                 guide_pos_prior = 0.002f + 0.998f * std::exp(-0.5f * norm_d2);
             } else {
-                // Symmetric centerline corridor for SmartFiducial fallback (allows 0/180 deg flips along the strip
-                // while hard-excluding off-axis scorecard bars and T/C tick marks!)
+                // Tight cropped centerline corridor for SmartFiducial fallback:
+                // stays inside the strip guide window so adjacent T/C marks, visual scorecard bars,
+                // top barcode, and bottom ID text are physically excluded!
                 const float dx_c = anc.x_full - 0.5f * static_cast<float>(gray.width - 1);
                 const float dy_c = anc.y_full - 0.5f * static_cast<float>(gray.height - 1);
                 const float d_along_px = dx_c * gux + dy_c * guy;
                 const float d_perp_px  = dx_c * gvx + dy_c * gvy;
-                const float r_along_sym = std::max(36.0f, 0.38f * img_along);
+                float r_along_sym = std::max(36.0f, 0.38f * img_along);
+                float r_perp_sym = r_perp;
+                if (cfg_.calibration_mode == LfaCalibrationMode::SmartFiducial) {
+                    const auto sg = computeSmartFiducialGuideGeometry(cfg_, gray.width, gray.height);
+                    const float exp_strip_w = sg.portrait ? sg.strip_w_px : sg.strip_h_px;
+                    const float exp_rect_l  = cfg_.fiducial_config.rect_l_mm * sg.ppm;
+                    r_perp_sym = std::min(r_perp_sym, std::max(14.0f, 0.85f * exp_strip_w));
+                    r_along_sym = std::min(r_along_sym, std::max(36.0f, 0.42f * exp_rect_l));
+                    // Reject tiny short printed ticks (< 42% of expected strip width)
+                    if (exp_strip_w > 12.0f && anc.width_full < 0.42f * exp_strip_w) continue;
+                }
                 const float ell_r2 = (d_along_px / r_along_sym) * (d_along_px / r_along_sym) +
-                                     (d_perp_px  / r_perp)      * (d_perp_px  / r_perp);
+                                     (d_perp_px  / r_perp_sym)  * (d_perp_px  / r_perp_sym);
                 if (ell_r2 > 1.0f) continue;
 
                 const float norm_perp = d_perp_px / sig_perp;
@@ -3199,6 +3212,21 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
                 const float u_hi = std::min(+0.45f * cfg_.strip_length_mm, ctrl_exp_u_mm + r_along_mm);
                 float best_ctrl_u = ctrl_exp_u_mm;
                 float best_ctrl_sc = -1e9f;
+                const bool use_rgb_chroma =
+                    (cfg_.conjugate_color == LfaConjugateColor::Magenta) &&
+                    (frame.format == PixelFormat::RGBA8 || frame.format == PixelFormat::RGB8 ||
+                     frame.format == PixelFormat::BGRA8);
+                const int bpp_u = (frame.format == PixelFormat::RGB8) ? 3 : 4;
+                const int r_i_u = (frame.format == PixelFormat::BGRA8) ? 2 : 0;
+                const int b_i_u = (frame.format == PixelFormat::BGRA8) ? 0 : 2;
+                auto sampleRgbU = [&](Point2f pt, float& out_r, float& out_g, float& out_b) {
+                    const int px = clampi(static_cast<int>(std::round(pt.x)), 0, frame.width - 1);
+                    const int py = clampi(static_cast<int>(std::round(pt.y)), 0, frame.height - 1);
+                    const uint8_t* ptr = frame.data + static_cast<size_t>(py) * frame.stride_bytes + static_cast<size_t>(px) * bpp_u;
+                    out_r = static_cast<float>(ptr[r_i_u]);
+                    out_g = static_cast<float>(ptr[1]);
+                    out_b = static_cast<float>(ptr[b_i_u]);
+                };
                 for (float um = u_lo; um <= u_hi + 1e-4f; um += 0.25f) {
                     const Point2f pc = H.map({um, fiducial_v_shift_mm});
                     const Point2f pl = H.map({um - 1.5f * cfg_.stripe_width_mm, fiducial_v_shift_mm});
@@ -3206,9 +3234,21 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
                     const float g_c = sampleBilinearClamped(gray, pc.x, pc.y);
                     const float g_f = 0.5f * (sampleBilinearClamped(gray, pl.x, pl.y) + sampleBilinearClamped(gray, pr.x, pr.y));
                     const float dip = g_f - g_c;
+                    float chroma_w = 1.0f;
+                    if (use_rgb_chroma && dip > 2.0f) {
+                        float rc_v = 0, gc_v = 0, bc_v = 0, rl_v = 0, gl_v = 0, bl_v = 0, rr_v = 0, gr_v = 0, br_v = 0;
+                        sampleRgbU(pc, rc_v, gc_v, bc_v);
+                        sampleRgbU(pl, rl_v, gl_v, bl_v);
+                        sampleRgbU(pr, rr_v, gr_v, br_v);
+                        const float dR_u = 0.5f * (rl_v + rr_v) - rc_v;
+                        const float dG_u = 0.5f * (gl_v + gr_v) - gc_v;
+                        const float dB_u = 0.5f * (bl_v + br_v) - bc_v;
+                        const float m_pur = clampf(std::max(0.0f, dG_u - std::min(dR_u, dB_u)) / std::max(10.0f, dG_u), 0.0f, 1.0f);
+                        chroma_w = 0.15f + 1.85f * m_pur;
+                    }
                     const float du_n = (um - ctrl_exp_u_mm) / std::max(1.2f, 0.60f * r_along_mm);
                     const float ell_w = std::exp(-0.5f * du_n * du_n);
-                    const float sc = dip * (0.08f + 0.92f * ell_w);
+                    const float sc = dip * chroma_w * (0.08f + 0.92f * ell_w);
                     if (sc > best_ctrl_sc) {
                         best_ctrl_sc = sc;
                         best_ctrl_u = um;

@@ -260,10 +260,10 @@ function renderPhantom(cx, cy, ph) {
   });
 
   const tcSvg = `
-    <line x1="5.95" y1="-1.50" x2="7.75" y2="-1.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
-    <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">T</text>
-    <line x1="5.95" y1="3.50" x2="7.75" y2="3.50" stroke="#111111" stroke-width="0.48" stroke-linecap="round"/>
-    <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="#111111">C</text>
+    <circle cx="6.95" cy="-1.50" r="0.65" fill="${SW.W90.hex}"/>
+    <text x="10.60" y="0.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="${SW.W90.hex}">T</text>
+    <circle cx="6.95" cy="3.50" r="0.65" fill="${SW.W90.hex}"/>
+    <text x="10.60" y="5.439" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="5.40" font-weight="700" fill="${SW.W90.hex}">C</text>
     <text x="10.90" y="7.65" text-anchor="middle" font-family="Courier, monospace" font-size="1.38" font-weight="700" fill="#1e293b">r=${ratioStr}</text>
     <text x="10.90" y="9.05" text-anchor="middle" font-family="Courier, monospace" font-size="1.32" fill="#334155">VS=${vsStr}</text>`;
 

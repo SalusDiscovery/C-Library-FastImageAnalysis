@@ -1487,6 +1487,57 @@ void testPortraitDefaultFlipControlSideAndFiducialAuto() {
             EXPECT_TRUE(pkt_far.status.stable);
             EXPECT_TRUE(has_id_far);
         }
+
+        // (e) Black T/C tick decoys right beside the recessed window must NEVER fool detectStripByControlLine!
+        {
+            const int W = 960, H = 1280;
+            const float ppm_t = 11.5f;
+            fia::ImageU8 img_decoy(W, H, fia::PixelFormat::RGBA8, 255);
+            const float cx0 = 0.5f * static_cast<float>(W);
+            const float cy0 = 0.5f * static_cast<float>(H);
+            for (int y = 0; y < H; ++y) {
+                uint8_t* row = img_decoy.row(y);
+                const float y_mm = (static_cast<float>(y) - cy0) / ppm_t;
+                for (int x = 0; x < W; ++x) {
+                    const float x_mm = (static_cast<float>(x) - cx0) / ppm_t;
+                    std::array<float, 3> lin = {0.48f, 0.48f, 0.48f}; // 50% matte gray sticker
+                    // Recessed 5.0 x 12.0 mm strip with subtle magenta Control (+3.5 mm) & Test (-1.5 mm)
+                    if (std::abs(x_mm) <= 2.5f && std::abs(y_mm) <= 6.0f) {
+                        const float g_c = std::exp(-0.5f * std::pow((y_mm - 3.5f) / sigma_mm, 2.0f));
+                        const float g_t = std::exp(-0.5f * std::pow((y_mm + 1.5f) / sigma_mm, 2.0f));
+                        lin = {
+                            0.74f - 0.08f * g_c - 0.036f * g_t,
+                            0.74f - 0.44f * g_c - 0.198f * g_t,
+                            0.73f - 0.35f * g_c - 0.1575f * g_t
+                        };
+                    } else if (std::abs(x_mm) <= 4.25f && std::abs(y_mm) <= 6.0f) {
+                        lin = {0.36f, 0.36f, 0.36f}; // Recessed cassette bevel floor
+                    }
+                    // Strong pitch-black horizontal T & C tick marks at X in [5.5, 7.8] mm, Y = -1.5 & +3.5 mm!
+                    if (x_mm >= 5.5f && x_mm <= 7.8f &&
+                        (std::abs(y_mm + 1.5f) <= 0.30f || std::abs(y_mm - 3.5f) <= 0.30f)) {
+                        lin = {0.02f, 0.02f, 0.02f};
+                    }
+                    row[x * 4 + 0] = srgbEncode(lin[0]);
+                    row[x * 4 + 1] = srgbEncode(lin[1]);
+                    row[x * 4 + 2] = srgbEncode(lin[2]);
+                    row[x * 4 + 3] = 255;
+                }
+            }
+            fia::computers::LfaComputer comp_d;
+            std::string err;
+            EXPECT_TRUE(comp_d.configure(
+                "{\"registration_mode\":\"guide_assisted\",\"guide_orientation\":\"portrait\","
+                "\"calibration_mode\":\"legacy\",\"guide_tick_norm\":0.53,\"guide_roi_perp_frac\":0.10,"
+                "\"conjugate_color\":\"magenta\",\"strip_length_mm\":11.4,\"strip_width_mm\":5.0,"
+                "\"rolling_frames\":1,\"lock_required_frames\":1}", err));
+            auto pkt_d = comp_d.compute(img_decoy.view(), {1, 33.3});
+            const double pose_cx = extractJsonNum(pkt_d.data_json, "cx");
+            std::printf("[Black T/C Tick Decoy Rejection] ok=%d, pose_cx=%.1f (true=%.1f, ticks=%.1f)\n",
+                        pkt_d.status.ok ? 1 : 0, pose_cx, cx0, cx0 + 6.65 * ppm_t);
+            EXPECT_TRUE(pkt_d.status.ok);
+            EXPECT_NEAR(pose_cx, cx0, 12.0);
+        }
     }
 }
 
