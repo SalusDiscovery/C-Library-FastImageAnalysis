@@ -312,6 +312,59 @@ float controlSideToAngleDeg(fia::computers::LfaControlSide side) {
     }
 }
 
+struct SmartFiducialGuideGeom {
+    bool portrait = false;
+    float ppm = 0.0f;
+    float sq_px = 0.0f;
+    float strip_cx = 0.0f;
+    float strip_cy = 0.0f;
+    float strip_w_px = 0.0f;
+    float strip_h_px = 0.0f;
+    std::array<fia::Point2f, 4> corners = {}; // [TL, TR, BL, BR] in oriented raw frame px
+};
+
+SmartFiducialGuideGeom computeSmartFiducialGuideGeometry(const fia::computers::LfaConfig& cfg, int img_w, int img_h) {
+    SmartFiducialGuideGeom g;
+    g.portrait = (cfg.guide_orientation == fia::computers::LfaGuideOrientation::Portrait);
+    const float fw = static_cast<float>(std::max(1, img_w));
+    const float fh = static_cast<float>(std::max(1, img_h));
+    const auto& fc = cfg.fiducial_config;
+    const float span_l = std::max(4.0f, fc.rect_l_mm + fc.square_mm);
+    const float span_w = std::max(4.0f, fc.rect_w_mm + fc.square_mm);
+    const float fill = clampf(cfg.fiducial_guide_fill_frac, 0.15f, 0.85f);
+
+    const float max_x = fill * fw;
+    const float max_y = fill * fh;
+    g.ppm = g.portrait
+        ? std::min(max_x / span_w, max_y / span_l)
+        : std::min(max_x / span_l, max_y / span_w);
+    g.sq_px = fc.square_mm * g.ppm;
+
+    const float cx = 0.5f * fw;
+    const float cy = 0.5f * fh;
+    const float hl = 0.5f * fc.rect_l_mm;
+    const float hw = 0.5f * fc.rect_w_mm;
+
+    // Landscape: +L = +X (right), +W = +Y (down)
+    // Portrait : +L = +Y (down toward Control), +W = -X (left) -> +90 deg CW from Landscape
+    g.strip_cx = g.portrait ? (cx + fc.offset_w_mm * g.ppm) : (cx - fc.offset_l_mm * g.ppm);
+    g.strip_cy = g.portrait ? (cy - fc.offset_l_mm * g.ppm) : (cy - fc.offset_w_mm * g.ppm);
+    const float sw_px = cfg.strip_width_mm * g.ppm;
+    const float sl_px = cfg.strip_length_mm * g.ppm;
+    g.strip_w_px = g.portrait ? sw_px : sl_px;
+    g.strip_h_px = g.portrait ? sl_px : sw_px;
+
+    const float rel_l[4] = {-hl, +hl, -hl, +hl};
+    const float rel_w[4] = {-hw, -hw, +hw, +hw};
+    for (int i = 0; i < 4; ++i) {
+        g.corners[static_cast<size_t>(i)] = {
+            g.portrait ? (cx - rel_w[i] * g.ppm) : (cx + rel_l[i] * g.ppm),
+            g.portrait ? (cy + rel_l[i] * g.ppm) : (cy + rel_w[i] * g.ppm)
+        };
+    }
+    return g;
+}
+
 ViewfinderGuide computeViewfinderGuide(const fia::computers::LfaConfig& cfg, int w, int h) {
     ViewfinderGuide g;
     if (cfg.guide_orientation == fia::computers::LfaGuideOrientation::Auto || w <= 0 || h <= 0) {
@@ -323,9 +376,7 @@ ViewfinderGuide computeViewfinderGuide(const fia::computers::LfaConfig& cfg, int
     g.has_control_side_prior = (g.effective_control_side != fia::computers::LfaControlSide::Auto);
     const float fw = static_cast<float>(w - 1);
     const float fh = static_cast<float>(h - 1);
-    const float gz = clampf(cfg.guide_view_zoom, 1.0f, 4.0f);
-    const float tn_raw = clampf(cfg.guide_tick_norm, 0.15f, 0.85f);
-    const float tn = 0.5f + (tn_raw - 0.5f) / gz;
+    const float tn = clampf(cfg.guide_tick_norm, 0.15f, 0.85f);
 
     // Derive physical analysis-zone perimeter from strip_width_mm and Control-anchored spans
     // (exact same formula as fixed_box_from_control: default 14.0 mm Test + 4.0 mm Control = 18.0 x 4.5 mm)
@@ -341,13 +392,13 @@ ViewfinderGuide computeViewfinderGuide(const fia::computers::LfaConfig& cfg, int
     const float want_other_mm = clampf(4.0f, 3.0f, cfg.strip_length_mm * 0.25f);
     const float strip_w_mm = std::max(1.0f, cfg.strip_width_mm);
 
-    float ctrl_len = (clampf(cfg.guide_tick_len_frac, 0.01f, 0.40f) / gz) * static_cast<float>(w);
+    float ctrl_len = clampf(cfg.guide_tick_len_frac, 0.01f, 0.40f) * static_cast<float>(w);
     float ppm_guide = ctrl_len / strip_w_mm;
     float len_test = want_test_mm * ppm_guide;
     float len_other = want_other_mm * ppm_guide;
 
-    // Preserve exact physical aspect ratio while preventing clipping inside the active viewport (1 / gz)
-    const float axis_span = (g.portrait ? (0.86f * fh) : (0.86f * fw)) / gz;
+    // Preserve exact physical aspect ratio while preventing clipping on extreme sensor aspect ratios
+    const float axis_span = g.portrait ? (0.86f * fh) : (0.86f * fw);
     if (len_test + len_other > axis_span && (len_test + len_other) > 1.0f) {
         const float shrink = axis_span / (len_test + len_other);
         ctrl_len *= shrink;
@@ -565,6 +616,7 @@ bool LfaComputer::configure(std::string_view json_config, std::string& error_out
         }
     }
     if (findJsonNumber(json_config, "guide_view_zoom", d)) cfg_.guide_view_zoom = clampf(static_cast<float>(d), 1.0f, 4.0f);
+    if (findJsonNumber(json_config, "fiducial_guide_fill_frac", d)) cfg_.fiducial_guide_fill_frac = clampf(static_cast<float>(d), 0.15f, 0.85f);
     if (findJsonNumber(json_config, "guide_tick_norm", d)) cfg_.guide_tick_norm = static_cast<float>(d);
     if (findJsonNumber(json_config, "guide_tick_len_frac", d)) cfg_.guide_tick_len_frac = clampf(static_cast<float>(d), 0.01f, 0.40f);
     if (findJsonNumber(json_config, "guide_pos_sigma_frac", d)) cfg_.guide_pos_sigma_frac = clampf(static_cast<float>(d), 0.01f, 0.40f);
@@ -1202,20 +1254,19 @@ LfaComputer::StripPoseEstimate LfaComputer::detectStripByControlLine(const Image
 
         // Guided rotated elliptical spatial proximity prior + hard elliptical ROI gate around Control guide tick:
         //   (d_along / R_along)^2 + (d_perp / R_perp)^2 <= 1  along guide_angle_deg
-        // Scaled by 1 / guide_view_zoom so phone CSS pseudo-zoom (e.g. 2x) keeps exact visible-viewport ROI bounds!
+        // Strictly defined in raw oriented frame coordinates (invariant to UI viewZoom!).
         // In SmartFiducial fallback (when 4 fiducials have not locked yet), still enforce a symmetric perpendicular
         // ROI gate around the strip centerline so adjacent scorecard bars & T/C tick marks can NEVER be grabbed!
         float guide_pos_prior = 1.0f;
         if (guide.active && min_img_dim > 1.0f) {
-            const float gz = clampf(cfg_.guide_view_zoom, 1.0f, 4.0f);
             const float g_rad = guide.guide_angle_deg * kDegToRad;
             const float gux = std::cos(g_rad), guy = std::sin(g_rad);
             const float gvx = -guy, gvy = gux;
             const float img_along = guide.portrait ? static_cast<float>(gray.height) : static_cast<float>(gray.width);
             const float img_perp  = guide.portrait ? static_cast<float>(gray.width)  : static_cast<float>(gray.height);
-            const float r_along = std::max(20.0f, (cfg_.guide_roi_along_frac / gz) * img_along);
-            const float r_perp  = std::max(14.0f, (cfg_.guide_roi_perp_frac  / gz) * img_perp);
-            const float sig_p = (std::max(0.015f, cfg_.guide_pos_sigma_frac) / gz) * min_img_dim;
+            const float r_along = std::max(20.0f, cfg_.guide_roi_along_frac * img_along);
+            const float r_perp  = std::max(14.0f, cfg_.guide_roi_perp_frac  * img_perp);
+            const float sig_p = std::max(0.015f, cfg_.guide_pos_sigma_frac) * min_img_dim;
             const float sig_along = std::max(8.0f, 1.00f * sig_p);
             const float sig_perp  = std::max(5.0f, 0.38f * sig_p); // Steep horizontal/transverse penalty rejects side scorecard & T/C ticks!
 
@@ -1238,7 +1289,7 @@ LfaComputer::StripPoseEstimate LfaComputer::detectStripByControlLine(const Image
                 const float dy_c = anc.y_full - 0.5f * static_cast<float>(gray.height - 1);
                 const float d_along_px = dx_c * gux + dy_c * guy;
                 const float d_perp_px  = dx_c * gvx + dy_c * gvy;
-                const float r_along_sym = std::max(36.0f, (0.38f / gz) * img_along);
+                const float r_along_sym = std::max(36.0f, 0.38f * img_along);
                 const float ell_r2 = (d_along_px / r_along_sym) * (d_along_px / r_along_sym) +
                                      (d_perp_px  / r_perp)      * (d_perp_px  / r_perp);
                 if (ell_r2 > 1.0f) continue;
@@ -2948,71 +2999,41 @@ void LfaComputer::appendOverlays(ResultPacket& pkt, const Pose2D& pose, int patc
 void LfaComputer::appendViewfinderGuideOverlays(ResultPacket& pkt, int img_w, int img_h) const {
     const float res_scale = clampf(static_cast<float>(std::min(img_w, img_h)) / 720.0f, 0.75f, 2.0f);
 
-    // In SmartFiducial mode, replace the Control-line tick mark with the 4 fiducial guide square outlines
-    // proportioned to (fiducial_rect_l_mm, fiducial_rect_w_mm, fiducial_square_mm, offset_l/w).
-    // Aligning the 4 printed corner squares into these boxes immediately resolves orientation and rough strip
-    // location while still running full strip & Control-line registration inside!
+    // In SmartFiducial mode, replace the Control-line tick mark with the elongated LFA strip rectangle
+    // plus the 4 fiducial guide square outlines (using the exact same computeSmartFiducialGuideGeometry
+    // as Tier-1 upstream search, strictly in raw-frame pixel coordinates and invariant to UI viewZoom!).
     if (cfg_.calibration_mode == LfaCalibrationMode::SmartFiducial) {
-        const bool portrait = (cfg_.guide_orientation == LfaGuideOrientation::Portrait);
-        const float fw = static_cast<float>(std::max(1, img_w));
-        const float fh = static_cast<float>(std::max(1, img_h));
-        const float gz = clampf(cfg_.guide_view_zoom, 1.0f, 4.0f);
-        const auto& fc = cfg_.fiducial_config;
-        const float span_l = std::max(4.0f, fc.rect_l_mm + fc.square_mm);
-        const float span_w = std::max(4.0f, fc.rect_w_mm + fc.square_mm);
+        const auto sg = computeSmartFiducialGuideGeometry(cfg_, img_w, img_h);
+        const float half_sq = 0.5f * sg.sq_px;
+        const float guide_lw = std::max(1.5f, 2.2f * res_scale);
 
-        const float max_x = (0.74f / gz) * fw;
-        const float max_y = (0.74f / gz) * fh;
-        const float ppm = portrait
-            ? std::min(max_x / span_w, max_y / span_l)
-            : std::min(max_x / span_l, max_y / span_w);
-
-        const float cx = 0.5f * fw;
-        const float cy = 0.5f * fh;
-        const float sq_px = fc.square_mm * ppm;
-        const float half_sq = 0.5f * sq_px;
-        const float hl = 0.5f * fc.rect_l_mm;
-        const float hw = 0.5f * fc.rect_w_mm;
-        const float guide_lw = std::max(1.0f, (3.0f * res_scale) / gz);
-
-        // Subtle dashed strip-zone box centered at the expected strip midpoint relative to the fiducial grid:
-        //   Landscape (+L = +X right, +W = +Y down)
-        //   Portrait  (+L = +Y down toward Control at bottom, +W = -X left -> 90 deg CW from Landscape!)
-        const float strip_cx = portrait ? (cx + fc.offset_w_mm * ppm) : (cx - fc.offset_l_mm * ppm);
-        const float strip_cy = portrait ? (cy - fc.offset_l_mm * ppm) : (cy - fc.offset_w_mm * ppm);
-        const float sw_px = cfg_.strip_width_mm * ppm;
-        const float sl_px = cfg_.strip_length_mm * ppm;
+        // Elongated LFA strip rectangle (clear visual orientation indicator for Portrait vs Landscape)
         pkt.overlays.push_back(OverlayPrimitive::makeRect(
-            strip_cx - 0.5f * (portrait ? sw_px : sl_px),
-            strip_cy - 0.5f * (portrait ? sl_px : sw_px),
-            portrait ? sw_px : sl_px,
-            portrait ? sl_px : sw_px,
-            "guide_perimeter", "rgba(148,163,184,0.65)", std::max(1.0f, (2.0f * res_scale) / gz), true));
+            sg.strip_cx - 0.5f * sg.strip_w_px,
+            sg.strip_cy - 0.5f * sg.strip_h_px,
+            sg.strip_w_px,
+            sg.strip_h_px,
+            "guide_perimeter", "rgba(226,232,240,0.85)", std::max(1.5f, 1.8f * res_scale), true));
 
-        // 4 Fiducial corner guide squares [TL, TR, BL, BR]:
-        //   Landscape (+L = +X right, +W = +Y down)
-        //   Portrait  (+L = +Y down,  +W = -X left -> 90 deg CW from Landscape, putting Control at bottom!)
-        const float rel_l[4] = {-hl, +hl, -hl, +hl};
-        const float rel_w[4] = {-hw, -hw, +hw, +hw};
+        // 4 Fiducial corner guide squares [TL, TR, BL, BR]: no cluttering text labels;
+        // cyan/blue uniquely highlights the all-gray orientation anchor corner.
         const char* roles[4] = {"guide_fid_tl", "guide_fid_tr", "guide_fid_bl", "guide_fid_br"};
-        const char* labels[4] = {"TL", "TR", "BL", "BR"};
         const char* colors[4] = {"rgba(239,68,68,0.92)", "rgba(239,68,68,0.92)", "rgba(239,68,68,0.92)", "rgba(56,189,248,0.95)"};
         for (int i = 0; i < 4; ++i) {
-            const float fx = portrait ? (cx - rel_w[i] * ppm) : (cx + rel_l[i] * ppm);
-            const float fy = portrait ? (cy + rel_l[i] * ppm) : (cy + rel_w[i] * ppm);
+            const float fx = sg.corners[static_cast<size_t>(i)].x;
+            const float fy = sg.corners[static_cast<size_t>(i)].y;
             pkt.overlays.push_back(OverlayPrimitive::makeRect(
-                fx - half_sq, fy - half_sq, sq_px, sq_px,
-                roles[i], colors[i], guide_lw, true, labels[i]));
+                fx - half_sq, fy - half_sq, sg.sq_px, sg.sq_px,
+                roles[i], colors[i], guide_lw, true, ""));
         }
         return;
     }
 
     const ViewfinderGuide g = computeViewfinderGuide(cfg_, img_w, img_h);
     if (!g.active) return;
-    // Scale thickness smoothly with image resolution and client CSS view zoom so the guide stays crisp
-    const float gz = clampf(cfg_.guide_view_zoom, 1.0f, 4.0f);
-    const float lw = (cfg_.guide_line_width * res_scale) / gz;
-    const float dot_r = (cfg_.guide_dot_radius * res_scale) / gz;
+    // Scale thickness smoothly with image resolution (UI view zoom keeps strokes crisp via FIAViewport/viewBox)
+    const float lw = cfg_.guide_line_width * res_scale;
+    const float dot_r = cfg_.guide_dot_radius * res_scale;
 
     // 1. Thin solid blue outer perimeter marking the LFA analysis zone (helps hold a consistent distance)
     if (g.perim_w > 4.0f && g.perim_h > 4.0f) {
@@ -3113,30 +3134,10 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
         est.measured_width_px = static_cast<float>(gray.height);
     } else {
         if (cfg_.calibration_mode == LfaCalibrationMode::SmartFiducial) {
-            // Compute Tier-1 viewfinder 4-square guide hints matching appendViewfinderGuideOverlays
-            const bool portrait = (cfg_.guide_orientation == LfaGuideOrientation::Portrait);
-            const float fw = static_cast<float>(std::max(1, frame.width));
-            const float fh = static_cast<float>(std::max(1, frame.height));
-            const float gz = clampf(cfg_.guide_view_zoom, 1.0f, 4.0f);
+            // Compute Tier-1 viewfinder 4-square guide hints using the EXACT same helper as appendViewfinderGuideOverlays!
             const auto& fc = cfg_.fiducial_config;
-            const float span_l = std::max(4.0f, fc.rect_l_mm + fc.square_mm);
-            const float span_w = std::max(4.0f, fc.rect_w_mm + fc.square_mm);
-            const float ppm_g = portrait
-                ? std::min((0.74f / gz) * fw / span_w, (0.74f / gz) * fh / span_l)
-                : std::min((0.74f / gz) * fw / span_l, (0.74f / gz) * fh / span_w);
-            const float hl = 0.5f * fc.rect_l_mm;
-            const float hw = 0.5f * fc.rect_w_mm;
-            const float rel_l[4] = {-hl, +hl, -hl, +hl};
-            const float rel_w[4] = {-hw, -hw, +hw, +hw};
-            std::array<Point2f, 4> guide_hints;
-            for (int i = 0; i < 4; ++i) {
-                guide_hints[static_cast<size_t>(i)] = {
-                    portrait ? (0.5f * fw - rel_w[i] * ppm_g) : (0.5f * fw + rel_l[i] * ppm_g),
-                    portrait ? (0.5f * fh + rel_l[i] * ppm_g) : (0.5f * fh + rel_w[i] * ppm_g)
-                };
-            }
-
-            sf_model_up = tools::detectSmartFiducialUpstream(frame, fc, &guide_hints, fc.square_mm * ppm_g);
+            const auto sg = computeSmartFiducialGuideGeometry(cfg_, frame.width, frame.height);
+            sf_model_up = tools::detectSmartFiducialUpstream(frame, fc, &sg.corners, sg.sq_px);
             if (sf_model_up.valid && sf_model_up.metric_to_img.valid &&
                 sf_model_up.inferred_strip_pose.valid && sf_model_up.inferred_strip_pose.px_per_mm > 2.0f) {
                 // Stage 2: Bounded transverse strip-centerline refinement around H(0,0)
@@ -3837,7 +3838,9 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
     const int min_retained = std::max(1, lock_win - max_allowed_culled);
     const bool retained_ok = (cfg_.rolling_frames <= 1) || (rolling_stats.used_frames >= min_retained);
     const bool rolling_full_ok = (cfg_.rolling_frames <= 1 || rolling_stats.buffer_count >= cfg_.rolling_frames);
-    const bool locked = ctrl_steady && retained_ok && rolling_full_ok && !cal_stats.glare_warning;
+    const bool fiducials_lock_ok =
+        (cfg_.calibration_mode != LfaCalibrationMode::SmartFiducial) || sf_model.valid;
+    const bool locked = ctrl_steady && retained_ok && rolling_full_ok && !cal_stats.glare_warning && fiducials_lock_ok;
     if (cal_stats.glare_warning) {
         ctrl_signal_history_.clear();
     }
@@ -3873,6 +3876,9 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
         pkt.status.message = cal_stats.warning_message.empty()
             ? "Glare detected — shift phone angle slightly"
             : cal_stats.warning_message;
+    } else if (!fiducials_lock_ok) {
+        pkt.status.codes.push_back("FIDUCIALS_NOT_FOUND");
+        pkt.status.message = "Align 4 fiducial squares";
     } else {
         pkt.status.message = locked ? "Locked" : "Tracking strip — hold steady";
     }

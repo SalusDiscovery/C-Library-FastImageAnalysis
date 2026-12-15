@@ -727,6 +727,7 @@ void testCalibratedAucLinSmartFiducialAndGlide() {
         const auto img_nolabel = renderScene({false, 0.0f, 0.0f, 0.0f, false});
         const auto pkt_fb = runCalMode("smart_fiducial", "wet", img_nolabel);
         EXPECT_TRUE(pkt_fb.status.ok);
+        EXPECT_TRUE(!pkt_fb.status.stable); // Never falsely LOCKED without fiducials in SmartFiducial mode!
         EXPECT_TRUE(pkt_fb.data_json.find("\"fallback\":\"linear_srgb\"") != std::string::npos);
         const double fids = extractJsonNum(pkt_fb.data_json, "fiducials_found");
         EXPECT_TRUE(fids < 4.0);
@@ -1316,31 +1317,48 @@ void testPortraitDefaultFlipControlSideAndFiducialAuto() {
             EXPECT_TRUE(pkt.data_json.find("\"device_id\":\"\"") != std::string::npos);
         }
 
-        // (c) Client CSS view zoom (`guide_view_zoom = 2.0`) scales BOTH Legacy & SmartFiducial guides by 1/2
-        //     and tight perpendicular ROI rejects off-axis red scorecard decoys!
+        // (c) Raw-frame guide coordinates are controlled explicitly by `fiducial_guide_fill_frac`
+        //     (default 0.37 = comfortable handheld working distance), emit zero text labels on corner squares,
+        //     and remain strictly INVARIANT to client UI `guide_view_zoom`!
         {
             fia::ImageU8 blank(640, 960, fia::PixelFormat::RGBA8, 128);
 
-            fia::computers::LfaComputer comp1, comp2;
+            fia::computers::LfaComputer comp_def, comp_vz, comp_wide;
             std::string err;
-            EXPECT_TRUE(comp1.configure(
-                "{\"guide_orientation\":\"portrait\",\"calibration_mode\":\"smart_fiducial\",\"guide_view_zoom\":1.0}", err));
-            EXPECT_TRUE(comp2.configure(
-                "{\"guide_orientation\":\"portrait\",\"calibration_mode\":\"smart_fiducial\",\"guide_view_zoom\":2.0}", err));
-            auto p1 = comp1.compute(blank.view(), {1, 33.3});
-            auto p2 = comp2.compute(blank.view(), {1, 33.3});
-            float sq1 = 0.0f, sq2 = 0.0f;
-            for (const auto& ov : p1.overlays) if (ov.role == "guide_fid_tl") sq1 = ov.coords[2];
-            for (const auto& ov : p2.overlays) if (ov.role == "guide_fid_tl") sq2 = ov.coords[2];
-            EXPECT_TRUE(sq1 > 20.0f && sq2 > 10.0f);
-            EXPECT_NEAR(sq2 / sq1, 0.5, 0.02);
+            EXPECT_TRUE(comp_def.configure(
+                "{\"guide_orientation\":\"portrait\",\"calibration_mode\":\"smart_fiducial\","
+                "\"fiducial_rect_l_mm\":25.0,\"fiducial_rect_w_mm\":23.0,\"fiducial_square_mm\":6.0}", err));
+            EXPECT_TRUE(comp_vz.configure(
+                "{\"guide_orientation\":\"portrait\",\"calibration_mode\":\"smart_fiducial\","
+                "\"fiducial_rect_l_mm\":25.0,\"fiducial_rect_w_mm\":23.0,\"fiducial_square_mm\":6.0,"
+                "\"guide_view_zoom\":3.0}", err));
+            EXPECT_TRUE(comp_wide.configure(
+                "{\"guide_orientation\":\"portrait\",\"calibration_mode\":\"smart_fiducial\","
+                "\"fiducial_rect_l_mm\":25.0,\"fiducial_rect_w_mm\":23.0,\"fiducial_square_mm\":6.0,"
+                "\"fiducial_guide_fill_frac\":0.74}", err));
 
-            // Legacy mode: 2x zoom halves tick width and maps 0.68 -> 0.59 in 1x sensor coords
+            auto p_def = comp_def.compute(blank.view(), {1, 33.3});
+            auto p_vz  = comp_vz.compute(blank.view(), {1, 33.3});
+            auto p_wid = comp_wide.compute(blank.view(), {1, 33.3});
+            float sq_def = 0.0f, sq_vz = 0.0f, sq_wid = 0.0f;
+            bool any_fid_label = false;
+            for (const auto& ov : p_def.overlays) {
+                if (ov.role == "guide_fid_tl") sq_def = ov.coords[2];
+                if (ov.role.rfind("guide_fid_", 0) == 0 && !ov.label.empty()) any_fid_label = true;
+            }
+            for (const auto& ov : p_vz.overlays) if (ov.role == "guide_fid_tl") sq_vz = ov.coords[2];
+            for (const auto& ov : p_wid.overlays) if (ov.role == "guide_fid_tl") sq_wid = ov.coords[2];
+            EXPECT_TRUE(!any_fid_label);
+            EXPECT_TRUE(sq_def > 10.0f);
+            EXPECT_NEAR(sq_vz, sq_def, 1e-3);           // Strictly invariant to view zoom!
+            EXPECT_NEAR(sq_def / sq_wid, 0.5, 0.01);    // Default 0.37 is exact half of old 0.74!
+
+            // Legacy mode: raw guide tick & perimeter stay strictly invariant to view zoom
             fia::computers::LfaComputer leg1, leg2;
             EXPECT_TRUE(leg1.configure(
-                "{\"guide_orientation\":\"portrait\",\"calibration_mode\":\"legacy\",\"guide_tick_norm\":0.68,\"guide_view_zoom\":1.0}", err));
+                "{\"guide_orientation\":\"portrait\",\"calibration_mode\":\"legacy\",\"guide_tick_norm\":0.59,\"guide_view_zoom\":1.0}", err));
             EXPECT_TRUE(leg2.configure(
-                "{\"guide_orientation\":\"portrait\",\"calibration_mode\":\"legacy\",\"guide_tick_norm\":0.68,\"guide_view_zoom\":2.0}", err));
+                "{\"guide_orientation\":\"portrait\",\"calibration_mode\":\"legacy\",\"guide_tick_norm\":0.59,\"guide_view_zoom\":2.0}", err));
             auto lp1 = leg1.compute(blank.view(), {1, 33.3});
             auto lp2 = leg2.compute(blank.view(), {1, 33.3});
             float ty1 = 0.0f, ty2 = 0.0f, pw1 = 0.0f, pw2 = 0.0f;
@@ -1352,9 +1370,122 @@ void testPortraitDefaultFlipControlSideAndFiducialAuto() {
                 if (ov.role == "guide_tick") ty2 = ov.coords[1];
                 if (ov.role == "guide_perimeter") pw2 = ov.coords[2];
             }
-            EXPECT_NEAR(ty1 / 959.0, 0.68, 0.01);
-            EXPECT_NEAR(ty2 / 959.0, 0.59, 0.01);
-            EXPECT_NEAR(pw2 / pw1, 0.5, 0.02);
+            EXPECT_NEAR(ty1 / 959.0, 0.59, 0.01);
+            EXPECT_NEAR(ty2, ty1, 1e-3);
+            EXPECT_NEAR(pw2, pw1, 1e-3);
+        }
+
+        // (d) Realistic handheld smartphone distance (~9.5 px/mm -> 2.09 px/module!) + Gaussian PSF blur (sigma=0.85 px)
+        //     + 5 deg tilt: upstream fiducial detection AND Code 128C "0427" decoding must both succeed cleanly!
+        {
+            const int W = 960, H = 1280;
+            const float ppm_far = 9.5f;
+            fia::ImageU8 raw_far(W, H, fia::PixelFormat::RGBA8, 0);
+            const float cx0 = 0.5f * static_cast<float>(W);
+            const float cy0 = 0.5f * static_cast<float>(H);
+            const float rad = (90.0f + 5.0f) * 0.017453292519943295f;
+            const float ux = std::cos(rad), uy = std::sin(rad);
+            const float vx = -uy, vy = ux;
+            const float hl = 12.5f, hw = 11.5f, t = 3.0f, border_mm = 0.22f;
+            const float tan5 = std::tan(5.0f * 3.14159265f / 180.0f);
+            const std::array<fia::Point2f, 4> corners = {{{-hl, -hw}, {+hl, -hw}, {-hl, +hw}, {+hl, +hw}}};
+            const std::array<float, 4> mid_grays = {0.72f, 0.52f, 0.34f, 0.18f};
+            const float mod_mm = 0.22f;
+            const float bar_total_mm = 57.0f * mod_mm;
+
+            for (int y = 0; y < H; ++y) {
+                uint8_t* row = raw_far.row(y);
+                const float dy = static_cast<float>(y) - cy0;
+                for (int x = 0; x < W; ++x) {
+                    const float dx = static_cast<float>(x) - cx0;
+                    const float l_mm = (dx * ux + dy * uy) / ppm_far;
+                    const float w_mm = (dx * vx + dy * vy) / ppm_far;
+                    const bool on_sticker = (std::abs(l_mm) <= 17.5f && std::abs(w_mm) <= 16.5f);
+                    std::array<float, 3> lin = on_sticker
+                        ? std::array<float, 3>{0.48f, 0.48f, 0.48f}
+                        : std::array<float, 3>{0.12f, 0.12f, 0.13f};
+                    if (std::abs(l_mm) <= 7.75f && std::abs(w_mm) <= 2.25f) {
+                        const float g_c = std::exp(-0.5f * std::pow((l_mm - 3.5f) / sigma_mm, 2.0f));
+                        const float g_t = std::exp(-0.5f * std::pow((l_mm + 1.5f) / sigma_mm, 2.0f));
+                        lin = {
+                            0.74f - 0.08f * g_c - 0.036f * g_t,
+                            0.74f - 0.44f * g_c - 0.198f * g_t,
+                            0.73f - 0.35f * g_c - 0.1575f * g_t
+                        };
+                    } else if (std::abs(l_mm + hl) <= 3.0f && std::abs(w_mm) <= 0.5f * bar_total_mm) {
+                        const float x_bar = (-w_mm) + 0.5f * bar_total_mm;
+                        const int mi = std::max(0, std::min(56, static_cast<int>(std::floor(x_bar / mod_mm))));
+                        if (bar_mods[static_cast<size_t>(mi)] == 1) lin = {0.05f, 0.05f, 0.05f};
+                    } else {
+                        for (int ci = 0; ci < 4; ++ci) {
+                            const float du = l_mm - corners[static_cast<size_t>(ci)].x;
+                            const float dv = w_mm - corners[static_cast<size_t>(ci)].y;
+                            if (std::abs(du) <= t && std::abs(dv) <= t) {
+                                if (std::abs(du) >= t - border_mm || std::abs(dv) >= t - border_mm) {
+                                    lin = {0.03f, 0.03f, 0.03f};
+                                } else if (dv < 0.0f) {
+                                    const float edge_u = (dv + 0.5f * t) * tan5;
+                                    const float refl = (du < edge_u) ? 0.05f : 0.90f;
+                                    lin = {refl, refl, refl};
+                                } else if (du < 0.0f) {
+                                    const float gv = mid_grays[static_cast<size_t>(ci)];
+                                    lin = {gv, gv, gv};
+                                } else if (ci < 3) {
+                                    const auto& rd = sf_cfg.red_d65_srgb[static_cast<size_t>(ci)];
+                                    lin = {rd[0], rd[1], rd[2]};
+                                } else {
+                                    lin = {0.52f, 0.52f, 0.52f};
+                                }
+                                break;
+                            }
+                        }
+                    }
+                    row[x * 4 + 0] = srgbEncode(lin[0]);
+                    row[x * 4 + 1] = srgbEncode(lin[1]);
+                    row[x * 4 + 2] = srgbEncode(lin[2]);
+                    row[x * 4 + 3] = 255;
+                }
+            }
+
+            // Apply realistic smartphone lens PSF blur (separable 5-tap Gaussian, sigma ~ 0.85 px)
+            const float k5[5] = {0.0625f, 0.2442f, 0.3866f, 0.2442f, 0.0625f};
+            fia::ImageU8 tmp_b(W, H, fia::PixelFormat::RGBA8, 255);
+            fia::ImageU8 blurred(W, H, fia::PixelFormat::RGBA8, 255);
+            for (int y = 0; y < H; ++y) {
+                for (int x = 0; x < W; ++x) {
+                    for (int ch = 0; ch < 3; ++ch) {
+                        float acc = 0.0f;
+                        for (int k = -2; k <= 2; ++k) {
+                            const int xx = std::max(0, std::min(W - 1, x + k));
+                            acc += k5[k + 2] * static_cast<float>(raw_far.row(y)[xx * 4 + ch]);
+                        }
+                        tmp_b.row(y)[x * 4 + ch] = static_cast<uint8_t>(std::max(0.0f, std::min(255.0f, std::round(acc))));
+                    }
+                }
+            }
+            for (int y = 0; y < H; ++y) {
+                for (int x = 0; x < W; ++x) {
+                    for (int ch = 0; ch < 3; ++ch) {
+                        float acc = 0.0f;
+                        for (int k = -2; k <= 2; ++k) {
+                            const int yy = std::max(0, std::min(H - 1, y + k));
+                            acc += k5[k + 2] * static_cast<float>(tmp_b.row(yy)[x * 4 + ch]);
+                        }
+                        blurred.row(y)[x * 4 + ch] = static_cast<uint8_t>(std::max(0.0f, std::min(255.0f, std::round(acc))));
+                    }
+                }
+            }
+
+            fia::computers::LfaComputer comp_far;
+            std::string err;
+            EXPECT_TRUE(comp_far.configure(cfg_bc, err));
+            auto pkt_far = comp_far.compute(blurred.view(), {1, 33.3});
+            const bool has_id_far = (pkt_far.data_json.find("\"device_id\":\"0427\"") != std::string::npos);
+            std::printf("[Code 128C Handheld 9.5 px/mm + PSF Blur] ok=%d, stable=%d, decoded_0427=%d\n",
+                        pkt_far.status.ok ? 1 : 0, pkt_far.status.stable ? 1 : 0, has_id_far ? 1 : 0);
+            EXPECT_TRUE(pkt_far.status.ok);
+            EXPECT_TRUE(pkt_far.status.stable);
+            EXPECT_TRUE(has_id_far);
         }
     }
 }

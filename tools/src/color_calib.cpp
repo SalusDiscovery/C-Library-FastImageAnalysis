@@ -656,45 +656,130 @@ std::string decodeCode128FromProfile(const std::vector<float>& luma_profile) {
         return "";
     };
 
-    static constexpr float kAlphas[5] = {0.50f, 0.43f, 0.57f, 0.36f, 0.64f};
-    for (float alpha : kAlphas) {
-        const float thr = alpha * p95;
-        std::vector<float> crossings;
-        crossings.reserve(64);
-        bool in_bar = (drop[0] >= thr);
-        if (in_bar) crossings.push_back(0.0f);
-        for (int i = 1; i < n; ++i) {
-            const float d0 = drop[static_cast<size_t>(i - 1)];
-            const float d1 = drop[static_cast<size_t>(i)];
-            const bool now_bar = (d1 >= thr);
-            if (now_bar != in_bar) {
-                const float denom = std::abs(d1 - d0);
-                const float frac = (denom > 1e-6f) ? clampf((thr - d0) / (d1 - d0), 0.0f, 1.0f) : 0.5f;
-                crossings.push_back(static_cast<float>(i - 1) + frac);
-                in_bar = now_bar;
+    auto tryDecodeDropVector = [&](const std::vector<float>& dvec) -> std::string {
+        std::vector<float> ds = dvec;
+        std::sort(ds.begin(), ds.end());
+        const float dp95 = ds[static_cast<size_t>(0.95 * static_cast<double>(n - 1))];
+        const float dp05 = ds[static_cast<size_t>(0.05 * static_cast<double>(n - 1))];
+        const float span = dp95 - dp05;
+        if (span < 18.0f) return "";
+
+        auto runThresholdProfile = [&](const std::vector<float>& thr_vec) -> std::string {
+            std::vector<float> crossings;
+            crossings.reserve(64);
+            bool in_bar = (dvec[0] >= thr_vec[0]);
+            if (in_bar) crossings.push_back(0.0f);
+            for (int i = 1; i < n; ++i) {
+                const float v0 = dvec[static_cast<size_t>(i - 1)] - thr_vec[static_cast<size_t>(i - 1)];
+                const float v1 = dvec[static_cast<size_t>(i)] - thr_vec[static_cast<size_t>(i)];
+                const bool now_bar = (v1 >= 0.0f);
+                if (now_bar != in_bar) {
+                    const float denom = std::abs(v1 - v0);
+                    const float frac = (denom > 1e-6f) ? clampf(-v0 / (v1 - v0), 0.0f, 1.0f) : 0.5f;
+                    crossings.push_back(static_cast<float>(i - 1) + frac);
+                    in_bar = now_bar;
+                }
             }
-        }
-        if (crossings.size() < 26) continue;
-        // Build alternating bar/space widths starting from the first bar edge
-        const size_t first_bar = (drop[0] >= thr) ? 0 : 0; // crossings[0] is always first transition into bar!
-        std::vector<float> runs;
-        runs.reserve(crossings.size());
-        for (size_t k = first_bar; k + 1 < crossings.size(); ++k) {
-            runs.push_back(crossings[k + 1] - crossings[k]);
-        }
-        if (runs.size() < 25) continue;
+            if (crossings.size() < 26) return "";
+            std::vector<float> runs;
+            runs.reserve(crossings.size());
+            for (size_t k = 0; k + 1 < crossings.size(); ++k) {
+                runs.push_back(crossings[k + 1] - crossings[k]);
+            }
+            if (runs.size() < 25) return "";
 
-        std::string res = tryDecodeRuns(runs);
-        if (!res.empty()) return res;
+            std::string res = tryDecodeRuns(runs);
+            if (!res.empty()) return res;
 
-        // Also try reversed scan order (if sticker barcode was printed upside-down)
-        std::vector<float> rev(runs.rbegin(), runs.rend());
-        // If `runs` had even count (ended on a space), drop leading space in `rev` so `rev[0]` is a bar
-        if (rev.size() % 2 == 0) rev.erase(rev.begin());
-        if (rev.size() >= 25) {
-            res = tryDecodeRuns(rev);
+            // Also try reversed scan order (if sticker barcode was printed upside-down)
+            std::vector<float> rev(runs.rbegin(), runs.rend());
+            if (rev.size() % 2 == 0) rev.erase(rev.begin());
+            if (rev.size() >= 25) {
+                res = tryDecodeRuns(rev);
+                if (!res.empty()) return res;
+            }
+            return "";
+        };
+
+        // Pass A: Global thresholds across [30%..70%] of robust contrast span
+        static constexpr float kAlphas[7] = {0.50f, 0.44f, 0.56f, 0.38f, 0.62f, 0.32f, 0.68f};
+        std::vector<float> thr_vec(static_cast<size_t>(n), 0.0f);
+        for (float alpha : kAlphas) {
+            const float thr = dp05 + alpha * span;
+            std::fill(thr_vec.begin(), thr_vec.end(), thr);
+            std::string res = runThresholdProfile(thr_vec);
             if (!res.empty()) return res;
         }
+
+        // Pass B: Local min/max envelope adaptive threshold (rescues narrow 1-module bars/spaces
+        // attenuated by optical PSF blur, printer dot gain, or localized lighting gradients!)
+        const int half_w = std::max(16, n / 12);
+        std::vector<float> loc_min(static_cast<size_t>(n), 0.0f);
+        std::vector<float> loc_max(static_cast<size_t>(n), 0.0f);
+        for (int i = 0; i < n; ++i) {
+            const int lo = std::max(0, i - half_w);
+            const int hi = std::min(n - 1, i + half_w);
+            float mn = dvec[static_cast<size_t>(lo)];
+            float mx = mn;
+            for (int j = lo + 1; j <= hi; ++j) {
+                const float v = dvec[static_cast<size_t>(j)];
+                if (v < mn) mn = v;
+                if (v > mx) mx = v;
+            }
+            loc_min[static_cast<size_t>(i)] = mn;
+            loc_max[static_cast<size_t>(i)] = mx;
+        }
+        static constexpr float kLocAlphas[3] = {0.50f, 0.42f, 0.58f};
+        const float fallback_thr = dp05 + 0.50f * span;
+        for (float alpha : kLocAlphas) {
+            for (int i = 0; i < n; ++i) {
+                const float lspan = loc_max[static_cast<size_t>(i)] - loc_min[static_cast<size_t>(i)];
+                thr_vec[static_cast<size_t>(i)] = (lspan >= 0.30f * span)
+                    ? (loc_min[static_cast<size_t>(i)] + alpha * lspan)
+                    : fallback_thr;
+            }
+            std::string res = runThresholdProfile(thr_vec);
+            if (!res.empty()) return res;
+        }
+        return "";
+    };
+
+    // 1. Try raw background-subtracted drop profile first
+    {
+        std::string res = tryDecodeDropVector(drop);
+        if (!res.empty()) return res;
+    }
+
+    // 2. Try 1D unsharp-mask deconvolved profiles (restores 1-module narrow bars & spaces blurred by lens MTF!)
+    auto makeSharpened = [&](float sigma_px, float gain) -> std::vector<float> {
+        const int rad = std::max(2, static_cast<int>(std::ceil(2.5f * sigma_px)));
+        std::vector<float> kern(static_cast<size_t>(2 * rad + 1), 0.0f);
+        float ksum = 0.0f;
+        const float inv2s2 = 0.5f / (sigma_px * sigma_px);
+        for (int k = -rad; k <= rad; ++k) {
+            const float w = std::exp(-static_cast<float>(k * k) * inv2s2);
+            kern[static_cast<size_t>(k + rad)] = w;
+            ksum += w;
+        }
+        for (float& w : kern) w /= ksum;
+        std::vector<float> out(static_cast<size_t>(n), 0.0f);
+        for (int i = 0; i < n; ++i) {
+            float blur = 0.0f;
+            for (int k = -rad; k <= rad; ++k) {
+                const int idx = std::max(0, std::min(n - 1, i + k));
+                blur += kern[static_cast<size_t>(k + rad)] * drop[static_cast<size_t>(idx)];
+            }
+            out[static_cast<size_t>(i)] = drop[static_cast<size_t>(i)] + gain * (drop[static_cast<size_t>(i)] - blur);
+        }
+        return out;
+    };
+
+    static constexpr float kSharpSigma[2] = {2.2f, 3.0f};
+    static constexpr float kSharpGain[2]  = {1.0f, 1.85f};
+    for (int si = 0; si < 2; ++si) {
+        auto sharp = makeSharpened(kSharpSigma[si], kSharpGain[si]);
+        std::string res = tryDecodeDropVector(sharp);
+        if (!res.empty()) return res;
     }
     return "";
 }
@@ -1082,25 +1167,47 @@ SmartFiducialModel detectSmartFiducialLabel(const ImageView& frame,
 
         // Decode optional 1D Code 128 barcode centered along the top fiducial corridor
         // (L = offset_l_mm - hl, scanning across W from +half_gap_w to -half_gap_w = Portrait left-to-right!).
+        // Sample 7 individual scanlines and try narrow bands + single rows so residual paper curl,
+        // homography skew, or partial glare never smears all 0.22 mm bars together.
         const float half_gap_w = hw - 0.5f * cfg.square_mm - 0.35f;
         if (half_gap_w >= 4.0f) {
             constexpr int kCols = 640;
             constexpr int kRows = 7;
             const float l_center = cfg.offset_l_mm - hl;
-            const float half_h = 0.28f * cfg.square_mm;
-            std::vector<float> bar_prof(static_cast<size_t>(kCols), 0.0f);
+            const float half_h = 0.30f * cfg.square_mm;
+            std::array<std::vector<float>, kRows> row_profs;
             for (int r = 0; r < kRows; ++r) {
+                row_profs[static_cast<size_t>(r)].resize(static_cast<size_t>(kCols), 0.0f);
                 const float frac_r = -1.0f + 2.0f * (static_cast<float>(r) / static_cast<float>(kRows - 1));
                 const float l_mm = l_center + frac_r * half_h;
                 for (int c = 0; c < kCols; ++c) {
                     const float frac_c = static_cast<float>(c) / static_cast<float>(kCols - 1);
                     const float w_mm = cfg.offset_w_mm + half_gap_w * (1.0f - 2.0f * frac_c);
                     const Point2f ip = H.map({l_mm, w_mm});
-                    bar_prof[static_cast<size_t>(c)] += rgbLuma(sampleBilinearRGB(frame, ip.x, ip.y));
+                    row_profs[static_cast<size_t>(r)][static_cast<size_t>(c)] =
+                        rgbLuma(sampleBilinearRGB(frame, ip.x, ip.y));
                 }
             }
-            for (float& v : bar_prof) v /= static_cast<float>(kRows);
-            candidate.device_id = decodeCode128FromProfile(bar_prof);
+
+            auto avgBand = [&](int r0, int r1) -> std::vector<float> {
+                std::vector<float> out(static_cast<size_t>(kCols), 0.0f);
+                const float inv = 1.0f / static_cast<float>(r1 - r0 + 1);
+                for (int r = r0; r <= r1; ++r) {
+                    const auto& rp = row_profs[static_cast<size_t>(r)];
+                    for (int c = 0; c < kCols; ++c) out[static_cast<size_t>(c)] += rp[static_cast<size_t>(c)] * inv;
+                }
+                return out;
+            };
+
+            // Try order: center 3-row band -> full 7-row band -> upper/lower 3-row bands -> individual scanlines
+            const int bands[4][2] = {{2, 4}, {0, 6}, {0, 2}, {4, 6}};
+            for (int bi = 0; bi < 4 && candidate.device_id.empty(); ++bi) {
+                candidate.device_id = decodeCode128FromProfile(avgBand(bands[bi][0], bands[bi][1]));
+            }
+            const int single_order[5] = {3, 2, 4, 1, 5};
+            for (int si = 0; si < 5 && candidate.device_id.empty(); ++si) {
+                candidate.device_id = decodeCode128FromProfile(row_profs[static_cast<size_t>(single_order[si])]);
+            }
         }
         return candidate;
     }
@@ -1258,14 +1365,29 @@ SmartFiducialModel detectSmartFiducialUpstream(const ImageView& frame,
     };
 
     // 2. Tier-1 Fast Guided 4-Corner Search (when live viewfinder 4-square guide hints are provided!)
+    //    Strictly cap search_r < 0.38 * min(guide corner spacing) so the 4 search windows NEVER overlap
+    //    even at compact half-size phone guides, and probe 3 scales around est_sub_ds to cover hand distance jitter!
     if (guide_corners_hint != nullptr) {
         const float est_sub_ds = (guide_square_px_hint > 4.0f)
             ? (0.5f * guide_square_px_hint * ds_scale)
             : (0.04f * static_cast<float>(std::min(dw, dh)));
-        const int r1 = std::max(2, static_cast<int>(std::round(0.45f * est_sub_ds)));
-        const int r2 = std::max(r1 + 1, static_cast<int>(std::round(0.75f * est_sub_ds)));
-        const int radii[2] = {r1, r2};
-        const int search_r = std::max(10, static_cast<int>(std::round(0.24f * static_cast<float>(std::min(dw, dh)))));
+        const int r1 = std::max(2, static_cast<int>(std::round(0.35f * est_sub_ds)));
+        const int r2 = std::max(r1 + 1, static_cast<int>(std::round(0.58f * est_sub_ds)));
+        const int r3 = std::max(r2 + 1, static_cast<int>(std::round(0.85f * est_sub_ds)));
+        const int radii[3] = {r1, r2, r3};
+
+        float min_corner_dist_ds = static_cast<float>(std::min(dw, dh));
+        for (int a = 0; a < 4; ++a) {
+            for (int b = a + 1; b < 4; ++b) {
+                const float d = std::hypot(
+                    ((*guide_corners_hint)[static_cast<size_t>(a)].x - (*guide_corners_hint)[static_cast<size_t>(b)].x) * ds_scale,
+                    ((*guide_corners_hint)[static_cast<size_t>(a)].y - (*guide_corners_hint)[static_cast<size_t>(b)].y) * ds_scale);
+                if (d > 4.0f) min_corner_dist_ds = std::min(min_corner_dist_ds, d);
+            }
+        }
+        const int max_non_overlap = std::max(6, static_cast<int>(std::floor(0.38f * min_corner_dist_ds)));
+        const int max_frame_r = std::max(10, static_cast<int>(std::round(0.22f * static_cast<float>(std::min(dw, dh)))));
+        const int search_r = std::min(max_non_overlap, max_frame_r);
 
         std::array<Point2f, 4> t1_pts = {};
         int t1_found = 0;
@@ -1274,13 +1396,13 @@ SmartFiducialModel detectSmartFiducialUpstream(const ImageView& frame,
             const int gy = static_cast<int>(std::round((*guide_corners_hint)[static_cast<size_t>(i)].y * ds_scale));
             float best_s = 0.0f;
             int bx = gx, by = gy;
-            const int y0 = std::max(r2, gy - search_r);
-            const int y1 = std::min(dh - 1 - r2, gy + search_r);
-            const int x0 = std::max(r2, gx - search_r);
-            const int x1 = std::min(dw - 1 - r2, gx + search_r);
+            const int y0 = std::max(r3, gy - search_r);
+            const int y1 = std::min(dh - 1 - r3, gy + search_r);
+            const int x0 = std::max(r3, gx - search_r);
+            const int x1 = std::min(dw - 1 - r3, gx + search_r);
             for (int y = y0; y <= y1; ++y) {
                 for (int x = x0; x <= x1; ++x) {
-                    const float sc = scoreDsPoint(x, y, radii, 2);
+                    const float sc = scoreDsPoint(x, y, radii, 3);
                     if (sc > best_s) {
                         best_s = sc;
                         bx = x;
@@ -1301,22 +1423,24 @@ SmartFiducialModel detectSmartFiducialUpstream(const ImageView& frame,
     }
 
     // 3. Tier-2 Full-Frame Rotation-Invariant X-Junction Quad Finder (works anywhere in frame at 0..360 deg!)
-    const int full_radii[3] = {3, 5, 8};
+    //    Includes r=2 ds_px for comfortable distant handheld captures (6..9 px/mm) plus local 3x3 peak polish
+    //    and center-proximity ranking so the centered cassette wins on multi-phantom bench sheets.
+    const int full_radii[4] = {2, 4, 6, 9};
     std::vector<float> score_map(static_cast<size_t>(dw * dh), 0.0f);
-    for (int y = 4; y < dh - 4; y += 2) {
-        for (int x = 4; x < dw - 4; x += 2) {
-            score_map[static_cast<size_t>(y * dw + x)] = scoreDsPoint(x, y, full_radii, 3);
+    for (int y = 3; y < dh - 3; y += 2) {
+        for (int x = 3; x < dw - 3; x += 2) {
+            score_map[static_cast<size_t>(y * dw + x)] = scoreDsPoint(x, y, full_radii, 4);
         }
     }
 
-    // Extract top 22 distinct non-max-suppressed X-junction peaks
+    // Extract top 48 distinct non-max-suppressed X-junction peaks (refined to 1-ds-px peak)
     struct CandPt { float x; float y; float sc; };
     std::vector<CandPt> all_pts;
-    all_pts.reserve(256);
-    for (int y = 4; y < dh - 4; y += 2) {
-        for (int x = 4; x < dw - 4; x += 2) {
+    all_pts.reserve(384);
+    for (int y = 3; y < dh - 3; y += 2) {
+        for (int x = 3; x < dw - 3; x += 2) {
             const float s = score_map[static_cast<size_t>(y * dw + x)];
-            if (s > 120.0f) {
+            if (s > 110.0f) {
                 all_pts.push_back({static_cast<float>(x), static_cast<float>(y), s});
             }
         }
@@ -1324,8 +1448,8 @@ SmartFiducialModel detectSmartFiducialUpstream(const ImageView& frame,
     std::sort(all_pts.begin(), all_pts.end(), [](const CandPt& a, const CandPt& b) { return a.sc > b.sc; });
 
     std::vector<CandPt> peaks;
-    peaks.reserve(32);
-    const float nms_r2 = 7.5f * 7.5f;
+    peaks.reserve(48);
+    const float nms_r2 = 6.5f * 6.5f;
     for (const auto& c : all_pts) {
         bool near = false;
         for (const auto& p : peaks) {
@@ -1333,28 +1457,45 @@ SmartFiducialModel detectSmartFiducialUpstream(const ImageView& frame,
             if (dx * dx + dy * dy < nms_r2) { near = true; break; }
         }
         if (!near) {
-            peaks.push_back(c);
-            if (peaks.size() >= 32) break;
+            // Refine stride-2 hit in its 3x3 ds-pixel neighborhood so r=2 peaks land on exact X-junction
+            int bx = static_cast<int>(c.x);
+            int by = static_cast<int>(c.y);
+            float bs = c.sc;
+            for (int dy = -1; dy <= 1; ++dy) {
+                for (int dx = -1; dx <= 1; ++dx) {
+                    if (dx == 0 && dy == 0) continue;
+                    const int nx = bx + dx;
+                    const int ny = by + dy;
+                    if (nx < 3 || ny < 3 || nx >= dw - 3 || ny >= dh - 3) continue;
+                    const float ns = scoreDsPoint(nx, ny, full_radii, 4);
+                    if (ns > bs) { bs = ns; bx = nx; by = ny; }
+                }
+            }
+            peaks.push_back({static_cast<float>(bx), static_cast<float>(by), bs});
+            if (peaks.size() >= 48) break;
         }
     }
     if (peaks.size() < 4) return res;
 
-    // Fast parallelogram / rectangle completion search O(K^3) over K <= 22 peaks
+    // Fast parallelogram / rectangle completion search over top peaks, with center-proximity preference
     struct QuadCand { std::array<Point2f, 4> pts; float score; };
     std::vector<QuadCand> quads;
     const size_t K = peaks.size();
+    const float ds_cx = 0.5f * static_cast<float>(dw);
+    const float ds_cy = 0.5f * static_cast<float>(dh);
+    const float ds_norm = std::max(1.0f, 0.5f * static_cast<float>(std::min(dw, dh)));
     for (size_t i = 0; i < K; ++i) {
         for (size_t j = i + 1; j < K; ++j) {
             const float vx1 = peaks[j].x - peaks[i].x;
             const float vy1 = peaks[j].y - peaks[i].y;
             const float l1 = std::hypot(vx1, vy1);
-            if (l1 < 14.0f) continue;
+            if (l1 < 12.0f) continue;
             for (size_t k = i + 1; k < K; ++k) {
                 if (k == j) continue;
                 const float vx2 = peaks[k].x - peaks[i].x;
                 const float vy2 = peaks[k].y - peaks[i].y;
                 const float l2 = std::hypot(vx2, vy2);
-                if (l2 < 14.0f) continue;
+                if (l2 < 12.0f) continue;
                 // Require near-orthogonal adjacent sides (cos(theta) within +/-0.38 -> 90 +/- 22 deg)
                 const float cos_t = std::abs(vx1 * vx2 + vy1 * vy2) / (l1 * l2);
                 if (cos_t > 0.38f) continue;
@@ -1381,7 +1522,11 @@ SmartFiducialModel detectSmartFiducialUpstream(const ImageView& frame,
                         {(peaks[k].x + 0.5f) * sx_inv, (peaks[k].y + 0.5f) * sy_inv},
                         {(peaks[m].x + 0.5f) * sx_inv, (peaks[m].y + 0.5f) * sy_inv}
                     }};
-                    const float qsc = (peaks[i].sc + peaks[j].sc + peaks[k].sc + peaks[m].sc) / (1.0f + 0.5f * cos_t);
+                    const float qcx = 0.25f * (peaks[i].x + peaks[j].x + peaks[k].x + peaks[m].x);
+                    const float qcy = 0.25f * (peaks[i].y + peaks[j].y + peaks[k].y + peaks[m].y);
+                    const float cd = std::hypot(qcx - ds_cx, qcy - ds_cy) / ds_norm;
+                    const float center_w = 1.0f / (1.0f + 1.25f * cd * cd);
+                    const float qsc = center_w * (peaks[i].sc + peaks[j].sc + peaks[k].sc + peaks[m].sc) / (1.0f + 0.5f * cos_t);
                     quads.push_back({qpts, qsc});
                 }
             }
@@ -1389,7 +1534,7 @@ SmartFiducialModel detectSmartFiducialUpstream(const ImageView& frame,
     }
 
     std::sort(quads.begin(), quads.end(), [](const QuadCand& a, const QuadCand& b) { return a.score > b.score; });
-    const size_t max_try = std::min<size_t>(quads.size(), 12);
+    const size_t max_try = std::min<size_t>(quads.size(), 20);
     for (size_t qi = 0; qi < max_try; ++qi) {
         if (evaluateQuad(quads[qi].pts, res)) {
             return res;
