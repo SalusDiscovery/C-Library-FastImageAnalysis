@@ -302,7 +302,8 @@ private:
     QuantOutput quantifyCanonicalPatch(const ImageF32& patch, float px_per_mm, bool refine_tilt,
                                        float control_guess_norm_x_override = -1.0f,
                                        const std::vector<float>* chroma_profile = nullptr,
-                                       bool linear_diff_mode = false) const;
+                                       bool linear_diff_mode = false,
+                                       bool lock_center_y = false) const;
     QuantOutput quantifyFrom1DProfile(const std::vector<float>& raw_profile,
                                       float control_x_px,
                                       float control_y_px,
@@ -338,6 +339,9 @@ private:
         float shading_asymmetry = 0.0f;
         float black_asymmetry = 0.0f;
         float perspective_tilt_deg = 0.0f;
+        float strip_offset_u_mm = 0.0f;      // Consensus longitudinal Control-line shift in sticker metric mm
+        float strip_offset_v_mm = 0.0f;      // Consensus transverse two-edge midline shift in sticker metric mm
+        float strip_skew_deg = 0.0f;         // Consensus rotational skew of strip relative to sticker (deg)
         float view_angle_deg = 0.0f;
         float blank_reflectance = 0.0f;
 
@@ -397,12 +401,20 @@ private:
 
     LfaConfig cfg_;
 
+    struct StripMetricRelPose {
+        float du_ctrl_mm = 0.0f;
+        float dv_strip_mm = 0.0f;
+        float dtheta_deg = 0.0f;
+    };
+
     // Temporal lock & rolling/burst ring-buffer state
     bool has_prev_pose_ = false;
     Pose2D prev_pose_;
     bool has_prev_fiducials_ = false;
     std::array<Point2f, 4> prev_fiducial_corners_ = {};
     int fid_miss_streak_ = 0;
+    std::deque<StripMetricRelPose> strip_rel_history_;
+    int strip_rel_jump_streak_ = 0;
     float prev_ctrl_x_ = 0.0f;
     float prev_ctrl_y_ = 0.0f;
     float prev_len_px_ = 0.0f;

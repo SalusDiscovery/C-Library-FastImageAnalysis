@@ -538,6 +538,67 @@ bool findWindowWallsByGradient(const std::vector<float>& prof,
     return true;
 }
 
+struct EdgeLineFit {
+    bool valid = false;
+    float intercept = 0.0f; // v(0) in mm
+    float slope = 0.0f;     // dv/du = tan(dtheta)
+    int inliers = 0;
+    float residual_mad = 0.0f;
+};
+
+// Independent single-edge robust line fit: v(u) = intercept + slope * u
+// Input points store {x = v_mm, y = u_mm}. Uses RANSAC (0.35 mm tol) + 3-iter Huber IRLS (delta 0.25 mm).
+EdgeLineFit fitStripEdgeLineHuber(const std::vector<Point2f>& pts, float max_slope = 0.16f) {
+    EdgeLineFit out;
+    if (pts.size() < 4) return out;
+
+    auto ransac = tools::fitRobustLineXofY(pts, 0.35f);
+    if (!ransac.valid || ransac.inliers < 4 || std::abs(ransac.slope) > max_slope) return out;
+
+    double a = static_cast<double>(ransac.intercept);
+    double m = static_cast<double>(ransac.slope);
+    constexpr double kHuberDelta = 0.25; // mm
+    for (int iter = 0; iter < 3; ++iter) {
+        double sw = 0.0, su = 0.0, sv = 0.0, suu = 0.0, suv = 0.0;
+        for (const auto& p : pts) {
+            const double u = static_cast<double>(p.y);
+            const double v = static_cast<double>(p.x);
+            const double r = std::abs(v - (a + m * u));
+            const double w = (r > 0.90) ? 0.0 : ((r <= kHuberDelta) ? 1.0 : (kHuberDelta / r));
+            if (w <= 0.0) continue;
+            sw += w;
+            su += w * u;
+            sv += w * v;
+            suu += w * u * u;
+            suv += w * u * v;
+        }
+        const double det = sw * suu - su * su;
+        if (sw < 3.0 || det < 1e-6) break;
+        const double na = (suu * sv - su * suv) / det;
+        const double nm = (sw * suv - su * sv) / det;
+        if (std::abs(nm) > static_cast<double>(max_slope)) break;
+        a = na;
+        m = nm;
+    }
+
+    std::vector<float> res;
+    res.reserve(pts.size());
+    int inl = 0;
+    for (const auto& p : pts) {
+        const float r = std::abs(p.x - static_cast<float>(a + m * static_cast<double>(p.y)));
+        res.push_back(r);
+        if (r <= 0.35f) ++inl;
+    }
+    if (inl < 4) return out;
+    std::sort(res.begin(), res.end());
+    out.valid = true;
+    out.intercept = static_cast<float>(a);
+    out.slope = static_cast<float>(m);
+    out.inliers = inl;
+    out.residual_mad = res[res.size() / 2];
+    return out;
+}
+
 } // namespace
 
 LfaComputer::LfaComputer() = default;
@@ -574,6 +635,8 @@ void LfaComputer::reset() {
     ctrl_signal_history_.clear();
     burst_patches_.clear();
     last_device_id_.clear();
+    strip_rel_history_.clear();
+    strip_rel_jump_streak_ = 0;
 }
 
 bool LfaComputer::configure(std::string_view json_config, std::string& error_out) {
@@ -2008,7 +2071,8 @@ LfaComputer::QuantOutput LfaComputer::quantifyCanonicalPatch(const ImageF32& pat
                                                              bool refine_tilt,
                                                              float control_guess_norm_x_override,
                                                              const std::vector<float>* chroma_profile,
-                                                             bool linear_diff_mode) const {
+                                                             bool linear_diff_mode,
+                                                             bool lock_center_y) const {
     QuantOutput q;
     if (patch.empty() || px_per_mm <= 0.0f) return q;
 
@@ -2073,7 +2137,9 @@ LfaComputer::QuantOutput LfaComputer::quantifyCanonicalPatch(const ImageF32& pat
     // 3. Single-seed half-max BFS flood-fill for sub-pixel Control centroid
     auto reg = tools::measureConnectedRegionBFS(blur, ctrl_pk.x, ctrl_pk.y, ctrl_pk.value * 0.5f, true);
     q.control_x_patch = reg.valid ? reg.weighted_cx : static_cast<float>(ctrl_pk.x);
-    q.control_y_patch = reg.valid ? reg.weighted_cy : static_cast<float>(ctrl_pk.y);
+    q.control_y_patch = lock_center_y
+        ? (0.5f * static_cast<float>(patch.height - 1))
+        : (reg.valid ? reg.weighted_cy : static_cast<float>(ctrl_pk.y));
 
     // 4. Optional multi-band sub-degree Control-line tilt refinement
     if (refine_tilt && patch.height >= 25) {
@@ -2113,10 +2179,10 @@ LfaComputer::QuantOutput LfaComputer::quantifyCanonicalPatch(const ImageF32& pat
         }
     }
 
-    // 5. Extract 1D Line Profile across canonical patch at y = control_y_patch
+    // 5. Extract 1D Line Profile across canonical patch at y = control_y_patch (exact midline when locked!)
     const float band_w = clampf(cfg_.profile_width_ratio * cfg_.strip_width_mm * px_per_mm,
                                 3.0f, static_cast<float>(patch.height) * 0.85f);
-    const float prof_y = std::round(q.control_y_patch);
+    const float prof_y = lock_center_y ? q.control_y_patch : std::round(q.control_y_patch);
     auto prof = tools::extractLineProfile(
         patch, {0.0f, prof_y}, {static_cast<float>(patch.width - 1), prof_y},
         band_w, cfg_.profile_agg, cfg_.profile_quantile);
@@ -2887,6 +2953,9 @@ std::string LfaComputer::buildDataJson(const Pose2D& pose, const QuantOutput& q,
         out += ",\"shading_asymmetry\":"; appendNum(out, cal->shading_asymmetry, 4);
         out += ",\"black_asymmetry\":"; appendNum(out, cal->black_asymmetry, 2);
         out += ",\"perspective_tilt_deg\":"; appendNum(out, cal->perspective_tilt_deg, 2);
+        out += ",\"strip_offset_u_mm\":"; appendNum(out, cal->strip_offset_u_mm, 3);
+        out += ",\"strip_offset_v_mm\":"; appendNum(out, cal->strip_offset_v_mm, 3);
+        out += ",\"strip_skew_deg\":"; appendNum(out, cal->strip_skew_deg, 2);
         out += ",\"view_angle_deg\":"; appendNum(out, cal->view_angle_deg, 2);
         out += ",\"angle_span_deg\":"; appendNum(out, rolling.angle_span_deg, 2);
         out += ",\"glare_slope_pct\":"; appendNum(out, rolling.glare_slope_pct, 2);
@@ -3154,7 +3223,26 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
     //    then refine strip centerline & Control peak inside the tightened elliptical Control ROI!
     StripPoseEstimate est;
     tools::SmartFiducialModel sf_model_up;
-    float fiducial_v_shift_mm = 0.0f;
+    float cons_du_mm = 0.0f;
+    float cons_dv_mm = 0.0f;
+    float cons_dtheta_deg = 0.0f;
+    constexpr float kDegToRad = 0.017453292519943295f;
+    constexpr float kRadToDeg = 57.29577951308232f;
+
+    // Unified rigid strip-in-fiducial metric transform through H:
+    //   u_s = (du + u_p) * cos(dtheta) - v_p * sin(dtheta)
+    //   v_s = dv + (du + u_p) * sin(dtheta) + v_p * cos(dtheta)
+    auto mapStripToImg = [](const tools::Homography3x3& Hm,
+                            float du_mm, float dv_mm, float dtheta_deg,
+                            float u_p, float v_p) -> Point2f {
+        const float r = dtheta_deg * kDegToRad;
+        const float cr = std::cos(r);
+        const float sr = std::sin(r);
+        const float s_u = du_mm + u_p;
+        const float u_s = s_u * cr - v_p * sr;
+        const float v_s = dv_mm + s_u * sr + v_p * cr;
+        return Hm.map({u_s, v_s});
+    };
 
     if (cfg_.registration_mode == LfaRegistrationMode::FixedRoi) {
         est.found = true;
@@ -3181,65 +3269,259 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
                 prev_fiducial_corners_ = sf_model_up.corners_img;
                 has_prev_fiducials_ = true;
                 fid_miss_streak_ = 0;
-                // Stage 2: Bounded transverse strip-centerline refinement around H(0,0)
-                // absorbs hand-applied sticker placement error while retaining exact homography scale & angle;
-                // tightened proportionally with `fiducial_roi_tighten_frac`!
+
+                // Flush stale consensus & rolling buffers immediately on barcoded cassette switch
+                if (!sf_model_up.device_id.empty() && !last_device_id_.empty() &&
+                    sf_model_up.device_id != last_device_id_) {
+                    strip_rel_history_.clear();
+                    strip_rel_jump_streak_ = 0;
+                    burst_patches_.clear();
+                    ctrl_signal_history_.clear();
+                    steady_streak_ = 0;
+                }
+
+                // Stage 2a: Independent Two-Edge Robust Fits + Exact Width-Invariant Midline
+                // Samples 13 longitudinal slices across rectified metric plane H, finds 13 left edges &
+                // 13 right edges across full +/-2.5 mm & +/-8 deg sticker misalignment envelope, fits
+                // each edge independently with RANSAC + Huber IRLS, and takes the exact midline between them.
                 const auto& H = sf_model_up.metric_to_img;
-                const float ppm_f = sf_model_up.inferred_strip_pose.px_per_mm;
-                const float max_v_shift_mm = clampf(cfg_.fiducial_roi_tighten_frac * 4.0f, 0.8f, 2.5f);
-                const float half_scan_mm = 0.5f * cfg_.strip_width_mm + max_v_shift_mm;
-                const int n_v = 45;
+                const float strip_w_mm = std::max(1.0f, cfg_.strip_width_mm);
+                const float strip_l_mm = std::max(4.0f, cfg_.strip_length_mm);
+                const float half_w_mm = 0.5f * strip_w_mm;
+                constexpr float kMaxShiftMm = 2.65f;
+                const float half_scan_mm = half_w_mm + 3.25f;
+                const float dv_step = 0.12f;
+                const int n_v = clampi(static_cast<int>(std::round(2.0f * half_scan_mm / dv_step)) + 1, 55, 111);
                 const float dv_mm = (2.0f * half_scan_mm) / static_cast<float>(n_v - 1);
-                const float u_slices[7] = {-7.0f, -4.5f, -2.0f, 0.0f, 2.0f, 4.5f, 7.0f};
-                std::vector<float> v_shifts, sharps;
-                for (float u_s : u_slices) {
-                    if (std::abs(u_s) > 0.45f * cfg_.strip_length_mm) continue;
-                    std::vector<float> vprof(static_cast<size_t>(n_v), 0.0f);
+                const float half_w_idx = half_w_mm / dv_mm;
+
+                constexpr int kSlices = 13;
+                const float u_span = 0.42f * strip_l_mm;
+                std::vector<Point2f> pts_L, pts_R;
+                pts_L.reserve(kSlices);
+                pts_R.reserve(kSlices);
+                std::vector<float> sharps;
+                sharps.reserve(kSlices);
+
+                std::vector<float> vprof(static_cast<size_t>(n_v), 0.0f);
+                std::vector<float> neg_grad(static_cast<size_t>(n_v), 0.0f);
+                const int w_half_i = std::max(3, static_cast<int>(std::round(half_w_idx)));
+                const int edge_tol_i = std::max(2, static_cast<int>(std::round(0.28f * half_w_idx)));
+                const int inner_rad_i = std::max(2, static_cast<int>(std::round(0.65f * half_w_idx)));
+                const int flank_len_i = std::max(3, static_cast<int>(std::round(0.45f * half_w_idx)));
+                const int ci_lo = clampi(static_cast<int>(std::floor((half_scan_mm - kMaxShiftMm) / dv_mm)), w_half_i + 3, n_v - w_half_i - 4);
+                const int ci_hi = clampi(static_cast<int>(std::ceil((half_scan_mm + kMaxShiftMm) / dv_mm)), ci_lo, n_v - w_half_i - 4);
+
+                for (int si = 0; si < kSlices; ++si) {
+                    const float frac = -1.0f + 2.0f * static_cast<float>(si) / static_cast<float>(kSlices - 1);
+                    const float u_k = frac * u_span;
+
+                    // Average 3 tiny longitudinal sub-samples (-0.20, 0, +0.20 mm) to cut shot noise by sqrt(3)
                     for (int vi = 0; vi < n_v; ++vi) {
                         const float vm = -half_scan_mm + static_cast<float>(vi) * dv_mm;
-                        const Point2f ip = H.map({u_s, vm});
-                        vprof[static_cast<size_t>(vi)] = sampleBilinearClamped(gray, ip.x, ip.y);
+                        const Point2f p0 = H.map({u_k - 0.20f, vm});
+                        const Point2f p1 = H.map({u_k,         vm});
+                        const Point2f p2 = H.map({u_k + 0.20f, vm});
+                        vprof[static_cast<size_t>(vi)] = (
+                            sampleBilinearClamped(gray, p0.x, p0.y) +
+                            sampleBilinearClamped(gray, p1.x, p1.y) +
+                            sampleBilinearClamped(gray, p2.x, p2.y)) * (1.0f / 3.0f);
                     }
-                    float vt = 0.0f, vb = 0.0f, sh = 0.0f;
-                    const float half_w_idx = (0.5f * cfg_.strip_width_mm) / dv_mm;
-                    if (findWindowWallsByGradient(vprof, half_w_idx, vt, vb, sh)) {
-                        const float w_meas_mm = (vb - vt) * dv_mm;
-                        if (w_meas_mm > 0.65f * cfg_.strip_width_mm && w_meas_mm < 1.40f * cfg_.strip_width_mm) {
-                            const float mid_mm = (0.5f * (vt + vb) - 0.5f * static_cast<float>(n_v - 1)) * dv_mm;
-                            if (std::abs(mid_mm) <= max_v_shift_mm) {
-                                v_shifts.push_back(mid_mm);
-                                sharps.push_back(sh);
-                            }
+
+                    auto smooth = tools::rollGaussian1D(vprof, 1.4f);
+                    auto grad = tools::derivative1D(smooth);
+                    for (int vi = 0; vi < n_v; ++vi) neg_grad[static_cast<size_t>(vi)] = -grad[static_cast<size_t>(vi)];
+
+                    // Coarse bright-corridor + twin-edge match over full +/-2.65 mm transverse range
+                    int best_ci = n_v / 2;
+                    float best_c_score = -1e9f;
+                    for (int ci = ci_lo; ci <= ci_hi; ++ci) {
+                        const int li = ci - w_half_i;
+                        const int ri = ci + w_half_i;
+                        float in_sum = 0.0f;
+                        int in_cnt = 0;
+                        for (int k = ci - inner_rad_i; k <= ci + inner_rad_i; ++k) {
+                            in_sum += smooth[static_cast<size_t>(k)];
+                            ++in_cnt;
+                        }
+                        const float in_mean = in_sum / static_cast<float>(std::max(1, in_cnt));
+
+                        float out_sum = 0.0f;
+                        int out_cnt = 0;
+                        for (int k = std::max(0, li - flank_len_i); k <= std::max(0, li - 2); ++k) {
+                            out_sum += smooth[static_cast<size_t>(k)];
+                            ++out_cnt;
+                        }
+                        for (int k = std::min(n_v - 1, ri + 2); k <= std::min(n_v - 1, ri + flank_len_i); ++k) {
+                            out_sum += smooth[static_cast<size_t>(k)];
+                            ++out_cnt;
+                        }
+                        const float out_mean = out_sum / static_cast<float>(std::max(1, out_cnt));
+
+                        float rise_l = 0.0f, fall_l = 0.0f;
+                        for (int k = std::max(2, li - edge_tol_i); k <= std::min(n_v - 3, li + edge_tol_i); ++k) {
+                            const float g = grad[static_cast<size_t>(k)];
+                            if (g > rise_l) rise_l = g;
+                            if (-g > fall_l) fall_l = -g;
+                        }
+                        float fall_r = 0.0f, rise_r = 0.0f;
+                        for (int k = std::max(2, ri - edge_tol_i); k <= std::min(n_v - 3, ri + edge_tol_i); ++k) {
+                            const float g = grad[static_cast<size_t>(k)];
+                            if (-g > fall_r) fall_r = -g;
+                            if (g > rise_r) rise_r = g;
+                        }
+
+                        const float dark_sc = std::max(0.0f, in_mean - out_mean) * 0.35f +
+                                              2.0f * std::min(rise_l, fall_r) + 0.5f * (rise_l + fall_r);
+                        const float bright_sc = std::max(0.0f, out_mean - in_mean) * 0.25f +
+                                                1.4f * std::min(fall_l, rise_r) + 0.35f * (fall_l + rise_r);
+                        const float v_c_mm = -half_scan_mm + static_cast<float>(ci) * dv_mm;
+                        const float prior = 0.88f + 0.12f * std::exp(-0.5f * (v_c_mm * v_c_mm) / (3.0f * 3.0f));
+                        const float sc = std::max(dark_sc, bright_sc) * prior;
+                        if (sc > best_c_score) {
+                            best_c_score = sc;
+                            best_ci = ci;
+                        }
+                    }
+
+                    // Local sub-step left & right edge detection around best_ci (supports all 3 wall optics)
+                    const int l_lo = clampi(static_cast<int>(std::floor(static_cast<float>(best_ci) - 1.32f * half_w_idx)), 2, best_ci - 2);
+                    const int l_hi = clampi(static_cast<int>(std::ceil(static_cast<float>(best_ci) - 0.65f * half_w_idx)), l_lo + 1, best_ci - 1);
+                    const int r_lo = clampi(static_cast<int>(std::floor(static_cast<float>(best_ci) + 0.65f * half_w_idx)), best_ci + 1, n_v - 4);
+                    const int r_hi = clampi(static_cast<int>(std::ceil(static_cast<float>(best_ci) + 1.32f * half_w_idx)), r_lo + 1, n_v - 3);
+
+                    int l_pos_i = l_lo, l_neg_i = l_lo;
+                    float l_pos_g = -1e9f, l_neg_g = 1e9f;
+                    for (int i = l_lo; i <= l_hi; ++i) {
+                        const float g = grad[static_cast<size_t>(i)];
+                        if (g > l_pos_g) { l_pos_g = g; l_pos_i = i; }
+                        if (g < l_neg_g) { l_neg_g = g; l_neg_i = i; }
+                    }
+                    int r_neg_i = r_lo, r_pos_i = r_lo;
+                    float r_neg_g = 1e9f, r_pos_g = -1e9f;
+                    for (int i = r_lo; i <= r_hi; ++i) {
+                        const float g = grad[static_cast<size_t>(i)];
+                        if (g < r_neg_g) { r_neg_g = g; r_neg_i = i; }
+                        if (g > r_pos_g) { r_pos_g = g; r_pos_i = i; }
+                    }
+
+                    const float l_dark_mag = std::max(0.0f, l_pos_g);
+                    const float l_bright_mag = std::max(0.0f, -l_neg_g);
+                    const float r_dark_mag = std::max(0.0f, -r_neg_g);
+                    const float r_bright_mag = std::max(0.0f, r_pos_g);
+                    const bool l_is_dark = (l_dark_mag >= 2.2f && l_dark_mag >= 0.40f * l_bright_mag) || (l_dark_mag >= l_bright_mag);
+                    const bool r_is_dark = (r_dark_mag >= 2.2f && r_dark_mag >= 0.40f * r_bright_mag) || (r_dark_mag >= r_bright_mag);
+                    const float l_mag = l_is_dark ? l_dark_mag : l_bright_mag;
+                    const float r_mag = r_is_dark ? r_dark_mag : r_bright_mag;
+                    const int best_l = l_is_dark ? l_pos_i : l_neg_i;
+                    const int best_r = r_is_dark ? r_neg_i : r_pos_i;
+
+                    // Interior membrane mean around best_ci
+                    float inner_sum = 0.0f;
+                    int inner_cnt = 0;
+                    const int in_a = clampi(best_ci - inner_rad_i, 0, n_v - 1);
+                    const int in_b = clampi(best_ci + inner_rad_i, in_a, n_v - 1);
+                    for (int i = in_a; i <= in_b; ++i) {
+                        inner_sum += smooth[static_cast<size_t>(i)];
+                        ++inner_cnt;
+                    }
+                    const float inner_mean = inner_sum / static_cast<float>(std::max(1, inner_cnt));
+
+                    auto wallStep = [&](int edge_i, bool is_left, bool is_dark) -> float {
+                        const int span = std::max(3, static_cast<int>(0.45f * half_w_idx));
+                        const int a = is_left ? clampi(edge_i - span, 0, edge_i) : edge_i;
+                        const int b = is_left ? edge_i : clampi(edge_i + span, edge_i, n_v - 1);
+                        float ext = inner_mean;
+                        for (int i = a; i <= b; ++i) {
+                            ext = is_dark ? std::min(ext, smooth[static_cast<size_t>(i)])
+                                          : std::max(ext, smooth[static_cast<size_t>(i)]);
+                        }
+                        return is_dark ? (inner_mean - ext) : (ext - inner_mean);
+                    };
+
+                    const float c_l = wallStep(best_l, true, l_is_dark);
+                    const float c_r = wallStep(best_r, false, r_is_dark);
+                    const bool l_ok = (l_mag >= 1.0f && c_l >= 4.0f);
+                    const bool r_ok = (r_mag >= 1.0f && c_r >= 4.0f);
+
+                    float v_l_mm = 0.0f, v_r_mm = 0.0f;
+                    float s_l = 0.0f, s_r = 0.0f;
+                    if (l_ok) {
+                        auto pk_l = tools::refinePeakParabolic1D(l_is_dark ? grad : neg_grad, best_l);
+                        v_l_mm = -half_scan_mm + pk_l.sub_index * dv_mm;
+                        s_l = pk_l.value / std::max(12.0f, c_l);
+                        pts_L.push_back({v_l_mm, u_k});
+                    }
+                    if (r_ok) {
+                        auto pk_r = tools::refinePeakParabolic1D(r_is_dark ? neg_grad : grad, best_r);
+                        v_r_mm = -half_scan_mm + pk_r.sub_index * dv_mm;
+                        s_r = pk_r.value / std::max(12.0f, c_r);
+                        pts_R.push_back({v_r_mm, u_k});
+                    }
+                    if (l_ok && r_ok) {
+                        const float w_meas = v_r_mm - v_l_mm;
+                        if (w_meas > 0.65f * strip_w_mm && w_meas < 1.45f * strip_w_mm) {
+                            sharps.push_back(0.5f * (s_l + s_r));
                         }
                     }
                 }
-                if (!v_shifts.empty()) {
-                    std::sort(v_shifts.begin(), v_shifts.end());
-                    fiducial_v_shift_mm = v_shifts[v_shifts.size() / 2];
+
+                const EdgeLineFit fit_L = fitStripEdgeLineHuber(pts_L, 0.16f);
+                const EdgeLineFit fit_R = fitStripEdgeLineHuber(pts_R, 0.16f);
+                bool edge_fit_ok = false;
+                float raw_dv_mm = 0.0f;
+                float raw_dtheta_deg = 0.0f;
+
+                if (fit_L.valid && fit_R.valid) {
+                    const float w_fit = fit_R.intercept - fit_L.intercept;
+                    const float slope_diff = std::abs(fit_R.slope - fit_L.slope);
+                    if (w_fit >= 0.65f * strip_w_mm && w_fit <= 1.45f * strip_w_mm && slope_diff <= 0.08f) {
+                        // Exact width-invariant midline between independent left & right robust edge fits!
+                        raw_dv_mm = 0.5f * (fit_L.intercept + fit_R.intercept);
+                        raw_dtheta_deg = std::atan(0.5f * (fit_L.slope + fit_R.slope)) * kRadToDeg;
+                        edge_fit_ok = true;
+                    } else {
+                        // Fallback if one side was corrupted by shadow/artifact: pick higher-inlier side +/- W/2
+                        const bool pick_L = (fit_L.inliers > fit_R.inliers) ||
+                            (fit_L.inliers == fit_R.inliers && fit_L.residual_mad <= fit_R.residual_mad);
+                        raw_dv_mm = pick_L ? (fit_L.intercept + half_w_mm) : (fit_R.intercept - half_w_mm);
+                        raw_dtheta_deg = std::atan(pick_L ? fit_L.slope : fit_R.slope) * kRadToDeg;
+                        edge_fit_ok = true;
+                    }
+                } else if (fit_L.valid) {
+                    raw_dv_mm = fit_L.intercept + half_w_mm;
+                    raw_dtheta_deg = std::atan(fit_L.slope) * kRadToDeg;
+                    edge_fit_ok = true;
+                } else if (fit_R.valid) {
+                    raw_dv_mm = fit_R.intercept - half_w_mm;
+                    raw_dtheta_deg = std::atan(fit_R.slope) * kRadToDeg;
+                    edge_fit_ok = true;
                 }
+
+                raw_dv_mm = clampf(raw_dv_mm, -2.60f, 2.60f);
+                raw_dtheta_deg = clampf(raw_dtheta_deg, -8.5f, 8.5f);
+
                 float med_sharp = 0.28f;
                 if (!sharps.empty()) {
                     std::sort(sharps.begin(), sharps.end());
                     med_sharp = std::max(0.18f, sharps[sharps.size() / 2]);
                 }
 
-                // Tightened elliptical Control-line search along +L using `fiducial_roi_tighten_frac`:
-                // Cap search half-radius strictly below 0.58 * expected Test separation so a strong Test line
-                // (T >= C) can NEVER steal the Control anchor, while still absorbing +/-2.5 mm sticker offset!
-                const float ctrl_exp_u_mm = (cfg_.control_guess_norm_x - 0.5f) * cfg_.strip_length_mm;
-                const float img_long_mm = static_cast<float>(std::max(frame.width, frame.height)) / ppm_f;
+                // Stage 2b: Longitudinal Control-Line Registration along the Fitted Midline
+                // Uses fiducial-predicted initial guess ctrl_exp_u_mm, 5-row transverse averaging,
+                // magenta chroma weighting, and unbiased parabolic sub-mm peak refinement!
+                const float ctrl_exp_u_mm = (cfg_.control_guess_norm_x - 0.5f) * strip_l_mm;
                 float min_test_sep_mm = 5.0f;
                 for (const auto& tl : cfg_.test_lines) {
                     if (std::abs(tl.offset_mm) > 1.0f) min_test_sep_mm = std::min(min_test_sep_mm, std::abs(tl.offset_mm));
                 }
-                const float safe_cap_mm = std::max(2.2f, std::min(0.42f * cfg_.strip_length_mm, 0.58f * min_test_sep_mm));
-                const float r_along_mm = clampf(
-                    cfg_.fiducial_roi_tighten_frac * cfg_.guide_roi_along_frac * img_long_mm,
-                    2.2f, safe_cap_mm);
-                const float u_lo = std::max(-0.45f * cfg_.strip_length_mm, ctrl_exp_u_mm - r_along_mm);
-                const float u_hi = std::min(+0.45f * cfg_.strip_length_mm, ctrl_exp_u_mm + r_along_mm);
-                float best_ctrl_u = ctrl_exp_u_mm;
-                float best_ctrl_sc = -1e9f;
+                const float r_along_mm = clampf(0.58f * min_test_sep_mm, 1.8f, 2.6f);
+                const float u_lo = std::max(-(0.50f * strip_l_mm + 2.8f), ctrl_exp_u_mm - r_along_mm);
+                const float u_hi = std::min(+(0.50f * strip_l_mm + 2.8f), ctrl_exp_u_mm + r_along_mm);
+                const float du_step = 0.15f;
+                const int n_u = clampi(static_cast<int>(std::round((u_hi - u_lo) / du_step)) + 1, 15, 65);
+                const float u_step = (u_hi - u_lo) / static_cast<float>(std::max(1, n_u - 1));
+
                 const bool use_rgb_chroma =
                     (cfg_.conjugate_color == LfaConjugateColor::Magenta) &&
                     (frame.format == PixelFormat::RGBA8 || frame.format == PixelFormat::RGB8 ||
@@ -3255,47 +3537,142 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
                     out_g = static_cast<float>(ptr[1]);
                     out_b = static_cast<float>(ptr[b_i_u]);
                 };
-                for (float um = u_lo; um <= u_hi + 1e-4f; um += 0.25f) {
-                    const Point2f pc = H.map({um, fiducial_v_shift_mm});
-                    const Point2f pl = H.map({um - 1.5f * cfg_.stripe_width_mm, fiducial_v_shift_mm});
-                    const Point2f pr = H.map({um + 1.5f * cfg_.stripe_width_mm, fiducial_v_shift_mm});
-                    const float g_c = sampleBilinearClamped(gray, pc.x, pc.y);
-                    const float g_f = 0.5f * (sampleBilinearClamped(gray, pl.x, pl.y) + sampleBilinearClamped(gray, pr.x, pr.y));
-                    const float dip = g_f - g_c;
+
+                const float flank_off_mm = 1.5f * cfg_.stripe_width_mm;
+                const float v_rows[5] = {
+                    -0.30f * strip_w_mm, -0.15f * strip_w_mm, 0.0f, +0.15f * strip_w_mm, +0.30f * strip_w_mm
+                };
+                std::vector<float> ctrl_raw_sc(static_cast<size_t>(n_u), 0.0f);
+                int best_ui = n_u / 2;
+                float best_prior_sc = -1e9f;
+                float best_raw_dip = 0.0f;
+                const float prior_sig = std::max(2.0f, 0.85f * r_along_mm);
+
+                for (int ui = 0; ui < n_u; ++ui) {
+                    const float sm = u_lo + static_cast<float>(ui) * u_step;
+                    float g_c_sum = 0.0f, g_f_sum = 0.0f;
+                    float rc_s = 0.0f, gc_s = 0.0f, bc_s = 0.0f;
+                    float rf_s = 0.0f, gf_s = 0.0f, bf_s = 0.0f;
+                    for (float vr : v_rows) {
+                        const Point2f pc = mapStripToImg(H, 0.0f, raw_dv_mm, raw_dtheta_deg, sm, vr);
+                        const Point2f pl = mapStripToImg(H, 0.0f, raw_dv_mm, raw_dtheta_deg, sm - flank_off_mm, vr);
+                        const Point2f pr = mapStripToImg(H, 0.0f, raw_dv_mm, raw_dtheta_deg, sm + flank_off_mm, vr);
+                        g_c_sum += sampleBilinearClamped(gray, pc.x, pc.y);
+                        g_f_sum += 0.5f * (sampleBilinearClamped(gray, pl.x, pl.y) + sampleBilinearClamped(gray, pr.x, pr.y));
+                        if (use_rgb_chroma) {
+                            float r0 = 0, g0 = 0, b0 = 0, r1 = 0, g1 = 0, b1 = 0, r2 = 0, g2 = 0, b2 = 0;
+                            sampleRgbU(pc, r0, g0, b0);
+                            sampleRgbU(pl, r1, g1, b1);
+                            sampleRgbU(pr, r2, g2, b2);
+                            rc_s += r0; gc_s += g0; bc_s += b0;
+                            rf_s += 0.5f * (r1 + r2); gf_s += 0.5f * (g1 + g2); bf_s += 0.5f * (b1 + b2);
+                        }
+                    }
+                    const float dip = (g_f_sum - g_c_sum) * 0.2f;
                     float chroma_w = 1.0f;
                     if (use_rgb_chroma && dip > 2.0f) {
-                        float rc_v = 0, gc_v = 0, bc_v = 0, rl_v = 0, gl_v = 0, bl_v = 0, rr_v = 0, gr_v = 0, br_v = 0;
-                        sampleRgbU(pc, rc_v, gc_v, bc_v);
-                        sampleRgbU(pl, rl_v, gl_v, bl_v);
-                        sampleRgbU(pr, rr_v, gr_v, br_v);
-                        const float dR_u = 0.5f * (rl_v + rr_v) - rc_v;
-                        const float dG_u = 0.5f * (gl_v + gr_v) - gc_v;
-                        const float dB_u = 0.5f * (bl_v + br_v) - bc_v;
+                        const float dR_u = (rf_s - rc_s) * 0.2f;
+                        const float dG_u = (gf_s - gc_s) * 0.2f;
+                        const float dB_u = (bf_s - bc_s) * 0.2f;
                         const float m_pur = clampf(std::max(0.0f, dG_u - std::min(dR_u, dB_u)) / std::max(10.0f, dG_u), 0.0f, 1.0f);
                         chroma_w = 0.15f + 1.85f * m_pur;
                     }
-                    const float du_n = (um - ctrl_exp_u_mm) / std::max(1.2f, 0.60f * r_along_mm);
+                    const float raw_sc = std::max(0.0f, dip) * chroma_w;
+                    ctrl_raw_sc[static_cast<size_t>(ui)] = raw_sc;
+
+                    const float du_n = (sm - ctrl_exp_u_mm) / prior_sig;
                     const float ell_w = std::exp(-0.5f * du_n * du_n);
-                    const float sc = dip * chroma_w * (0.08f + 0.92f * ell_w);
-                    if (sc > best_ctrl_sc) {
-                        best_ctrl_sc = sc;
-                        best_ctrl_u = um;
+                    const float prior_sc = raw_sc * (0.20f + 0.80f * ell_w);
+                    if (prior_sc > best_prior_sc) {
+                        best_prior_sc = prior_sc;
+                        best_ui = ui;
+                        best_raw_dip = dip;
                     }
                 }
 
-                const Point2f shifted_c = H.map({0.0f, fiducial_v_shift_mm});
+                float raw_du_mm = 0.0f;
+                const bool ctrl_found = (best_raw_dip >= 4.0f);
+                if (ctrl_found) {
+                    // Refine peak on unweighted raw_sc so the fiducial prior introduces ZERO spatial pull bias!
+                    auto pk_u = tools::refinePeakParabolic1D(ctrl_raw_sc, best_ui);
+                    const float u_ctrl_mm = u_lo + pk_u.sub_index * u_step;
+                    raw_du_mm = clampf(u_ctrl_mm - ctrl_exp_u_mm, -2.60f, 2.60f);
+                }
+
+                // Stage 3: Sliding 3-DOF Metric Consensus Filter (du_ctrl, dv_strip, dtheta_deg)
+                // Stabilizes handheld micro-jitter while smoothly tracking 3D recessed-window parallax
+                // and flushing within 2 frames on un-barcoded cassette switches!
+                auto computeConsensusMedian = [&]() {
+                    if (strip_rel_history_.empty()) return;
+                    const size_t nh = strip_rel_history_.size();
+                    std::vector<float> hu(nh), hv(nh), ht(nh);
+                    for (size_t i = 0; i < nh; ++i) {
+                        hu[i] = strip_rel_history_[i].du_ctrl_mm;
+                        hv[i] = strip_rel_history_[i].dv_strip_mm;
+                        ht[i] = strip_rel_history_[i].dtheta_deg;
+                    }
+                    std::sort(hu.begin(), hu.end());
+                    std::sort(hv.begin(), hv.end());
+                    std::sort(ht.begin(), ht.end());
+                    cons_du_mm = hu[nh / 2];
+                    cons_dv_mm = hv[nh / 2];
+                    cons_dtheta_deg = ht[nh / 2];
+                };
+
+                if (edge_fit_ok || ctrl_found) {
+                    computeConsensusMedian();
+                    const float cur_du = ctrl_found ? raw_du_mm : cons_du_mm;
+                    const float cur_dv = edge_fit_ok ? raw_dv_mm : cons_dv_mm;
+                    const float cur_dt = edge_fit_ok ? raw_dtheta_deg : cons_dtheta_deg;
+
+                    const bool has_hist = !strip_rel_history_.empty();
+                    const float err_u = (has_hist && ctrl_found) ? std::abs(cur_du - cons_du_mm) : 0.0f;
+                    const float err_v = (has_hist && edge_fit_ok) ? std::abs(cur_dv - cons_dv_mm) : 0.0f;
+                    const float err_t = (has_hist && edge_fit_ok) ? std::abs(cur_dt - cons_dtheta_deg) : 0.0f;
+                    const bool is_jump = has_hist && (err_u > 0.60f || err_v > 0.60f || err_t > 2.5f);
+
+                    if (is_jump) {
+                        ++strip_rel_jump_streak_;
+                        if (strip_rel_jump_streak_ >= 2) {
+                            strip_rel_history_.clear();
+                            strip_rel_jump_streak_ = 0;
+                            strip_rel_history_.push_back({cur_du, cur_dv, cur_dt});
+                        }
+                    } else {
+                        strip_rel_jump_streak_ = 0;
+                        const int rel_cap = clampi(cfg_.rolling_frames, 5, 9);
+                        while (static_cast<int>(strip_rel_history_.size()) >= rel_cap) {
+                            strip_rel_history_.pop_front();
+                        }
+                        strip_rel_history_.push_back({cur_du, cur_dv, cur_dt});
+                    }
+                    computeConsensusMedian();
+                } else {
+                    computeConsensusMedian();
+                }
+
+                // Compute exact strip-frame pose & longitudinal ppm_along for 1:1 Canvas2D thumbnail alignment!
+                const Point2f shifted_c = mapStripToImg(H, cons_du_mm, cons_dv_mm, cons_dtheta_deg, 0.0f, 0.0f);
+                const Point2f p_u_pos = mapStripToImg(H, cons_du_mm, cons_dv_mm, cons_dtheta_deg, +1.0f, 0.0f);
+                const Point2f p_u_neg = mapStripToImg(H, cons_du_mm, cons_dv_mm, cons_dtheta_deg, -1.0f, 0.0f);
+                const float dux = 0.5f * (p_u_pos.x - p_u_neg.x);
+                const float duy = 0.5f * (p_u_pos.y - p_u_neg.y);
+                const float ppm_along = std::max(2.0f, std::hypot(dux, duy));
+                const float strip_angle_deg = std::atan2(duy, dux) * kRadToDeg;
+
                 est.found = true;
                 est.clipped_edge = false;
                 est.pose.valid = true;
                 est.pose.cx = shifted_c.x;
                 est.pose.cy = shifted_c.y;
-                est.pose.angle_deg = sf_model_up.inferred_strip_pose.angle_deg;
-                est.pose.px_per_mm = ppm_f;
-                est.measured_length_px = cfg_.strip_length_mm * ppm_f;
-                est.measured_width_px = cfg_.strip_width_mm * ppm_f;
+                est.pose.angle_deg = normalizeAngle180(strip_angle_deg);
+                est.pose.px_per_mm = ppm_along;
+                est.measured_length_px = strip_l_mm * ppm_along;
+                est.measured_width_px = strip_w_mm * ppm_along;
                 est.edge_sharpness = med_sharp;
-                est.wall_inliers = 10; // Exact homography orientation — no noisy ink-tilt wobble!
-                est.control_hint_norm_x = clampf(0.5f + best_ctrl_u / std::max(1.0f, cfg_.strip_length_mm), 0.12f, 0.90f);
+                est.wall_inliers = 10; // Exact homography + two-edge midline — no noisy ink-tilt wobble!
+                const float residual_ctrl_u = ctrl_found ? (raw_du_mm - cons_du_mm) : 0.0f;
+                est.control_hint_norm_x = clampf(cfg_.control_guess_norm_x + residual_ctrl_u / strip_l_mm, 0.12f, 0.90f);
             }
         }
 
@@ -3316,6 +3693,8 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
             burst_patches_.clear();
             last_buffered_ts_ms_ = -1.0;
             last_device_id_.clear();
+            strip_rel_history_.clear();
+            strip_rel_jump_streak_ = 0;
         }
         pkt.status.state = StatusState::Searching;
         pkt.status.ok = false;
@@ -3341,8 +3720,11 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
     }
 
     // Velocity-adaptive temporal pose smoothing across consecutive live video frames:
-    // eliminates single-frame bounding-box micro-jitter while staying responsive to deliberate camera pans!
+    // eliminates single-frame bounding-box micro-jitter on strip-only fallback, while bypassing EMA
+    // completely when 4-corner SmartFiducial homography H already provides exact <0.2 px current-frame pose
+    // (eliminates lag between the homography-sampled profile and the live thumbnail/strip overlay!).
     if (cfg_.registration_mode != LfaRegistrationMode::FixedRoi &&
+        !sf_model_up.valid &&
         has_prev_pose_ && cfg_.pose_smooth_alpha < 0.999f) {
         const float min_dim = static_cast<float>(std::min(gray.width, gray.height));
         const float shift = std::hypot(est.pose.cx - prev_pose_.cx, est.pose.cy - prev_pose_.cy);
@@ -3514,8 +3896,8 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
             for (int k = -2; k <= 2; ++k) {
                 int px = 0, py = 0;
                 if (use_homog_c) {
-                    const float v_mm = fiducial_v_shift_mm + (static_cast<float>(k) * 0.5f) * half_band_mm;
-                    const Point2f ip = sf_model_up.metric_to_img.map({u_mm, v_mm});
+                    const float v_p_mm = (static_cast<float>(k) * 0.5f) * half_band_mm;
+                    const Point2f ip = mapStripToImg(sf_model_up.metric_to_img, cons_du_mm, cons_dv_mm, cons_dtheta_deg, u_mm, v_p_mm);
                     px = clampi(static_cast<int>(std::round(ip.x)), 0, frame.width - 1);
                     py = clampi(static_cast<int>(std::round(ip.y)), 0, frame.height - 1);
                 } else {
@@ -3604,15 +3986,15 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
 
         for (int yi = 0; yi < canon_h; ++yi) {
             const float v = (static_cast<float>(yi) - hh) * step;
-            const float v_mm = fiducial_v_shift_mm + (static_cast<float>(yi) - hh) / std::max(1e-3f, canon_ppm);
+            const float v_p_mm = (static_cast<float>(yi) - hh) / std::max(1e-3f, canon_ppm);
             const bool in_y = (yi >= iy_lo && yi < iy_hi);
             float* dst_row = out.row(yi);
             for (int xi = 0; xi < canon_w; ++xi) {
                 float sx = 0.0f, sy = 0.0f;
                 if (sf_model.valid && sf_model.detected_upstream && sf_model.metric_to_img.valid) {
-                    // Perspective-free metric homography warp directly from the 4 fiducial X-junctions!
-                    const float u_mm = (static_cast<float>(xi) - hw) / std::max(1e-3f, canon_ppm);
-                    const Point2f ip = sf_model.metric_to_img.map({u_mm, v_mm});
+                    // Perspective-free metric homography warp composed with consensus strip-in-fiducial pose!
+                    const float u_p_mm = (static_cast<float>(xi) - hw) / std::max(1e-3f, canon_ppm);
+                    const Point2f ip = mapStripToImg(sf_model.metric_to_img, cons_du_mm, cons_dv_mm, cons_dtheta_deg, u_p_mm, v_p_mm);
                     sx = clampf(ip.x, 0.0f, static_cast<float>(frame.width - 1));
                     sy = clampf(ip.y, 0.0f, static_cast<float>(frame.height - 1));
                 } else {
@@ -3691,6 +4073,11 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
                 cal_stats.shading_asymmetry = sf_model.shading_asymmetry;
                 cal_stats.black_asymmetry = sf_model.black_asymmetry;
                 cal_stats.perspective_tilt_deg = sf_model.perspective_tilt_deg;
+                if (sf_model.detected_upstream) {
+                    cal_stats.strip_offset_u_mm = cons_du_mm;
+                    cal_stats.strip_offset_v_mm = cons_dv_mm;
+                    cal_stats.strip_skew_deg = cons_dtheta_deg;
+                }
                 cal_stats.fiducial_consistency_ok = sf_model.consistency_ok;
                 cal_stats.glare_warning = sf_model.glare_warning;
                 cal_stats.hard_clipped = sf_model.hard_clipped;
@@ -3707,6 +4094,8 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
                         // Switched to a different barcoded cassette -> flush stale rolling frames immediately!
                         burst_patches_.clear();
                         ctrl_signal_history_.clear();
+                        strip_rel_history_.clear();
+                        strip_rel_jump_streak_ = 0;
                         steady_streak_ = 0;
                     }
                     last_device_id_ = sf_model.device_id;
@@ -3749,7 +4138,8 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
     //    When Stage-2 full-corridor wall fitting already achieved high confidence (>= 6 parallel wall inliers),
     //    do NOT let a naturally slanted hand-printed Control ink band pull the box off the physical strip edges!
     const bool allow_ink_tilt = (cfg_.registration_mode != LfaRegistrationMode::FixedRoi) && (est.wall_inliers < 6);
-    auto q = quantifyCanonicalPatch(patch, canon_ppm, allow_ink_tilt, est.control_hint_norm_x, chroma_ptr, use_linear_diff);
+    const bool lock_midline_y = (sf_model.valid && sf_model.detected_upstream && sf_model.metric_to_img.valid);
+    auto q = quantifyCanonicalPatch(patch, canon_ppm, allow_ink_tilt, est.control_hint_norm_x, chroma_ptr, use_linear_diff, lock_midline_y);
     if (q.valid && allow_ink_tilt &&
         std::abs(q.tilt_refinement_deg) > 0.35f && std::abs(q.tilt_refinement_deg) < 4.0f) {
         est.pose.angle_deg = normalizeAngle180(est.pose.angle_deg + q.tilt_refinement_deg);
@@ -3758,7 +4148,7 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
             : tools::sampleOrientedPatch(gray, {est.pose.cx, est.pose.cy}, est.pose.angle_deg, canon_w, canon_h, step, step);
         chroma_prof = sampleChromaProfile(est.pose);
         chroma_ptr = chroma_prof.empty() ? nullptr : &chroma_prof;
-        q = quantifyCanonicalPatch(patch, canon_ppm, false, est.control_hint_norm_x, chroma_ptr, use_linear_diff);
+        q = quantifyCanonicalPatch(patch, canon_ppm, false, est.control_hint_norm_x, chroma_ptr, use_linear_diff, lock_midline_y);
     }
 
     if (q.valid && !q.global_bg.empty()) {
@@ -3821,6 +4211,8 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
             burst_patches_.clear();
             last_buffered_ts_ms_ = -1.0;
             last_device_id_.clear();
+            strip_rel_history_.clear();
+            strip_rel_jump_streak_ = 0;
         }
         pkt.status.state = StatusState::Searching;
         pkt.status.ok = false;
@@ -3834,11 +4226,20 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
         return finish(pkt);
     }
 
-    // 5. Update temporal tracking anchor for next frame's smooth pose continuity
+    // 5. Update temporal tracking anchor for next frame's smooth pose continuity.
+    //    When exact 4-corner fiducial homography H was used to warp the canonical patch, map
+    //    (control_x_patch, control_y_patch) directly through H so `pose.control_x/control_y`
+    //    (and therefore the live thumbnail crop!) locks pixel-for-pixel onto x = 0 in the profile!
     miss_streak_ = 0;
     prev_pose_ = est.pose;
     prev_len_px_ = est.measured_length_px;
-    {
+    if (sf_model.valid && sf_model.detected_upstream && sf_model.metric_to_img.valid && canon_ppm > 1e-3f) {
+        const float u_c_mm = (q.control_x_patch - 0.5f * static_cast<float>(patch.width - 1)) / canon_ppm;
+        const float v_c_mm = (q.control_y_patch - 0.5f * static_cast<float>(patch.height - 1)) / canon_ppm;
+        const Point2f ctrl_img = mapStripToImg(sf_model.metric_to_img, cons_du_mm, cons_dv_mm, cons_dtheta_deg, u_c_mm, v_c_mm);
+        prev_ctrl_x_ = ctrl_img.x;
+        prev_ctrl_y_ = ctrl_img.y;
+    } else {
         const float rad_c = est.pose.angle_deg * 0.017453292519943295f;
         const float u_c = (q.control_x_patch - 0.5f * static_cast<float>(patch.width - 1)) * step;
         const float v_c = (q.control_y_patch - 0.5f * static_cast<float>(patch.height - 1)) * step;

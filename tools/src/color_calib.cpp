@@ -105,7 +105,7 @@ std::array<float, 3> samplePatchMedianRGB(const ImageView& frame,
                                           const Homography3x3& H,
                                           float x0_mm, float y0_mm,
                                           float x1_mm, float y1_mm,
-                                          int grid_n = 7) {
+                                          int grid_n = 11) {
     const float margin = 0.24f;
     const float dx = x1_mm - x0_mm;
     const float dy = y1_mm - y0_mm;
@@ -321,6 +321,15 @@ bool RootPolyCCM::fit(const std::vector<std::array<float, 3>>& src_lin,
         X[k] = {r, g, b, std::sqrt(r * g), std::sqrt(g * b), std::sqrt(r * b)};
     }
 
+    // Identity-prior Tikhonov regularization:
+    //   min ||X w - y||^2 + lambda_lin * ||w_{0..2} - e_ch||^2 + lambda_cross * ||w_{3..5}||^2
+    // Because `src_lin` is already white-balanced & linearized per-channel by the 6-knot neutral PCHIP CRF,
+    // shrinking toward the Identity CCM `e_ch` (with stronger damping on degree-2 root cross-terms) keeps
+    // unexcited color directions (e.g. cool north-sky B - G) rock-solid against office-printer halftone noise
+    // while still fitting genuine Red-Green dye cross-channel correction cleanly!
+    const double lam_lin = std::max(0.025, static_cast<double>(ridge_lambda));
+    const double lam_cross = std::max(0.10, 4.0 * static_cast<double>(ridge_lambda));
+
     std::vector<std::vector<double>> XtX_base(6, std::vector<double>(6, 0.0));
     for (size_t i = 0; i < 6; ++i) {
         for (size_t j = 0; j < 6; ++j) {
@@ -328,7 +337,7 @@ bool RootPolyCCM::fit(const std::vector<std::array<float, 3>>& src_lin,
             for (size_t k = 0; k < N; ++k) s += X[k][i] * X[k][j];
             XtX_base[i][j] = s;
         }
-        XtX_base[i][i] += static_cast<double>(ridge_lambda);
+        XtX_base[i][i] += (i < 3) ? lam_lin : lam_cross;
     }
 
     for (int ch = 0; ch < 3; ++ch) {
@@ -339,6 +348,8 @@ bool RootPolyCCM::fit(const std::vector<std::array<float, 3>>& src_lin,
             for (size_t k = 0; k < N; ++k) s += X[k][i] * static_cast<double>(dst_d65[k][ch]);
             Xty[i] = s;
         }
+        // Pull diagonal channel weight toward 1.0 (Identity prior!)
+        Xty[static_cast<size_t>(ch)] += lam_lin;
         std::vector<double> sol;
         if (!solveLinearDouble(A, Xty, sol)) return false;
         for (size_t i = 0; i < 6; ++i) w_[i][ch] = sol[i];

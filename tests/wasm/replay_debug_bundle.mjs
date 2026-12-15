@@ -128,11 +128,14 @@ function formatPacketRow(seq, pkt) {
   const k05 = fmtNum(cal.k05_spread_pct, 1).padStart(5);
   const rbg = fmtNum(cal.blank_reflectance, 3).padStart(5);
   const tilt = fmtNum(cal.perspective_tilt_deg, 1).padStart(5);
+  const sOff = (typeof cal.strip_offset_u_mm === 'number')
+    ? `${cal.strip_offset_u_mm >= 0 ? '+' : ''}${cal.strip_offset_u_mm.toFixed(2)},${cal.strip_offset_v_mm >= 0 ? '+' : ''}${cal.strip_offset_v_mm.toFixed(2)},${cal.strip_skew_deg >= 0 ? '+' : ''}${cal.strip_skew_deg.toFixed(1)}°`
+    : '     -      ';
   const devId = (d?.device_id || cal.device_id || '----').padEnd(4);
   const tc = fmtNum(line0 ? (line0.auc_ratio_to_control ?? line0.ratio_to_control) : null, 2).padStart(5);
   const nbuf = `${q.rolling_buffer_count ?? '-'}/${q.rolling_target ?? '-'}`.padStart(5);
   const ms = fmtNum(pkt?.meta?.elapsed_ms, 1).padStart(5);
-  return `F${String(seq).padStart(2, '0')} | ${state} | ${fids} | ${gl} | ${wcode} | ${w90} | ${p98} | ${tw} | ${k05} | ${rbg} | ${tilt} | ${devId} | ${tc} | ${nbuf} | ${ms}`;
+  return `F${String(seq).padStart(2, '0')} | ${state} | ${fids} | ${gl} | ${wcode} | ${w90} | ${p98} | ${tw} | ${k05} | ${rbg} | ${tilt} | ${sOff.padStart(16)} | ${devId} | ${tc} | ${nbuf} | ${ms}`;
 }
 
 export async function replayBundleFile(bundlePath, opts = {}) {
@@ -144,7 +147,7 @@ export async function replayBundleFile(bundlePath, opts = {}) {
     fs.mkdirSync(opts.dumpPngsDir, { recursive: true });
   }
 
-  const header = 'Seq | State    | Fid | Glr | Warning / Code           | W90mx | StP98 | Twst% | K05%  | R_bg  | Tilt° | ID   | T/C   | Buf   |   ms ';
+  const header = 'Seq | State    | Fid | Glr | Warning / Code           | W90mx | StP98 | Twst% | K05%  | R_bg  | Tilt° | Strip(dU,dV,dTh) | ID   | T/C   | Buf   |   ms ';
   const sep = '-'.repeat(header.length);
 
   if (!opts.quiet) {

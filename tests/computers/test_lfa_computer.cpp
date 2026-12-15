@@ -1558,7 +1558,9 @@ void testPortraitDefaultFlipControlSideAndFiducialAuto() {
             // Exact 3D pinhole camera renderer of the 33x35 mm portrait SmartFiducial cassette
             auto renderCassette3D = [&](int W, int H, float off_x_frac, float off_y_frac,
                                         float scale_mult, float roll_deg, float pitch_deg,
-                                        bool office_print_jitter) -> fia::ImageU8 {
+                                        bool office_print_jitter,
+                                        float strip_du_mm = 0.0f, float strip_dv_mm = 0.0f,
+                                        float strip_dtheta_deg = 0.0f, bool with_barcode = true) -> fia::ImageU8 {
                 fia::ImageU8 img(W, H, fia::PixelFormat::RGBA8, 255);
                 const float f_px = 0.85f * static_cast<float>(H);
                 const float ppm_cur = (0.37f * static_cast<float>(H) / 35.0f) * scale_mult;
@@ -1604,20 +1606,24 @@ void testPortraitDefaultFlipControlSideAndFiducialAuto() {
                         std::array<float, 3> lin = {0.88f, 0.88f, 0.88f}; // White paper background
                         if (std::abs(u) <= 17.5f && std::abs(v) <= 16.5f) {
                             lin = {0.50f, 0.50f, 0.50f}; // 50% matte gray sticker
-                            if (std::abs(u) <= 6.0f && std::abs(v) <= 2.5f) {
-                                const float g_c = std::exp(-0.5f * std::pow((u - 3.5f) / sigma_mm, 2.0f));
-                                const float g_t = std::exp(-0.5f * std::pow((u + 1.5f) / sigma_mm, 2.0f));
+                            const float cr_s = std::cos(strip_dtheta_deg * d2r);
+                            const float sr_s = std::sin(strip_dtheta_deg * d2r);
+                            const float u_p = (u * cr_s + (v - strip_dv_mm) * sr_s) - strip_du_mm;
+                            const float v_p = -u * sr_s + (v - strip_dv_mm) * cr_s;
+                            if (std::abs(u_p) <= 6.0f && std::abs(v_p) <= 2.5f) {
+                                const float g_c = std::exp(-0.5f * std::pow((u_p - 3.5f) / sigma_mm, 2.0f));
+                                const float g_t = std::exp(-0.5f * std::pow((u_p + 1.5f) / sigma_mm, 2.0f));
                                 lin = {
                                     0.86f - 0.10f * g_c - 0.045f * g_t,
                                     0.86f - 0.52f * g_c - 0.234f * g_t,
                                     0.86f - 0.37f * g_c - 0.167f * g_t
                                 };
-                            } else if (std::abs(u) <= 6.0f && std::abs(v) <= 4.25f) {
+                            } else if (std::abs(u_p) <= 6.0f && std::abs(v_p) <= 4.25f) {
                                 lin = {0.38f, 0.38f, 0.38f};
                             }
 
                             // Top-corridor Code 128C barcode "0427"
-                            if (std::abs(u + hl) <= 3.0f && std::abs(v) <= 7.0f) {
+                            if (with_barcode && std::abs(u + hl) <= 3.0f && std::abs(v) <= 7.0f) {
                                 const float mod_mm = 0.22f;
                                 const float total_w = 57.0f * mod_mm;
                                 const float bx = -v + 0.5f * total_w;
@@ -1744,6 +1750,86 @@ void testPortraitDefaultFlipControlSideAndFiducialAuto() {
                 EXPECT_TRUE(pkt.status.stable);
                 EXPECT_TRUE(cons_false);
                 EXPECT_TRUE(glare_false);
+            }
+
+            // (f5) Large Sticker Misalignment (du=+1.8 mm, dv=-1.5 mm, dtheta=+4.5 deg):
+            //      Independent two-edge robust midline + Control longitudinal anchor recovers all 3 DOFs!
+            {
+                auto img_sh = renderCassette3D(960, 1280, +0.05f, -0.04f, 0.95f, +4.0f, 8.0f, false,
+                                               +1.8f, -1.5f, +4.5f, true);
+                fia::computers::LfaComputer comp_sh;
+                std::string err;
+                EXPECT_TRUE(comp_sh.configure(cfg_fh, err));
+                auto pkt = comp_sh.compute(img_sh.view(), {1, 33.3});
+                const double du = extractJsonNum(pkt.data_json, "strip_offset_u_mm");
+                const double dv = extractJsonNum(pkt.data_json, "strip_offset_v_mm");
+                const double dt = extractJsonNum(pkt.data_json, "strip_skew_deg");
+                const double ratio = extractJsonNum(pkt.data_json, "auc_ratio_to_control");
+                std::printf("[Large Sticker Shift+Skew] ok=%d, stable=%d, dU=%.2f (exp +1.77), dV=%.2f (exp -1.50), dTh=%.2f° (exp +4.50°), ratio=%.3f\n",
+                            pkt.status.ok ? 1 : 0, pkt.status.stable ? 1 : 0, du, dv, dt, ratio);
+                EXPECT_TRUE(pkt.status.ok);
+                EXPECT_TRUE(pkt.status.stable);
+                EXPECT_NEAR(du, 1.77, 0.25);
+                EXPECT_NEAR(dv, -1.50, 0.25);
+                EXPECT_NEAR(dt, 4.50, 0.80);
+                EXPECT_NEAR(ratio, 0.45, 0.04);
+            }
+
+            // (f6) 3D Recessed-Window Parallax Sweep (0 deg -> 22 deg pitch with ~1.0 mm apparent strip shift):
+            //      Sliding consensus adapts smoothly without clipping bezel walls!
+            {
+                fia::computers::LfaComputer comp_px;
+                std::string err;
+                EXPECT_TRUE(comp_px.configure(cfg_fh, err));
+                int ok_cnt = 0;
+                double last_du = 0.0;
+                double last_ratio = 0.0;
+                for (int fi = 0; fi < 10; ++fi) {
+                    const float frac = static_cast<float>(fi) / 9.0f;
+                    const float pitch = 22.0f * frac;
+                    const float parallax_du = 1.0f * frac; // 3.0 mm recess * tan(22 deg) ~ 1.2 mm
+                    auto img_p = renderCassette3D(960, 1280, 0.0f, 0.0f, 0.95f, 0.0f, pitch, false,
+                                                  parallax_du, 0.25f * frac, 0.0f, true);
+                    auto pkt = comp_px.compute(img_p.view(), {static_cast<uint64_t>(fi + 1), (fi + 1) * 50.0});
+                    if (pkt.status.ok) ++ok_cnt;
+                    last_du = extractJsonNum(pkt.data_json, "strip_offset_u_mm");
+                    last_ratio = extractJsonNum(pkt.data_json, "auc_ratio_to_control");
+                }
+                std::printf("[3D Parallax Sweep 0->22°] ok=%d/10, final_dU=%.2f (exp ~0.9), ratio=%.3f\n",
+                            ok_cnt, last_du, last_ratio);
+                EXPECT_TRUE(ok_cnt == 10);
+                EXPECT_TRUE(last_du > 0.55);
+                EXPECT_NEAR(last_ratio, 0.45, 0.05);
+            }
+
+            // (f7) Un-Barcoded Cassette Switch (dv=+1.0 mm -> dv=-1.0 mm, no barcode):
+            //      Innovation flush detects jump and re-centers within 2 frames!
+            {
+                fia::computers::LfaComputer comp_sw;
+                std::string err;
+                EXPECT_TRUE(comp_sw.configure(cfg_fh, err));
+                // Settle on cassette A (dv = +1.0 mm)
+                for (int fi = 0; fi < 5; ++fi) {
+                    auto img_a = renderCassette3D(960, 1280, 0.0f, 0.0f, 0.95f, 0.0f, 0.0f, false,
+                                                  0.0f, +1.0f, 0.0f, false);
+                    auto pkt = comp_sw.compute(img_a.view(), {static_cast<uint64_t>(fi + 1), (fi + 1) * 50.0});
+                    EXPECT_TRUE(pkt.status.ok);
+                }
+                // Switch immediately to un-barcoded cassette B (dv = -1.0 mm)
+                double dv_f1 = 0.0, dv_f2 = 0.0;
+                for (int fi = 0; fi < 2; ++fi) {
+                    auto img_b = renderCassette3D(960, 1280, 0.0f, 0.0f, 0.95f, 0.0f, 0.0f, false,
+                                                  0.0f, -1.0f, 0.0f, false);
+                    auto pkt = comp_sw.compute(img_b.view(), {static_cast<uint64_t>(fi + 6), (fi + 6) * 50.0});
+                    EXPECT_TRUE(pkt.status.ok);
+                    const double dv = extractJsonNum(pkt.data_json, "strip_offset_v_mm");
+                    if (fi == 0) dv_f1 = dv;
+                    if (fi == 1) dv_f2 = dv;
+                }
+                std::printf("[Un-Barcoded Cassette Switch] dv_f1=%.2f (glitch-guarded), dv_f2=%.2f (exp -1.00)\n",
+                            dv_f1, dv_f2);
+                EXPECT_NEAR(dv_f1, +1.0, 0.25); // Frame 1 immune to single-frame glitch
+                EXPECT_NEAR(dv_f2, -1.0, 0.25); // Frame 2 confirms jump & flushes consensus!
             }
         }
     }
