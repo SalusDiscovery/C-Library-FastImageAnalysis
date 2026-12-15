@@ -1538,6 +1538,214 @@ void testPortraitDefaultFlipControlSideAndFiducialAuto() {
             EXPECT_TRUE(pkt_d.status.ok);
             EXPECT_NEAR(pose_cx, cx0, 12.0);
         }
+
+        // (f) Free-Hand Misalignment (+/-18% off-center, +18 deg roll, 0.72x scale),
+        //     26-deg Out-of-Plane 3D Perspective Trapezoid, 4-Frame Tier-0 Drift, & Office-Print Tolerance!
+        {
+            const std::array<float, 4> c_gray_lin = {0.72f, 0.52f, 0.34f, 0.18f};
+            const std::array<std::array<float, 3>, 4> c_col_lin = {{
+                {{0.7835f, 0.1714f, 0.1384f}},
+                {{0.6240f, 0.0273f, 0.0194f}},
+                {{0.2664f, 0.0075f, 0.0075f}},
+                {{0.5200f, 0.5200f, 0.5200f}}
+            }};
+            const float hl = 12.5f, hw = 11.5f, t = 3.0f, border_mm = 0.22f;
+            const float tan5 = std::tan(5.0f * 3.14159265f / 180.0f);
+            const std::array<std::pair<float, float>, 4> c_pos = {{
+                {-hl, -hw}, {+hl, -hw}, {-hl, +hw}, {+hl, +hw}
+            }};
+
+            // Exact 3D pinhole camera renderer of the 33x35 mm portrait SmartFiducial cassette
+            auto renderCassette3D = [&](int W, int H, float off_x_frac, float off_y_frac,
+                                        float scale_mult, float roll_deg, float pitch_deg,
+                                        bool office_print_jitter) -> fia::ImageU8 {
+                fia::ImageU8 img(W, H, fia::PixelFormat::RGBA8, 255);
+                const float f_px = 0.85f * static_cast<float>(H);
+                const float ppm_cur = (0.37f * static_cast<float>(H) / 35.0f) * scale_mult;
+                const float Z = f_px / std::max(1.0f, ppm_cur);
+                const float d2r = 0.017453292519943295f;
+                const float cr = std::cos(roll_deg * d2r), sr = std::sin(roll_deg * d2r);
+                const float cp = std::cos(pitch_deg * d2r), sp = std::sin(pitch_deg * d2r);
+
+                // Sheet portrait coords: X_mm = -W_metric (+right), Y_mm = +L_metric (+down)
+                const float r00 = cr,       r01 = -sr * cp;
+                const float r10 = sr,       r11 =  cr * cp;
+                const float r20 = 0.0f,     r21 =  sp;
+                const float cx_c = 0.5f * static_cast<float>(W);
+                const float cy_c = 0.5f * static_cast<float>(H);
+                const float tx = (off_x_frac * static_cast<float>(W)) * Z / f_px;
+                const float ty = (off_y_frac * static_cast<float>(H)) * Z / f_px;
+
+                double M[3][3] = {
+                    {f_px * r00 + cx_c * r20, f_px * r01 + cx_c * r21, f_px * tx + cx_c * Z},
+                    {f_px * r10 + cy_c * r20, f_px * r11 + cy_c * r21, f_px * ty + cy_c * Z},
+                    {r20,                     r21,                     Z}
+                };
+                const double det = M[0][0] * (M[1][1] * M[2][2] - M[1][2] * M[2][1])
+                                 - M[0][1] * (M[1][0] * M[2][2] - M[1][2] * M[2][0])
+                                 + M[0][2] * (M[1][0] * M[2][1] - M[1][1] * M[2][0]);
+                const double id = 1.0 / det;
+                double inv[3][3] = {
+                    { (M[1][1]*M[2][2]-M[1][2]*M[2][1])*id, -(M[0][1]*M[2][2]-M[0][2]*M[2][1])*id,  (M[0][1]*M[1][2]-M[0][2]*M[1][1])*id},
+                    {-(M[1][0]*M[2][2]-M[1][2]*M[2][0])*id,  (M[0][0]*M[2][2]-M[0][2]*M[2][0])*id, -(M[0][0]*M[1][2]-M[0][2]*M[1][0])*id},
+                    { (M[1][0]*M[2][1]-M[1][1]*M[2][0])*id, -(M[0][0]*M[2][1]-M[0][1]*M[2][0])*id,  (M[0][0]*M[1][1]-M[0][1]*M[1][0])*id}
+                };
+
+                for (int y = 0; y < H; ++y) {
+                    uint8_t* row = img.row(y);
+                    for (int x = 0; x < W; ++x) {
+                        const double w = inv[2][0] * x + inv[2][1] * y + inv[2][2];
+                        const float x_sh = static_cast<float>((inv[0][0] * x + inv[0][1] * y + inv[0][2]) / w);
+                        const float y_sh = static_cast<float>((inv[1][0] * x + inv[1][1] * y + inv[1][2]) / w);
+                        // Map sheet (x_sh, y_sh) -> metric (u = +L downward, v = +W leftward)
+                        const float u = y_sh;
+                        const float v = -x_sh;
+
+                        std::array<float, 3> lin = {0.88f, 0.88f, 0.88f}; // White paper background
+                        if (std::abs(u) <= 17.5f && std::abs(v) <= 16.5f) {
+                            lin = {0.50f, 0.50f, 0.50f}; // 50% matte gray sticker
+                            if (std::abs(u) <= 6.0f && std::abs(v) <= 2.5f) {
+                                const float g_c = std::exp(-0.5f * std::pow((u - 3.5f) / sigma_mm, 2.0f));
+                                const float g_t = std::exp(-0.5f * std::pow((u + 1.5f) / sigma_mm, 2.0f));
+                                lin = {
+                                    0.86f - 0.10f * g_c - 0.045f * g_t,
+                                    0.86f - 0.52f * g_c - 0.234f * g_t,
+                                    0.86f - 0.37f * g_c - 0.167f * g_t
+                                };
+                            } else if (std::abs(u) <= 6.0f && std::abs(v) <= 4.25f) {
+                                lin = {0.38f, 0.38f, 0.38f};
+                            }
+
+                            // Top-corridor Code 128C barcode "0427"
+                            if (std::abs(u + hl) <= 3.0f && std::abs(v) <= 7.0f) {
+                                const float mod_mm = 0.22f;
+                                const float total_w = 57.0f * mod_mm;
+                                const float bx = -v + 0.5f * total_w;
+                                if (bx >= 0.0f && bx < total_w) {
+                                    const int mi = std::min(56, static_cast<int>(bx / mod_mm));
+                                    if (bar_mods[static_cast<size_t>(mi)] == 1) lin = {0.03f, 0.03f, 0.03f};
+                                }
+                            }
+
+                            // 4 corner SmartFiducial squares
+                            for (int ci = 0; ci < 4; ++ci) {
+                                const float du = u - c_pos[static_cast<size_t>(ci)].first;
+                                const float dv = v - c_pos[static_cast<size_t>(ci)].second;
+                                if (std::abs(du) <= t + border_mm && std::abs(dv) <= t + border_mm) {
+                                    if (std::abs(du) > t || std::abs(dv) > t) {
+                                        lin = {0.03f, 0.03f, 0.03f};
+                                    } else if (dv < 0.0f) {
+                                        const float slant_u = (0.5f - (dv + t) / t) * t * tan5;
+                                        lin = (du < slant_u)
+                                            ? std::array<float, 3>{0.05f, 0.05f, 0.05f}
+                                            : std::array<float, 3>{0.90f, 0.90f, 0.90f};
+                                    } else if (du < 0.0f) {
+                                        float gv = c_gray_lin[static_cast<size_t>(ci)];
+                                        // Simulate non-ideal office printer swapping G52/G34 slightly on B channel!
+                                        if (office_print_jitter && ci == 1) gv = 0.32f;
+                                        if (office_print_jitter && ci == 2) gv = 0.35f;
+                                        lin = {gv, gv, gv};
+                                    } else {
+                                        lin = c_col_lin[static_cast<size_t>(ci)];
+                                        if (office_print_jitter && ci < 3) {
+                                            // Elevated printer gamut compression -> advisory CCM residual > 6%
+                                            lin[0] = 0.04f + 0.82f * lin[0];
+                                            lin[1] = 0.06f + 0.85f * lin[1];
+                                            lin[2] = 0.08f + 0.85f * lin[2];
+                                        }
+                                    }
+                                    break;
+                                }
+                            }
+                        }
+                        row[x * 4 + 0] = srgbEncode(lin[0]);
+                        row[x * 4 + 1] = srgbEncode(lin[1]);
+                        row[x * 4 + 2] = srgbEncode(lin[2]);
+                        row[x * 4 + 3] = 255;
+                    }
+                }
+                return img;
+            };
+
+            const std::string cfg_fh =
+                "{\"registration_mode\":\"guide_assisted\",\"guide_orientation\":\"portrait\","
+                "\"fiducial_guide_fill_frac\":0.37,\"calibration_mode\":\"smart_fiducial\","
+                "\"control_side\":\"auto\",\"strip_length_mm\":11.4,\"strip_width_mm\":5.0,"
+                "\"control_guess_norm_x\":0.81,\"fiducial_rect_l_mm\":25.0,\"fiducial_rect_w_mm\":23.0,"
+                "\"fiducial_square_mm\":6.0,\"local_bg_mode\":\"warrick\",\"rolling_frames\":1,"
+                "\"lock_required_frames\":1,\"compute_auc\":true}";
+
+            // (f1) Free-hand +/-18% off-center + 18 deg roll + 0.72x scale (farther handheld)
+            {
+                auto img_fh = renderCassette3D(960, 1280, +0.18f, -0.16f, 0.72f, +18.0f, 0.0f, false);
+                fia::computers::LfaComputer comp_fh;
+                std::string err;
+                EXPECT_TRUE(comp_fh.configure(cfg_fh, err));
+                auto pkt = comp_fh.compute(img_fh.view(), {1, 33.3});
+                const double ratio = extractJsonNum(pkt.data_json, "auc_ratio_to_control");
+                const bool has_id = (pkt.data_json.find("\"device_id\":\"0427\"") != std::string::npos);
+                std::printf("[FreeHand Off+18/-16%% 0.72x +18°] ok=%d, stable=%d, id=%d, ratio=%.3f (true=0.450)\n",
+                            pkt.status.ok ? 1 : 0, pkt.status.stable ? 1 : 0, has_id ? 1 : 0, ratio);
+                EXPECT_TRUE(pkt.status.ok);
+                EXPECT_TRUE(pkt.status.stable);
+                EXPECT_TRUE(has_id);
+                EXPECT_NEAR(ratio, 0.45, 0.04);
+            }
+
+            // (f2) 26-deg Out-of-Plane 3D Perspective Trapezoid -> locks, tracks tilt_deg > 18°, decodes 0427!
+            {
+                auto img_tilt = renderCassette3D(960, 1280, -0.10f, +0.04f, 0.95f, -8.0f, 26.0f, false);
+                fia::computers::LfaComputer comp_t;
+                std::string err;
+                EXPECT_TRUE(comp_t.configure(cfg_fh, err));
+                auto pkt = comp_t.compute(img_tilt.view(), {1, 33.3});
+                const double tilt = extractJsonNum(pkt.data_json, "perspective_tilt_deg");
+                const double ratio = extractJsonNum(pkt.data_json, "auc_ratio_to_control");
+                const bool has_id = (pkt.data_json.find("\"device_id\":\"0427\"") != std::string::npos);
+                std::printf("[Perspective 26° Trapezoid] ok=%d, stable=%d, tilt=%.1f°, id=%d, ratio=%.3f\n",
+                            pkt.status.ok ? 1 : 0, pkt.status.stable ? 1 : 0, tilt, has_id ? 1 : 0, ratio);
+                EXPECT_TRUE(pkt.status.ok);
+                EXPECT_TRUE(pkt.status.stable);
+                EXPECT_TRUE(tilt > 18.0 && tilt < 36.0);
+                EXPECT_TRUE(has_id);
+                EXPECT_NEAR(ratio, 0.45, 0.04);
+            }
+
+            // (f3) 4-Frame Continuous Free-Hand Pan + Scale Drift via Tier-0 Temporal Tracker
+            {
+                fia::computers::LfaComputer comp_tr;
+                std::string err;
+                EXPECT_TRUE(comp_tr.configure(cfg_fh, err));
+                int locked_cnt = 0;
+                for (int fi = 0; fi < 4; ++fi) {
+                    const float t_f = static_cast<float>(fi) / 3.0f;
+                    auto img_f = renderCassette3D(960, 1280, -0.14f + 0.24f * t_f, +0.10f - 0.16f * t_f,
+                                                  0.80f + 0.30f * t_f, -10.0f + 16.0f * t_f, 12.0f, false);
+                    auto pkt = comp_tr.compute(img_f.view(), {static_cast<uint64_t>(fi + 1), (fi + 1) * 50.0});
+                    if (pkt.status.ok && pkt.status.stable) ++locked_cnt;
+                }
+                std::printf("[Tier-0 4-Frame FreeHand Drift] locked=%d/4\n", locked_cnt);
+                EXPECT_TRUE(locked_cnt == 4);
+            }
+
+            // (f4) Office-Printed Swatch Jitter (non-monotone G52/G34 + printer gamut compression):
+            //      Must STILL lock cleanly (stable=1, fids=4) while reporting advisory consistency_ok=false!
+            {
+                auto img_op = renderCassette3D(960, 1280, +0.12f, -0.10f, 0.90f, +6.0f, 10.0f, true);
+                fia::computers::LfaComputer comp_op;
+                std::string err;
+                EXPECT_TRUE(comp_op.configure(cfg_fh, err));
+                auto pkt = comp_op.compute(img_op.view(), {1, 33.3});
+                const bool cons_false = (pkt.data_json.find("\"fiducial_consistency_ok\":false") != std::string::npos);
+                const bool glare_false = (pkt.data_json.find("\"glare_warning\":false") != std::string::npos);
+                std::printf("[OfficePrint Advisory Tolerance] ok=%d, stable=%d, consistency_ok=%d, glare=%d\n",
+                            pkt.status.ok ? 1 : 0, pkt.status.stable ? 1 : 0, cons_false ? 0 : 1, glare_false ? 0 : 1);
+                EXPECT_TRUE(pkt.status.ok);
+                EXPECT_TRUE(pkt.status.stable);
+                EXPECT_TRUE(cons_false);
+                EXPECT_TRUE(glare_false);
+            }
+        }
     }
 }
 

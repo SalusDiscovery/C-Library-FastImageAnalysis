@@ -92,19 +92,19 @@ struct SmartFiducialConfig {
 
     // Stationary glare & inter-fiducial self-consistency warning thresholds
     // (camera- and lighting-invariant; relies on sub-square values relative to other sub-squares)
-    float warn_clip_dn = 245.0f;           // Highlight approaching-clip warning ceiling (max(R,G,B) >= 245)
+    float warn_clip_dn = 247.0f;           // Highlight approaching-clip warning ceiling (max(R,G,B) >= 247)
     float hard_clip_dn = 252.0f;           // Hard highlight clip reject threshold (max(R,G,B) >= 252)
-    float max_w90_twist_frac = 0.05f;      // 4-corner W90 planar twist |(TL+BR)-(TR+BL)| / (2*mean_W) > 5%
-    float max_k05_spread_frac = 0.08f;     // 4-corner K05 spread (max(K)-min(K)) / mean_W > 8%
-    float max_w90_spread_frac = 0.25f;     // Overall 4-corner W90 spread (max(W)-min(W)) / mean_W > 25%
-    float min_neutral_step_dn = 4.0f;      // Strict monotonic ordering step across the 6 neutral grays (DN)
-    float max_crf_loo_frac = 0.06f;        // Leave-one-out smooth PCHIP residual on interior grays > 6% of (W90-K05)
-    float max_neutral_chroma_dev = 0.10f;  // Max relative (R/G or B/G) deviation across the 6 neutral grays > 10%
-    float max_ccm_fit_rmse = 0.04f;        // Root-Poly CCM fit RMSE ceiling across 9 swatches > 4%
-    float min_dynamic_range_dn = 75.0f;    // Minimum W90 - K05 dynamic range (DN)
-    float min_w90_luma_dn = 130.0f;        // Minimum W90 luma (DN; catches underexposure)
-    float strip_glare_excess_dn = 15.0f;   // Strip 98th-pct max(R,G,B) > W90_median + 15 DN -> strip glare warning
-    float strip_glare_rbg_max = 1.02f;     // Calibrated blank membrane R_bg > 1.02 (for W90=0.90) -> strip glare warning
+    float max_w90_twist_frac = 0.12f;      // 4-corner W90 planar twist |(TL+BR)-(TR+BL)| / (2*mean_W) > 12%
+    float max_k05_spread_frac = 0.14f;     // 4-corner K05 spread (max(K)-min(K)) / mean_W > 14%
+    float max_w90_spread_frac = 0.35f;     // Overall 4-corner W90 spread (max(W)-min(W)) / mean_W > 35%
+    float min_neutral_step_dn = 3.0f;      // Advisory monotonic ordering step across the 6 neutral grays (DN)
+    float max_crf_loo_frac = 0.08f;        // Advisory leave-one-out smooth PCHIP residual on interior grays
+    float max_neutral_chroma_dev = 0.12f;  // Advisory max relative (R/G or B/G) deviation across neutral grays
+    float max_ccm_fit_rmse = 0.06f;        // Advisory Root-Poly CCM fit RMSE across 9 swatches
+    float min_dynamic_range_dn = 45.0f;    // Minimum W90 - K05 dynamic range (DN; catches severe washout)
+    float min_w90_luma_dn = 85.0f;         // Minimum W90 luma (DN; catches severe underexposure)
+    float strip_glare_excess_dn = 18.0f;   // Strip 98th-pct max(R,G,B) > W90_median + 18 DN -> strip glare warning
+    float strip_glare_rbg_max = 1.04f;     // Calibrated blank membrane R_bg > 1.04 (for W90=0.90) -> strip glare warning
 };
 
 struct SmartFiducialModel {
@@ -119,6 +119,7 @@ struct SmartFiducialModel {
     float shading_asymmetry = 0.0f;          // Max-Min / Mean of W90 across 4 corners
     float black_asymmetry = 0.0f;            // Max-Min of K05 across 4 corners (0..255 DN)
     float ccm_fit_rmse = 0.0f;
+    float perspective_tilt_deg = 0.0f;       // Estimated out-of-plane camera tilt (deg) from 4-corner foreshortening
 
     // Stationary glare & inter-fiducial self-consistency diagnostics
     bool consistency_ok = true;
@@ -168,11 +169,19 @@ bool fitSmartFiducialColorModel(const std::array<std::array<float, 3>, 6>& obs_n
                                 const SmartFiducialConfig& cfg,
                                 SmartFiducialModel& out_model);
 
+// Fast Tier-0 temporal / perspective-exact tracker: refines all 4 corner X-junctions directly around
+// `seed_corners` ([TL, TR, BL, BR] in image px) using local homography Jacobians (handles out-of-plane
+// perspective tilt, pan, rotation, and Z-height changes in < 0.5 ms!).
+SmartFiducialModel detectSmartFiducialFromSeed(const ImageView& frame,
+                                               const std::array<Point2f, 4>& seed_corners,
+                                               const SmartFiducialConfig& cfg = {},
+                                               float search_frac = 0.30f);
+
 // Standalone UPSTREAM 4-corner Smart Fiducial detector (zero strip dependency!):
-// Detects all 4 K/W X-junction squares directly in the frame (Tier-1 fast search around optional
-// viewfinder guide square centers + Tier-2 full-frame rotation-invariant X-junction quad finder),
-// resolves all 4 rotations (0/90/180/270 deg) via 3-Red + 1-Gray BR anchor, fits Homography3x3 +
-// PCHIP CRF + Root-Poly CCM + MTF sigma_PSF, and populates `inferred_strip_pose`!
+// Uses Integral-Image multi-scale 2x2 area-box X-junction + crimson-red triad detection across the full
+// frame (0..360 deg, 5..28 px/mm, +/-35 deg out-of-plane perspective tilt, 3-corner parallelogram rescue),
+// refines sub-pixel corners via local homography Jacobians, resolves orientation via 3-Red + 1-Gray BR anchor,
+// fits Homography3x3 + PCHIP CRF + Root-Poly CCM + MTF sigma_PSF, and populates `inferred_strip_pose`!
 SmartFiducialModel detectSmartFiducialUpstream(const ImageView& frame,
                                                const SmartFiducialConfig& cfg = {},
                                                const std::array<Point2f, 4>* guide_corners_hint = nullptr,

@@ -562,6 +562,9 @@ void LfaComputer::setConfig(const LfaConfig& cfg) {
 void LfaComputer::reset() {
     has_prev_pose_ = false;
     prev_pose_ = {};
+    has_prev_fiducials_ = false;
+    prev_fiducial_corners_ = {};
+    fid_miss_streak_ = 0;
     prev_ctrl_x_ = 0.0f;
     prev_ctrl_y_ = 0.0f;
     prev_len_px_ = 0.0f;
@@ -1285,30 +1288,28 @@ LfaComputer::StripPoseEstimate LfaComputer::detectStripByControlLine(const Image
                                       (d_perp_px  / sig_perp)  * (d_perp_px  / sig_perp);
                 guide_pos_prior = 0.002f + 0.998f * std::exp(-0.5f * norm_d2);
             } else {
-                // Tight cropped centerline corridor for SmartFiducial fallback:
-                // stays inside the strip guide window so adjacent T/C marks, visual scorecard bars,
-                // top barcode, and bottom ID text are physically excluded!
+                // Free-hand centerline corridor for SmartFiducial fallback:
+                // stays generous (+/-18..25% off-center & +/-38% along-axis) so handheld movement always
+                // gives smooth tracking feedback while hard achromatic-black rejection blocks printed T/C marks!
                 const float dx_c = anc.x_full - 0.5f * static_cast<float>(gray.width - 1);
                 const float dy_c = anc.y_full - 0.5f * static_cast<float>(gray.height - 1);
                 const float d_along_px = dx_c * gux + dy_c * guy;
                 const float d_perp_px  = dx_c * gvx + dy_c * gvy;
-                float r_along_sym = std::max(36.0f, 0.38f * img_along);
-                float r_perp_sym = r_perp;
+                const float r_along_sym = std::max(36.0f, 0.38f * img_along);
+                const float r_perp_sym  = std::max(r_perp, 0.22f * img_perp);
                 if (cfg_.calibration_mode == LfaCalibrationMode::SmartFiducial) {
                     const auto sg = computeSmartFiducialGuideGeometry(cfg_, gray.width, gray.height);
                     const float exp_strip_w = sg.portrait ? sg.strip_w_px : sg.strip_h_px;
-                    const float exp_rect_l  = cfg_.fiducial_config.rect_l_mm * sg.ppm;
-                    r_perp_sym = std::min(r_perp_sym, std::max(14.0f, 0.85f * exp_strip_w));
-                    r_along_sym = std::min(r_along_sym, std::max(36.0f, 0.42f * exp_rect_l));
-                    // Reject tiny short printed ticks (< 42% of expected strip width)
-                    if (exp_strip_w > 12.0f && anc.width_full < 0.42f * exp_strip_w) continue;
+                    // Reject tiny short printed ticks (< 32% of nominal guide strip width -> still permits 0.5x far-handheld!)
+                    if (exp_strip_w > 12.0f && anc.width_full < 0.32f * exp_strip_w) continue;
                 }
                 const float ell_r2 = (d_along_px / r_along_sym) * (d_along_px / r_along_sym) +
                                      (d_perp_px  / r_perp_sym)  * (d_perp_px  / r_perp_sym);
                 if (ell_r2 > 1.0f) continue;
 
-                const float norm_perp = d_perp_px / sig_perp;
-                guide_pos_prior = 0.005f + 0.995f * std::exp(-0.5f * norm_perp * norm_perp);
+                const float sig_perp_free = std::max(sig_perp, 0.09f * min_img_dim);
+                const float norm_perp = d_perp_px / sig_perp_free;
+                guide_pos_prior = 0.15f + 0.85f * std::exp(-0.5f * norm_perp * norm_perp);
             }
         }
 
@@ -2168,11 +2169,29 @@ LfaComputer::QuantOutput LfaComputer::quantifyFrom1DProfile(const std::vector<fl
         //    so Step-2 local shoulder baselines do not suffer upward clipping bias!)
         const auto& stretch_src = cfg_.stretch_smoothed ? z2.smoothed : z;
         if (linear_diff_mode) {
-            // Pure calibrated linear reflectance drop: sig_rel(x) = 255 * (R_bg(x) - R_cal(x))
-            // Analytically cancels uniform strip-only glare (+g) on BOTH individual AUCs and AUC_T/AUC_C!
+            // Calibrated linear reflectance drop with local multiplicative cast-shadow compensation:
+            //   - Unshaded membrane (and uniform glare +g): R_bg(x) == R_bg_ref -> local_shade = 1.0 (exact 255*(R_bg - R_cal)!)
+            //   - Localized 3D cassette bezel cast shadow darkening one line: R_bg(x) < R_bg_ref -> dividing by
+            //     local_shade = clamp(R_bg(x) / R_bg_ref, 0.30, 1.0) analytically cancels the multiplicative shadow!
+            const int i_lo = clampi(static_cast<int>(0.08f * static_cast<float>(L)), 0, L - 1);
+            const int i_hi = clampi(static_cast<int>(0.92f * static_cast<float>(L)), i_lo, L - 1);
+            std::vector<float> r_bg_inner;
+            r_bg_inner.reserve(static_cast<size_t>(i_hi - i_lo + 1));
+            for (int i = i_lo; i <= i_hi; ++i) {
+                r_bg_inner.push_back(std::max(1.0f, 255.0f - z2.baseline[static_cast<size_t>(i)]));
+            }
+            float r_bg_ref = 215.0f;
+            if (!r_bg_inner.empty()) {
+                const size_t p85 = std::min(r_bg_inner.size() - 1,
+                                            static_cast<size_t>(std::floor(0.85 * static_cast<double>(r_bg_inner.size()))));
+                std::nth_element(r_bg_inner.begin(), r_bg_inner.begin() + static_cast<ptrdiff_t>(p85), r_bg_inner.end());
+                r_bg_ref = std::max(30.0f, r_bg_inner[p85]);
+            }
             sig_rel.resize(static_cast<size_t>(L));
             for (int i = 0; i < L; ++i) {
-                float v = stretch_src[static_cast<size_t>(i)] - z2.baseline[static_cast<size_t>(i)];
+                const float r_bg_loc = std::max(1.0f, 255.0f - z2.baseline[static_cast<size_t>(i)]);
+                const float local_shade = clampf(r_bg_loc / r_bg_ref, 0.30f, 1.0f);
+                float v = (stretch_src[static_cast<size_t>(i)] - z2.baseline[static_cast<size_t>(i)]) / local_shade;
                 if (cfg_.baseline_clip_negative && v < 0.0f) v = 0.0f;
                 sig_rel[static_cast<size_t>(i)] = v;
             }
@@ -2867,6 +2886,7 @@ std::string LfaComputer::buildDataJson(const Pose2D& pose, const QuantOutput& q,
         out += ",\"ccm_fit_rmse\":"; appendNum(out, cal->ccm_fit_rmse, 4);
         out += ",\"shading_asymmetry\":"; appendNum(out, cal->shading_asymmetry, 4);
         out += ",\"black_asymmetry\":"; appendNum(out, cal->black_asymmetry, 2);
+        out += ",\"perspective_tilt_deg\":"; appendNum(out, cal->perspective_tilt_deg, 2);
         out += ",\"view_angle_deg\":"; appendNum(out, cal->view_angle_deg, 2);
         out += ",\"angle_span_deg\":"; appendNum(out, rolling.angle_span_deg, 2);
         out += ",\"glare_slope_pct\":"; appendNum(out, rolling.glare_slope_pct, 2);
@@ -3147,12 +3167,20 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
         est.measured_width_px = static_cast<float>(gray.height);
     } else {
         if (cfg_.calibration_mode == LfaCalibrationMode::SmartFiducial) {
-            // Compute Tier-1 viewfinder 4-square guide hints using the EXACT same helper as appendViewfinderGuideOverlays!
+            // Tier-0 fast temporal tracker (< 0.5 ms, perspective-exact) -> Tier-1 full-frame Integral-Image detector
             const auto& fc = cfg_.fiducial_config;
             const auto sg = computeSmartFiducialGuideGeometry(cfg_, frame.width, frame.height);
-            sf_model_up = tools::detectSmartFiducialUpstream(frame, fc, &sg.corners, sg.sq_px);
+            if (has_prev_fiducials_) {
+                sf_model_up = tools::detectSmartFiducialFromSeed(frame, prev_fiducial_corners_, fc, 0.32f);
+            }
+            if (!sf_model_up.valid) {
+                sf_model_up = tools::detectSmartFiducialUpstream(frame, fc, &sg.corners, sg.sq_px);
+            }
             if (sf_model_up.valid && sf_model_up.metric_to_img.valid &&
                 sf_model_up.inferred_strip_pose.valid && sf_model_up.inferred_strip_pose.px_per_mm > 2.0f) {
+                prev_fiducial_corners_ = sf_model_up.corners_img;
+                has_prev_fiducials_ = true;
+                fid_miss_streak_ = 0;
                 // Stage 2: Bounded transverse strip-centerline refinement around H(0,0)
                 // absorbs hand-applied sticker placement error while retaining exact homography scale & angle;
                 // tightened proportionally with `fiducial_roi_tighten_frac`!
@@ -3282,6 +3310,8 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
         ++miss_streak_;
         if (miss_streak_ >= 3) {
             has_prev_pose_ = false;
+            has_prev_fiducials_ = false;
+            fid_miss_streak_ = 0;
             ctrl_signal_history_.clear();
             burst_patches_.clear();
             last_buffered_ts_ms_ = -1.0;
@@ -3472,16 +3502,27 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
         const float vx = -uy, vy = ux;
         const float half_w = 0.5f * static_cast<float>(canon_w - 1);
         const float half_band = 0.28f * static_cast<float>(canon_h) * step;
+        const float half_band_mm = 0.28f * cfg_.strip_width_mm;
+        const bool use_homog_c = (sf_model_up.valid && sf_model_up.metric_to_img.valid);
         prof.resize(static_cast<size_t>(canon_w), 1.0f);
         for (int xi = 0; xi < canon_w; ++xi) {
             const float u = (static_cast<float>(xi) - half_w) * step;
+            const float u_mm = (static_cast<float>(xi) - half_w) / std::max(1e-3f, canon_ppm);
             const float bx = p.cx + u * ux;
             const float by = p.cy + u * uy;
             float sum_r = 0.0f, sum_g = 0.0f, sum_b = 0.0f;
             for (int k = -2; k <= 2; ++k) {
-                const float v = (static_cast<float>(k) * 0.5f) * half_band;
-                const int px = clampi(static_cast<int>(std::round(bx + v * vx)), 0, frame.width - 1);
-                const int py = clampi(static_cast<int>(std::round(by + v * vy)), 0, frame.height - 1);
+                int px = 0, py = 0;
+                if (use_homog_c) {
+                    const float v_mm = fiducial_v_shift_mm + (static_cast<float>(k) * 0.5f) * half_band_mm;
+                    const Point2f ip = sf_model_up.metric_to_img.map({u_mm, v_mm});
+                    px = clampi(static_cast<int>(std::round(ip.x)), 0, frame.width - 1);
+                    py = clampi(static_cast<int>(std::round(ip.y)), 0, frame.height - 1);
+                } else {
+                    const float v = (static_cast<float>(k) * 0.5f) * half_band;
+                    px = clampi(static_cast<int>(std::round(bx + v * vx)), 0, frame.width - 1);
+                    py = clampi(static_cast<int>(std::round(by + v * vy)), 0, frame.height - 1);
+                }
                 const uint8_t* ptr = frame.data + static_cast<size_t>(py) * static_cast<size_t>(frame.stride_bytes) +
                                      static_cast<size_t>(px) * static_cast<size_t>(bpp);
                 sum_r += static_cast<float>(ptr[r_idx]);
@@ -3640,12 +3681,16 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
             cal_stats.fiducials_found = sf_model.fiducials_found;
             cal_stats.fiducials_upstream = sf_model.detected_upstream;
             if (sf_model.valid) {
+                prev_fiducial_corners_ = sf_model.corners_img;
+                has_prev_fiducials_ = true;
+                fid_miss_streak_ = 0;
                 cal_stats.applied = true;
                 cal_stats.fiducials_flipped_180 = sf_model.flipped_180;
                 cal_stats.psf_sigma_mm = sf_model.psf_sigma_mm;
                 cal_stats.ccm_fit_rmse = sf_model.ccm_fit_rmse;
                 cal_stats.shading_asymmetry = sf_model.shading_asymmetry;
                 cal_stats.black_asymmetry = sf_model.black_asymmetry;
+                cal_stats.perspective_tilt_deg = sf_model.perspective_tilt_deg;
                 cal_stats.fiducial_consistency_ok = sf_model.consistency_ok;
                 cal_stats.glare_warning = sf_model.glare_warning;
                 cal_stats.hard_clipped = sf_model.hard_clipped;
@@ -3679,6 +3724,10 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
                     chroma_ptr = chroma_prof.empty() ? nullptr : &chroma_prof;
                 }
             } else {
+                ++fid_miss_streak_;
+                if (fid_miss_streak_ >= 4) {
+                    has_prev_fiducials_ = false;
+                }
                 cal_stats.applied = true;
                 cal_stats.fallback = "linear_srgb";
                 use_linear_diff = false; // Without label exposure anchor, keep baseline-relative scaling in LinearSrgb!
@@ -3760,6 +3809,8 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
         ++miss_streak_;
         if (miss_streak_ >= 3) {
             has_prev_pose_ = false;
+            has_prev_fiducials_ = false;
+            fid_miss_streak_ = 0;
             ctrl_signal_history_.clear();
             burst_patches_.clear();
             last_buffered_ts_ms_ = -1.0;

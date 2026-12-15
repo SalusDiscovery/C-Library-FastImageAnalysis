@@ -444,12 +444,83 @@ bool fitSmartFiducialColorModel(const std::array<std::array<float, 3>, 6>& obs_n
                                 SmartFiducialModel& out_model) {
     out_model.valid = false;
 
-    // 1. Fit per-channel monotone PCHIP inverse CRF from the 6 neutral knots [W90..K05]
-    std::vector<float> ref_R(cfg.neutral_reflectances.begin(), cfg.neutral_reflectances.end());
+    // 1. Fit per-channel monotone PCHIP inverse CRF from the 6 neutral knots [W90..K05].
+    //    Sort knots in ascending reference reflectance [K05..W90] and apply gentle Pool-Adjacent-Violators
+    //    (PAV) isotonic projection so tiny 1-2 DN office-printer/noise inversions between adjacent gray swatches
+    //    never abort a geometrically exact 4-corner lock!
+    std::array<int, 6> order = {0, 1, 2, 3, 4, 5};
+    std::sort(order.begin(), order.end(), [&](int a, int b) {
+        return cfg.neutral_reflectances[static_cast<size_t>(a)] <
+               cfg.neutral_reflectances[static_cast<size_t>(b)];
+    });
+    std::vector<float> ref_asc(6);
+    for (int i = 0; i < 6; ++i) {
+        ref_asc[static_cast<size_t>(i)] = cfg.neutral_reflectances[static_cast<size_t>(order[static_cast<size_t>(i)])];
+    }
+
+    // Require genuine overall black-to-white dynamic range (>= 20 DN in luma, >= 12 DN per channel)
+    float luma_lo = 0.0f, luma_hi = 0.0f;
+    {
+        const auto& c_lo = obs_neutrals_01[static_cast<size_t>(order[0])];
+        const auto& c_hi = obs_neutrals_01[static_cast<size_t>(order[5])];
+        luma_lo = 0.2126f * c_lo[0] + 0.7152f * c_lo[1] + 0.0722f * c_lo[2];
+        luma_hi = 0.2126f * c_hi[0] + 0.7152f * c_hi[1] + 0.0722f * c_hi[2];
+    }
+    if (luma_hi - luma_lo < 0.075f) return false;
+
     for (int ch = 0; ch < 3; ++ch) {
-        std::vector<float> obs_ch(6);
-        for (int i = 0; i < 6; ++i) obs_ch[static_cast<size_t>(i)] = obs_neutrals_01[static_cast<size_t>(i)][ch];
-        if (!out_model.crf_inv[ch].fit(obs_ch, ref_R)) return false;
+        std::array<float, 6> vals;
+        for (int i = 0; i < 6; ++i) {
+            vals[static_cast<size_t>(i)] = clampf(
+                obs_neutrals_01[static_cast<size_t>(order[static_cast<size_t>(i)])][ch], 0.0f, 1.0f);
+        }
+        if (vals[5] - vals[0] < 0.045f) return false;
+
+        // Pool Adjacent Violators (PAV) non-decreasing isotonic regression
+        struct Block { float sum; int count; };
+        std::vector<Block> blocks;
+        blocks.reserve(6);
+        for (int i = 0; i < 6; ++i) {
+            blocks.push_back({vals[static_cast<size_t>(i)], 1});
+            while (blocks.size() >= 2) {
+                const auto& b_prev = blocks[blocks.size() - 2];
+                const auto& b_curr = blocks.back();
+                if (b_prev.sum / static_cast<float>(b_prev.count) >
+                    b_curr.sum / static_cast<float>(b_curr.count)) {
+                    blocks[blocks.size() - 2].sum += b_curr.sum;
+                    blocks[blocks.size() - 2].count += b_curr.count;
+                    blocks.pop_back();
+                } else {
+                    break;
+                }
+            }
+        }
+        std::vector<float> obs_mono(6);
+        int idx = 0;
+        for (const auto& bl : blocks) {
+            const float mean_v = bl.sum / static_cast<float>(bl.count);
+            for (int k = 0; k < bl.count; ++k) {
+                obs_mono[static_cast<size_t>(idx++)] = mean_v;
+            }
+        }
+        // Gentle strictness nudge so PCHIP always has distinct strictly increasing x knots
+        constexpr float kMinStep = 0.0015f;
+        for (int i = 1; i < 6; ++i) {
+            if (obs_mono[static_cast<size_t>(i)] <= obs_mono[static_cast<size_t>(i - 1)] + kMinStep) {
+                obs_mono[static_cast<size_t>(i)] = obs_mono[static_cast<size_t>(i - 1)] + kMinStep;
+            }
+        }
+        if (obs_mono[5] > 1.0f) {
+            const float excess = obs_mono[5] - 1.0f;
+            for (int i = 5; i >= 0; --i) {
+                obs_mono[static_cast<size_t>(i)] = std::max(0.0f, obs_mono[static_cast<size_t>(i)] - excess);
+                if (i < 5 && obs_mono[static_cast<size_t>(i)] >= obs_mono[static_cast<size_t>(i + 1)] - kMinStep) {
+                    obs_mono[static_cast<size_t>(i)] = std::max(0.0f, obs_mono[static_cast<size_t>(i + 1)] - kMinStep);
+                }
+            }
+        }
+
+        if (!out_model.crf_inv[ch].fit(obs_mono, ref_asc)) return false;
     }
 
     // 2. Linearize all 9 patches (6 neutrals + 3 crimson reds) and fit 2-Ink Finlayson Root-Poly CCM
@@ -784,6 +855,580 @@ std::string decodeCode128FromProfile(const std::vector<float>& luma_profile) {
     return "";
 }
 
+namespace {
+
+// Perspective-exact 4-corner Smart Fiducial refiner & full radiometric/barcode evaluator.
+// Given 4 approximate corner image points ordered [TL, TR, BL, BR], solves initial Homography3x3 H0,
+// extracts exact per-corner Jacobian tangent vectors (eu, ev) in image px/mm (handling 0..35+ deg
+// out-of-plane perspective tilt & foreshortening cleanly!), refines each X-junction to 0.5 px,
+// re-solves projective H, verifies the 3-Red + 1-Gray BR anchor, estimates out-of-plane tilt angle,
+// fits PCHIP inverse CRF + Root-Poly CCM + slanted-edge PSF, runs glare/consistency gates,
+// and decodes the optional top-corridor 1D Code 128C barcode.
+bool refineAndEvaluateFrom4Points(const ImageView& frame,
+                                  const std::array<Point2f, 4>& seed_pts,
+                                  const SmartFiducialConfig& cfg,
+                                  float search_radius_mm,
+                                  bool flipped_180,
+                                  SmartFiducialModel& out_model,
+                                  int* out_found_cnt = nullptr) {
+    if (out_found_cnt != nullptr) *out_found_cnt = 0;
+    if (frame.data == nullptr || frame.width < 32 || frame.height < 32) return false;
+
+    const float hl = 0.5f * cfg.rect_l_mm;
+    const float hw = 0.5f * cfg.rect_w_mm;
+    const float sub_tile_mm = cfg.subTileMm();
+    const std::array<Point2f, 4> metric_corners = {{
+        {cfg.offset_l_mm - hl, cfg.offset_w_mm - hw},
+        {cfg.offset_l_mm + hl, cfg.offset_w_mm - hw},
+        {cfg.offset_l_mm - hl, cfg.offset_w_mm + hw},
+        {cfg.offset_l_mm + hl, cfg.offset_w_mm + hw}
+    }};
+
+    Homography3x3 H0;
+    if (!H0.solveFrom4Points(metric_corners, seed_pts)) return false;
+
+    const float max_safe_mm = 0.42f * std::min(cfg.rect_l_mm, cfg.rect_w_mm);
+    const float sr_mm = clampf(search_radius_mm, 1.4f, max_safe_mm);
+    const float d_mm = 0.48f * sub_tile_mm;
+
+    std::array<Point2f, 4> found_pts = {};
+    int found_cnt = 0;
+
+    for (int i = 0; i < 4; ++i) {
+        const float cx_m = metric_corners[static_cast<size_t>(i)].x;
+        const float cy_m = metric_corners[static_cast<size_t>(i)].y;
+        const Point2f p_u1 = H0.map({cx_m + 0.5f, cy_m});
+        const Point2f p_u0 = H0.map({cx_m - 0.5f, cy_m});
+        const Point2f p_v1 = H0.map({cx_m, cy_m + 0.5f});
+        const Point2f p_v0 = H0.map({cx_m, cy_m - 0.5f});
+        const float eux = p_u1.x - p_u0.x, euy = p_u1.y - p_u0.y;
+        const float evx = p_v1.x - p_v0.x, evy = p_v1.y - p_v0.y;
+        const float su = std::hypot(eux, euy);
+        const float sv = std::hypot(evx, evy);
+        if (su < 2.2f || sv < 2.2f || su > 120.0f || sv > 120.0f) continue;
+
+        const float min_s = std::min(su, sv);
+        const float s_mm = std::max(0.20f * sub_tile_mm, 1.0f / std::max(1.0f, min_s));
+        const float margin_px = std::max(2.0f, 0.85f * sub_tile_mm * min_s);
+        const float max_x = static_cast<float>(frame.width - 1) - margin_px;
+        const float max_y = static_cast<float>(frame.height - 1) - margin_px;
+
+        const float du_x = d_mm * eux, du_y = d_mm * euy;
+        const float dv_x = d_mm * evx, dv_y = d_mm * evy;
+        const float su_x = s_mm * eux, su_y = s_mm * euy;
+        const float sv_x = s_mm * evx, sv_y = s_mm * evy;
+
+        auto scoreCorner = [&](float px, float py, float& kw_out) -> float {
+            if (px < margin_px || px > max_x || py < margin_px || py > max_y) return -1e6f;
+            const float l_tl = rgbLuma(sampleBilinearRGB(frame, px - du_x - dv_x, py - du_y - dv_y));
+            const float l_tr = rgbLuma(sampleBilinearRGB(frame, px + du_x - dv_x, py + du_y - dv_y));
+            const float l_bl = rgbLuma(sampleBilinearRGB(frame, px - du_x + dv_x, py - du_y + dv_y));
+            const float l_br = rgbLuma(sampleBilinearRGB(frame, px + du_x + dv_x, py + du_y + dv_y));
+            kw_out = l_tr - l_tl;
+            if (kw_out < cfg.min_kw_contrast) return -1e6f;
+
+            const float e_l    = rgbLuma(sampleBilinearRGB(frame, px - su_x - dv_x, py - su_y - dv_y));
+            const float e_r    = rgbLuma(sampleBilinearRGB(frame, px + su_x - dv_x, py + su_y - dv_y));
+            const float e_t    = rgbLuma(sampleBilinearRGB(frame, px - du_x - sv_x, py - du_y - sv_y));
+            const float e_b    = rgbLuma(sampleBilinearRGB(frame, px - du_x + sv_x, py - du_y + sv_y));
+            const float e_tr_t = rgbLuma(sampleBilinearRGB(frame, px + du_x - sv_x, py + du_y - sv_y));
+            const float e_tr_b = rgbLuma(sampleBilinearRGB(frame, px + du_x + sv_x, py + du_y + sv_y));
+            const float horiz_jump  = e_r - e_l;
+            const float vert_jump_l = e_b - e_t;       // K (top) -> mid-gray (bot)
+            const float vert_jump_r = e_tr_t - e_tr_b; // W (top) -> red/gray52 (bot)
+            if (horiz_jump < 0.45f * cfg.min_kw_contrast) return -1e6f;
+            if (l_bl <= l_tl + 5.0f || l_br >= l_tr - 5.0f) return -1e6f;
+            return horiz_jump + 0.7f * std::max(0.0f, vert_jump_l) + 0.7f * std::max(0.0f, vert_jump_r);
+        };
+
+        const float cx0 = seed_pts[static_cast<size_t>(i)].x;
+        const float cy0 = seed_pts[static_cast<size_t>(i)].y;
+        const int n_grid = std::max(6, std::min(12, static_cast<int>(std::ceil(sr_mm / std::max(0.32f, 0.36f * sub_tile_mm)))));
+        const float coarse_mm = sr_mm / static_cast<float>(n_grid);
+
+        float best_score = -1e5f;
+        float best_kw = 0.0f;
+        float bx = cx0, by = cy0;
+
+        for (int iv = -n_grid; iv <= n_grid; ++iv) {
+            const float dv = static_cast<float>(iv) * coarse_mm;
+            for (int iu = -n_grid; iu <= n_grid; ++iu) {
+                const float du = static_cast<float>(iu) * coarse_mm;
+                const float px = cx0 + du * eux + dv * evx;
+                const float py = cy0 + du * euy + dv * evy;
+                float kw = 0.0f;
+                const float sc = scoreCorner(px, py, kw);
+                if (sc > best_score) {
+                    best_score = sc;
+                    best_kw = kw;
+                    bx = px;
+                    by = py;
+                }
+            }
+        }
+        if (best_score < 0.0f) continue;
+
+        // 2-iteration exact 1D seam-gradient sub-pixel refinement along local Jacobian tangents (eu, ev):
+        // Eliminates any flat-plateau bias and locks onto the exact X-junction intersection to < 0.1 px
+        // even under lens blur, lighting ramps, or 35-deg out-of-plane perspective tilt!
+        float fx = bx, fy = by;
+        const float eps_u = std::max(0.04f * sub_tile_mm, 1.0f / std::max(1.0f, su));
+        const float eps_v = std::max(0.04f * sub_tile_mm, 1.0f / std::max(1.0f, sv));
+        const float step_u = std::max(0.02f, 0.5f / std::max(1.0f, su));
+        const float step_v = std::max(0.02f, 0.5f / std::max(1.0f, sv));
+
+        for (int iter = 0; iter < 2; ++iter) {
+            const float span_mm = (iter == 0)
+                ? std::min(0.55f * sub_tile_mm, std::max(0.42f * sub_tile_mm, 1.05f * coarse_mm))
+                : (0.16f * sub_tile_mm);
+
+            // (a) Refine horizontal seam (v = 0) using signed central gradient across K->Gray (-0.5t) and W->Color (+0.5t)
+            const int nv = std::max(5, static_cast<int>(std::ceil(span_mm / step_v)));
+            std::vector<float> gv(static_cast<size_t>(2 * nv + 1), -1e6f);
+            int best_iv = nv;
+            float max_gv = -1e6f;
+            for (int iv = -nv; iv <= nv; ++iv) {
+                const float dv = static_cast<float>(iv) * step_v;
+                const float px_c = fx + dv * evx;
+                const float py_c = fy + dv * evy;
+                if (px_c < margin_px || px_c > max_x || py_c < margin_px || py_c > max_y) continue;
+                float sum_g = 0.0f;
+                for (float um_f : {-0.58f, -0.45f}) {
+                    const float ux_o = um_f * sub_tile_mm * eux;
+                    const float uy_o = um_f * sub_tile_mm * euy;
+                    const float l_bot = rgbLuma(sampleBilinearRGB(frame, px_c + ux_o + eps_v * evx, py_c + uy_o + eps_v * evy));
+                    const float l_top = rgbLuma(sampleBilinearRGB(frame, px_c + ux_o - eps_v * evx, py_c + uy_o - eps_v * evy));
+                    sum_g += (l_bot - l_top); // K (top) -> mid-gray (bot)
+                }
+                for (float um_f : {0.45f, 0.58f}) {
+                    const float ux_o = um_f * sub_tile_mm * eux;
+                    const float uy_o = um_f * sub_tile_mm * euy;
+                    const float l_top = rgbLuma(sampleBilinearRGB(frame, px_c + ux_o - eps_v * evx, py_c + uy_o - eps_v * evy));
+                    const float l_bot = rgbLuma(sampleBilinearRGB(frame, px_c + ux_o + eps_v * evx, py_c + uy_o + eps_v * evy));
+                    sum_g += (l_top - l_bot); // W (top) -> red/gray52 (bot)
+                }
+                const int idx = iv + nv;
+                gv[static_cast<size_t>(idx)] = sum_g;
+                if (sum_g > max_gv) { max_gv = sum_g; best_iv = idx; }
+            }
+            if (max_gv > 0.0f) {
+                float sub_v = 0.0f;
+                if (best_iv > 0 && best_iv < 2 * nv) {
+                    const float gm = gv[static_cast<size_t>(best_iv - 1)];
+                    const float g0 = gv[static_cast<size_t>(best_iv)];
+                    const float gp = gv[static_cast<size_t>(best_iv + 1)];
+                    const float denom = 2.0f * (gm - 2.0f * g0 + gp);
+                    if (gm > -1e5f && gp > -1e5f && std::abs(denom) > 1e-4f) {
+                        sub_v = clampf((gm - gp) / denom, -0.5f, 0.5f);
+                    }
+                }
+                const float dv_star = (static_cast<float>(best_iv - nv) + sub_v) * step_v;
+                fx += dv_star * evx;
+                fy += dv_star * evy;
+            }
+
+            // (b) Refine vertical seam (u = 0) across K->W symmetrically around v = -0.50*t (where 5-deg slant crosses u=0!)
+            const int nu = std::max(5, static_cast<int>(std::ceil(span_mm / step_u)));
+            std::vector<float> gu(static_cast<size_t>(2 * nu + 1), -1e6f);
+            int best_iu = nu;
+            float max_gu = -1e6f;
+            for (int iu = -nu; iu <= nu; ++iu) {
+                const float du = static_cast<float>(iu) * step_u;
+                const float px_c = fx + du * eux;
+                const float py_c = fy + du * euy;
+                if (px_c < margin_px || px_c > max_x || py_c < margin_px || py_c > max_y) continue;
+                float sum_g = 0.0f;
+                for (float vm_f : {-0.62f, -0.50f, -0.38f}) {
+                    const float vx_o = vm_f * sub_tile_mm * evx;
+                    const float vy_o = vm_f * sub_tile_mm * evy;
+                    const float l_r = rgbLuma(sampleBilinearRGB(frame, px_c + vx_o + eps_u * eux, py_c + vy_o + eps_u * euy));
+                    const float l_l = rgbLuma(sampleBilinearRGB(frame, px_c + vx_o - eps_u * eux, py_c + vy_o - eps_u * euy));
+                    sum_g += (l_r - l_l); // K (left) -> W (right)
+                }
+                const int idx = iu + nu;
+                gu[static_cast<size_t>(idx)] = sum_g;
+                if (sum_g > max_gu) { max_gu = sum_g; best_iu = idx; }
+            }
+            if (max_gu > 0.0f) {
+                float sub_u = 0.0f;
+                if (best_iu > 0 && best_iu < 2 * nu) {
+                    const float gm = gu[static_cast<size_t>(best_iu - 1)];
+                    const float g0 = gu[static_cast<size_t>(best_iu)];
+                    const float gp = gu[static_cast<size_t>(best_iu + 1)];
+                    const float denom = 2.0f * (gm - 2.0f * g0 + gp);
+                    if (gm > -1e5f && gp > -1e5f && std::abs(denom) > 1e-4f) {
+                        sub_u = clampf((gm - gp) / denom, -0.5f, 0.5f);
+                    }
+                }
+                const float du_star = (static_cast<float>(best_iu - nu) + sub_u) * step_u;
+                fx += du_star * eux;
+                fy += du_star * euy;
+            }
+        }
+
+        float final_kw = 0.0f;
+        const float final_sc = scoreCorner(fx, fy, final_kw);
+        if (final_sc > 0.0f && final_kw >= cfg.min_kw_contrast) {
+            found_pts[static_cast<size_t>(i)] = {fx, fy};
+            ++found_cnt;
+        } else if (best_kw >= cfg.min_kw_contrast) {
+            found_pts[static_cast<size_t>(i)] = {bx, by};
+            ++found_cnt;
+        }
+    }
+
+    if (out_found_cnt != nullptr) *out_found_cnt = found_cnt;
+    if (found_cnt < 4) return false;
+
+    // Verify refined quad is convex and perspective-plausible (rejects collapsed or self-intersecting matches)
+    {
+        const Point2f ring[4] = {found_pts[0], found_pts[1], found_pts[3], found_pts[2]}; // CW: TL, TR, BR, BL
+        for (int k = 0; k < 4; ++k) {
+            const Point2f a = ring[k];
+            const Point2f b = ring[(k + 1) % 4];
+            const Point2f c = ring[(k + 2) % 4];
+            const float cross = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
+            if (cross <= 1.0f) return false; // Must be strictly CW convex in image coords (+Y down)
+        }
+        const float l_top = std::hypot(found_pts[1].x - found_pts[0].x, found_pts[1].y - found_pts[0].y);
+        const float l_bot = std::hypot(found_pts[3].x - found_pts[2].x, found_pts[3].y - found_pts[2].y);
+        const float w_lft = std::hypot(found_pts[2].x - found_pts[0].x, found_pts[2].y - found_pts[0].y);
+        const float w_rgt = std::hypot(found_pts[3].x - found_pts[1].x, found_pts[3].y - found_pts[1].y);
+        const float len_l = 0.5f * (l_top + l_bot);
+        const float len_w = 0.5f * (w_lft + w_rgt);
+        const float target_aspect = cfg.rect_l_mm / std::max(1.0f, cfg.rect_w_mm);
+        if (len_l < 20.0f || len_w < 12.0f) return false;
+        const float obs_aspect = len_l / len_w;
+        if (obs_aspect < 0.45f * target_aspect || obs_aspect > 2.20f * target_aspect) return false;
+    }
+
+    Homography3x3 H;
+    if (!H.solveFrom4Points(metric_corners, found_pts)) return false;
+
+    // Sample all 4 corners' 4 sub-squares: K05 (TL), W90 (TR), MidGray (BL), Color/Anchor (BR)
+    std::array<std::array<float, 3>, 4> k_rgb, w_rgb, g_rgb, c_rgb;
+    const float t = sub_tile_mm;
+    for (int i = 0; i < 4; ++i) {
+        const float cx = metric_corners[static_cast<size_t>(i)].x;
+        const float cy = metric_corners[static_cast<size_t>(i)].y;
+        k_rgb[static_cast<size_t>(i)] = samplePatchMedianRGB(frame, H, cx - t, cy - t, cx - 0.18f * t, cy);
+        w_rgb[static_cast<size_t>(i)] = samplePatchMedianRGB(frame, H, cx + 0.18f * t, cy - t, cx + t, cy);
+        g_rgb[static_cast<size_t>(i)] = samplePatchMedianRGB(frame, H, cx - t, cy, cx, cy + t);
+        c_rgb[static_cast<size_t>(i)] = samplePatchMedianRGB(frame, H, cx, cy, cx + t, cy + t);
+    }
+
+    // Verify orientation signature: TL, TR, BL have positive crimson-red chroma (R - G >= 10 DN),
+    // while BR is the achromatic Gray 52% orientation anchor (strictly less red than TL/TR/BL).
+    std::array<float, 4> red_chroma;
+    for (int i = 0; i < 4; ++i) {
+        red_chroma[static_cast<size_t>(i)] = c_rgb[static_cast<size_t>(i)][0] - c_rgb[static_cast<size_t>(i)][1];
+    }
+    const float min_red_c = std::min({red_chroma[0], red_chroma[1], red_chroma[2]});
+    if (min_red_c < 10.0f || red_chroma[3] > 0.62f * min_red_c) {
+        return false;
+    }
+
+    // Compute 4-corner shading & black-floor asymmetry diagnostics
+    float w_min = 1e9f, w_max = -1e9f, w_sum = 0.0f;
+    float k_min = 1e9f, k_max = -1e9f;
+    std::array<float, 3> w_mean = {0, 0, 0};
+    std::array<float, 3> k_mean = {0, 0, 0};
+    for (int i = 0; i < 4; ++i) {
+        const float wl = rgbLuma(w_rgb[static_cast<size_t>(i)]);
+        const float kl = rgbLuma(k_rgb[static_cast<size_t>(i)]);
+        w_min = std::min(w_min, wl);
+        w_max = std::max(w_max, wl);
+        w_sum += wl;
+        k_min = std::min(k_min, kl);
+        k_max = std::max(k_max, kl);
+        for (int ch = 0; ch < 3; ++ch) {
+            w_mean[ch] += 0.25f * w_rgb[static_cast<size_t>(i)][ch];
+            k_mean[ch] += 0.25f * k_rgb[static_cast<size_t>(i)][ch];
+        }
+    }
+
+    // Locally shading-normalize each corner's mid-gray & red tile relative to its own corner's W90
+    std::array<std::array<float, 3>, 6> obs_neutrals_01;
+    std::array<std::array<float, 3>, 3> obs_reds_01;
+    for (int ch = 0; ch < 3; ++ch) {
+        obs_neutrals_01[0][ch] = w_mean[ch] / 255.0f; // W90
+        obs_neutrals_01[5][ch] = k_mean[ch] / 255.0f; // K05
+        for (int i = 0; i < 4; ++i) {
+            const float loc_scale = w_mean[ch] / std::max(10.0f, w_rgb[static_cast<size_t>(i)][ch]);
+            obs_neutrals_01[static_cast<size_t>(i + 1)][ch] =
+                clampf((g_rgb[static_cast<size_t>(i)][ch] * loc_scale) / 255.0f, 0.0f, 1.0f);
+            if (i < 3) {
+                obs_reds_01[static_cast<size_t>(i)][ch] =
+                    clampf((c_rgb[static_cast<size_t>(i)][ch] * loc_scale) / 255.0f, 0.0f, 1.0f);
+            }
+        }
+    }
+
+    SmartFiducialModel candidate;
+    if (!fitSmartFiducialColorModel(obs_neutrals_01, obs_reds_01, cfg, candidate)) {
+        return false;
+    }
+
+    // Measure median 4-corner 5-deg slanted-edge PSF sigma (mm)
+    std::vector<float> psfs;
+    for (int i = 0; i < 4; ++i) {
+        const float sig = estimateCornerSlantedEdgePsfMm(
+            frame, H, metric_corners[static_cast<size_t>(i)].x, metric_corners[static_cast<size_t>(i)].y, sub_tile_mm);
+        if (sig > 0.0f) psfs.push_back(sig);
+    }
+    if (!psfs.empty()) {
+        std::sort(psfs.begin(), psfs.end());
+        candidate.psf_sigma_mm = psfs[psfs.size() / 2];
+    }
+
+    // Estimate 3D out-of-plane camera tilt (deg) from the 2x2 center Jacobian singular values:
+    // for ANY tilt axis (pitch, roll, or diagonal), sigma_min / sigma_max = cos(tilt_deg)!
+    {
+        const Point2f pu1 = H.map({1.0f, 0.0f});
+        const Point2f pu0 = H.map({-1.0f, 0.0f});
+        const Point2f pv1 = H.map({0.0f, 1.0f});
+        const Point2f pv0 = H.map({0.0f, -1.0f});
+        const float eux = 0.5f * (pu1.x - pu0.x), euy = 0.5f * (pu1.y - pu0.y);
+        const float evx = 0.5f * (pv1.x - pv0.x), evy = 0.5f * (pv1.y - pv0.y);
+        const float a = eux * eux + euy * euy;
+        const float b = eux * evx + euy * evy;
+        const float c = evx * evx + evy * evy;
+        const float tr = a + c;
+        const float disc = std::sqrt(std::max(0.0f, (a - c) * (a - c) + 4.0f * b * b));
+        const float s_max = std::sqrt(std::max(1e-6f, 0.5f * (tr + disc)));
+        const float s_min = std::sqrt(std::max(0.0f, 0.5f * (tr - disc)));
+        const float cos_tilt = clampf(s_min / s_max, 0.0f, 1.0f);
+        candidate.perspective_tilt_deg = std::acos(cos_tilt) * 57.29577951308232f;
+    }
+
+    candidate.fiducials_found = 4;
+    candidate.flipped_180 = flipped_180;
+    candidate.corners_img = found_pts;
+    candidate.metric_to_img = H;
+    const float w_mean_luma = 0.25f * w_sum;
+    const float k_mean_luma = 0.25f * (rgbLuma(k_rgb[0]) + rgbLuma(k_rgb[1]) + rgbLuma(k_rgb[2]) + rgbLuma(k_rgb[3]));
+    candidate.shading_asymmetry = (w_mean_luma > 1e-3f) ? ((w_max - w_min) / w_mean_luma) : 0.0f;
+    candidate.black_asymmetry = k_max - k_min;
+
+    // Stationary glare & inter-fiducial self-consistency checks:
+    //   - Optical lock-blockers (clipping, uneven specular glare, severe washout) set `glare_warning = true`.
+    //   - Office-printer swatch residuals (`FIDUCIAL_COLOR_SKEW`) set `consistency_ok = false` as advisory telemetry
+    //     WITHOUT blocking handheld lock!
+    {
+        std::array<float, 4> wl_arr = {
+            rgbLuma(w_rgb[0]), rgbLuma(w_rgb[1]), rgbLuma(w_rgb[2]), rgbLuma(w_rgb[3])
+        };
+        std::array<float, 4> wl_sorted = wl_arr;
+        std::sort(wl_sorted.begin(), wl_sorted.end());
+        candidate.w90_median_luma = 0.5f * (wl_sorted[1] + wl_sorted[2]);
+
+        float max_w_rgb = 0.0f;
+        for (int i = 0; i < 4; ++i) {
+            max_w_rgb = std::max({max_w_rgb, w_rgb[static_cast<size_t>(i)][0],
+                                  w_rgb[static_cast<size_t>(i)][1], w_rgb[static_cast<size_t>(i)][2]});
+        }
+        candidate.w90_max_rgb = max_w_rgb;
+        candidate.dynamic_range_dn = w_mean_luma - k_mean_luma;
+
+        candidate.w90_twist_frac = (w_mean_luma > 1.0f)
+            ? (std::abs((wl_arr[0] + wl_arr[3]) - (wl_arr[1] + wl_arr[2])) / (2.0f * w_mean_luma))
+            : 0.0f;
+        candidate.k05_spread_frac = (w_mean_luma > 1.0f)
+            ? ((k_max - k_min) / w_mean_luma)
+            : 0.0f;
+
+        bool neutral_mono_ok = true;
+        const float min_step_01 = cfg.min_neutral_step_dn / 255.0f;
+        std::array<float, 6> obs_luma_01;
+        for (int k = 0; k < 6; ++k) {
+            obs_luma_01[static_cast<size_t>(k)] =
+                0.2126f * obs_neutrals_01[static_cast<size_t>(k)][0] +
+                0.7152f * obs_neutrals_01[static_cast<size_t>(k)][1] +
+                0.0722f * obs_neutrals_01[static_cast<size_t>(k)][2];
+            if (k > 0) {
+                for (int ch = 0; ch < 3; ++ch) {
+                    if (obs_neutrals_01[static_cast<size_t>(k - 1)][ch] -
+                        obs_neutrals_01[static_cast<size_t>(k)][ch] < min_step_01) {
+                        neutral_mono_ok = false;
+                    }
+                }
+            }
+        }
+        const float luma_span = std::max(0.05f, obs_luma_01[0] - obs_luma_01[5]);
+        float max_loo = 0.0f;
+        for (int hold = 1; hold <= 4; ++hold) {
+            std::vector<float> rx, ry;
+            rx.reserve(5);
+            ry.reserve(5);
+            for (int k = 5; k >= 0; --k) {
+                if (k == hold) continue;
+                rx.push_back(cfg.neutral_reflectances[static_cast<size_t>(k)]);
+                ry.push_back(obs_luma_01[static_cast<size_t>(k)]);
+            }
+            MonotonePchip1D fwd_crf;
+            if (fwd_crf.fit(rx, ry)) {
+                const float pred = fwd_crf.eval(cfg.neutral_reflectances[static_cast<size_t>(hold)], 0.0f, 1.0f);
+                const float err_frac = std::abs(obs_luma_01[static_cast<size_t>(hold)] - pred) / luma_span;
+                max_loo = std::max(max_loo, err_frac);
+            } else {
+                max_loo = 1.0f;
+            }
+        }
+        candidate.crf_loo_max_frac = max_loo;
+
+        std::array<float, 5> rg_ratios, bg_ratios;
+        for (int k = 0; k < 5; ++k) {
+            const float g_safe = std::max(0.04f, obs_neutrals_01[static_cast<size_t>(k)][1]);
+            rg_ratios[static_cast<size_t>(k)] = obs_neutrals_01[static_cast<size_t>(k)][0] / g_safe;
+            bg_ratios[static_cast<size_t>(k)] = obs_neutrals_01[static_cast<size_t>(k)][2] / g_safe;
+        }
+        auto rg_s = rg_ratios;
+        auto bg_s = bg_ratios;
+        std::sort(rg_s.begin(), rg_s.end());
+        std::sort(bg_s.begin(), bg_s.end());
+        const float med_rg = std::max(0.05f, rg_s[2]);
+        const float med_bg = std::max(0.05f, bg_s[2]);
+        float max_cdev = 0.0f;
+        for (int k = 0; k < 5; ++k) {
+            max_cdev = std::max(max_cdev, std::abs(rg_ratios[static_cast<size_t>(k)] - med_rg) / med_rg);
+            max_cdev = std::max(max_cdev, std::abs(bg_ratios[static_cast<size_t>(k)] - med_bg) / med_bg);
+        }
+        candidate.neutral_chroma_dev = max_cdev;
+
+        bool crimson_order_ok = true;
+        std::array<float, 3> red_lin_r, red_lin_g;
+        for (int i = 0; i < 3; ++i) {
+            red_lin_r[static_cast<size_t>(i)] = candidate.crf_inv[0].eval(obs_reds_01[static_cast<size_t>(i)][0]);
+            red_lin_g[static_cast<size_t>(i)] = candidate.crf_inv[1].eval(obs_reds_01[static_cast<size_t>(i)][1]);
+            if (red_lin_r[static_cast<size_t>(i)] <= red_lin_g[static_cast<size_t>(i)]) {
+                crimson_order_ok = false;
+            }
+        }
+        if (!(red_lin_g[0] > red_lin_g[1] && red_lin_g[1] > red_lin_g[2])) {
+            crimson_order_ok = false;
+        }
+
+        candidate.consistency_ok = true;
+        candidate.glare_warning = false;
+        candidate.hard_clipped = false;
+        if (candidate.w90_max_rgb >= cfg.hard_clip_dn) {
+            candidate.hard_clipped = true;
+            candidate.glare_warning = true;
+            candidate.consistency_ok = false;
+            candidate.warning_code = "FIDUCIAL_CLIPPED";
+            candidate.warning_message = "Bright glare clipped on fiducial — shift phone angle slightly";
+        } else if (candidate.w90_max_rgb >= cfg.warn_clip_dn) {
+            candidate.glare_warning = true;
+            candidate.consistency_ok = false;
+            candidate.warning_code = "FIDUCIAL_APPROACHING_CLIP";
+            candidate.warning_message = "Bright glare approaching clip — shift phone angle slightly";
+        } else if (candidate.w90_twist_frac > cfg.max_w90_twist_frac ||
+                   candidate.k05_spread_frac > cfg.max_k05_spread_frac ||
+                   candidate.shading_asymmetry > cfg.max_w90_spread_frac) {
+            candidate.glare_warning = true;
+            candidate.consistency_ok = false;
+            candidate.warning_code = "FIDUCIAL_GLARE_SKEW";
+            candidate.warning_message = "Uneven glare on fiducials — shift phone angle slightly";
+        } else if (candidate.dynamic_range_dn < cfg.min_dynamic_range_dn ||
+                   candidate.w90_median_luma < cfg.min_w90_luma_dn) {
+            candidate.glare_warning = true;
+            candidate.consistency_ok = false;
+            candidate.warning_code = "FIDUCIAL_LOW_CONTRAST";
+            candidate.warning_message = "Too dark or hazy — move to brighter even light";
+        } else if (!neutral_mono_ok ||
+                   candidate.crf_loo_max_frac > cfg.max_crf_loo_frac ||
+                   candidate.neutral_chroma_dev > cfg.max_neutral_chroma_dev ||
+                   !crimson_order_ok ||
+                   candidate.ccm_fit_rmse > cfg.max_ccm_fit_rmse) {
+            // Advisory printer/swatch tolerance diagnostic — does NOT block handheld locking!
+            candidate.consistency_ok = false;
+            candidate.warning_code = "FIDUCIAL_COLOR_SKEW";
+            candidate.warning_message = "Swatch calibration residual elevated (office print or slight shading)";
+        }
+    }
+
+    {
+        const Point2f pc = H.map({0.0f, 0.0f});
+        const Point2f pp = H.map({10.0f, 0.0f});
+        const Point2f pm = H.map({-10.0f, 0.0f});
+        const Point2f pl0 = H.map({cfg.offset_l_mm - hl, cfg.offset_w_mm});
+        const Point2f pl1 = H.map({cfg.offset_l_mm + hl, cfg.offset_w_mm});
+        const Point2f pw0 = H.map({cfg.offset_l_mm, cfg.offset_w_mm - hw});
+        const Point2f pw1 = H.map({cfg.offset_l_mm, cfg.offset_w_mm + hw});
+        const float ppm_l = std::hypot(pl1.x - pl0.x, pl1.y - pl0.y) / std::max(1.0f, cfg.rect_l_mm);
+        const float ppm_w = std::hypot(pw1.x - pw0.x, pw1.y - pw0.y) / std::max(1.0f, cfg.rect_w_mm);
+        candidate.inferred_strip_pose.valid = true;
+        candidate.inferred_strip_pose.cx = pc.x;
+        candidate.inferred_strip_pose.cy = pc.y;
+        candidate.inferred_strip_pose.angle_deg =
+            std::atan2(pp.y - pm.y, pp.x - pm.x) * 57.29577951308232f;
+        candidate.inferred_strip_pose.px_per_mm = 0.5f * (ppm_l + ppm_w);
+    }
+
+    // Decode optional 1D Code 128 barcode centered along the top fiducial corridor
+    const float half_gap_w = hw - 0.5f * cfg.square_mm - 0.35f;
+    if (half_gap_w >= 4.0f) {
+        constexpr int kCols = 640;
+        constexpr int kRows = 7;
+        const float l_center = cfg.offset_l_mm - hl;
+        const float half_h = 0.30f * cfg.square_mm;
+        std::array<std::vector<float>, kRows> row_profs;
+        for (int r = 0; r < kRows; ++r) {
+            row_profs[static_cast<size_t>(r)].resize(static_cast<size_t>(kCols), 0.0f);
+            const float frac_r = -1.0f + 2.0f * (static_cast<float>(r) / static_cast<float>(kRows - 1));
+            const float l_mm = l_center + frac_r * half_h;
+            for (int c = 0; c < kCols; ++c) {
+                const float frac_c = static_cast<float>(c) / static_cast<float>(kCols - 1);
+                const float w_mm = cfg.offset_w_mm + half_gap_w * (1.0f - 2.0f * frac_c);
+                const Point2f ip = H.map({l_mm, w_mm});
+                row_profs[static_cast<size_t>(r)][static_cast<size_t>(c)] =
+                    rgbLuma(sampleBilinearRGB(frame, ip.x, ip.y));
+            }
+        }
+
+        auto avgBand = [&](int r0, int r1) -> std::vector<float> {
+            std::vector<float> out(static_cast<size_t>(kCols), 0.0f);
+            const float inv = 1.0f / static_cast<float>(r1 - r0 + 1);
+            for (int r = r0; r <= r1; ++r) {
+                const auto& rp = row_profs[static_cast<size_t>(r)];
+                for (int c = 0; c < kCols; ++c) out[static_cast<size_t>(c)] += rp[static_cast<size_t>(c)] * inv;
+            }
+            return out;
+        };
+
+        const int bands[4][2] = {{2, 4}, {0, 6}, {0, 2}, {4, 6}};
+        for (int bi = 0; bi < 4 && candidate.device_id.empty(); ++bi) {
+            candidate.device_id = decodeCode128FromProfile(avgBand(bands[bi][0], bands[bi][1]));
+        }
+        const int single_order[5] = {3, 2, 4, 1, 5};
+        for (int si = 0; si < 5 && candidate.device_id.empty(); ++si) {
+            candidate.device_id = decodeCode128FromProfile(row_profs[static_cast<size_t>(single_order[si])]);
+        }
+    }
+
+    out_model = std::move(candidate);
+    return true;
+}
+
+} // namespace
+
+SmartFiducialModel detectSmartFiducialFromSeed(const ImageView& frame,
+                                               const std::array<Point2f, 4>& seed_corners,
+                                               const SmartFiducialConfig& cfg,
+                                               float search_frac) {
+    SmartFiducialModel res;
+    if (frame.data == nullptr || frame.width < 32 || frame.height < 32) return res;
+    const float min_span_mm = std::min(cfg.rect_l_mm, cfg.rect_w_mm);
+    const float sr_mm = clampf(search_frac * min_span_mm, 2.2f, 0.42f * min_span_mm);
+    int found_cnt = 0;
+    if (refineAndEvaluateFrom4Points(frame, seed_corners, cfg, sr_mm, false, res, &found_cnt)) {
+        res.detected_upstream = true;
+    } else {
+        res.fiducials_found = found_cnt;
+    }
+    return res;
+}
+
 SmartFiducialModel detectSmartFiducialLabel(const ImageView& frame,
                                             const Pose2D& strip_pose,
                                             float px_per_mm,
@@ -791,8 +1436,6 @@ SmartFiducialModel detectSmartFiducialLabel(const ImageView& frame,
     SmartFiducialModel res;
     if (frame.data == nullptr || frame.width <= 0 || frame.height <= 0 || px_per_mm <= 2.0f) return res;
 
-    // Metric corner center coordinates [TL, TR, BL, BR] relative to strip center (0, 0)
-    // Length axis = along strip flow (+L toward Control); Width axis = perpendicular across strip
     const float hl = 0.5f * cfg.rect_l_mm;
     const float hw = 0.5f * cfg.rect_w_mm;
     const float sub_tile_mm = cfg.subTileMm();
@@ -806,427 +1449,46 @@ SmartFiducialModel detectSmartFiducialLabel(const ImageView& frame,
     const float rad = strip_pose.angle_deg * 0.017453292519943295f;
     const float ux = std::cos(rad), uy = std::sin(rad);
     const float vx = -uy, vy = ux;
-    const float tile_px = sub_tile_mm * px_per_mm;
-    const float d_off = 0.48f * tile_px; // Sample centers of the 4 sub-squares inside the tight-bordered outer square
+    const float max_safe_mm = 0.42f * std::min(cfg.rect_l_mm, cfg.rect_w_mm);
+    const float sr_mm = (cfg.search_radius_mm > 0.1f)
+        ? std::min(cfg.search_radius_mm, max_safe_mm)
+        : std::min(std::max(3.0f, sub_tile_mm), max_safe_mm);
 
-    // Refine each corner X-junction by maximizing K/W contrast + vertical edge alignment
-    // along local strip coordinates (u, v).
-    auto refineCorner = [&](Point2f expected_mm, float sign_dir, Point2f& out_pt, float& out_kw) -> bool {
-        const float cx0 = strip_pose.cx + (sign_dir * expected_mm.x * px_per_mm) * ux +
-                          (sign_dir * expected_mm.y * px_per_mm) * vx;
-        const float cy0 = strip_pose.cy + (sign_dir * expected_mm.x * px_per_mm) * uy +
-                          (sign_dir * expected_mm.y * px_per_mm) * vy;
-
-        const float max_safe_mm = 0.42f * std::min(cfg.rect_l_mm, cfg.rect_w_mm);
-        const float sr_mm = (cfg.search_radius_mm > 0.1f)
-            ? std::min(cfg.search_radius_mm, max_safe_mm)
-            : std::min(std::max(3.0f, sub_tile_mm), max_safe_mm);
-        const float search_r = std::max(6.0f, sr_mm * px_per_mm);
-        const float margin = 1.05f * tile_px;
-        if (cx0 < margin || cx0 > static_cast<float>(frame.width - 1) - margin ||
-            cy0 < margin || cy0 > static_cast<float>(frame.height - 1) - margin) {
-            return false;
-        }
-
-        const float dux = sign_dir * ux, duy = sign_dir * uy;
-        const float dvx = sign_dir * vx, dvy = sign_dir * vy;
-
-        // Evaluate saddle-point X-junction score at candidate (x, y):
-        // Top-Left = K 5% (very dark), Top-Right = W 90% (very bright),
-        // Bottom-Left = mid-gray (intermediate), Bottom-Right = red or gray52 (intermediate).
-        // Exact X-junction maximizes sharp K->W horizontal step AND vertical K->mid-gray & W->color steps!
-        auto scoreCorner = [&](float px, float py, float& kw_out) -> float {
-            const float l_tl = rgbLuma(sampleBilinearRGB(frame, px - d_off * dux - d_off * dvx, py - d_off * duy - d_off * dvy));
-            const float l_tr = rgbLuma(sampleBilinearRGB(frame, px + d_off * dux - d_off * dvx, py + d_off * duy - d_off * dvy));
-            const float l_bl = rgbLuma(sampleBilinearRGB(frame, px - d_off * dux + d_off * dvx, py - d_off * duy + d_off * dvy));
-            const float l_br = rgbLuma(sampleBilinearRGB(frame, px + d_off * dux + d_off * dvx, py + d_off * duy + d_off * dvy));
-            kw_out = l_tr - l_tl;
-            if (kw_out < cfg.min_kw_contrast) return -1e6f;
-            // Also require edge sharpness right across the center cross (small +/-0.18*tile_px)
-            const float s_off = 0.18f * tile_px;
-            const float e_l = rgbLuma(sampleBilinearRGB(frame, px - s_off * dux - d_off * dvx, py - s_off * duy - d_off * dvy));
-            const float e_r = rgbLuma(sampleBilinearRGB(frame, px + s_off * dux - d_off * dvx, py + s_off * duy - d_off * dvy));
-            const float e_t = rgbLuma(sampleBilinearRGB(frame, px - d_off * dux - s_off * dvx, py - d_off * duy - s_off * dvy));
-            const float e_b = rgbLuma(sampleBilinearRGB(frame, px - d_off * dux + s_off * dvx, py - d_off * duy + s_off * dvy));
-            const float e_tr_t = rgbLuma(sampleBilinearRGB(frame, px + d_off * dux - s_off * dvx, py + d_off * duy - s_off * dvy));
-            const float e_tr_b = rgbLuma(sampleBilinearRGB(frame, px + d_off * dux + s_off * dvx, py + d_off * duy + s_off * dvy));
-            const float horiz_jump = e_r - e_l;
-            const float vert_jump_l = e_b - e_t;         // K (top) -> gray (bot) is positive!
-            const float vert_jump_r = e_tr_t - e_tr_b;   // W (top) -> red/gray52 (bot) is positive!
-            if (horiz_jump < 0.55f * cfg.min_kw_contrast) return -1e6f;
-            if (l_bl <= l_tl + 10.0f || l_br >= l_tr - 10.0f) return -1e6f;
-            return horiz_jump + 0.7f * std::max(0.0f, vert_jump_l) + 0.7f * std::max(0.0f, vert_jump_r);
-        };
-
-        float best_score = -1e5f;
-        float best_kw = 0.0f;
-        float bx = cx0, by = cy0;
-        const float coarse_step = std::max(1.5f, search_r / 7.0f);
-
-        for (float dv = -search_r; dv <= search_r + 1e-3f; dv += coarse_step) {
-            for (float du = -search_r; du <= search_r + 1e-3f; du += coarse_step) {
-                const float px = cx0 + du * dux + dv * dvx;
-                const float py = cy0 + du * duy + dv * dvy;
-                float kw = 0.0f;
-                const float sc = scoreCorner(px, py, kw);
-                if (sc > best_score) {
-                    best_score = sc;
-                    best_kw = kw;
-                    bx = px;
-                    by = py;
-                }
-            }
-        }
-        if (best_score < 0.0f) return false;
-
-        // Fine 0.5-px sub-pixel refinement around coarse optimum
-        const float fine_r = coarse_step;
-        float fx = bx, fy = by;
-        for (float dv = -fine_r; dv <= fine_r + 1e-3f; dv += 0.5f) {
-            for (float du = -fine_r; du <= fine_r + 1e-3f; du += 0.5f) {
-                const float px = bx + du * dux + dv * dvx;
-                const float py = by + du * duy + dv * dvy;
-                float kw = 0.0f;
-                const float sc = scoreCorner(px, py, kw);
-                if (sc > best_score) {
-                    best_score = sc;
-                    best_kw = kw;
-                    fx = px;
-                    fy = py;
-                }
-            }
-        }
-        out_pt = {fx, fy};
-        out_kw = best_kw;
-        return best_kw >= cfg.min_kw_contrast;
-    };
-
-    // Try nominal orientation (+1) and 180-deg flipped (-1), selecting whichever detects all 4 corners
-    // with the expected 3 Red corners + 1 Achromatic (BR) orientation anchor!
     for (int pass = 0; pass < 2; ++pass) {
         const float sign_dir = (pass == 0) ? 1.0f : -1.0f;
-        std::array<Point2f, 4> found_pts = {};
+        std::array<Point2f, 4> seed_pts = {};
+        for (int i = 0; i < 4; ++i) {
+            const float mx = sign_dir * metric_corners[static_cast<size_t>(i)].x * px_per_mm;
+            const float my = sign_dir * metric_corners[static_cast<size_t>(i)].y * px_per_mm;
+            seed_pts[static_cast<size_t>(i)] = {
+                strip_pose.cx + mx * ux + my * vx,
+                strip_pose.cy + mx * uy + my * vy
+            };
+        }
         int found_cnt = 0;
-        for (int i = 0; i < 4; ++i) {
-            float kw = 0.0f;
-            if (refineCorner(metric_corners[static_cast<size_t>(i)], sign_dir, found_pts[static_cast<size_t>(i)], kw)) {
-                ++found_cnt;
-            }
+        SmartFiducialModel cand;
+        if (refineAndEvaluateFrom4Points(frame, seed_pts, cfg, sr_mm, (pass == 1), cand, &found_cnt)) {
+            return cand;
         }
-        if (found_cnt > res.fiducials_found) {
-            res.fiducials_found = found_cnt;
-        }
-        if (found_cnt < 4) continue;
-
-        Homography3x3 H;
-        if (!H.solveFrom4Points(metric_corners, found_pts)) continue;
-
-        // Sample all 4 corners' 4 sub-squares: K05 (TL), W90 (TR), MidGray (BL), Color/Anchor (BR)
-        std::array<std::array<float, 3>, 4> k_rgb, w_rgb, g_rgb, c_rgb;
-        const float t = sub_tile_mm;
-        for (int i = 0; i < 4; ++i) {
-            const float cx = metric_corners[static_cast<size_t>(i)].x;
-            const float cy = metric_corners[static_cast<size_t>(i)].y;
-            k_rgb[static_cast<size_t>(i)] = samplePatchMedianRGB(frame, H, cx - t, cy - t, cx - 0.18f * t, cy);
-            w_rgb[static_cast<size_t>(i)] = samplePatchMedianRGB(frame, H, cx + 0.18f * t, cy - t, cx + t, cy);
-            g_rgb[static_cast<size_t>(i)] = samplePatchMedianRGB(frame, H, cx - t, cy, cx, cy + t);
-            c_rgb[static_cast<size_t>(i)] = samplePatchMedianRGB(frame, H, cx, cy, cx + t, cy + t);
-        }
-
-        // Verify orientation signature: TL, TR, BL should have positive Red chroma (R - G > 14 DN),
-        // while BR is the neutral Gray 52% anchor (|R - G| < 18 DN and strictly less red than TL/TR/BL).
-        std::array<float, 4> red_chroma;
-        for (int i = 0; i < 4; ++i) {
-            red_chroma[static_cast<size_t>(i)] = c_rgb[static_cast<size_t>(i)][0] - c_rgb[static_cast<size_t>(i)][1];
-        }
-        const float min_red_c = std::min({red_chroma[0], red_chroma[1], red_chroma[2]});
-        if (min_red_c < 14.0f || red_chroma[3] > 0.55f * min_red_c) {
-            continue; // Wrong 180-deg flip or false detection
-        }
-
-        // Compute 4-corner shading & black-floor asymmetry diagnostics
-        float w_min = 1e9f, w_max = -1e9f, w_sum = 0.0f;
-        float k_min = 1e9f, k_max = -1e9f;
-        std::array<float, 3> w_mean = {0, 0, 0};
-        std::array<float, 3> k_mean = {0, 0, 0};
-        for (int i = 0; i < 4; ++i) {
-            const float wl = rgbLuma(w_rgb[static_cast<size_t>(i)]);
-            const float kl = rgbLuma(k_rgb[static_cast<size_t>(i)]);
-            w_min = std::min(w_min, wl);
-            w_max = std::max(w_max, wl);
-            w_sum += wl;
-            k_min = std::min(k_min, kl);
-            k_max = std::max(k_max, kl);
-            for (int ch = 0; ch < 3; ++ch) {
-                w_mean[ch] += 0.25f * w_rgb[static_cast<size_t>(i)][ch];
-                k_mean[ch] += 0.25f * k_rgb[static_cast<size_t>(i)][ch];
-            }
-        }
-
-        // Locally shading-normalize each corner's mid-gray & red tile relative to its own corner's W90
-        // so spatial shading ramps across the 45 mm label don't distort the 6-knot CRF!
-        std::array<std::array<float, 3>, 6> obs_neutrals_01;
-        std::array<std::array<float, 3>, 3> obs_reds_01;
-        for (int ch = 0; ch < 3; ++ch) {
-            obs_neutrals_01[0][ch] = w_mean[ch] / 255.0f; // W90
-            obs_neutrals_01[5][ch] = k_mean[ch] / 255.0f; // K05
-            for (int i = 0; i < 4; ++i) {
-                const float loc_scale = w_mean[ch] / std::max(10.0f, w_rgb[static_cast<size_t>(i)][ch]);
-                obs_neutrals_01[static_cast<size_t>(i + 1)][ch] =
-                    clampf((g_rgb[static_cast<size_t>(i)][ch] * loc_scale) / 255.0f, 0.0f, 1.0f);
-                if (i < 3) {
-                    obs_reds_01[static_cast<size_t>(i)][ch] =
-                        clampf((c_rgb[static_cast<size_t>(i)][ch] * loc_scale) / 255.0f, 0.0f, 1.0f);
-                }
-            }
-        }
-
-        SmartFiducialModel candidate;
-        if (!fitSmartFiducialColorModel(obs_neutrals_01, obs_reds_01, cfg, candidate)) {
-            continue;
-        }
-
-        // Measure median 4-corner 5-deg slanted-edge PSF sigma (mm)
-        std::vector<float> psfs;
-        for (int i = 0; i < 4; ++i) {
-            const float sig = estimateCornerSlantedEdgePsfMm(
-                frame, H, metric_corners[static_cast<size_t>(i)].x, metric_corners[static_cast<size_t>(i)].y, sub_tile_mm);
-            if (sig > 0.0f) psfs.push_back(sig);
-        }
-        if (!psfs.empty()) {
-            std::sort(psfs.begin(), psfs.end());
-            candidate.psf_sigma_mm = psfs[psfs.size() / 2];
-        }
-
-        candidate.fiducials_found = 4;
-        candidate.flipped_180 = (pass == 1);
-        candidate.corners_img = found_pts;
-        candidate.metric_to_img = H;
-        const float w_mean_luma = 0.25f * w_sum;
-        const float k_mean_luma = 0.25f * (rgbLuma(k_rgb[0]) + rgbLuma(k_rgb[1]) + rgbLuma(k_rgb[2]) + rgbLuma(k_rgb[3]));
-        candidate.shading_asymmetry = (w_mean_luma > 1e-3f) ? ((w_max - w_min) / w_mean_luma) : 0.0f;
-        candidate.black_asymmetry = k_max - k_min;
-
-        // Stationary glare & inter-fiducial self-consistency checks (camera- & lighting-invariant!)
-        {
-            std::array<float, 4> wl_arr = {
-                rgbLuma(w_rgb[0]), rgbLuma(w_rgb[1]), rgbLuma(w_rgb[2]), rgbLuma(w_rgb[3])
-            };
-            std::array<float, 4> wl_sorted = wl_arr;
-            std::sort(wl_sorted.begin(), wl_sorted.end());
-            candidate.w90_median_luma = 0.5f * (wl_sorted[1] + wl_sorted[2]);
-
-            float max_w_rgb = 0.0f;
-            for (int i = 0; i < 4; ++i) {
-                max_w_rgb = std::max({max_w_rgb, w_rgb[static_cast<size_t>(i)][0],
-                                      w_rgb[static_cast<size_t>(i)][1], w_rgb[static_cast<size_t>(i)][2]});
-            }
-            candidate.w90_max_rgb = max_w_rgb;
-            candidate.dynamic_range_dn = w_mean_luma - k_mean_luma;
-
-            // 1. 4-corner W90 planar twist |(TL+BR) - (TR+BL)| / (2*W_mean) & K05 corner spread
-            //    Smooth directional lighting ramps stay planar (twist ~ 0); punctate glare on 1 corner breaks planarity!
-            candidate.w90_twist_frac = (w_mean_luma > 1.0f)
-                ? (std::abs((wl_arr[0] + wl_arr[3]) - (wl_arr[1] + wl_arr[2])) / (2.0f * w_mean_luma))
-                : 0.0f;
-            candidate.k05_spread_frac = (w_mean_luma > 1.0f)
-                ? ((k_max - k_min) / w_mean_luma)
-                : 0.0f;
-
-            // 2. 6-knot neutral curve strict monotonicity & leave-one-out smooth PCHIP residual
-            bool neutral_mono_ok = true;
-            const float min_step_01 = cfg.min_neutral_step_dn / 255.0f;
-            std::array<float, 6> obs_luma_01;
-            for (int k = 0; k < 6; ++k) {
-                obs_luma_01[static_cast<size_t>(k)] =
-                    0.2126f * obs_neutrals_01[static_cast<size_t>(k)][0] +
-                    0.7152f * obs_neutrals_01[static_cast<size_t>(k)][1] +
-                    0.0722f * obs_neutrals_01[static_cast<size_t>(k)][2];
-                if (k > 0) {
-                    for (int ch = 0; ch < 3; ++ch) {
-                        if (obs_neutrals_01[static_cast<size_t>(k - 1)][ch] -
-                            obs_neutrals_01[static_cast<size_t>(k)][ch] < min_step_01) {
-                            neutral_mono_ok = false;
-                        }
-                    }
-                }
-            }
-            const float luma_span = std::max(0.05f, obs_luma_01[0] - obs_luma_01[5]);
-            float max_loo = 0.0f;
-            for (int hold = 1; hold <= 4; ++hold) {
-                std::vector<float> rx, ry;
-                rx.reserve(5);
-                ry.reserve(5);
-                for (int k = 5; k >= 0; --k) {
-                    if (k == hold) continue;
-                    rx.push_back(cfg.neutral_reflectances[static_cast<size_t>(k)]);
-                    ry.push_back(obs_luma_01[static_cast<size_t>(k)]);
-                }
-                MonotonePchip1D fwd_crf;
-                if (fwd_crf.fit(rx, ry)) {
-                    const float pred = fwd_crf.eval(cfg.neutral_reflectances[static_cast<size_t>(hold)], 0.0f, 1.0f);
-                    const float err_frac = std::abs(obs_luma_01[static_cast<size_t>(hold)] - pred) / luma_span;
-                    max_loo = std::max(max_loo, err_frac);
-                } else {
-                    max_loo = 1.0f;
-                }
-            }
-            candidate.crf_loo_max_frac = max_loo;
-
-            // 3. Neutral achromaticity consistency across the 5 non-black grays [W90..G18]
-            //    Under any illuminant, neutral grays share the same (R/G, B/G) ratio!
-            std::array<float, 5> rg_ratios, bg_ratios;
-            for (int k = 0; k < 5; ++k) {
-                const float g_safe = std::max(0.04f, obs_neutrals_01[static_cast<size_t>(k)][1]);
-                rg_ratios[static_cast<size_t>(k)] = obs_neutrals_01[static_cast<size_t>(k)][0] / g_safe;
-                bg_ratios[static_cast<size_t>(k)] = obs_neutrals_01[static_cast<size_t>(k)][2] / g_safe;
-            }
-            auto rg_s = rg_ratios;
-            auto bg_s = bg_ratios;
-            std::sort(rg_s.begin(), rg_s.end());
-            std::sort(bg_s.begin(), bg_s.end());
-            const float med_rg = std::max(0.05f, rg_s[2]);
-            const float med_bg = std::max(0.05f, bg_s[2]);
-            float max_cdev = 0.0f;
-            for (int k = 0; k < 5; ++k) {
-                max_cdev = std::max(max_cdev, std::abs(rg_ratios[static_cast<size_t>(k)] - med_rg) / med_rg);
-                max_cdev = std::max(max_cdev, std::abs(bg_ratios[static_cast<size_t>(k)] - med_bg) / med_bg);
-            }
-            candidate.neutral_chroma_dev = max_cdev;
-
-            // 4. 3-step crimson Green-absorption ordering after CRF linearization (Red-L > Red-M > Red-D in G)
-            bool crimson_order_ok = true;
-            std::array<float, 3> red_lin_r, red_lin_g;
-            for (int i = 0; i < 3; ++i) {
-                red_lin_r[static_cast<size_t>(i)] = candidate.crf_inv[0].eval(obs_reds_01[static_cast<size_t>(i)][0]);
-                red_lin_g[static_cast<size_t>(i)] = candidate.crf_inv[1].eval(obs_reds_01[static_cast<size_t>(i)][1]);
-                if (red_lin_r[static_cast<size_t>(i)] <= red_lin_g[static_cast<size_t>(i)]) {
-                    crimson_order_ok = false;
-                }
-            }
-            if (!(red_lin_g[0] > red_lin_g[1] && red_lin_g[1] > red_lin_g[2])) {
-                crimson_order_ok = false;
-            }
-
-            // Evaluate priority warning flags
-            candidate.consistency_ok = true;
-            candidate.glare_warning = false;
-            candidate.hard_clipped = false;
-            if (candidate.w90_max_rgb >= cfg.hard_clip_dn) {
-                candidate.hard_clipped = true;
-                candidate.glare_warning = true;
-                candidate.consistency_ok = false;
-                candidate.warning_code = "FIDUCIAL_CLIPPED";
-                candidate.warning_message = "Bright glare clipped on fiducial — shift phone angle slightly";
-            } else if (candidate.w90_max_rgb >= cfg.warn_clip_dn) {
-                candidate.glare_warning = true;
-                candidate.consistency_ok = false;
-                candidate.warning_code = "FIDUCIAL_APPROACHING_CLIP";
-                candidate.warning_message = "Bright glare approaching clip — shift phone angle slightly";
-            } else if (candidate.w90_twist_frac > cfg.max_w90_twist_frac ||
-                       candidate.k05_spread_frac > cfg.max_k05_spread_frac ||
-                       candidate.shading_asymmetry > cfg.max_w90_spread_frac) {
-                candidate.glare_warning = true;
-                candidate.consistency_ok = false;
-                candidate.warning_code = "FIDUCIAL_GLARE_SKEW";
-                candidate.warning_message = "Uneven glare on fiducials — shift phone angle slightly";
-            } else if (!neutral_mono_ok ||
-                       candidate.crf_loo_max_frac > cfg.max_crf_loo_frac ||
-                       candidate.neutral_chroma_dev > cfg.max_neutral_chroma_dev ||
-                       !crimson_order_ok ||
-                       candidate.ccm_fit_rmse > cfg.max_ccm_fit_rmse) {
-                candidate.glare_warning = true;
-                candidate.consistency_ok = false;
-                candidate.warning_code = "FIDUCIAL_COLOR_SKEW";
-                candidate.warning_message = "Fiducial swatches look skewed — shift angle to avoid glare or shadow";
-            } else if (candidate.dynamic_range_dn < cfg.min_dynamic_range_dn ||
-                       candidate.w90_median_luma < cfg.min_w90_luma_dn) {
-                candidate.glare_warning = true;
-                candidate.consistency_ok = false;
-                candidate.warning_code = "FIDUCIAL_LOW_CONTRAST";
-                candidate.warning_message = "Too dark or hazy — move to brighter even light";
-            }
-        }
-        {
-            const Point2f pc = H.map({0.0f, 0.0f});
-            const Point2f pp = H.map({10.0f, 0.0f});
-            const Point2f pm = H.map({-10.0f, 0.0f});
-            const Point2f pl0 = H.map({cfg.offset_l_mm - hl, cfg.offset_w_mm});
-            const Point2f pl1 = H.map({cfg.offset_l_mm + hl, cfg.offset_w_mm});
-            const Point2f pw0 = H.map({cfg.offset_l_mm, cfg.offset_w_mm - hw});
-            const Point2f pw1 = H.map({cfg.offset_l_mm, cfg.offset_w_mm + hw});
-            const float ppm_l = std::hypot(pl1.x - pl0.x, pl1.y - pl0.y) / std::max(1.0f, cfg.rect_l_mm);
-            const float ppm_w = std::hypot(pw1.x - pw0.x, pw1.y - pw0.y) / std::max(1.0f, cfg.rect_w_mm);
-            candidate.inferred_strip_pose.valid = true;
-            candidate.inferred_strip_pose.cx = pc.x;
-            candidate.inferred_strip_pose.cy = pc.y;
-            candidate.inferred_strip_pose.angle_deg =
-                std::atan2(pp.y - pm.y, pp.x - pm.x) * 57.29577951308232f;
-            candidate.inferred_strip_pose.px_per_mm = 0.5f * (ppm_l + ppm_w);
-        }
-
-        // Decode optional 1D Code 128 barcode centered along the top fiducial corridor
-        // (L = offset_l_mm - hl, scanning across W from +half_gap_w to -half_gap_w = Portrait left-to-right!).
-        // Sample 7 individual scanlines and try narrow bands + single rows so residual paper curl,
-        // homography skew, or partial glare never smears all 0.22 mm bars together.
-        const float half_gap_w = hw - 0.5f * cfg.square_mm - 0.35f;
-        if (half_gap_w >= 4.0f) {
-            constexpr int kCols = 640;
-            constexpr int kRows = 7;
-            const float l_center = cfg.offset_l_mm - hl;
-            const float half_h = 0.30f * cfg.square_mm;
-            std::array<std::vector<float>, kRows> row_profs;
-            for (int r = 0; r < kRows; ++r) {
-                row_profs[static_cast<size_t>(r)].resize(static_cast<size_t>(kCols), 0.0f);
-                const float frac_r = -1.0f + 2.0f * (static_cast<float>(r) / static_cast<float>(kRows - 1));
-                const float l_mm = l_center + frac_r * half_h;
-                for (int c = 0; c < kCols; ++c) {
-                    const float frac_c = static_cast<float>(c) / static_cast<float>(kCols - 1);
-                    const float w_mm = cfg.offset_w_mm + half_gap_w * (1.0f - 2.0f * frac_c);
-                    const Point2f ip = H.map({l_mm, w_mm});
-                    row_profs[static_cast<size_t>(r)][static_cast<size_t>(c)] =
-                        rgbLuma(sampleBilinearRGB(frame, ip.x, ip.y));
-                }
-            }
-
-            auto avgBand = [&](int r0, int r1) -> std::vector<float> {
-                std::vector<float> out(static_cast<size_t>(kCols), 0.0f);
-                const float inv = 1.0f / static_cast<float>(r1 - r0 + 1);
-                for (int r = r0; r <= r1; ++r) {
-                    const auto& rp = row_profs[static_cast<size_t>(r)];
-                    for (int c = 0; c < kCols; ++c) out[static_cast<size_t>(c)] += rp[static_cast<size_t>(c)] * inv;
-                }
-                return out;
-            };
-
-            // Try order: center 3-row band -> full 7-row band -> upper/lower 3-row bands -> individual scanlines
-            const int bands[4][2] = {{2, 4}, {0, 6}, {0, 2}, {4, 6}};
-            for (int bi = 0; bi < 4 && candidate.device_id.empty(); ++bi) {
-                candidate.device_id = decodeCode128FromProfile(avgBand(bands[bi][0], bands[bi][1]));
-            }
-            const int single_order[5] = {3, 2, 4, 1, 5};
-            for (int si = 0; si < 5 && candidate.device_id.empty(); ++si) {
-                candidate.device_id = decodeCode128FromProfile(row_profs[static_cast<size_t>(single_order[si])]);
-            }
-        }
-        return candidate;
+        if (found_cnt > res.fiducials_found) res.fiducials_found = found_cnt;
     }
-
     return res;
 }
 
 SmartFiducialModel detectSmartFiducialUpstream(const ImageView& frame,
                                                const SmartFiducialConfig& cfg,
                                                const std::array<Point2f, 4>* guide_corners_hint,
-                                               float guide_square_px_hint) {
+                                               float /*guide_square_px_hint*/) {
     SmartFiducialModel res;
     if (frame.data == nullptr || frame.width < 40 || frame.height < 40) return res;
 
-    // 1. Build a fast ~320 px downsampled luma image for O(1) multi-scale X-junction saddle detection
+    // 1. Build a fast ~400 px area-averaged luma + crimson-red chroma pyramid and 2D Integral Images.
+    //    Area averaging kills single-pixel sensor noise & thin barcode aliasing; Integral Images evaluate
+    //    exact 2x2 area-box X-junctions in O(1) across 4 scales covering ~4.5..30 px/mm!
     const int long_dim = std::max(frame.width, frame.height);
-    const float ds_scale = (long_dim > 320) ? (320.0f / static_cast<float>(long_dim)) : 1.0f;
-    const int dw = std::max(32, static_cast<int>(std::round(static_cast<float>(frame.width) * ds_scale)));
-    const int dh = std::max(32, static_cast<int>(std::round(static_cast<float>(frame.height) * ds_scale)));
+    const float ds_scale = (long_dim > 400) ? (400.0f / static_cast<float>(long_dim)) : 1.0f;
+    const int dw = std::max(40, static_cast<int>(std::round(static_cast<float>(frame.width) * ds_scale)));
+    const int dh = std::max(40, static_cast<int>(std::round(static_cast<float>(frame.height) * ds_scale)));
     const float sx_inv = static_cast<float>(frame.width) / static_cast<float>(dw);
     const float sy_inv = static_cast<float>(frame.height) / static_cast<float>(dh);
 
@@ -1237,219 +1499,197 @@ SmartFiducialModel detectSmartFiducialUpstream(const ImageView& frame,
     const int g_idx = 1;
     const int b_idx = (frame.format == PixelFormat::BGRA8) ? 0 : 2;
 
-    std::vector<float> ds_luma(static_cast<size_t>(dw * dh), 0.0f);
+    const int ii_w = dw + 1;
+    std::vector<double> ii_luma(static_cast<size_t>(ii_w * (dh + 1)), 0.0);
+    std::vector<double> ii_rg(static_cast<size_t>(ii_w * (dh + 1)), 0.0);
+
     for (int y = 0; y < dh; ++y) {
-        const int sy = std::min(frame.height - 1, static_cast<int>(std::floor((static_cast<float>(y) + 0.5f) * sy_inv)));
-        const uint8_t* row = frame.data + static_cast<size_t>(sy) * static_cast<size_t>(frame.stride_bytes);
+        const float fy0 = (static_cast<float>(y) + 0.25f) * sy_inv;
+        const float fy1 = (static_cast<float>(y) + 0.75f) * sy_inv;
+        const int sy0 = std::min(frame.height - 1, static_cast<int>(fy0));
+        const int sy1 = std::min(frame.height - 1, static_cast<int>(fy1));
+        const uint8_t* row0 = frame.data + static_cast<size_t>(sy0) * static_cast<size_t>(frame.stride_bytes);
+        const uint8_t* row1 = frame.data + static_cast<size_t>(sy1) * static_cast<size_t>(frame.stride_bytes);
+        double row_sum_l = 0.0;
+        double row_sum_r = 0.0;
+        const size_t dst_row = static_cast<size_t>((y + 1) * ii_w);
+        const size_t prv_row = static_cast<size_t>(y * ii_w);
+
         for (int x = 0; x < dw; ++x) {
-            const int sx = std::min(frame.width - 1, static_cast<int>(std::floor((static_cast<float>(x) + 0.5f) * sx_inv)));
+            const int sx0 = std::min(frame.width - 1, static_cast<int>((static_cast<float>(x) + 0.25f) * sx_inv));
+            const int sx1 = std::min(frame.width - 1, static_cast<int>((static_cast<float>(x) + 0.75f) * sx_inv));
+            float luma = 0.0f;
+            float rg = 0.0f;
             if (is_rgb) {
-                const uint8_t* p = row + static_cast<size_t>(sx) * static_cast<size_t>(bpp);
-                ds_luma[static_cast<size_t>(y * dw + x)] =
-                    0.2126f * p[r_idx] + 0.7152f * p[g_idx] + 0.0722f * p[b_idx];
+                const uint8_t* p00 = row0 + static_cast<size_t>(sx0) * static_cast<size_t>(bpp);
+                const uint8_t* p10 = row0 + static_cast<size_t>(sx1) * static_cast<size_t>(bpp);
+                const uint8_t* p01 = row1 + static_cast<size_t>(sx0) * static_cast<size_t>(bpp);
+                const uint8_t* p11 = row1 + static_cast<size_t>(sx1) * static_cast<size_t>(bpp);
+                const float r = 0.25f * static_cast<float>(p00[r_idx] + p10[r_idx] + p01[r_idx] + p11[r_idx]);
+                const float g = 0.25f * static_cast<float>(p00[g_idx] + p10[g_idx] + p01[g_idx] + p11[g_idx]);
+                const float b = 0.25f * static_cast<float>(p00[b_idx] + p10[b_idx] + p01[b_idx] + p11[b_idx]);
+                luma = 0.2126f * r + 0.7152f * g + 0.0722f * b;
+                rg = std::max(0.0f, r - g);
             } else if (frame.format == PixelFormat::Gray8) {
-                ds_luma[static_cast<size_t>(y * dw + x)] = static_cast<float>(row[sx]);
+                luma = 0.25f * static_cast<float>(row0[sx0] + row0[sx1] + row1[sx0] + row1[sx1]);
             } else {
-                const float* fp = reinterpret_cast<const float*>(row);
-                ds_luma[static_cast<size_t>(y * dw + x)] = fp[sx];
+                const float* f0 = reinterpret_cast<const float*>(row0);
+                const float* f1 = reinterpret_cast<const float*>(row1);
+                luma = 0.25f * (f0[sx0] + f0[sx1] + f1[sx0] + f1[sx1]);
             }
+            row_sum_l += static_cast<double>(luma);
+            row_sum_r += static_cast<double>(rg);
+            ii_luma[dst_row + static_cast<size_t>(x + 1)] = ii_luma[prv_row + static_cast<size_t>(x + 1)] + row_sum_l;
+            ii_rg[dst_row + static_cast<size_t>(x + 1)]   = ii_rg[prv_row + static_cast<size_t>(x + 1)] + row_sum_r;
         }
     }
 
-    // Rotation-invariant 4-quadrant X-junction score:
-    // On ANY straight edge [A,A,B,B] or 2-color L-corner [A,A,A,B], the 3rd-largest adjacent quadrant
-    // difference d[2] is identically 0! On our 3/4-tone [K, W, Gray, Red] fiducial X-junctions,
-    // ALL 3 major transitions (K-W, K-Gray, W-Red) are strong -> d[2] lights up cleanly at any angle!
-    auto evalXJunction4 = [&](float q0, float q1, float q2, float q3) -> float {
-        const float vmin = std::min({q0, q1, q2, q3});
-        const float vmax = std::max({q0, q1, q2, q3});
-        const float span = vmax - vmin;
-        if (span < cfg.min_kw_contrast) return 0.0f;
-        float d[4] = {
-            std::abs(q0 - q1),
-            std::abs(q1 - q2),
-            std::abs(q2 - q3),
-            std::abs(q3 - q0)
-        };
-        std::sort(d, d + 4); // d[0] <= d[1] <= d[2] <= d[3]
-        // d[1] is the 3rd-largest (2nd-smallest) adjacent quadrant difference!
-        if (d[1] < 14.0f) return 0.0f;
-        return d[1] * std::sqrt(span);
+    auto boxMean = [&](const std::vector<double>& ii, int x0, int y0, int x1, int y1) -> float {
+        const double s = ii[static_cast<size_t>(y1 * ii_w + x1)]
+                       - ii[static_cast<size_t>(y0 * ii_w + x1)]
+                       - ii[static_cast<size_t>(y1 * ii_w + x0)]
+                       + ii[static_cast<size_t>(y0 * ii_w + x0)];
+        return static_cast<float>(s / static_cast<double>((x1 - x0) * (y1 - y0)));
     };
 
-    auto scoreDsPoint = [&](int x, int y, const int* radii, int n_radii) -> float {
-        float best = 0.0f;
-        for (int ri = 0; ri < n_radii; ++ri) {
-            const int r = radii[ri];
-            if (x < r || y < r || x + r >= dw || y + r >= dh) continue;
-            // Axis-aligned diagonal quadrants
-            const float s_diag = evalXJunction4(
-                ds_luma[static_cast<size_t>((y - r) * dw + (x - r))],
-                ds_luma[static_cast<size_t>((y - r) * dw + (x + r))],
-                ds_luma[static_cast<size_t>((y + r) * dw + (x + r))],
-                ds_luma[static_cast<size_t>((y + r) * dw + (x - r))]);
-            // 45-deg rotated cardinal quadrants
-            const float s_card = evalXJunction4(
-                ds_luma[static_cast<size_t>((y - r) * dw + x)],
-                ds_luma[static_cast<size_t>(y * dw + (x + r))],
-                ds_luma[static_cast<size_t>((y + r) * dw + x)],
-                ds_luma[static_cast<size_t>(y * dw + (x - r))]);
-            best = std::max(best, std::max(s_diag, s_card));
+    // 2. O(1) Multi-Scale Handed 2x2 Area-Box X-Junction Detector:
+    //    In ALL 2D rotations and ALL 3D perspective tilts (no mirror flip), our 2x2 SmartFiducial has
+    //    an exact clockwise cyclic luma topology: K05 (argmin) -> W90 (argmax) -> Red/Gray52 -> MidGray!
+    //    This single invariant rejects straight edges, L-corners, checkerboards, reverse-handed borders,
+    //    text, and barcodes while simultaneously measuring the exact K->W dipole direction & crimson-red chroma!
+    struct CornerHit {
+        float sc = 0.0f;
+        float red = 0.0f;
+        float ux = 1.0f;
+        float uy = 0.0f;
+        int best_b = 4;
+    };
+
+    const float coarse_kw_min = 0.80f * cfg.min_kw_contrast;
+    static constexpr float kAxisDir[4][2] = {{1.0f, 0.0f}, {0.0f, 1.0f}, {-1.0f, 0.0f}, {0.0f, -1.0f}};
+    static constexpr float kCardDir[4][2] = {
+        { 0.70710678f,  0.70710678f},
+        {-0.70710678f,  0.70710678f},
+        {-0.70710678f, -0.70710678f},
+        { 0.70710678f, -0.70710678f}
+    };
+    static constexpr int kBoxScales[4] = {3, 5, 8, 13};
+
+    auto evalAreaCorner = [&](int x, int y) -> CornerHit {
+        CornerHit best;
+        for (int b : kBoxScales) {
+            const int g = (b >= 6) ? 1 : 0;
+            const int span_a = g + b;
+            // (a) Axis-aligned 2x2 quadrants: UL(0), UR(1), LR(2), LL(3)
+            if (x >= span_a && y >= span_a && x + span_a <= dw && y + span_a <= dh) {
+                const int bx0[4] = {x - g - b, x + g,     x + g,     x - g - b};
+                const int by0[4] = {y - g - b, y - g - b, y + g,     y + g    };
+                float q[4];
+                for (int k = 0; k < 4; ++k) {
+                    q[k] = boxMean(ii_luma, bx0[k], by0[k], bx0[k] + b, by0[k] + b);
+                }
+                int i_min = 0, i_max = 0;
+                for (int k = 1; k < 4; ++k) {
+                    if (q[k] < q[i_min]) i_min = k;
+                    if (q[k] > q[i_max]) i_max = k;
+                }
+                if (i_max == ((i_min + 1) & 3)) {
+                    const float jump_kw = q[i_max] - q[i_min];
+                    if (jump_kw >= coarse_kw_min) {
+                        const int i_c = (i_min + 2) & 3;
+                        const int i_g = (i_min + 3) & 3;
+                        const float jump_wc = q[i_max] - q[i_c];
+                        const float jump_kg = q[i_g] - q[i_min];
+                        const float min_v = std::min(jump_wc, jump_kg);
+                        if (min_v >= 7.0f) {
+                            const float r_c = boxMean(ii_rg, bx0[i_c], by0[i_c], bx0[i_c] + b, by0[i_c] + b);
+                            const float r_w = boxMean(ii_rg, bx0[i_max], by0[i_max], bx0[i_max] + b, by0[i_max] + b);
+                            const float r_g = boxMean(ii_rg, bx0[i_g], by0[i_g], bx0[i_g] + b, by0[i_g] + b);
+                            const float red_ex = std::max(0.0f, r_c - 0.5f * (r_w + r_g));
+                            const float sc = min_v * std::sqrt(jump_kw) * (1.0f + 0.018f * clampf(red_ex, 0.0f, 90.0f));
+                            if (sc > best.sc) {
+                                best.sc = sc;
+                                best.red = red_ex;
+                                best.ux = kAxisDir[i_min][0];
+                                best.uy = kAxisDir[i_min][1];
+                                best.best_b = b;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // (b) 45-deg rotated cardinal quadrants: N(0), E(1), S(2), W(3)
+            const int hb = std::max(2, (b * 3) / 4);
+            const int hlo = hb / 2;
+            const int hhi = hb - hlo;
+            const int off = std::max(hhi + 1, b);
+            if (x >= off + hlo && y >= off + hlo && x + off + hhi <= dw && y + off + hhi <= dh) {
+                const int cx0[4] = {x - hlo,       x + off - hlo, x - hlo,       x - off - hlo};
+                const int cy0[4] = {y - off - hlo, y - hlo,       y + off - hlo, y - hlo      };
+                float q[4];
+                for (int k = 0; k < 4; ++k) {
+                    q[k] = boxMean(ii_luma, cx0[k], cy0[k], cx0[k] + hb, cy0[k] + hb);
+                }
+                int i_min = 0, i_max = 0;
+                for (int k = 1; k < 4; ++k) {
+                    if (q[k] < q[i_min]) i_min = k;
+                    if (q[k] > q[i_max]) i_max = k;
+                }
+                if (i_max == ((i_min + 1) & 3)) {
+                    const float jump_kw = q[i_max] - q[i_min];
+                    if (jump_kw >= coarse_kw_min) {
+                        const int i_c = (i_min + 2) & 3;
+                        const int i_g = (i_min + 3) & 3;
+                        const float jump_wc = q[i_max] - q[i_c];
+                        const float jump_kg = q[i_g] - q[i_min];
+                        const float min_v = std::min(jump_wc, jump_kg);
+                        if (min_v >= 7.0f) {
+                            const float r_c = boxMean(ii_rg, cx0[i_c], cy0[i_c], cx0[i_c] + hb, cy0[i_c] + hb);
+                            const float r_w = boxMean(ii_rg, cx0[i_max], cy0[i_max], cx0[i_max] + hb, cy0[i_max] + hb);
+                            const float r_g = boxMean(ii_rg, cx0[i_g], cy0[i_g], cx0[i_g] + hb, cy0[i_g] + hb);
+                            const float red_ex = std::max(0.0f, r_c - 0.5f * (r_w + r_g));
+                            const float sc = min_v * std::sqrt(jump_kw) * (1.0f + 0.018f * clampf(red_ex, 0.0f, 90.0f));
+                            if (sc > best.sc) {
+                                best.sc = sc;
+                                best.red = red_ex;
+                                best.ux = kCardDir[i_min][0];
+                                best.uy = kCardDir[i_min][1];
+                                best.best_b = b;
+                            }
+                        }
+                    }
+                }
+            }
         }
         return best;
     };
 
-    // Shared validator: given 4 candidate X-junction points in image coordinates, order them clockwise,
-    // test all 4 cyclic assignments to [TL, TR, BR, BL], refine sub-pixel X-junctions, decode the
-    // 3-Red + 1-Gray orientation anchor, and fit the full homography + PCHIP CRF + Root-Poly CCM!
-    const float hl = 0.5f * cfg.rect_l_mm;
-    const float hw = 0.5f * cfg.rect_w_mm;
-    const float sub_tile_mm = cfg.subTileMm();
-    const std::array<Point2f, 4> metric_corners = {{
-        {cfg.offset_l_mm - hl, cfg.offset_w_mm - hw},
-        {cfg.offset_l_mm + hl, cfg.offset_w_mm - hw},
-        {cfg.offset_l_mm - hl, cfg.offset_w_mm + hw},
-        {cfg.offset_l_mm + hl, cfg.offset_w_mm + hw}
-    }};
-    const float target_aspect = cfg.rect_l_mm / std::max(1.0f, cfg.rect_w_mm);
-
-    auto evaluateQuad = [&](std::array<Point2f, 4> raw_pts, SmartFiducialModel& out_model) -> bool {
-        // Order 4 corners clockwise in image coords (+Y down -> ascending atan2(dy, dx))
-        float mcx = 0.0f, mcy = 0.0f;
-        for (const auto& p : raw_pts) { mcx += 0.25f * p.x; mcy += 0.25f * p.y; }
-        std::sort(raw_pts.begin(), raw_pts.end(), [&](Point2f a, Point2f b) {
-            return std::atan2(a.y - mcy, a.x - mcx) < std::atan2(b.y - mcy, b.x - mcx);
-        });
-
-        for (int shift = 0; shift < 4; ++shift) {
-            // Clockwise cycle: Q0=TL, Q1=TR, Q2=BR, Q3=BL -> metric order is [TL, TR, BL, BR]
-            const Point2f p_tl = raw_pts[static_cast<size_t>(shift)];
-            const Point2f p_tr = raw_pts[static_cast<size_t>((shift + 1) % 4)];
-            const Point2f p_br = raw_pts[static_cast<size_t>((shift + 2) % 4)];
-            const Point2f p_bl = raw_pts[static_cast<size_t>((shift + 3) % 4)];
-
-            const float len_l = 0.5f * (std::hypot(p_tr.x - p_tl.x, p_tr.y - p_tl.y) +
-                                        std::hypot(p_br.x - p_bl.x, p_br.y - p_bl.y));
-            const float len_w = 0.5f * (std::hypot(p_bl.x - p_tl.x, p_bl.y - p_tl.y) +
-                                        std::hypot(p_br.x - p_tr.x, p_br.y - p_tr.y));
-            if (len_l < 24.0f || len_w < 12.0f) continue;
-            const float obs_aspect = len_l / len_w;
-            if (obs_aspect < 0.65f * target_aspect || obs_aspect > 1.55f * target_aspect) continue;
-
-            std::array<Point2f, 4> assigned = {p_tl, p_tr, p_bl, p_br};
-            Homography3x3 H0;
-            if (!H0.solveFrom4Points(metric_corners, assigned)) continue;
-
-            // Compute local strip pose from coarse homography and run our exact sub-pixel X-junction refinement!
-            const Point2f pc0 = H0.map({0.0f, 0.0f});
-            const Point2f pp0 = H0.map({10.0f, 0.0f});
-            const Point2f pm0 = H0.map({-10.0f, 0.0f});
-            Pose2D rough_pose;
-            rough_pose.valid = true;
-            rough_pose.cx = pc0.x;
-            rough_pose.cy = pc0.y;
-            rough_pose.angle_deg = std::atan2(pp0.y - pm0.y, pp0.x - pm0.x) * 57.29577951308232f;
-            rough_pose.px_per_mm = 0.5f * (len_l / std::max(1.0f, cfg.rect_l_mm) +
-                                           len_w / std::max(1.0f, cfg.rect_w_mm));
-
-            SmartFiducialConfig tight_cfg = cfg;
-            tight_cfg.search_radius_mm = std::max(1.8f, 0.75f * sub_tile_mm);
-            auto cand = detectSmartFiducialLabel(frame, rough_pose, rough_pose.px_per_mm, tight_cfg);
-            if (cand.valid && cand.fiducials_found == 4) {
-                cand.detected_upstream = true;
-                out_model = std::move(cand);
-                return true;
-            }
-        }
-        return false;
+    struct CandPt {
+        float x;
+        float y;
+        float sc;
+        float red;
+        float ux;
+        float uy;
+        int best_b;
     };
-
-    // 2. Tier-1 Fast Guided 4-Corner Search (when live viewfinder 4-square guide hints are provided!)
-    //    Strictly cap search_r < 0.38 * min(guide corner spacing) so the 4 search windows NEVER overlap
-    //    even at compact half-size phone guides, and probe 3 scales around est_sub_ds to cover hand distance jitter!
-    if (guide_corners_hint != nullptr) {
-        const float est_sub_ds = (guide_square_px_hint > 4.0f)
-            ? (0.5f * guide_square_px_hint * ds_scale)
-            : (0.04f * static_cast<float>(std::min(dw, dh)));
-        const int r1 = std::max(2, static_cast<int>(std::round(0.35f * est_sub_ds)));
-        const int r2 = std::max(r1 + 1, static_cast<int>(std::round(0.58f * est_sub_ds)));
-        const int r3 = std::max(r2 + 1, static_cast<int>(std::round(0.85f * est_sub_ds)));
-        const int radii[3] = {r1, r2, r3};
-
-        float min_corner_dist_ds = static_cast<float>(std::min(dw, dh));
-        for (int a = 0; a < 4; ++a) {
-            for (int b = a + 1; b < 4; ++b) {
-                const float d = std::hypot(
-                    ((*guide_corners_hint)[static_cast<size_t>(a)].x - (*guide_corners_hint)[static_cast<size_t>(b)].x) * ds_scale,
-                    ((*guide_corners_hint)[static_cast<size_t>(a)].y - (*guide_corners_hint)[static_cast<size_t>(b)].y) * ds_scale);
-                if (d > 4.0f) min_corner_dist_ds = std::min(min_corner_dist_ds, d);
-            }
-        }
-        const int max_non_overlap = std::max(6, static_cast<int>(std::floor(0.38f * min_corner_dist_ds)));
-        const int max_frame_r = std::max(10, static_cast<int>(std::round(0.22f * static_cast<float>(std::min(dw, dh)))));
-        const int search_r = std::min(max_non_overlap, max_frame_r);
-
-        std::array<Point2f, 4> t1_pts = {};
-        int t1_found = 0;
-        for (int i = 0; i < 4; ++i) {
-            const int gx = static_cast<int>(std::round((*guide_corners_hint)[static_cast<size_t>(i)].x * ds_scale));
-            const int gy = static_cast<int>(std::round((*guide_corners_hint)[static_cast<size_t>(i)].y * ds_scale));
-            float best_s = 0.0f;
-            int bx = gx, by = gy;
-            const int y0 = std::max(r3, gy - search_r);
-            const int y1 = std::min(dh - 1 - r3, gy + search_r);
-            const int x0 = std::max(r3, gx - search_r);
-            const int x1 = std::min(dw - 1 - r3, gx + search_r);
-            for (int y = y0; y <= y1; ++y) {
-                for (int x = x0; x <= x1; ++x) {
-                    const float sc = scoreDsPoint(x, y, radii, 3);
-                    if (sc > best_s) {
-                        best_s = sc;
-                        bx = x;
-                        by = y;
-                    }
-                }
-            }
-            if (best_s > 0.0f) {
-                t1_pts[static_cast<size_t>(i)] = {(static_cast<float>(bx) + 0.5f) * sx_inv,
-                                                  (static_cast<float>(by) + 0.5f) * sy_inv};
-                ++t1_found;
-            }
-        }
-        if (t1_found > res.fiducials_found) res.fiducials_found = t1_found;
-        if (t1_found == 4 && evaluateQuad(t1_pts, res)) {
-            return res;
-        }
-    }
-
-    // 3. Tier-2 Full-Frame Rotation-Invariant X-Junction Quad Finder (works anywhere in frame at 0..360 deg!)
-    //    Includes r=2 ds_px for comfortable distant handheld captures (6..9 px/mm) plus local 3x3 peak polish
-    //    and center-proximity ranking so the centered cassette wins on multi-phantom bench sheets.
-    const int full_radii[4] = {2, 4, 6, 9};
-    std::vector<float> score_map(static_cast<size_t>(dw * dh), 0.0f);
-    for (int y = 3; y < dh - 3; y += 2) {
-        for (int x = 3; x < dw - 3; x += 2) {
-            score_map[static_cast<size_t>(y * dw + x)] = scoreDsPoint(x, y, full_radii, 4);
-        }
-    }
-
-    // Extract top 48 distinct non-max-suppressed X-junction peaks (refined to 1-ds-px peak)
-    struct CandPt { float x; float y; float sc; };
     std::vector<CandPt> all_pts;
-    all_pts.reserve(384);
-    for (int y = 3; y < dh - 3; y += 2) {
-        for (int x = 3; x < dw - 3; x += 2) {
-            const float s = score_map[static_cast<size_t>(y * dw + x)];
-            if (s > 110.0f) {
-                all_pts.push_back({static_cast<float>(x), static_cast<float>(y), s});
+    all_pts.reserve(512);
+    for (int y = 4; y < dh - 4; y += 2) {
+        for (int x = 4; x < dw - 4; x += 2) {
+            const CornerHit h = evalAreaCorner(x, y);
+            if (h.sc > 65.0f) {
+                all_pts.push_back({static_cast<float>(x), static_cast<float>(y), h.sc, h.red, h.ux, h.uy, h.best_b});
             }
         }
     }
     std::sort(all_pts.begin(), all_pts.end(), [](const CandPt& a, const CandPt& b) { return a.sc > b.sc; });
 
+    // Extract top 56 non-max-suppressed peaks, polishing each stride-2 peak to 1-ds-px accuracy
     std::vector<CandPt> peaks;
-    peaks.reserve(48);
-    const float nms_r2 = 6.5f * 6.5f;
+    peaks.reserve(56);
+    const float nms_r2 = 5.5f * 5.5f;
     for (const auto& c : all_pts) {
         bool near = false;
         for (const auto& p : peaks) {
@@ -1457,63 +1697,104 @@ SmartFiducialModel detectSmartFiducialUpstream(const ImageView& frame,
             if (dx * dx + dy * dy < nms_r2) { near = true; break; }
         }
         if (!near) {
-            // Refine stride-2 hit in its 3x3 ds-pixel neighborhood so r=2 peaks land on exact X-junction
             int bx = static_cast<int>(c.x);
             int by = static_cast<int>(c.y);
-            float bs = c.sc;
+            CornerHit bh = {c.sc, c.red, c.ux, c.uy, c.best_b};
             for (int dy = -1; dy <= 1; ++dy) {
                 for (int dx = -1; dx <= 1; ++dx) {
                     if (dx == 0 && dy == 0) continue;
                     const int nx = bx + dx;
                     const int ny = by + dy;
-                    if (nx < 3 || ny < 3 || nx >= dw - 3 || ny >= dh - 3) continue;
-                    const float ns = scoreDsPoint(nx, ny, full_radii, 4);
-                    if (ns > bs) { bs = ns; bx = nx; by = ny; }
+                    if (nx < 4 || ny < 4 || nx >= dw - 4 || ny >= dh - 4) continue;
+                    const CornerHit nh = evalAreaCorner(nx, ny);
+                    if (nh.sc > bh.sc) { bh = nh; bx = nx; by = ny; }
                 }
             }
-            peaks.push_back({static_cast<float>(bx), static_cast<float>(by), bs});
-            if (peaks.size() >= 48) break;
+            peaks.push_back({static_cast<float>(bx), static_cast<float>(by), bh.sc, bh.red, bh.ux, bh.uy, bh.best_b});
+            if (peaks.size() >= 56) break;
         }
     }
-    if (peaks.size() < 4) return res;
+    if (peaks.size() < 3) return res;
 
-    // Fast parallelogram / rectangle completion search over top peaks, with center-proximity preference
-    struct QuadCand { std::array<Point2f, 4> pts; float score; };
-    std::vector<QuadCand> quads;
-    const size_t K = peaks.size();
-    const float ds_cx = 0.5f * static_cast<float>(dw);
-    const float ds_cy = 0.5f * static_cast<float>(dh);
+    // 3. Perspective-Safe Quad Completion + 3-Corner Parallelogram Rescue!
+    //    Accepts strong out-of-plane camera tilt (up to ~35 deg shear & foreshortening), enforces
+    //    K->W dipole orientation consistency across all corners, boosts the 3-Red triad signature,
+    //    and rescues the 4th corner (e.g. weaker all-gray BR) from 3 matched corners!
+    const float target_aspect = cfg.rect_l_mm / std::max(1.0f, cfg.rect_w_mm);
+    const float exp_ratio = std::max(target_aspect, 1.0f / std::max(0.1f, target_aspect));
+    const float sub_tile_mm = cfg.subTileMm();
+
+    float pref_cx = 0.5f * static_cast<float>(dw);
+    float pref_cy = 0.5f * static_cast<float>(dh);
+    if (guide_corners_hint != nullptr) {
+        pref_cx = 0.0f;
+        pref_cy = 0.0f;
+        for (int i = 0; i < 4; ++i) {
+            pref_cx += 0.25f * (*guide_corners_hint)[static_cast<size_t>(i)].x * ds_scale;
+            pref_cy += 0.25f * (*guide_corners_hint)[static_cast<size_t>(i)].y * ds_scale;
+        }
+    }
     const float ds_norm = std::max(1.0f, 0.5f * static_cast<float>(std::min(dw, dh)));
+
+    struct QuadCand {
+        std::array<Point2f, 4> pts;
+        float score;
+        float qcx;
+        float qcy;
+        float area;
+        bool rescued_4th;
+    };
+    std::vector<QuadCand> quads;
+    quads.reserve(256);
+
+    const size_t K = peaks.size();
     for (size_t i = 0; i < K; ++i) {
-        for (size_t j = i + 1; j < K; ++j) {
+        for (size_t j = 0; j < K; ++j) {
+            if (j == i) continue;
+            const float dot_ij = peaks[i].ux * peaks[j].ux + peaks[i].uy * peaks[j].uy;
+            if (dot_ij < 0.20f) continue;
             const float vx1 = peaks[j].x - peaks[i].x;
             const float vy1 = peaks[j].y - peaks[i].y;
             const float l1 = std::hypot(vx1, vy1);
-            if (l1 < 12.0f) continue;
-            for (size_t k = i + 1; k < K; ++k) {
-                if (k == j) continue;
+            if (l1 < 11.0f) continue;
+
+            for (size_t k = j + 1; k < K; ++k) {
+                if (k == i) continue;
+                const float dot_ik = peaks[i].ux * peaks[k].ux + peaks[i].uy * peaks[k].uy;
+                if (dot_ik < 0.20f) continue;
                 const float vx2 = peaks[k].x - peaks[i].x;
                 const float vy2 = peaks[k].y - peaks[i].y;
                 const float l2 = std::hypot(vx2, vy2);
-                if (l2 < 12.0f) continue;
-                // Require near-orthogonal adjacent sides (cos(theta) within +/-0.38 -> 90 +/- 22 deg)
-                const float cos_t = std::abs(vx1 * vx2 + vy1 * vy2) / (l1 * l2);
-                if (cos_t > 0.38f) continue;
-                const float ratio = std::max(l1, l2) / std::min(l1, l2);
-                const float exp_ratio = std::max(target_aspect, 1.0f / std::max(0.1f, target_aspect));
-                if (ratio < 0.65f * exp_ratio || ratio > 1.55f * exp_ratio) continue;
+                if (l2 < 11.0f) continue;
 
-                // Expected 4th corner by parallelogram completion: P3 = Pj + Pk - Pi
+                // Perspective-safe adjacent angle (90 +/- 35 deg) & foreshortened aspect ratio
+                const float cos_t = std::abs(vx1 * vx2 + vy1 * vy2) / (l1 * l2);
+                if (cos_t > 0.58f) continue;
+                const float ratio = std::max(l1, l2) / std::min(l1, l2);
+                if (ratio < 0.50f * exp_ratio || ratio > 1.95f * exp_ratio) continue;
+                const float min_side = std::min(l1, l2);
+                const float min_b = static_cast<float>(std::min({peaks[i].best_b, peaks[j].best_b, peaks[k].best_b}));
+                if (min_side < 1.8f * min_b) continue;
+
+                // Parallelogram prediction for 4th corner
                 const float ex = peaks[j].x + peaks[k].x - peaks[i].x;
                 const float ey = peaks[j].y + peaks[k].y - peaks[i].y;
-                const float tol = std::max(5.0f, 0.22f * std::min(l1, l2));
+                const float tol = std::max(7.0f, 0.36f * min_side);
+
                 int best_m = -1;
                 float best_d = tol;
                 for (size_t m = 0; m < K; ++m) {
                     if (m == i || m == j || m == k) continue;
+                    const float dot_im = peaks[i].ux * peaks[m].ux + peaks[i].uy * peaks[m].uy;
+                    if (dot_im < 0.20f) continue;
                     const float dm = std::hypot(peaks[m].x - ex, peaks[m].y - ey);
                     if (dm < best_d) { best_d = dm; best_m = static_cast<int>(m); }
                 }
+
+                const int red_ijk = (peaks[i].red >= 10.0f ? 1 : 0) +
+                                    (peaks[j].red >= 10.0f ? 1 : 0) +
+                                    (peaks[k].red >= 10.0f ? 1 : 0);
+
                 if (best_m >= 0) {
                     const size_t m = static_cast<size_t>(best_m);
                     std::array<Point2f, 4> qpts = {{
@@ -1524,23 +1805,136 @@ SmartFiducialModel detectSmartFiducialUpstream(const ImageView& frame,
                     }};
                     const float qcx = 0.25f * (peaks[i].x + peaks[j].x + peaks[k].x + peaks[m].x);
                     const float qcy = 0.25f * (peaks[i].y + peaks[j].y + peaks[k].y + peaks[m].y);
-                    const float cd = std::hypot(qcx - ds_cx, qcy - ds_cy) / ds_norm;
-                    const float center_w = 1.0f / (1.0f + 1.25f * cd * cd);
-                    const float qsc = center_w * (peaks[i].sc + peaks[j].sc + peaks[k].sc + peaks[m].sc) / (1.0f + 0.5f * cos_t);
-                    quads.push_back({qpts, qsc});
+                    const float cd = std::hypot(qcx - pref_cx, qcy - pref_cy) / ds_norm;
+                    const float center_w = 1.0f / (1.0f + 0.55f * cd * cd);
+                    const int red_all = red_ijk + (peaks[m].red >= 10.0f ? 1 : 0);
+                    const float red_bonus = (red_all >= 3) ? 1.55f : ((red_all == 2) ? 1.20f : 0.85f);
+                    const float dip_w = 0.5f + 0.5f * std::min({dot_ij, dot_ik,
+                        peaks[i].ux * peaks[m].ux + peaks[i].uy * peaks[m].uy});
+                    const float para_pen = 1.0f + 3.5f * (best_d / std::max(1.0f, min_side));
+                    const float qsc = center_w * red_bonus * dip_w *
+                                      (peaks[i].sc + peaks[j].sc + peaks[k].sc + peaks[m].sc) /
+                                      ((1.0f + 0.35f * cos_t) * para_pen);
+                    quads.push_back({qpts, qsc, qcx, qcy, l1 * l2, false});
+                }
+                // 3-Corner Rescue: synthesize parallelogram-predicted 4th corner whenever no close peak matched
+                // (or best_m was far away -> e.g. adjacent digit/scorecard distracted best_m from weaker gray BR!).
+                if ((best_m < 0 || best_d > 0.14f * min_side) && red_ijk >= 2 &&
+                    ex >= 4.0f && ex <= static_cast<float>(dw - 5) &&
+                    ey >= 4.0f && ey <= static_cast<float>(dh - 5)) {
+                    std::array<Point2f, 4> qpts = {{
+                        {(peaks[i].x + 0.5f) * sx_inv, (peaks[i].y + 0.5f) * sy_inv},
+                        {(peaks[j].x + 0.5f) * sx_inv, (peaks[j].y + 0.5f) * sy_inv},
+                        {(peaks[k].x + 0.5f) * sx_inv, (peaks[k].y + 0.5f) * sy_inv},
+                        {(ex + 0.5f) * sx_inv,         (ey + 0.5f) * sy_inv}
+                    }};
+                    const float qcx = 0.25f * (peaks[i].x + peaks[j].x + peaks[k].x + ex);
+                    const float qcy = 0.25f * (peaks[i].y + peaks[j].y + peaks[k].y + ey);
+                    const float cd = std::hypot(qcx - pref_cx, qcy - pref_cy) / ds_norm;
+                    const float center_w = 1.0f / (1.0f + 0.55f * cd * cd);
+                    const float red_bonus = (red_ijk == 3) ? 1.50f : 1.15f;
+                    const float dip_w = 0.5f + 0.5f * std::min(dot_ij, dot_ik);
+                    const float qsc = 0.82f * center_w * red_bonus * dip_w *
+                                      (peaks[i].sc + peaks[j].sc + peaks[k].sc) * (4.0f / 3.0f) /
+                                      (1.0f + 0.35f * cos_t);
+                    quads.push_back({qpts, qsc, qcx, qcy, l1 * l2, true});
                 }
             }
         }
     }
 
+    if (quads.empty()) return res;
     std::sort(quads.begin(), quads.end(), [](const QuadCand& a, const QuadCand& b) { return a.score > b.score; });
-    const size_t max_try = std::min<size_t>(quads.size(), 20);
-    for (size_t qi = 0; qi < max_try; ++qi) {
-        if (evaluateQuad(quads[qi].pts, res)) {
-            return res;
+
+    // Deduplicate ONLY genuinely identical 4-corner quads (all 4 CW-ordered corners within ~4 ds_px!)
+    // so a slightly distracted 4th corner (e.g. adjacent printed digit) can NEVER delete the true 4-corner quad!
+    auto sortQuadCW = [](std::array<Point2f, 4>& pts) {
+        float mcx = 0.0f, mcy = 0.0f;
+        for (const auto& p : pts) { mcx += 0.25f * p.x; mcy += 0.25f * p.y; }
+        std::sort(pts.begin(), pts.end(), [&](Point2f a, Point2f b) {
+            return std::atan2(a.y - mcy, a.x - mcx) < std::atan2(b.y - mcy, b.x - mcx);
+        });
+    };
+    const float dup_thresh_px = 4.0f * std::max(sx_inv, sy_inv);
+    std::vector<QuadCand> unique_quads;
+    unique_quads.reserve(32);
+    for (auto q : quads) {
+        sortQuadCW(q.pts);
+        bool dup = false;
+        for (const auto& u : unique_quads) {
+            // Check all 4 cyclic rotations of CW corners for exact 4-corner coincidence
+            for (int rot = 0; rot < 4; ++rot) {
+                float max_d = 0.0f;
+                for (int c = 0; c < 4; ++c) {
+                    const auto& pa = q.pts[static_cast<size_t>(c)];
+                    const auto& pb = u.pts[static_cast<size_t>((c + rot) & 3)];
+                    max_d = std::max(max_d, std::hypot(pa.x - pb.x, pa.y - pb.y));
+                }
+                if (max_d < dup_thresh_px) { dup = true; break; }
+            }
+            if (dup) break;
+        }
+        if (!dup) {
+            unique_quads.push_back(q);
+            if (unique_quads.size() >= 32) break;
         }
     }
 
+    // 4. Perspective-Exact Full-Resolution Evaluation across all 4 cyclic corner shifts:
+    //    Immediately return any clean, radiometrically self-consistent 4-corner lock!
+    //    If a candidate triggers glare/skew warnings (e.g. a false 4th corner on a printed digit or scorecard),
+    //    record it as fallback and keep checking remaining candidates for a clean true fiducial quad!
+    SmartFiducialModel best_cand;
+    float best_cost = 1e9f;
+
+    for (const auto& qc : unique_quads) {
+        const auto& raw_pts = qc.pts; // Already sorted CW!
+        const float refine_r_mm = qc.rescued_4th
+            ? std::max(2.6f, 1.10f * sub_tile_mm)
+            : std::max(2.0f, 0.78f * sub_tile_mm);
+
+        for (int shift = 0; shift < 4; ++shift) {
+            const Point2f p_tl = raw_pts[static_cast<size_t>(shift)];
+            const Point2f p_tr = raw_pts[static_cast<size_t>((shift + 1) % 4)];
+            const Point2f p_br = raw_pts[static_cast<size_t>((shift + 2) % 4)];
+            const Point2f p_bl = raw_pts[static_cast<size_t>((shift + 3) % 4)];
+
+            const float len_l = 0.5f * (std::hypot(p_tr.x - p_tl.x, p_tr.y - p_tl.y) +
+                                        std::hypot(p_br.x - p_bl.x, p_br.y - p_bl.y));
+            const float len_w = 0.5f * (std::hypot(p_bl.x - p_tl.x, p_bl.y - p_tl.y) +
+                                        std::hypot(p_br.x - p_tr.x, p_br.y - p_tr.y));
+            if (len_l < 20.0f || len_w < 12.0f) continue;
+            const float obs_aspect = len_l / len_w;
+            if (obs_aspect < 0.48f * target_aspect || obs_aspect > 2.10f * target_aspect) continue;
+
+            std::array<Point2f, 4> assigned = {p_tl, p_tr, p_bl, p_br};
+            int found_cnt = 0;
+            SmartFiducialModel cand;
+            if (refineAndEvaluateFrom4Points(frame, assigned, cfg, refine_r_mm, false, cand, &found_cnt)) {
+                cand.detected_upstream = true;
+                // Clean, radiometrically consistent 4-corner fiducial lock -> immediate return!
+                if (!cand.glare_warning &&
+                    cand.w90_twist_frac < 0.06f &&
+                    cand.k05_spread_frac < 0.07f &&
+                    cand.shading_asymmetry < 0.28f) {
+                    return cand;
+                }
+                const float cost = (cand.glare_warning ? 10.0f : 0.0f) +
+                                   4.0f * cand.w90_twist_frac +
+                                   4.0f * cand.k05_spread_frac +
+                                   2.0f * cand.shading_asymmetry +
+                                   2.0f * cand.crf_loo_max_frac +
+                                   0.015f * cand.perspective_tilt_deg;
+                if (cost < best_cost) {
+                    best_cost = cost;
+                    best_cand = std::move(cand);
+                }
+            }
+            if (found_cnt > res.fiducials_found) res.fiducials_found = found_cnt;
+        }
+    }
+
+    if (best_cand.valid) return best_cand;
     return res;
 }
 
