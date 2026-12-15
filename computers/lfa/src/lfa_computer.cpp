@@ -3703,6 +3703,12 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
                 cal_stats.warning_code = sf_model.warning_code;
                 cal_stats.warning_message = sf_model.warning_message;
                 if (!sf_model.device_id.empty()) {
+                    if (!last_device_id_.empty() && sf_model.device_id != last_device_id_) {
+                        // Switched to a different barcoded cassette -> flush stale rolling frames immediately!
+                        burst_patches_.clear();
+                        ctrl_signal_history_.clear();
+                        steady_streak_ = 0;
+                    }
                     last_device_id_ = sf_model.device_id;
                 }
                 cal_stats.device_id = !sf_model.device_id.empty() ? sf_model.device_id : last_device_id_;
@@ -3795,8 +3801,8 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
                 cal_stats.warning_code = "GLARE_APPROACHING_CLIP";
                 cal_stats.warning_message = "Bright glare approaching clip — shift phone angle slightly";
             } else if (cal_stats.blank_reflectance > fc.strip_glare_rbg_max ||
-                       (sf_model.w90_median_luma > 20.0f &&
-                        cal_stats.strip_p98_rgb > sf_model.w90_median_luma + fc.strip_glare_excess_dn)) {
+                       (sf_model.w90_max_rgb > 20.0f &&
+                        cal_stats.strip_p98_rgb > sf_model.w90_max_rgb + fc.strip_glare_excess_dn)) {
                 cal_stats.glare_warning = true;
                 cal_stats.warning_code = "STRIP_GLARE";
                 cal_stats.warning_message = "Glare on strip — shift phone angle slightly";
@@ -3879,7 +3885,7 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
     rolling_stats.culled_frames = 0;
     rolling_stats.key_frame_index = meta.frame_index;
 
-    if (cfg_.rolling_frames > 1 && burst_patches_.size() >= 2) {
+    if (cfg_.rolling_frames > 1 && !cal_stats.glare_warning && burst_patches_.size() >= 2) {
         const int avail = static_cast<int>(burst_patches_.size());
         const int n_roll = std::min(avail, cfg_.rolling_frames);
         std::vector<const BufferedPatch*> roll_frames;
@@ -3914,8 +3920,13 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
         }
     }
     bool ctrl_steady = false;
-    if (static_cast<int>(ctrl_signal_history_.size()) >= lock_win) {
-        std::vector<float> sorted_c(ctrl_signal_history_.begin(), ctrl_signal_history_.end());
+    const int steady_check_n = (cfg_.rolling_frames > 1)
+        ? std::min(lock_win, 5)
+        : lock_win;
+    if (static_cast<int>(ctrl_signal_history_.size()) >= steady_check_n) {
+        const size_t start_i = ctrl_signal_history_.size() - static_cast<size_t>(steady_check_n);
+        std::vector<float> sorted_c(ctrl_signal_history_.begin() + static_cast<ptrdiff_t>(start_i),
+                                    ctrl_signal_history_.end());
         std::sort(sorted_c.begin(), sorted_c.end());
         const float med_c = sorted_c[sorted_c.size() / 2];
         const float denom_c = std::max(15.0f, med_c);

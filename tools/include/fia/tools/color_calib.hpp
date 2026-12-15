@@ -103,8 +103,8 @@ struct SmartFiducialConfig {
     float max_ccm_fit_rmse = 0.06f;        // Advisory Root-Poly CCM fit RMSE across 9 swatches
     float min_dynamic_range_dn = 45.0f;    // Minimum W90 - K05 dynamic range (DN; catches severe washout)
     float min_w90_luma_dn = 85.0f;         // Minimum W90 luma (DN; catches severe underexposure)
-    float strip_glare_excess_dn = 18.0f;   // Strip 98th-pct max(R,G,B) > W90_median + 18 DN -> strip glare warning
-    float strip_glare_rbg_max = 1.04f;     // Calibrated blank membrane R_bg > 1.04 (for W90=0.90) -> strip glare warning
+    float strip_glare_excess_dn = 22.0f;   // Strip 98th-pct max(R,G,B) > W90_max_rgb + 22 DN -> strip glare warning
+    float strip_glare_rbg_max = 1.12f;     // Calibrated blank membrane R_bg > 1.12 (for W90=0.90) -> strip glare warning
 };
 
 struct SmartFiducialModel {
