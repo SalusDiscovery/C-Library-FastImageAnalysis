@@ -1,0 +1,47 @@
+useDynLib(rfia, .registration = TRUE)
+importFrom(Rcpp, evalCpp)
+importFrom(data.table, data.table, as.data.table, rbindlist, fwrite, is.data.table, copy)
+importFrom(jsonlite, toJSON, fromJSON)
+importFrom(grDevices, as.raster, colorRampPalette, dev.cur, dev.new, grey, rgb, col2rgb, adjustcolor)
+importFrom(graphics, plot.new, plot.window, rasterImage, axis, box, title, par, lines, polygon, points, rect, segments, text)
+importFrom(stats, quantile, setNames)
+importFrom(utils, browseURL, head)
+
+# Automatically export every fia_* (including newly auto-wrapped C++ tools!), as_fia_*, and as_ebimage
+exportPattern("^fia_|^as_fia_|^as_ebimage")
+
+S3method(print, fia_image)
+S3method(dim, fia_image)
+S3method("$", fia_image)
+S3method("[", fia_image)
+S3method(as.matrix, fia_image)
+S3method(plot, fia_image)
+
+S3method(print, fia_mask)
+S3method(dim, fia_mask)
+S3method(as.matrix, fia_mask)
+S3method(plot, fia_mask)
+
+S3method(print, fia_labels)
+S3method(dim, fia_labels)
+S3method(as.matrix, fia_labels)
+S3method(plot, fia_labels)
+
+S3method(print, fia_handle)
+S3method("$", fia_grad_field)
+S3method("$", fia_fiducial_model)
+S3method(as.matrix, fia_homography)
+
+S3method(print, fia_file_ref)
+S3method(print, fia_roi)
+S3method(print, fia_roi_set)
+S3method(print, fia_features)
+S3method("+", fia_features)
+
+S3method(print, fia_view)
+S3method("+", fia_view)
+S3method(plot, fia_view)
+
+S3method(print, fia_workflow)
+S3method("+", fia_workflow)
+S3method(print, fia_run_result)

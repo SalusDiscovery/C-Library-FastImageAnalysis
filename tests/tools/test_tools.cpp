@@ -1,9 +1,13 @@
+#include "fia/tools/blob_snap.hpp"
 #include "fia/tools/color.hpp"
 #include "fia/tools/color_calib.hpp"
 #include "fia/tools/computer.hpp"
+#include "fia/tools/edge_snap.hpp"
 #include "fia/tools/filter.hpp"
 #include "fia/tools/geometry.hpp"
+#include "fia/tools/morphology.hpp"
 #include "fia/tools/result.hpp"
+#include "fia/tools/roi.hpp"
 #include "fia/tools/signal.hpp"
 #include "fia/tools/types.hpp"
 
@@ -663,6 +667,849 @@ void testColorCalibPrimitives() {
     EXPECT_NEAR(vsc.mapSrgbDropToScore(0.3137f), 6.0, 1e-3);
 }
 
+void testEdgeSnapAllThreeMethodsAndQuadRect() {
+    using namespace fia::tools;
+    constexpr float kD2R = 3.14159265358979323846f / 180.0f;
+
+    // 1. Clean tilted edge (+14.25 px offset, +5.4 deg tilt) + stronger outer bezel decoy at +24 px!
+    {
+        const int W = 240, H = 160;
+        fia::ImageF32 img(W, H, 210.0f);
+        const float cx = 120.0f, cy = 80.0f;
+        const float m_true = std::tan(5.4f * kD2R);
+        const float a_near = 14.25f;
+        const float a_decoy = 24.0f;
+        for (int y = 0; y < H; ++y) {
+            for (int x = 0; x < W; ++x) {
+                const float u = static_cast<float>(x) - cx;
+                const float v = static_cast<float>(y) - cy;
+                const float v_e1 = a_near + m_true * u;
+                const float v_e2 = a_decoy + m_true * u;
+                const float s1 = 0.5f * (1.0f + std::tanh((v - v_e1) / 1.1f));
+                const float s2 = 0.5f * (1.0f + std::tanh((v - v_e2) / 1.1f));
+                img.at(x, y) = 210.0f - 60.0f * s1 - 130.0f * s2;
+            }
+        }
+
+        const EdgeSnapMethod methods[3] = {
+            EdgeSnapMethod::OutwardPoints,
+            EdgeSnapMethod::ContinuousRadonNewton,
+            EdgeSnapMethod::BalloonSnake
+        };
+        for (auto meth : methods) {
+            EdgeSnapConfig cfg;
+            cfg.method = meth;
+            cfg.nearest_edge = true;
+            cfg.min_offset = 4.0f;
+            cfg.max_offset = 34.0f;
+            cfg.step_v = 0.75f;
+            cfg.outer_step_lo = 1.5f;
+            cfg.outer_step_hi = 4.5f;
+            cfg.robust_delta = 1.2f;
+            cfg.msac_inlier_tol = 1.5f;
+            cfg.longitudinal_samples = 17;
+            auto r = snapSingleEdge(img, {cx - 60.0f, cy}, {cx + 60.0f, cy}, +1, cfg);
+            EXPECT_TRUE(r.valid);
+            EXPECT_NEAR(r.offset, a_near, 0.35);
+            EXPECT_NEAR(r.angle_deg, 5.4, 0.35);
+        }
+
+        // Global strongest mode (nearest_edge=false) should jump to the 2x stronger decoy at +24.0 px!
+        EdgeSnapConfig cfg_glob;
+        cfg_glob.method = EdgeSnapMethod::ContinuousRadonNewton;
+        cfg_glob.nearest_edge = false;
+        cfg_glob.min_offset = 4.0f;
+        cfg_glob.max_offset = 34.0f;
+        cfg_glob.step_v = 0.75f;
+        cfg_glob.outer_step_lo = 1.5f;
+        cfg_glob.outer_step_hi = 4.5f;
+        cfg_glob.edge_saturation = 120.0f;
+        auto rg = snapSingleEdge(img, {cx - 60.0f, cy}, {cx + 60.0f, cy}, +1, cfg_glob);
+        EXPECT_TRUE(rg.valid);
+        EXPECT_NEAR(rg.offset, a_decoy, 0.45);
+    }
+
+    // 2. Slanted C/T line blip inside membrane + endpoint corner shadow -> all 3 methods clear the blip!
+    {
+        const int W = 240, H = 160;
+        fia::ImageF32 img(W, H, 110.0f);
+        const float cx = 120.0f, cy = 80.0f;
+        const float m_true = std::tan(-3.5f * kD2R);
+        for (int y = 0; y < H; ++y) {
+            for (int x = 0; x < W; ++x) {
+                const float u = static_cast<float>(x) - cx;
+                const float v = static_cast<float>(y) - cy;
+                const float vL = -16.0f + m_true * u;
+                const float vR = +18.0f + m_true * u;
+                const float inL = 0.5f * (1.0f + std::tanh((v - vL) / 1.0f));
+                const float inR = 0.5f * (1.0f + std::tanh((vR - v) / 1.0f));
+                float val = 100.0f + 120.0f * inL * inR;
+                // Slanted +12 deg C-band blip at u = +22 px causing nonzero perpendicular gradient inside strip!
+                const float d_band = (u - 22.0f) - 0.21f * v;
+                val -= 75.0f * std::exp(-0.5f * (d_band * d_band) / (3.0f * 3.0f)) * inL * inR;
+                // Endpoint corner shadow artifact at u < -50 px pulling left edge inward locally
+                if (u < -50.0f && v < -10.0f) val *= 0.55f;
+                img.at(x, y) = val;
+            }
+        }
+        for (auto meth : {EdgeSnapMethod::OutwardPoints, EdgeSnapMethod::ContinuousRadonNewton, EdgeSnapMethod::BalloonSnake}) {
+            EdgeSnapConfig cfg;
+            cfg.method = meth;
+            cfg.parallel = true;
+            cfg.spatial_window = SpatialWindowMode::TukeyTaper;
+            cfg.robust_mode = RobustWeightMode::Cauchy;
+            cfg.min_offset = 4.0f;
+            cfg.max_offset = 32.0f;
+            cfg.step_v = 0.75f;
+            cfg.outer_step_lo = 1.5f;
+            cfg.outer_step_hi = 4.5f;
+            cfg.robust_delta = 1.2f;
+            cfg.msac_inlier_tol = 1.5f;
+            cfg.longitudinal_samples = 17;
+            auto cor = snapCorridorEdges(img, {cx - 60.0f, cy}, {cx + 60.0f, cy}, cfg);
+            EXPECT_TRUE(cor.valid);
+            EXPECT_TRUE(cor.parallel_constrained);
+            EXPECT_NEAR(cor.left.offset, -16.0, 0.50);
+            EXPECT_NEAR(cor.right.offset, +18.0, 0.50);
+            EXPECT_NEAR(cor.mid_offset, +1.0, 0.40);
+            EXPECT_NEAR(cor.mid_angle_deg, -3.5, 0.45);
+        }
+    }
+
+    // 3. EdgeInputMode::PreFilteredEdge (custom external ridge map)
+    {
+        const int W = 200, H = 120;
+        fia::ImageF32 ridge(W, H, 0.0f);
+        const float cx = 100.0f, cy = 60.0f;
+        const float m_true = std::tan(4.2f * kD2R);
+        for (int y = 0; y < H; ++y) {
+            for (int x = 0; x < W; ++x) {
+                const float u = static_cast<float>(x) - cx;
+                const float v = static_cast<float>(y) - cy;
+                const float d = v - (11.5f + m_true * u);
+                ridge.at(x, y) = 45.0f * std::exp(-0.5f * d * d / (1.8f * 1.8f));
+            }
+        }
+        EdgeSnapConfig cfg;
+        cfg.method = EdgeSnapMethod::ContinuousRadonNewton;
+        cfg.input_mode = EdgeInputMode::PreFilteredEdge;
+        cfg.smooth_sigma_steps = 0.0f;
+        cfg.min_offset = 3.0f;
+        cfg.max_offset = 24.0f;
+        cfg.step_v = 0.75f;
+        cfg.robust_delta = 1.0f;
+        cfg.longitudinal_samples = 15;
+        auto r = snapSingleEdge(ridge, {cx - 50.0f, cy}, {cx + 50.0f, cy}, +1, cfg);
+        EXPECT_TRUE(r.valid);
+        EXPECT_NEAR(r.offset, 11.5, 0.20);
+        EXPECT_NEAR(r.angle_deg, 4.2, 0.25);
+    }
+
+    // 4. 4-Corner Perspective Trapezoid via snapCorridorEdgesInQuad() + sampleRectifiedQuad()!
+    {
+        const int W = 320, H = 240;
+        const std::array<fia::Point2f, 4> quad = {{
+            { 60.0f,  40.0f}, // TL (-12, -10 mm)
+            {260.0f,  52.0f}, // TR (+12, -10 mm)
+            { 42.0f, 198.0f}, // BL (-12, +10 mm)
+            {284.0f, 206.0f}  // BR (+12, +10 mm)
+        }};
+        const std::array<fia::Point2f, 4> rect_mm = {{{-12.0f, -10.0f}, {+12.0f, -10.0f}, {-12.0f, +10.0f}, {+12.0f, +10.0f}}};
+        Homography3x3 H_img2mm;
+        EXPECT_TRUE(H_img2mm.solveFrom4Points(quad, rect_mm));
+        fia::ImageF32 img(W, H, 95.0f);
+        const float m_mm = std::tan(3.0f * kD2R);
+        for (int y = 0; y < H; ++y) {
+            for (int x = 0; x < W; ++x) {
+                const auto p = H_img2mm.map({static_cast<float>(x), static_cast<float>(y)});
+                const float vL = -2.8f + m_mm * p.x;
+                const float vR = +2.2f + m_mm * p.x;
+                const float inL = 0.5f * (1.0f + std::tanh((p.y - vL) / 0.14f));
+                const float inR = 0.5f * (1.0f + std::tanh((vR - p.y) / 0.14f));
+                img.at(x, y) = 95.0f + 125.0f * inL * inR;
+            }
+        }
+        auto crop = sampleRectifiedQuad(img, quad, 120, 100);
+        EXPECT_TRUE(crop.width == 120 && crop.height == 100);
+        EXPECT_TRUE(crop.at(60, 50) > 190.0f);
+
+        EdgeSnapConfig cfg;
+        cfg.method = EdgeSnapMethod::ContinuousRadonNewton;
+        cfg.parallel = true;
+        cfg.min_offset = 0.6f;
+        cfg.max_offset = 5.0f;
+        cfg.step_v = 0.12f;
+        cfg.outer_step_lo = 0.15f;
+        cfg.outer_step_hi = 0.55f;
+        cfg.robust_delta = 0.25f;
+        cfg.longitudinal_samples = 15;
+        auto cor = snapCorridorEdgesInQuad(img, quad, {-6.5f, 0.0f}, {+6.5f, 0.0f}, cfg, 24.0f, 20.0f);
+        EXPECT_TRUE(cor.valid);
+        EXPECT_NEAR(cor.left.offset, -2.8, 0.12);
+        EXPECT_NEAR(cor.right.offset, +2.2, 0.12);
+        EXPECT_NEAR(cor.width, 5.0, 0.15);
+        EXPECT_NEAR(cor.mid_offset, -0.3, 0.10);
+        EXPECT_NEAR(cor.mid_angle_deg, 3.0, 0.25);
+    }
+
+    // 5. Explicit Non-Parallel Perspective Taper Validation (parallel=false vs parallel=true vs quad-rectified!)
+    {
+        const int W = 280, H = 180;
+        // True perspective trapezoid in raw image pixels: Top wall +4.5 deg, Bottom wall -3.5 deg (8.0 deg convergence!)
+        const float cx = 140.0f, cy = 90.0f;
+        const float m_top = std::tan(+4.5f * kD2R);
+        const float m_bot = std::tan(-3.5f * kD2R);
+        fia::ImageF32 img(W, H, 85.0f);
+        for (int y = 0; y < H; ++y) {
+            for (int x = 0; x < W; ++x) {
+                const float u = static_cast<float>(x) - cx;
+                const float v = static_cast<float>(y) - cy;
+                const float vT = -20.0f + m_top * u;
+                const float vB = +22.0f + m_bot * u;
+                const float inT = 0.5f * (1.0f + std::tanh((v - vT) / 1.1f));
+                const float inB = 0.5f * (1.0f + std::tanh((vB - v) / 1.1f));
+                img.at(x, y) = 85.0f + 130.0f * inT * inB;
+            }
+        }
+        for (auto meth : {EdgeSnapMethod::OutwardPoints, EdgeSnapMethod::ContinuousRadonNewton, EdgeSnapMethod::BalloonSnake}) {
+            EdgeSnapConfig cfg_free;
+            cfg_free.method = meth;
+            cfg_free.parallel = false;
+            cfg_free.max_non_parallel_slope = 0.30f; // Permit strong 8 deg convergence!
+            cfg_free.min_offset = 5.0f;
+            cfg_free.max_offset = 36.0f;
+            cfg_free.step_v = 0.75f;
+            cfg_free.outer_step_lo = 1.5f;
+            cfg_free.outer_step_hi = 4.5f;
+            cfg_free.robust_delta = 1.2f;
+            cfg_free.msac_inlier_tol = 1.5f;
+            cfg_free.longitudinal_samples = 17;
+
+            auto c_free = snapCorridorEdges(img, {cx - 65.0f, cy}, {cx + 65.0f, cy}, cfg_free);
+            EXPECT_TRUE(c_free.valid);
+            EXPECT_TRUE(!c_free.parallel_constrained);
+            EXPECT_NEAR(c_free.left.angle_deg, +4.5, 0.40);
+            EXPECT_NEAR(c_free.right.angle_deg, -3.5, 0.40);
+            EXPECT_NEAR(c_free.left.offset, -20.0, 0.40);
+            EXPECT_NEAR(c_free.right.offset, +22.0, 0.40);
+
+            EdgeSnapConfig cfg_par = cfg_free;
+            cfg_par.parallel = true;
+            auto c_par = snapCorridorEdges(img, {cx - 65.0f, cy}, {cx + 65.0f, cy}, cfg_par);
+            EXPECT_TRUE(c_par.valid);
+            EXPECT_TRUE(c_par.parallel_constrained);
+            EXPECT_NEAR(c_par.left.slope, c_par.right.slope, 1e-5);
+            // On an 8 deg taper (wider than the 1.5 px trough!), a robust M-estimator aligns flush with the
+            // lower-tilt wall (-3.5 deg) rather than missing both walls at +0.5 deg!
+            EXPECT_TRUE(c_par.mid_angle_deg >= -4.2f && c_par.mid_angle_deg <= +5.0f);
+            EXPECT_TRUE(std::abs(c_free.left.angle_deg - c_free.right.angle_deg) > 7.0f);
+        }
+
+        // Now pass the trapezoid's 4 corners into snapCorridorEdgesInQuad() -> rectified walls become strictly parallel (0 deg)!
+        const std::array<fia::Point2f, 4> trap_quad = {{
+            {cx - 80.0f, cy - 20.0f + m_top * (-80.0f)},
+            {cx + 80.0f, cy - 20.0f + m_top * (+80.0f)},
+            {cx - 80.0f, cy + 22.0f + m_bot * (-80.0f)},
+            {cx + 80.0f, cy + 22.0f + m_bot * (+80.0f)}
+        }};
+        // Outer reference quad slightly wider than the strip (1.6x height) so walls sit inside at +/-20 px in rectified space!
+        const std::array<fia::Point2f, 4> ref_quad = {{
+            {trap_quad[0].x, trap_quad[0].y - 16.0f},
+            {trap_quad[1].x, trap_quad[1].y - 16.0f},
+            {trap_quad[2].x, trap_quad[2].y + 16.0f},
+            {trap_quad[3].x, trap_quad[3].y + 16.0f}
+        }};
+        EdgeSnapConfig cfg_q;
+        cfg_q.method = EdgeSnapMethod::ContinuousRadonNewton;
+        cfg_q.parallel = true;
+        cfg_q.min_offset = 5.0f;
+        cfg_q.max_offset = 36.0f;
+        cfg_q.step_v = 0.75f;
+        cfg_q.outer_step_lo = 1.5f;
+        cfg_q.outer_step_hi = 4.5f;
+        cfg_q.robust_delta = 1.2f;
+        cfg_q.longitudinal_samples = 17;
+        auto c_rect = snapCorridorEdgesInQuad(img, ref_quad, {-60.0f, 0.0f}, {+60.0f, 0.0f}, cfg_q, 160.0f, 74.0f);
+        EXPECT_TRUE(c_rect.valid);
+        EXPECT_NEAR(c_rect.mid_angle_deg, 0.0, 0.80);
+    }
+
+    // 6. Four-Sided Snapping: FreeQuad (8 DOF), Parallelogram (6 DOF, 14 deg shear), Rectangle (5 DOF, all 3 methods!)
+    {
+        const int W = 280, H = 220;
+        const float cx = 140.0f, cy = 110.0f;
+
+        // (6a) FreeQuad: all 4 sides have distinct angles (non-parallel in BOTH directions!)
+        {
+            const std::array<fia::Point2f, 4> true_c = {{
+                {cx - 56.0f, cy - 34.0f}, // TL
+                {cx + 50.0f, cy - 26.0f}, // TR (top tilted +4.3 deg)
+                {cx - 48.0f, cy + 32.0f}, // BL (left tilted +6.9 deg from vertical)
+                {cx + 60.0f, cy + 26.0f}  // BR (bottom tilted -3.2 deg, right tilted +10.8 deg from vertical)
+            }};
+            // Render smooth convex quad interior via signed half-plane distances
+            auto halfPlane = [](fia::Point2f a, fia::Point2f b, float x, float y) -> float {
+                const float dx = b.x - a.x, dy = b.y - a.y;
+                const float len = std::hypot(dx, dy);
+                return ((x - a.x) * (-dy) + (y - a.y) * dx) / len; // >0 on right-hand (+CW inside for screen coords)
+            };
+            fia::ImageF32 img(W, H, 80.0f);
+            for (int y = 0; y < H; ++y) {
+                for (int x = 0; x < W; ++x) {
+                    const float dT = halfPlane(true_c[0], true_c[1], static_cast<float>(x), static_cast<float>(y));
+                    const float dR = halfPlane(true_c[1], true_c[3], static_cast<float>(x), static_cast<float>(y));
+                    const float dB = halfPlane(true_c[3], true_c[2], static_cast<float>(x), static_cast<float>(y));
+                    const float dL = halfPlane(true_c[2], true_c[0], static_cast<float>(x), static_cast<float>(y));
+                    const float d_min = std::min({dT, dR, dB, dL});
+                    img.at(x, y) = 80.0f + 135.0f * 0.5f * (1.0f + std::tanh(d_min / 1.1f));
+                }
+            }
+            BoxGuess g;
+            g.center = {cx - 5.0f, cy + 4.0f}; // Off-center interior seed!
+            g.angle_deg = 0.0f;
+            g.span_1 = 64.0f;
+            g.span_2 = 34.0f;
+            EdgeSnapConfig cfg1;
+            cfg1.method = EdgeSnapMethod::ContinuousRadonNewton;
+            cfg1.max_angle_deg = 14.0f;
+            cfg1.angle_steps = 15;
+            cfg1.min_offset = 6.0f;
+            cfg1.max_offset = 50.0f;
+            cfg1.step_v = 0.75f;
+            cfg1.outer_step_lo = 1.5f;
+            cfg1.outer_step_hi = 4.5f;
+            cfg1.robust_delta = 1.2f;
+            cfg1.longitudinal_samples = 15;
+            EdgeSnapConfig cfg2 = cfg1;
+            cfg2.max_offset = 75.0f;
+            auto qres = snapQuadEdges(img, g, cfg1, &cfg2);
+            EXPECT_TRUE(qres.valid);
+            for (int ci = 0; ci < 4; ++ci) {
+                EXPECT_NEAR(qres.corners_img[static_cast<size_t>(ci)].x, true_c[static_cast<size_t>(ci)].x, 0.85);
+                EXPECT_NEAR(qres.corners_img[static_cast<size_t>(ci)].y, true_c[static_cast<size_t>(ci)].y, 0.85);
+            }
+        }
+
+        // (6b) Parallelogram (6 DOF): Axis 1 at +3.0 deg, Axis 2 sheared +14.0 deg (107 deg total, NOT 90 deg!)
+        {
+            const float a1 = 3.0f * kD2R;
+            const float a2 = (90.0f + 3.0f + 14.0f) * kD2R; // 107 deg!
+            const fia::Point2f e1 = {50.0f * std::cos(a1), 50.0f * std::sin(a1)};
+            const fia::Point2f e2 = {28.0f * std::cos(a2), 28.0f * std::sin(a2)};
+            const std::array<fia::Point2f, 4> true_p = {{
+                {cx - e1.x - e2.x, cy - e1.y - e2.y},
+                {cx + e1.x - e2.x, cy + e1.y - e2.y},
+                {cx - e1.x + e2.x, cy - e1.y + e2.y},
+                {cx + e1.x + e2.x, cy + e1.y + e2.y}
+            }};
+            auto halfPlane = [](fia::Point2f a, fia::Point2f b, float x, float y) -> float {
+                const float dx = b.x - a.x, dy = b.y - a.y;
+                const float len = std::hypot(dx, dy);
+                return ((x - a.x) * (-dy) + (y - a.y) * dx) / len;
+            };
+            fia::ImageF32 img(W, H, 85.0f);
+            for (int y = 0; y < H; ++y) {
+                for (int x = 0; x < W; ++x) {
+                    const float dT = halfPlane(true_p[0], true_p[1], static_cast<float>(x), static_cast<float>(y));
+                    const float dR = halfPlane(true_p[1], true_p[3], static_cast<float>(x), static_cast<float>(y));
+                    const float dB = halfPlane(true_p[3], true_p[2], static_cast<float>(x), static_cast<float>(y));
+                    const float dL = halfPlane(true_p[2], true_p[0], static_cast<float>(x), static_cast<float>(y));
+                    const float d_min = std::min({dT, dR, dB, dL});
+                    img.at(x, y) = 85.0f + 130.0f * 0.5f * (1.0f + std::tanh(d_min / 1.1f));
+                }
+            }
+            BoxGuess g;
+            g.center = {cx + 6.0f, cy - 4.0f}; // Off-center interior seed!
+            g.angle_deg = 0.0f;
+            g.skew_deg = 10.0f; // Coarse initial skew guess (4 deg off true 14 deg!)
+            g.span_1 = 64.0f;
+            g.span_2 = 34.0f;
+            EdgeSnapConfig cfg1;
+            cfg1.method = EdgeSnapMethod::ContinuousRadonNewton;
+            cfg1.max_angle_deg = 12.0f;
+            cfg1.angle_steps = 13;
+            cfg1.min_offset = 5.0f;
+            cfg1.max_offset = 45.0f;
+            cfg1.step_v = 0.75f;
+            cfg1.outer_step_lo = 1.5f;
+            cfg1.outer_step_hi = 4.5f;
+            cfg1.robust_delta = 1.2f;
+            cfg1.longitudinal_samples = 15;
+            EdgeSnapConfig cfg2 = cfg1;
+            cfg2.max_offset = 70.0f;
+            auto pres = snapParallelogramEdges(img, g, cfg1, &cfg2);
+            EXPECT_TRUE(pres.valid);
+            EXPECT_NEAR(pres.top.slope, pres.bottom.slope, 1e-5);
+            EXPECT_NEAR(pres.left.slope, pres.right.slope, 1e-5);
+            EXPECT_NEAR(pres.angle_axis1_deg, 3.0, 0.35);
+            EXPECT_NEAR(pres.angle_axis2_deg, 107.0, 0.35);
+            for (int ci = 0; ci < 4; ++ci) {
+                EXPECT_NEAR(pres.corners_img[static_cast<size_t>(ci)].x, true_p[static_cast<size_t>(ci)].x, 0.65);
+                EXPECT_NEAR(pres.corners_img[static_cast<size_t>(ci)].y, true_p[static_cast<size_t>(ci)].y, 0.65);
+            }
+        }
+
+        // (6c) Rectangle (5 DOF): 92x54 px rotated +5.2 deg, off-center seed (-7, +5) px, all 3 methods!
+        {
+            const float ang = 5.2f * kD2R;
+            const float ca = std::cos(ang), sa = std::sin(ang);
+            const float hl = 46.0f, hw = 27.0f;
+            fia::ImageF32 img(W, H, 90.0f);
+            for (int y = 0; y < H; ++y) {
+                for (int x = 0; x < W; ++x) {
+                    const float dx = static_cast<float>(x) - cx;
+                    const float dy = static_cast<float>(y) - cy;
+                    const float lu =  dx * ca + dy * sa;
+                    const float lv = -dx * sa + dy * ca;
+                    const float d_min = std::min(hl - std::abs(lu), hw - std::abs(lv));
+                    img.at(x, y) = 90.0f + 125.0f * 0.5f * (1.0f + std::tanh(d_min / 1.1f));
+                }
+            }
+            BoxGuess g;
+            g.center = {cx - 7.0f, cy + 5.0f}; // Off-center interior seed!
+            g.angle_deg = 0.0f;
+            g.span_1 = 56.0f;
+            g.span_2 = 30.0f;
+            for (auto meth : {EdgeSnapMethod::OutwardPoints, EdgeSnapMethod::ContinuousRadonNewton, EdgeSnapMethod::BalloonSnake}) {
+                EdgeSnapConfig cfg1;
+                cfg1.method = meth;
+                cfg1.max_angle_deg = 10.0f;
+                cfg1.angle_steps = 11;
+                cfg1.min_offset = 5.0f;
+                cfg1.max_offset = 45.0f;
+                cfg1.step_v = 0.75f;
+                cfg1.outer_step_lo = 1.5f;
+                cfg1.outer_step_hi = 4.5f;
+                cfg1.robust_delta = 1.2f;
+                cfg1.msac_inlier_tol = 1.5f;
+                cfg1.longitudinal_samples = 15;
+                EdgeSnapConfig cfg2 = cfg1;
+                cfg2.max_offset = 68.0f;
+                auto rres = snapRectangleEdges(img, g, cfg1, &cfg2);
+                EXPECT_TRUE(rres.valid);
+                // Strictly parallel opposite pairs & strictly perpendicular adjacent pairs!
+                EXPECT_NEAR(rres.top.slope, rres.bottom.slope, 1e-5);
+                EXPECT_NEAR(rres.left.slope, rres.right.slope, 1e-5);
+                EXPECT_NEAR(rres.top.slope, rres.left.slope, 1e-5);
+                EXPECT_NEAR(rres.angle_axis2_deg - rres.angle_axis1_deg, 90.0, 0.05);
+                EXPECT_NEAR(rres.angle_axis1_deg, 5.2, 0.30);
+                EXPECT_NEAR(rres.length_axis1, 92.0, 0.60);
+                EXPECT_NEAR(rres.width_axis2, 54.0, 0.60);
+                EXPECT_NEAR(rres.center_img.x, cx, 0.45);
+                EXPECT_NEAR(rres.center_img.y, cy, 0.45);
+            }
+
+            // (6d) Direct Rect bounding-box guess & 4-point polygon guess (fromQuad / fromPolygonCW)!
+            {
+                EdgeSnapConfig cfg1;
+                cfg1.method = EdgeSnapMethod::ContinuousRadonNewton;
+                cfg1.max_angle_deg = 10.0f;
+                cfg1.angle_steps = 11;
+                cfg1.min_offset = 5.0f;
+                cfg1.max_offset = 45.0f;
+                cfg1.step_v = 0.75f;
+                cfg1.outer_step_lo = 1.5f;
+                cfg1.outer_step_hi = 4.5f;
+                cfg1.robust_delta = 1.2f;
+                cfg1.longitudinal_samples = 15;
+                EdgeSnapConfig cfg2 = cfg1;
+                cfg2.max_offset = 68.0f;
+
+                // Sloppy thresholded ROI bounding box shifted slightly off true center
+                const fia::Rect sloppy_roi = {static_cast<int>(cx - 42), static_cast<int>(cy - 22), 80, 48};
+                auto from_roi = snapRectangleEdges(img, sloppy_roi, cfg1, &cfg2);
+                EXPECT_TRUE(from_roi.valid);
+                EXPECT_NEAR(from_roi.angle_axis1_deg, 5.2, 0.30);
+                EXPECT_NEAR(from_roi.length_axis1, 92.0, 0.60);
+                EXPECT_NEAR(from_roi.width_axis2, 54.0, 0.60);
+
+                // Sloppy 4-point polygon guess (CW perimeter order -> fromPolygonCW, and [TL,TR,BL,BR] overload)
+                const std::array<fia::Point2f, 4> sloppy_poly_cw = {{
+                    {cx - 40.0f, cy - 26.0f}, // TL
+                    {cx + 42.0f, cy - 20.0f}, // TR
+                    {cx + 38.0f, cy + 28.0f}, // BR
+                    {cx - 44.0f, cy + 20.0f}  // BL
+                }};
+                auto g_cw = BoxGuess::fromPolygonCW(sloppy_poly_cw);
+                auto from_cw = snapRectangleEdges(img, g_cw, cfg1, &cfg2);
+                EXPECT_TRUE(from_cw.valid);
+                EXPECT_NEAR(from_cw.angle_axis1_deg, 5.2, 0.30);
+                EXPECT_NEAR(from_cw.length_axis1, 92.0, 0.60);
+
+                const std::array<fia::Point2f, 4> sloppy_quad = {
+                    sloppy_poly_cw[0], sloppy_poly_cw[1], sloppy_poly_cw[3], sloppy_poly_cw[2]
+                };
+                auto from_quad = snapRectangleEdges(img, sloppy_quad, cfg1, &cfg2);
+                EXPECT_TRUE(from_quad.valid);
+                EXPECT_NEAR(from_quad.angle_axis1_deg, 5.2, 0.30);
+                EXPECT_NEAR(from_quad.width_axis2, 54.0, 0.60);
+            }
+        }
+    }
+}
+
+void testBlobSnapClosedSplinesAndTargetShapes() {
+    using namespace fia::tools;
+    constexpr float kPi = 3.14159265358979323846f;
+    constexpr float kD2R = kPi / 180.0f;
+
+    // Helper: deterministic pseudo-noise for reproducible synthetic tests
+    auto hashNoise = [](int x, int y, int seed_id) -> float {
+        uint32_t h = static_cast<uint32_t>(x * 374761393 + y * 668265263 + seed_id * 1442695041);
+        h = (h ^ (h >> 13)) * 1274126177u;
+        h ^= (h >> 16);
+        return (static_cast<float>(h & 0xFFFFu) / 32767.5f) - 1.0f; // [-1, 1]
+    };
+
+    // 1. Exact O(K) periodic cubic B-spline interpolation (zero shrinkage check)
+    {
+        const int K = 16;
+        const float R = 35.0f;
+        std::vector<fia::Point2f> Q(static_cast<size_t>(K));
+        for (int k = 0; k < K; ++k) {
+            const float th = 2.0f * kPi * static_cast<float>(k) / static_cast<float>(K);
+            Q[static_cast<size_t>(k)] = {100.0f + R * std::cos(th), 100.0f + R * std::sin(th)};
+        }
+        auto P = interpolateClosedBSpline(Q);
+        std::vector<fia::Point2f> eval_pts;
+        std::vector<float> eval_k;
+        evaluateClosedBSpline(P, 1, eval_pts, nullptr, &eval_k);
+        EXPECT_TRUE(eval_pts.size() == Q.size());
+        for (size_t k = 0; k < Q.size(); ++k) {
+            EXPECT_NEAR(eval_pts[k].x, Q[k].x, 1e-4);
+            EXPECT_NEAR(eval_pts[k].y, Q[k].y, 1e-4);
+            // Positive curvature ~ +1/R on positive-area circle
+            EXPECT_NEAR(eval_k[k], 1.0 / R, 0.004);
+        }
+    }
+
+    // 2. Circular Droplet: off-center seed + illumination ramp + Gaussian noise + nearby neighbor decoy
+    {
+        const int W = 200, H = 200;
+        const float cx = 92.0f, cy = 98.0f, R = 34.0f;
+        const float nx = 162.0f, ny = 98.0f, nR = 26.0f; // 10 px gap to neighbor droplet!
+        fia::ImageF32 img(W, H, 0.0f);
+        for (int y = 0; y < H; ++y) {
+            for (int x = 0; x < W; ++x) {
+                const float ramp = 0.12f * (static_cast<float>(x) - 100.0f) - 0.08f * (static_cast<float>(y) - 100.0f);
+                const float d1 = R - std::hypot(static_cast<float>(x) - cx, static_cast<float>(y) - cy);
+                const float d2 = nR - std::hypot(static_cast<float>(x) - nx, static_cast<float>(y) - ny);
+                const float fg = std::max(0.5f * (1.0f + std::tanh(d1 / 1.1f)),
+                                          0.5f * (1.0f + std::tanh(d2 / 1.1f)));
+                img.at(x, y) = 75.0f + ramp + 135.0f * fg + 4.0f * hashNoise(x, y, 11);
+            }
+        }
+        BlobSnapConfig cfg;
+        cfg.max_spacing = 12.0f;
+        cfg.polarity = EdgePolarity::StartLight;
+        auto res = snapBlobFromSeed(img, {cx - 10.0f, cy + 8.0f}, cfg);
+        EXPECT_TRUE(res.valid);
+        EXPECT_NEAR(res.centroid_rect.x, cx, 0.40);
+        EXPECT_NEAR(res.centroid_rect.y, cy, 0.40);
+        const float true_area = kPi * R * R;
+        EXPECT_NEAR(res.area, true_area, 0.025 * true_area);
+        EXPECT_TRUE(res.circularity > 0.98f);
+
+        // Verify SeedCircle init converges to the same droplet!
+        BlobSnapConfig cfg_sc = cfg;
+        cfg_sc.init_mode = BlobInitMode::SeedCircle;
+        auto res_sc = snapBlobFromSeed(img, {cx - 6.0f, cy + 5.0f}, cfg_sc);
+        EXPECT_TRUE(res_sc.valid);
+        EXPECT_NEAR(res_sc.centroid_rect.x, cx, 0.55);
+        EXPECT_NEAR(res_sc.area, true_area, 0.03 * true_area);
+    }
+
+    // 3. Asymmetric Tube-Wall Bead Packet ("Asymmetric Football") with granular bead texture + outer tube rim
+    {
+        const int W = 240, H = 240;
+        const float tcx = 120.0f, tcy = 120.0f, R_tube = 82.0f;
+        // Outer arc: inside circle centered at (tcx, tcy) radius R_tube
+        // Inner bulging boundary: inside shifted circle centered at (tcx + 56, tcy - 8) radius 58 -> asymmetric football!
+        const float icx = tcx + 56.0f, icy = tcy - 8.0f, R_in = 58.0f;
+        fia::ImageF32 img(W, H, 0.0f);
+        double true_area = 0.0;
+        for (int y = 0; y < H; ++y) {
+            for (int x = 0; x < W; ++x) {
+                const float r_tube = std::hypot(static_cast<float>(x) - tcx, static_cast<float>(y) - tcy);
+                const float r_in = std::hypot(static_cast<float>(x) - icx, static_cast<float>(y) - icy);
+                const float d_pkt = std::min(R_tube - r_tube, R_in - r_in);
+                if (d_pkt >= 0.0f) true_area += 1.0;
+                const float inside = 0.5f * (1.0f + std::tanh(d_pkt / 1.15f));
+                // Granular bead-pack texture inside the dark packet + outer tube-wall ring decoy at R_tube + 9
+                const float beads = 12.0f * std::sin(0.95f * static_cast<float>(x)) *
+                                    std::cos(0.95f * static_cast<float>(y)) +
+                                    5.5f * hashNoise(x, y, 23);
+                const float rim = 55.0f * std::exp(-0.5f * ((r_tube - (R_tube + 9.0f)) / 1.8f) *
+                                                           ((r_tube - (R_tube + 9.0f)) / 1.8f));
+                const float bg = 205.0f - rim + 3.0f * hashNoise(x, y, 29);
+                const float pkt = 62.0f + beads;
+                img.at(x, y) = bg * (1.0f - inside) + pkt * inside;
+            }
+        }
+        const fia::Point2f seed = {tcx + 68.0f, tcy - 4.0f};
+        for (auto mode : {SplineRedistributeMode::UniformPhaseLocked,
+                          SplineRedistributeMode::CurvatureWeighted,
+                          SplineRedistributeMode::MaxCurvatureAnchored}) {
+            BlobSnapConfig cfg;
+            cfg.max_spacing = 12.0f;
+            cfg.redistribute_mode = mode;
+            cfg.curvature_weight = 0.85f;
+            cfg.polarity = EdgePolarity::StartDark; // start on dark bead packet -> lighter tube lumen
+            cfg.seed_sample_radius = 6.0f;
+            auto res = snapBlobFromSeed(img, seed, cfg);
+            EXPECT_TRUE(res.valid);
+            EXPECT_NEAR(res.area, true_area, 0.08 * true_area);
+        }
+    }
+
+    // 4. Annular "Sector" (Pie slice with inner & outer radius): moderate (65 deg) AND wide non-star-convex (135 deg)
+    {
+        auto renderAnnularSector = [&](int W, int H, float ocx, float ocy,
+                                       float r_in, float r_out, float th0_deg, float th1_deg,
+                                       double& out_area) -> fia::ImageF32 {
+            fia::ImageF32 img(W, H, 0.0f);
+            out_area = 0.0;
+            const float th0 = th0_deg * kD2R;
+            const float th1 = th1_deg * kD2R;
+            const float th_mid = 0.5f * (th0 + th1);
+            const float th_half = 0.5f * (th1 - th0);
+            for (int y = 0; y < H; ++y) {
+                for (int x = 0; x < W; ++x) {
+                    const float dx = static_cast<float>(x) - ocx;
+                    const float dy = static_cast<float>(y) - ocy;
+                    const float r = std::hypot(dx, dy);
+                    float dth = std::atan2(dy, dx) - th_mid;
+                    while (dth >  kPi) dth -= 2.0f * kPi;
+                    while (dth < -kPi) dth += 2.0f * kPi;
+                    // Signed distance inside annular sector (positive inside)
+                    const float d_rad = std::min(r - r_in, r_out - r);
+                    const float d_ang = (th_half - std::abs(dth)) * std::max(r, 1.0f);
+                    const float sdf = std::min(d_rad, d_ang);
+                    if (sdf >= 0.0f) out_area += 1.0;
+                    const float fg = 0.5f * (1.0f + std::tanh(sdf / 1.05f));
+                    img.at(x, y) = 65.0f + 145.0f * fg + 3.5f * hashNoise(x, y, 41);
+                }
+            }
+            return img;
+        };
+
+        // 4a. Moderate 65-degree annular sector
+        double area65 = 0.0;
+        auto img65 = renderAnnularSector(220, 220, 110.0f, 135.0f, 34.0f, 82.0f, -122.5f, -57.5f, area65);
+        BlobSnapConfig cfg;
+        cfg.max_spacing = 10.0f;
+        cfg.polarity = EdgePolarity::StartLight;
+        auto r65 = snapBlobFromSeed(img65, {110.0f, 135.0f - 58.0f}, cfg);
+        EXPECT_TRUE(r65.valid);
+        EXPECT_NEAR(r65.area, area65, 0.045 * area65);
+
+        // 4b. Wide 135-degree NON-STAR-CONVEX annular sector seeded near the left arm (inner circle occludes right arm!)
+        double area135 = 0.0;
+        auto img135 = renderAnnularSector(240, 240, 120.0f, 145.0f, 38.0f, 84.0f, -157.5f, -22.5f, area135);
+        const float seed_th = -132.0f * kD2R; // Far left arm!
+        const fia::Point2f seed135 = {120.0f + 61.0f * std::cos(seed_th),
+                                      145.0f + 61.0f * std::sin(seed_th)};
+        BlobSnapConfig cfg135 = cfg;
+        cfg135.max_spacing = 11.0f;
+        cfg135.max_outer_iters = 28;
+        auto r135 = snapBlobFromSeed(img135, seed135, cfg135);
+        EXPECT_TRUE(r135.valid);
+        EXPECT_NEAR(r135.area, area135, 0.06 * area135);
+    }
+
+    // 5. Perspective-tilted droplet via snapBlobFromSeedInQuad & PreFilteredEdge check
+    {
+        const int W = 220, H = 220;
+        const std::array<fia::Point2f, 4> quad = {{
+            {42.0f,  35.0f}, {182.0f,  48.0f},
+            {28.0f, 185.0f}, {194.0f, 172.0f}
+        }};
+        // Compute inverse via solveFrom4Points so we can render an exact circle R=24 in rectified coords
+        const std::array<fia::Point2f, 4> rect_corners = {{
+            {-50.0f, -50.0f}, {50.0f, -50.0f}, {-50.0f, 50.0f}, {50.0f, 50.0f}
+        }};
+        Homography3x3 H_inv;
+        EXPECT_TRUE(H_inv.solveFrom4Points(quad, rect_corners));
+        fia::ImageF32 img(W, H, 60.0f);
+        for (int y = 0; y < H; ++y) {
+            for (int x = 0; x < W; ++x) {
+                const fia::Point2f pr = H_inv.map({static_cast<float>(x), static_cast<float>(y)});
+                const float d = 24.0f - std::hypot(pr.x - 4.0f, pr.y + 3.0f);
+                img.at(x, y) = 60.0f + 150.0f * 0.5f * (1.0f + std::tanh(d / 1.0f));
+            }
+        }
+        BlobSnapConfig cfg;
+        cfg.max_spacing = 10.0f;
+        cfg.polarity = EdgePolarity::StartLight;
+        auto rq = snapBlobFromSeedInQuad(img, quad, {0.0f, 0.0f}, cfg, 100.0f, 100.0f);
+        EXPECT_TRUE(rq.valid);
+        EXPECT_NEAR(rq.centroid_rect.x, 4.0, 0.45);
+        EXPECT_NEAR(rq.centroid_rect.y, -3.0, 0.45);
+        EXPECT_NEAR(rq.area, kPi * 24.0 * 24.0, 0.03 * kPi * 24.0 * 24.0);
+        EXPECT_TRUE(rq.circularity > 0.98f);
+    }
+
+    // 6. GradientField2D exact directional normal dot (G . N) & tangent cross (G x T)
+    {
+        const int W = 80, H = 80;
+        const float ang = 33.0f * kD2R;
+        const float nx = std::cos(ang), ny = std::sin(ang); // unit normal
+        const float tx = -ny, ty = nx;                      // unit tangent (+y down: N = (+ty, -tx))
+        fia::ImageF32 ramp(W, H, 0.0f);
+        for (int y = 0; y < H; ++y) {
+            for (int x = 0; x < W; ++x) {
+                ramp.at(x, y) = 100.0f + 4.5f * (static_cast<float>(x) * nx + static_cast<float>(y) * ny);
+            }
+        }
+        auto gf = computeGradientField2D(ramp, 1.1f, {15, 15, 50, 50});
+        EXPECT_TRUE(!gf.empty() && gf.covers(40.0f, 40.0f, 10.0f));
+        EXPECT_NEAR(gf.sampleNormalGrad(40.0f, 40.0f, {nx, ny}), 4.5, 0.02);
+        EXPECT_NEAR(gf.sampleNormalGrad(40.0f, 40.0f, {tx, ty}), 0.0, 0.02);
+        EXPECT_NEAR(gf.sampleCrossTangent(40.0f, 40.0f, {tx, ty}), 4.5, 0.02);
+    }
+
+    // 7. Circle Cincher (outward=false) & Outward Circle (outward=true)
+    {
+        const int W = 220, H = 220;
+        const float cx = 104.0f, cy = 108.0f, R = 34.0f;
+        const float nx = 178.0f, ny = 108.0f, nR = 26.0f; // external neighbor decoy!
+        fia::ImageF32 img(W, H, 0.0f);
+        for (int y = 0; y < H; ++y) {
+            for (int x = 0; x < W; ++x) {
+                const float d1 = R - std::hypot(static_cast<float>(x) - cx, static_cast<float>(y) - cy);
+                const float d2 = nR - std::hypot(static_cast<float>(x) - nx, static_cast<float>(y) - ny);
+                const float fg = std::max(0.5f * (1.0f + std::tanh(d1 / 1.1f)),
+                                          0.5f * (1.0f + std::tanh(d2 / 1.1f)));
+                img.at(x, y) = 70.0f + 140.0f * fg + 4.0f * hashNoise(x, y, 61);
+            }
+        }
+
+        // Precompute GradientField2D ONCE and reuse across multiple circle & spline calls!
+        auto gf_full = computeGradientField2D(img, 1.1f);
+
+        // 7a. Moderately off-center enclosing circle ROI (completely encloses droplet, excludes neighbor)
+        BlobSnapConfig ccfg;
+        ccfg.polarity = EdgePolarity::StartDark; // start in dark exterior bg -> lighter droplet
+        auto c_in = snapCircle(img, {cx - 12.0f, cy + 10.0f}, 54.0f, /*outward=*/false, ccfg, nullptr, &gf_full);
+        EXPECT_TRUE(c_in.valid);
+        EXPECT_NEAR(c_in.circle_center_rect.x, cx, 0.30);
+        EXPECT_NEAR(c_in.circle_center_rect.y, cy, 0.30);
+        EXPECT_NEAR(c_in.circle_radius, R, 0.30);
+        EXPECT_TRUE(c_in.inlier_fraction > 0.90f);
+
+        // 7b. SEVERELY off-center enclosing circle whose center lies OUTSIDE the droplet!
+        // Droplet is at (104, 108) R=34 (left edge x=70). Enclosing circle at (66, 108) R=76 encloses droplet (x=70..138 inside -10..142),
+        // yet (66, 108) is 4 px OUTSIDE the droplet!
+        auto c_off = snapCircle(img, {66.0f, 108.0f}, 76.0f, /*outward=*/false, ccfg, nullptr, &gf_full);
+        EXPECT_TRUE(c_off.valid);
+        EXPECT_TRUE(c_off.recentered);
+        EXPECT_NEAR(c_off.circle_center_rect.x, cx, 0.35);
+        EXPECT_NEAR(c_off.circle_center_rect.y, cy, 0.35);
+        EXPECT_NEAR(c_off.circle_radius, R, 0.35);
+
+        // 7c. Brightfield meniscus droplet: outward=true -> INNER meniscus edge; outward=false -> OUTER meniscus edge!
+        fia::ImageF32 men(W, H, 0.0f);
+        const float mcx = 110.0f, mcy = 110.0f, mR = 36.0f;
+        for (int y = 0; y < H; ++y) {
+            for (int x = 0; x < W; ++x) {
+                const float r = std::hypot(static_cast<float>(x) - mcx, static_cast<float>(y) - mcy);
+                const float ring = 125.0f * std::exp(-0.5f * ((r - (mR + 3.0f)) / 1.9f) *
+                                                             ((r - (mR + 3.0f)) / 1.9f));
+                const float inside = 0.5f * (1.0f + std::tanh((mR - r) / 1.0f));
+                men.at(x, y) = 175.0f * (1.0f - inside) + 210.0f * inside - ring + 3.0f * hashNoise(x, y, 67);
+            }
+        }
+        BlobSnapConfig m_out_cfg;
+        m_out_cfg.polarity = EdgePolarity::StartLight; // start on bright droplet interior -> dark meniscus
+        auto m_inner = snapCircle(men, {mcx + 5.0f, mcy - 4.0f}, 0.0f, /*outward=*/true, m_out_cfg);
+        BlobSnapConfig m_in_cfg;
+        m_in_cfg.polarity = EdgePolarity::StartLight; // start on bright exterior bg -> dark meniscus!
+        auto m_outer = snapCircle(men, {mcx - 8.0f, mcy + 6.0f}, 60.0f, /*outward=*/false, m_in_cfg);
+        EXPECT_TRUE(m_inner.valid && m_outer.valid);
+        EXPECT_TRUE(m_outer.circle_radius > m_inner.circle_radius + 2.5f);
+        EXPECT_NEAR(m_outer.circle_center_rect.x, mcx, 0.45);
+        EXPECT_NEAR(m_outer.circle_center_rect.y, mcy, 0.45);
+
+        // 7d. Partially occluded circular tube wall (dark bead packet pressed against 35% of wall)
+        fia::ImageF32 tube(240, 240, 0.0f);
+        const float tcx = 120.0f, tcy = 120.0f, tR = 72.0f;
+        for (int y = 0; y < 240; ++y) {
+            for (int x = 0; x < 240; ++x) {
+                const float rt = std::hypot(static_cast<float>(x) - tcx, static_cast<float>(y) - tcy);
+                const float inside_tube = 0.5f * (1.0f + std::tanh((tR - rt) / 1.1f));
+                // Occluding dark blob breaking the right rim of the tube
+                const float rb = std::hypot(static_cast<float>(x) - (tcx + 62.0f), static_cast<float>(y) - tcy);
+                const float occ = 0.5f * (1.0f + std::tanh((36.0f - rb) / 1.2f));
+                const float val = (80.0f * (1.0f - inside_tube) + 205.0f * inside_tube) * (1.0f - 0.65f * occ) +
+                                  40.0f * (0.65f * occ);
+                tube.at(x, y) = val + 3.5f * hashNoise(x, y, 71);
+            }
+        }
+        BlobSnapConfig tcfg;
+        tcfg.polarity = EdgePolarity::StartDark; // start in dark exterior -> bright tube lumen
+        auto t_res = snapCircle(tube, {tcx - 9.0f, tcy + 7.0f}, 96.0f, /*outward=*/false, tcfg);
+        EXPECT_TRUE(t_res.valid);
+        EXPECT_NEAR(t_res.circle_center_rect.x, tcx, 0.60);
+        EXPECT_NEAR(t_res.circle_center_rect.y, tcy, 0.60);
+        EXPECT_NEAR(t_res.circle_radius, tR, 0.60);
+    }
+
+    // 8. Inward Spline Cincher (shape=FreeSpline, outward=false):
+    //    8a. Droplet with huge dark internal bubble (immune to internal hole!)
+    //    8b. 65-deg annular sector cinched inward into concave inner arc r_in!
+    {
+        const int W = 220, H = 220;
+        const float cx = 110.0f, cy = 110.0f, R = 40.0f;
+        fia::ImageF32 hole_img(W, H, 0.0f);
+        for (int y = 0; y < H; ++y) {
+            for (int x = 0; x < W; ++x) {
+                const float d_out = R - std::hypot(static_cast<float>(x) - cx, static_cast<float>(y) - cy);
+                const float d_hole = 18.0f - std::hypot(static_cast<float>(x) - (cx + 6.0f), static_cast<float>(y) - (cy - 4.0f));
+                const float fg = 0.5f * (1.0f + std::tanh(d_out / 1.1f));
+                const float hole = 0.5f * (1.0f + std::tanh(d_hole / 1.0f));
+                hole_img.at(x, y) = 65.0f + 145.0f * fg * (1.0f - 0.85f * hole) + 3.5f * hashNoise(x, y, 79);
+            }
+        }
+        BlobSnapConfig scfg;
+        scfg.outward = false;
+        scfg.shape = BlobShapeConstraint::FreeSpline;
+        scfg.max_spacing = 12.0f;
+        scfg.polarity = EdgePolarity::StartDark;
+        auto h_res = snapBlobFromCircle(hole_img, {cx - 9.0f, cy + 7.0f}, 62.0f, scfg);
+        EXPECT_TRUE(h_res.valid);
+        EXPECT_NEAR(h_res.area, kPi * R * R, 0.03 * kPi * R * R);
+        EXPECT_TRUE(h_res.circularity > 0.98f);
+
+        // 8b. Annular sector cinched from an enclosing circle!
+        fia::ImageF32 sec_img(240, 240, 0.0f);
+        const float ocx = 120.0f, ocy = 148.0f, r_in = 34.0f, r_out = 82.0f;
+        const float th_mid = -90.0f * kD2R, th_half = 32.5f * kD2R;
+        double true_sec_area = 0.0;
+        for (int y = 0; y < 240; ++y) {
+            for (int x = 0; x < 240; ++x) {
+                const float dx = static_cast<float>(x) - ocx;
+                const float dy = static_cast<float>(y) - ocy;
+                const float r = std::hypot(dx, dy);
+                float dth = std::atan2(dy, dx) - th_mid;
+                while (dth >  kPi) dth -= 2.0f * kPi;
+                while (dth < -kPi) dth += 2.0f * kPi;
+                const float sdf = std::min(std::min(r - r_in, r_out - r), (th_half - std::abs(dth)) * std::max(r, 1.0f));
+                if (sdf >= 0.0f) true_sec_area += 1.0;
+                sec_img.at(x, y) = 62.0f + 148.0f * 0.5f * (1.0f + std::tanh(sdf / 1.05f)) + 3.5f * hashNoise(x, y, 83);
+            }
+        }
+        BlobSnapConfig s_in_cfg;
+        s_in_cfg.outward = false;
+        s_in_cfg.shape = BlobShapeConstraint::FreeSpline;
+        s_in_cfg.redistribute_mode = SplineRedistributeMode::CurvatureWeighted;
+        s_in_cfg.max_spacing = 10.0f;
+        s_in_cfg.polarity = EdgePolarity::StartDark;
+        auto sec_res = snapBlobFromCircle(sec_img, {124.0f, 88.0f}, 64.0f, s_in_cfg);
+        EXPECT_TRUE(sec_res.valid);
+        EXPECT_NEAR(sec_res.area, true_sec_area, 0.05 * true_sec_area);
+    }
+}
+
 void runBenchmarks() {
     using Clock = std::chrono::steady_clock;
 
@@ -708,6 +1555,105 @@ void runBenchmarks() {
     std::printf("  TOTAL END-TO-END           : %6.3f ms\n", ms(t0, t6));
 }
 
+void testMorphologyRoiAndParallelMeasure() {
+    using namespace fia::tools;
+
+    // 1. Thresholding, morphology, hole filling, border clearing
+    fia::ImageF32 img(100, 80, 10.0f);
+    // Draw a ring (circle radius 15 with interior hole radius 5) at (35, 35)
+    for (int y = 0; y < 80; ++y) {
+        for (int x = 0; x < 100; ++x) {
+            const float dx = static_cast<float>(x - 35);
+            const float dy = static_cast<float>(y - 35);
+            const float d2 = dx * dx + dy * dy;
+            if (d2 <= 15.0f * 15.0f && d2 >= 5.0f * 5.0f) img.at(x, y) = 200.0f;
+            // Border-touching rectangle at top-right
+            if (x >= 90 && y < 12) img.at(x, y) = 220.0f;
+            // Small 2x2 speckle at (70, 60)
+            if (x >= 70 && x <= 71 && y >= 60 && y <= 61) img.at(x, y) = 210.0f;
+        }
+    }
+
+    auto m = thresholdOtsuMask(img);
+    EXPECT_TRUE(m.at(35, 35) == 0);   // hole is 0
+    EXPECT_TRUE(m.at(45, 35) == 1);   // ring is 1
+    EXPECT_TRUE(m.at(95, 5) == 1);    // border object present
+
+    auto filled = fillHolesMask(m);
+    EXPECT_TRUE(filled.at(35, 35) == 1); // hole filled!
+
+    auto no_border = clearBorderMask(filled);
+    EXPECT_TRUE(no_border.at(95, 5) == 0);  // border object removed!
+    EXPECT_TRUE(no_border.at(35, 35) == 1); // interior disk preserved!
+
+    auto cleaned = removeSmallObjectsMask(no_border, 20);
+    EXPECT_TRUE(cleaned.at(70, 60) == 0);   // 2x2 speckle removed!
+
+    // Distance transform at disk center (35, 35) should be ~15-16 px
+    auto dt = distanceTransformMask(cleaned);
+    EXPECT_TRUE(dt.at(35, 35) >= 14.5f && dt.at(35, 35) <= 16.5f);
+
+    // Erode + dilate open/close sanity
+    auto er = erodeMask(cleaned, 3, StructElemShape::Disk);
+    auto di = dilateMask(er, 3, StructElemShape::Disk);
+    EXPECT_TRUE(er.at(35, 35) == 1);
+    EXPECT_TRUE(er.at(49, 35) == 0);
+    EXPECT_TRUE(di.at(48, 35) == 1);
+
+    // 2. Watershed separating two touching disks of radius 12 at (30, 40) and (50, 40)
+    fia::MaskU8 touch(100, 80, 0);
+    for (int y = 0; y < 80; ++y) {
+        for (int x = 0; x < 100; ++x) {
+            const float d1 = std::hypot(static_cast<float>(x - 30), static_cast<float>(y - 40));
+            const float d2 = std::hypot(static_cast<float>(x - 50), static_cast<float>(y - 40));
+            if (d1 <= 12.0f || d2 <= 12.0f) touch.at(x, y) = 1;
+        }
+    }
+    auto ws = watershedDistanceLabels(touch, 8, 5.0f);
+    EXPECT_TRUE(ws.num_labels == 2);
+    EXPECT_TRUE(ws.at(30, 40) > 0 && ws.at(50, 40) > 0 && ws.at(30, 40) != ws.at(50, 40));
+
+    // 3. Vector ROI rasterization + contour extraction + multi-thread vs single-thread parity
+    std::vector<Roi> rois;
+    for (int i = 0; i < 80; ++i) {
+        Roi r;
+        r.id = i + 1;
+        r.kind = RoiKind::Circle;
+        r.x = static_cast<float>(10 + (i % 10) * 16);
+        r.y = static_cast<float>(10 + (i / 10) * 16);
+        r.rx = 5.0f;
+        rois.push_back(r);
+    }
+    fia::ImageF32 grid_img(180, 150, 0.0f);
+    for (int y = 0; y < grid_img.height; ++y) {
+        for (int x = 0; x < grid_img.width; ++x) {
+            grid_img.at(x, y) = static_cast<float>(x + 2 * y);
+        }
+    }
+    auto grid_lbl = roisToLabels(rois, grid_img.width, grid_img.height);
+    EXPECT_TRUE(grid_lbl.num_labels == 80);
+
+    RegionMeasureConfig cfg1;
+    cfg1.threads = 1;
+    RegionMeasureConfig cfg4;
+    cfg4.threads = 4;
+    auto rows1 = measureRegions(grid_img, grid_lbl, cfg1);
+    auto rows4 = measureRegions(grid_img, grid_lbl, cfg4);
+    EXPECT_TRUE(rows1.size() == 80 && rows4.size() == 80);
+    for (size_t i = 0; i < rows1.size(); ++i) {
+        EXPECT_TRUE(rows1[i].label_id == rows4[i].label_id);
+        EXPECT_TRUE(rows1[i].area == rows4[i].area);
+        EXPECT_NEAR(rows1[i].mean, rows4[i].mean, 1e-5);
+        EXPECT_NEAR(rows1[i].median, rows4[i].median, 1e-5);
+        EXPECT_NEAR(rows1[i].circularity, rows4[i].circularity, 1e-5);
+        EXPECT_NEAR(rows1[i].solidity, rows4[i].solidity, 1e-5);
+    }
+
+    auto traced = labelsToRois(ws, true);
+    EXPECT_TRUE(traced.size() == 2);
+    EXPECT_TRUE(traced[0].points.size() >= 8);
+}
+
 } // namespace
 
 int main() {
@@ -719,6 +1665,9 @@ int main() {
     testExtendedVectorAndBackgroundTools();
     testResultPacketJsonSerialization();
     testColorCalibPrimitives();
+    testEdgeSnapAllThreeMethodsAndQuadRect();
+    testBlobSnapClosedSplinesAndTargetShapes();
+    testMorphologyRoiAndParallelMeasure();
 
     if (g_failures == 0) {
         std::cout << "[PASS] All fia::tools unit tests passed!\n";

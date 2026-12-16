@@ -652,5 +652,131 @@ std::vector<RidgeCandidate> detectDarkRidgesMultiScale(
     return kept;
 }
 
+namespace {
+
+inline float sampleBilinearClampedLocal(const ImageF32& img, float x, float y) {
+    const float fx = (x < 0.0f) ? 0.0f : ((x > static_cast<float>(img.width - 1)) ? static_cast<float>(img.width - 1) : x);
+    const float fy = (y < 0.0f) ? 0.0f : ((y > static_cast<float>(img.height - 1)) ? static_cast<float>(img.height - 1) : y);
+    const int x0 = static_cast<int>(std::floor(fx));
+    const int y0 = static_cast<int>(std::floor(fy));
+    const int x1 = std::min(x0 + 1, img.width - 1);
+    const int y1 = std::min(y0 + 1, img.height - 1);
+    const float ax = fx - static_cast<float>(x0);
+    const float ay = fy - static_cast<float>(y0);
+    const float v00 = img.at(x0, y0);
+    const float v10 = img.at(x1, y0);
+    const float v01 = img.at(x0, y1);
+    const float v11 = img.at(x1, y1);
+    return (1.0f - ax) * (1.0f - ay) * v00 + ax * (1.0f - ay) * v10 +
+           (1.0f - ax) * ay * v01 + ax * ay * v11;
+}
+
+} // namespace
+
+bool GradientField2D::covers(float x, float y, float margin) const {
+    if (empty()) return false;
+    return (x - margin >= static_cast<float>(roi_x)) &&
+           (y - margin >= static_cast<float>(roi_y)) &&
+           (x + margin <= static_cast<float>(roi_x + width - 1)) &&
+           (y + margin <= static_cast<float>(roi_y + height - 1));
+}
+
+Point2f GradientField2D::sampleGrad(float x, float y) const {
+    if (empty()) return {0.0f, 0.0f};
+    const float lx = x - static_cast<float>(roi_x);
+    const float ly = y - static_cast<float>(roi_y);
+    return {sampleBilinearClampedLocal(gx, lx, ly),
+            sampleBilinearClampedLocal(gy, lx, ly)};
+}
+
+float GradientField2D::sampleSmooth(float x, float y) const {
+    if (smooth.empty()) return 0.0f;
+    return sampleBilinearClampedLocal(smooth, x - static_cast<float>(roi_x), y - static_cast<float>(roi_y));
+}
+
+float GradientField2D::sampleNormalGrad(float x, float y, Point2f unit_normal) const {
+    const Point2f g = sampleGrad(x, y);
+    return g.x * unit_normal.x + g.y * unit_normal.y;
+}
+
+float GradientField2D::sampleCrossTangent(float x, float y, Point2f unit_tangent) const {
+    const Point2f g = sampleGrad(x, y);
+    return g.x * unit_tangent.y - g.y * unit_tangent.x;
+}
+
+GradientField2D computeGradientField2D(const ImageF32& img, float sigma, Rect roi) {
+    GradientField2D field;
+    if (img.empty()) return field;
+
+    int x0 = 0, y0 = 0, x1 = img.width, y1 = img.height;
+    if (!roi.empty()) {
+        x0 = clampInt(roi.x, 0, img.width - 1);
+        y0 = clampInt(roi.y, 0, img.height - 1);
+        x1 = clampInt(roi.x + roi.width, x0 + 1, img.width);
+        y1 = clampInt(roi.y + roi.height, y0 + 1, img.height);
+    }
+
+    const int rw = x1 - x0;
+    const int rh = y1 - y0;
+    const int pad = (sigma > 0.05f) ? (static_cast<int>(std::ceil(3.0f * sigma)) + 2) : 2;
+    const int px0 = std::max(0, x0 - pad);
+    const int py0 = std::max(0, y0 - pad);
+    const int px1 = std::min(img.width, x1 + pad);
+    const int py1 = std::min(img.height, y1 + pad);
+    const int pw = px1 - px0;
+    const int ph = py1 - py0;
+
+    ImageF32 crop(pw, ph, 0.0f);
+    for (int y = 0; y < ph; ++y) {
+        const float* src_r = img.row(py0 + y) + px0;
+        float* dst_r = crop.row(y);
+        for (int x = 0; x < pw; ++x) dst_r[x] = src_r[x];
+    }
+
+    ImageF32 sm_pad = (sigma > 0.05f) ? gaussianBlur2D(crop, sigma, sigma) : std::move(crop);
+
+    field.roi_x = x0;
+    field.roi_y = y0;
+    field.width = rw;
+    field.height = rh;
+    field.sigma = std::max(0.0f, sigma);
+    field.smooth = ImageF32(rw, rh, 0.0f);
+    field.gx = ImageF32(rw, rh, 0.0f);
+    field.gy = ImageF32(rw, rh, 0.0f);
+
+    const int ox = x0 - px0;
+    const int oy = y0 - py0;
+    constexpr float kInv32 = 1.0f / 32.0f;
+
+    for (int y = 0; y < rh; ++y) {
+        const int sy = oy + y;
+        const int sym1 = std::max(0, sy - 1);
+        const int syp1 = std::min(ph - 1, sy + 1);
+        const float* rm1 = sm_pad.row(sym1);
+        const float* r0  = sm_pad.row(sy);
+        const float* rp1 = sm_pad.row(syp1);
+
+        float* out_sm = field.smooth.row(y);
+        float* out_gx = field.gx.row(y);
+        float* out_gy = field.gy.row(y);
+
+        for (int x = 0; x < rw; ++x) {
+            const int sx = ox + x;
+            const int sxm1 = std::max(0, sx - 1);
+            const int sxp1 = std::min(pw - 1, sx + 1);
+
+            out_sm[x] = r0[sx];
+            // Rotation-isotropic 3x3 Scharr derivatives (normalized to exact unit dI/dx, dI/dy)
+            out_gx[x] = kInv32 * (3.0f * (rm1[sxp1] - rm1[sxm1]) +
+                                  10.0f * (r0[sxp1]  - r0[sxm1])  +
+                                  3.0f * (rp1[sxp1] - rp1[sxm1]));
+            out_gy[x] = kInv32 * (3.0f * (rp1[sxm1] - rm1[sxm1]) +
+                                  10.0f * (rp1[sx]   - rm1[sx])   +
+                                  3.0f * (rp1[sxp1] - rm1[sxp1]));
+        }
+    }
+    return field;
+}
+
 } // namespace tools
 } // namespace fia

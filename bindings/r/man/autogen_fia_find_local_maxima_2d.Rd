@@ -1,0 +1,25 @@
+% Auto-generated from tools/include/fia/tools/filter.hpp by tools/autogen_rfia.py
+\encoding{UTF-8}
+\name{fia_find_local_maxima_2d}
+\alias{fia_find_local_maxima_2d}
+\title{Find 2D local maxima separated by at least `min_spacing` pixels (Chebyshev / Euclidean NMS),...}
+\description{
+Find 2D local maxima separated by at least `min_spacing` pixels (Chebyshev / Euclidean NMS), with value >= min_value, excluding pixels within `border_margin` of image borders. Returned sorted in descending order of `value`.
+}
+\usage{
+fia_find_local_maxima_2d(img, min_spacing, min_value = 0.0, border_margin = 0)
+}
+\arguments{
+  \item{img}{A 1-channel \code{fia_image} (e.g., \code{img$g}).}
+  \item{min_spacing}{Integer scalar.}
+  \item{min_value}{Numeric scalar. Default: 0.0.}
+  \item{border_margin}{Integer scalar. Default: 0.}
+}
+\value{
+A \code{data.table} with columns derived from \code{Peak2D} (\code{x, y, value}).
+}
+\details{
+Wraps C++17 \code{fia::tools::findLocalMaxima2D()} defined in \code{tools/include/fia/tools/filter.hpp}.
+All spatial coordinates use (0, 0) at the upper-left corner with +x right and +y down.
+}
+\seealso{\code{\link{fia_list_tools}}, \code{\link{fia_workflow}}, \code{\link{fia_inspect}}}

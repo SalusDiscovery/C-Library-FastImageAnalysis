@@ -1,0 +1,32 @@
+Package: rfia
+Title: Interactive C++17 FastImageAnalysis Workflows from R
+Version: 0.1.0
+Authors@R: person("Jay", "Warrick", email = "jay.warrick@wisc.edu", role = c("aut", "cre"))
+Description: Zero-copy R interface to C-Library-FastImageAnalysis (fia::tools and
+    fia::computers). Keeps images, masks, label images, gradient fields, integral
+    images, homographies, and calibration models resident on the C++17 heap while
+    orchestrating line-by-line pipelines, DAG workflows, morphology, parallel region
+    feature measurement (data.table), and interactive HTML5 Canvas inspection from R.
+License: MIT
+Encoding: UTF-8
+SystemRequirements: C++17
+Imports:
+    Rcpp,
+    data.table,
+    jsonlite,
+    grDevices,
+    graphics,
+    stats,
+    utils
+LinkingTo:
+    Rcpp
+Suggests:
+    EBImage,
+    png,
+    jpeg,
+    ggplot2,
+    testthat (>= 3.0.0),
+    rstudioapi
+Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE)
+Config/roxygen2/version: 8.1.1

@@ -1,0 +1,28 @@
+% Auto-generated from tools/include/fia/tools/signal.hpp by tools/autogen_rfia.py
+\encoding{UTF-8}
+\name{fia_extract_line_profile}
+\alias{fia_extract_line_profile}
+\title{Extract a 1D intensity profile from p1 to p2 aggregating across perpendicular `band_width`}
+\description{
+Extract a 1D intensity profile from p1 to p2 aggregating across perpendicular `band_width`. Uses a fast column-wise path for horizontal scans and exact bilinear perpendicular sampling for arbitrary angles (fixing the angled-profile bug in ROIs.py:77).
+}
+\usage{
+fia_extract_line_profile(img, p1, p2, band_width = 1.0, agg = "mean", quantile = 0.5, num_samples = 0)
+}
+\arguments{
+  \item{img}{A 1-channel \code{fia_image} (e.g., \code{img$g}).}
+  \item{p1}{Point coordinates \code{c(x, y)} or \code{list(x = ..., y = ...)} in (0, 0) upper-left pixel space.}
+  \item{p2}{Point coordinates \code{c(x, y)} or \code{list(x = ..., y = ...)} in (0, 0) upper-left pixel space.}
+  \item{band_width}{Numeric scalar. Default: 1.0.}
+  \item{agg}{Character string (ProfileAgg). One of: \code{"mean", "quantile"}. Default: \code{"mean"}.}
+  \item{quantile}{Numeric scalar. Default: 0.5.}
+  \item{num_samples}{Integer scalar. Default: 0.}
+}
+\value{
+Named \code{list} (class \code{fia_line_profile_result}) with fields: \code{x, y, signal, band_samples}.
+}
+\details{
+Wraps C++17 \code{fia::tools::extractLineProfile()} defined in \code{tools/include/fia/tools/signal.hpp}.
+All spatial coordinates use (0, 0) at the upper-left corner with +x right and +y down.
+}
+\seealso{\code{\link{fia_list_tools}}, \code{\link{fia_workflow}}, \code{\link{fia_inspect}}}

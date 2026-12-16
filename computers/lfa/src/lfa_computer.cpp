@@ -1,5 +1,6 @@
 #include "fia/computers/lfa_computer.hpp"
 
+#include "fia/tools/edge_snap.hpp"
 #include "fia/tools/filter.hpp"
 #include "fia/tools/geometry.hpp"
 #include "fia/tools/signal.hpp"
@@ -538,65 +539,179 @@ bool findWindowWallsByGradient(const std::vector<float>& prof,
     return true;
 }
 
-struct EdgeLineFit {
+struct OutwardEdgeHit {
     bool valid = false;
-    float intercept = 0.0f; // v(0) in mm
-    float slope = 0.0f;     // dv/du = tan(dtheta)
-    int inliers = 0;
-    float residual_mad = 0.0f;
+    float v_mm = 0.0f;
+    float sharpness = 0.0f;
+    bool is_dark_out = true;
 };
 
-// Independent single-edge robust line fit: v(u) = intercept + slope * u
-// Input points store {x = v_mm, y = u_mm}. Uses RANSAC (0.35 mm tol) + 3-iter Huber IRLS (delta 0.25 mm).
-EdgeLineFit fitStripEdgeLineHuber(const std::vector<Point2f>& pts, float max_slope = 0.16f) {
-    EdgeLineFit out;
-    if (pts.size() < 4) return out;
+// March outward from `seed_i` in direction `dir` (-1 = left, +1 = right) to find the FIRST
+// significant strip wall or window cast-shadow boundary, preventing stronger outer bezel rims
+// further out from stealing the strip edge!
+OutwardEdgeHit findFirstEdgeOutward1D(const std::vector<float>& smooth,
+                                      const std::vector<float>& grad,
+                                      const std::vector<float>& neg_grad,
+                                      int seed_i,
+                                      int dir,
+                                      float core_mean,
+                                      float half_scan_mm,
+                                      float dv_mm,
+                                      int min_dist_i,
+                                      int max_dist_i) {
+    OutwardEdgeHit out;
+    const int n_v = static_cast<int>(smooth.size());
+    if (n_v < 12 || seed_i < 2 || seed_i > n_v - 3) return out;
 
-    auto ransac = tools::fitRobustLineXofY(pts, 0.35f);
-    if (!ransac.valid || ransac.inliers < 4 || std::abs(ransac.slope) > max_slope) return out;
+    const float g_thresh = std::max(1.8f, 0.014f * core_mean);
+    const float step_thresh = std::max(8.5f, 0.060f * core_mean);
+    const int out_lo = std::max(1, static_cast<int>(std::round(0.15f / dv_mm)));
+    const int out_hi = std::max(out_lo + 1, static_cast<int>(std::round(0.55f / dv_mm)));
 
-    double a = static_cast<double>(ransac.intercept);
-    double m = static_cast<double>(ransac.slope);
-    constexpr double kHuberDelta = 0.25; // mm
-    for (int iter = 0; iter < 3; ++iter) {
-        double sw = 0.0, su = 0.0, sv = 0.0, suu = 0.0, suv = 0.0;
-        for (const auto& p : pts) {
-            const double u = static_cast<double>(p.y);
-            const double v = static_cast<double>(p.x);
-            const double r = std::abs(v - (a + m * u));
-            const double w = (r > 0.90) ? 0.0 : ((r <= kHuberDelta) ? 1.0 : (kHuberDelta / r));
-            if (w <= 0.0) continue;
-            sw += w;
-            su += w * u;
-            sv += w * v;
-            suu += w * u * u;
-            suv += w * u * v;
+    for (int d = min_dist_i; d <= max_dist_i; ++d) {
+        const int i = seed_i + dir * d;
+        if (i < 2 || i > n_v - 3) break;
+        const float g_raw = grad[static_cast<size_t>(i)];
+        const float g_abs = std::abs(g_raw);
+        if (g_abs < g_thresh) continue;
+        if (g_abs < std::abs(grad[static_cast<size_t>(i - 1)]) ||
+            g_abs < std::abs(grad[static_cast<size_t>(i + 1)])) {
+            continue;
         }
-        const double det = sw * suu - su * su;
-        if (sw < 3.0 || det < 1e-6) break;
-        const double na = (suu * sv - su * suv) / det;
-        const double nm = (sw * suv - su * sv) / det;
-        if (std::abs(nm) > static_cast<double>(max_slope)) break;
-        a = na;
-        m = nm;
+
+        // Polarity: marching left (-1), dark-outside means rising (+grad); marching right (+1), dark-outside means falling (-grad)
+        const bool is_dark_out = (dir < 0) ? (g_raw > 0.0f) : (g_raw < 0.0f);
+
+        // Sustained outer-region step check over [0.15 .. 0.55 mm] past peak (rejects dust specks / thin hairlines)
+        float ext_sum = 0.0f;
+        int ext_cnt = 0;
+        for (int k = out_lo; k <= out_hi; ++k) {
+            const int j = clampi(i + dir * k, 0, n_v - 1);
+            ext_sum += smooth[static_cast<size_t>(j)];
+            ++ext_cnt;
+        }
+        const float ext_mean = ext_sum / static_cast<float>(std::max(1, ext_cnt));
+        const float step_h = is_dark_out ? (core_mean - ext_mean) : (ext_mean - core_mean);
+        if (step_h < step_thresh) continue;
+
+        auto pk = tools::refinePeakParabolic1D((g_raw >= 0.0f) ? grad : neg_grad, i);
+        out.valid = true;
+        out.v_mm = -half_scan_mm + pk.sub_index * dv_mm;
+        out.sharpness = pk.value / std::max(12.0f, step_h);
+        out.is_dark_out = is_dark_out;
+        return out;
+    }
+    return out;
+}
+
+struct TransverseSlice1D {
+    float u_mm = 0.0f;
+    std::vector<float> smooth;
+    std::vector<float> grad;
+    std::vector<float> neg_grad;
+};
+
+// Locate a guaranteed membrane interior seed index on the Q75 transverse profile across central slices.
+// Priority 1: fiducial centerline (v = 0) if bounded by valid first edges (handles bright-in-dark & dark-in-bright).
+// Priority 2: best bounded flat bright plateau across +/-2.60 mm (handles heavily shifted stickers).
+int findMembraneSeedIndex(const std::vector<TransverseSlice1D>& slices,
+                          float strip_w_mm,
+                          float half_scan_mm,
+                          float dv_mm) {
+    if (slices.empty() || slices[0].smooth.empty()) return 0;
+    const int n_v = static_cast<int>(slices[0].smooth.size());
+    const int n_s = static_cast<int>(slices.size());
+    const int s_lo = std::max(0, n_s / 2 - 3);
+    const int s_hi = std::min(n_s - 1, n_s / 2 + 3);
+
+    std::vector<float> q75_raw(static_cast<size_t>(n_v), 0.0f);
+    std::vector<float> col(static_cast<size_t>(s_hi - s_lo + 1), 0.0f);
+    for (int vi = 0; vi < n_v; ++vi) {
+        for (int si = s_lo; si <= s_hi; ++si) {
+            col[static_cast<size_t>(si - s_lo)] = slices[static_cast<size_t>(si)].smooth[static_cast<size_t>(vi)];
+        }
+        std::sort(col.begin(), col.end());
+        const size_t q_idx = static_cast<size_t>(std::floor(0.75 * static_cast<double>(col.size() - 1)));
+        q75_raw[static_cast<size_t>(vi)] = col[q_idx];
+    }
+    auto q75 = tools::rollGaussian1D(q75_raw, 1.0f);
+    auto q75_g = tools::derivative1D(q75);
+    std::vector<float> q75_ng(static_cast<size_t>(n_v), 0.0f);
+    for (int vi = 0; vi < n_v; ++vi) q75_ng[static_cast<size_t>(vi)] = -q75_g[static_cast<size_t>(vi)];
+
+    const int core_rad = std::max(2, static_cast<int>(std::round(0.18f * strip_w_mm / dv_mm)));
+    const int min_d = std::max(2, static_cast<int>(std::round(0.14f * strip_w_mm / dv_mm)));
+    const int max_d = std::max(min_d + 4, static_cast<int>(std::round(0.95f * strip_w_mm / dv_mm)));
+    const float w_min = 0.50f * strip_w_mm;
+    const float w_max = 1.25f * strip_w_mm;
+
+    struct SeedEval {
+        bool valid = false;
+        bool both_dark_out = false;
+        float core_mean = 0.0f;
+        float core_rough = 0.0f;
+        int mid_i = 0;
+    };
+
+    auto evalSeed = [&](int ci) -> SeedEval {
+        SeedEval ev;
+        if (ci < core_rad + 2 || ci > n_v - core_rad - 3) return ev;
+        float m_sum = 0.0f, r_sum = 0.0f;
+        int cnt = 0;
+        for (int k = ci - core_rad; k <= ci + core_rad; ++k) {
+            m_sum += q75[static_cast<size_t>(k)];
+            r_sum += std::abs(q75_g[static_cast<size_t>(k)]);
+            ++cnt;
+        }
+        ev.core_mean = m_sum / static_cast<float>(std::max(1, cnt));
+        ev.core_rough = r_sum / static_cast<float>(std::max(1, cnt));
+        auto eL = findFirstEdgeOutward1D(q75, q75_g, q75_ng, ci, -1, ev.core_mean, half_scan_mm, dv_mm, min_d, max_d);
+        auto eR = findFirstEdgeOutward1D(q75, q75_g, q75_ng, ci, +1, ev.core_mean, half_scan_mm, dv_mm, min_d, max_d);
+        if (!eL.valid || !eR.valid) return ev;
+        const float w_m = eR.v_mm - eL.v_mm;
+        if (w_m < w_min || w_m > w_max) return ev;
+        ev.valid = true;
+        ev.both_dark_out = (eL.is_dark_out && eR.is_dark_out);
+        const float mid_mm = 0.5f * (eL.v_mm + eR.v_mm);
+        ev.mid_i = clampi(static_cast<int>(std::round((mid_mm + half_scan_mm) / dv_mm)), core_rad + 2, n_v - core_rad - 3);
+        return ev;
+    };
+
+    const int center_i = n_v / 2;
+    const SeedEval c_ev = evalSeed(center_i);
+    if (c_ev.valid && c_ev.core_rough <= 4.5f && c_ev.both_dark_out) {
+        return c_ev.mid_i;
     }
 
-    std::vector<float> res;
-    res.reserve(pts.size());
-    int inl = 0;
-    for (const auto& p : pts) {
-        const float r = std::abs(p.x - static_cast<float>(a + m * static_cast<double>(p.y)));
-        res.push_back(r);
-        if (r <= 0.35f) ++inl;
+    // Priority 2: Scan +/-2.60 mm in ~0.24 mm steps for the best bounded flat membrane plateau
+    const int scan_lo = clampi(static_cast<int>(std::floor((half_scan_mm - 2.60f) / dv_mm)), core_rad + 2, n_v - core_rad - 3);
+    const int scan_hi = clampi(static_cast<int>(std::ceil((half_scan_mm + 2.60f) / dv_mm)), scan_lo, n_v - core_rad - 3);
+    const int step_ci = std::max(1, static_cast<int>(std::round(0.24f / dv_mm)));
+
+    int best_mid_i = c_ev.valid ? c_ev.mid_i : center_i;
+    float best_sc = -1e9f;
+    bool found_dark_out = false;
+    float best_dark_mean = 0.0f;
+
+    for (int ci = scan_lo; ci <= scan_hi; ci += step_ci) {
+        const SeedEval ev = evalSeed(ci);
+        if (!ev.valid) continue;
+        const float vc_mm = -half_scan_mm + static_cast<float>(ci) * dv_mm;
+        const float sc = ev.core_mean - 6.0f * ev.core_rough - 1.5f * std::abs(vc_mm) + (ev.both_dark_out ? 28.0f : 0.0f);
+        if (sc > best_sc) {
+            best_sc = sc;
+            best_mid_i = ev.mid_i;
+            found_dark_out = ev.both_dark_out;
+            best_dark_mean = ev.core_mean;
+        }
     }
-    if (inl < 4) return out;
-    std::sort(res.begin(), res.end());
-    out.valid = true;
-    out.intercept = static_cast<float>(a);
-    out.slope = static_cast<float>(m);
-    out.inliers = inl;
-    out.residual_mad = res[res.size() / 2];
-    return out;
+
+    // If centerline was a valid bright-out shaded membrane (white plastic cassette), only override if Priority 2
+    // found a genuinely brighter dark-outside membrane corridor (+25 DN)!
+    if (c_ev.valid && c_ev.core_rough <= 4.5f && !(found_dark_out && best_dark_mean > c_ev.core_mean + 25.0f)) {
+        return c_ev.mid_i;
+    }
+    return best_mid_i;
 }
 
 } // namespace
@@ -3280,232 +3395,134 @@ ResultPacket LfaComputer::compute(const ImageView& frame, const FrameMeta& meta)
                     steady_streak_ = 0;
                 }
 
-                // Stage 2a: Independent Two-Edge Robust Fits + Exact Width-Invariant Midline
-                // Samples 13 longitudinal slices across rectified metric plane H, finds 13 left edges &
-                // 13 right edges across full +/-2.5 mm & +/-8 deg sticker misalignment envelope, fits
-                // each edge independently with RANSAC + Huber IRLS, and takes the exact midline between them.
+                // Stage 2a: Homography-Rectified Parallel Lit-Corridor Snapping (fia::tools::snapCorridorEdgesInPatch)
+                // Samples 13 longitudinal slices directly through the exact 4-fiducial metric homography H
+                // (removing camera tilt & perspective trapezoid distortion; Red channel for Magenta conjugates
+                // so C/T bands stay transparent), finds the guaranteed membrane interior seed (supporting up to
+                // +/-2.5 mm sticker shift), and snaps both opposing lit-corridor walls outward with parallel=true
+                // using ContinuousRadonNewton (saturated Local Radon first-ridge + coupled 3x3 Catmull-Rom Newton).
                 const auto& H = sf_model_up.metric_to_img;
                 const float strip_w_mm = std::max(1.0f, cfg_.strip_width_mm);
                 const float strip_l_mm = std::max(4.0f, cfg_.strip_length_mm);
                 const float half_w_mm = 0.5f * strip_w_mm;
-                constexpr float kMaxShiftMm = 2.65f;
                 const float half_scan_mm = half_w_mm + 3.25f;
                 const float dv_step = 0.12f;
                 const int n_v = clampi(static_cast<int>(std::round(2.0f * half_scan_mm / dv_step)) + 1, 55, 111);
                 const float dv_mm = (2.0f * half_scan_mm) / static_cast<float>(n_v - 1);
-                const float half_w_idx = half_w_mm / dv_mm;
 
                 constexpr int kSlices = 13;
                 const float u_span = 0.42f * strip_l_mm;
-                std::vector<Point2f> pts_L, pts_R;
-                pts_L.reserve(kSlices);
-                pts_R.reserve(kSlices);
-                std::vector<float> sharps;
-                sharps.reserve(kSlices);
+                const bool use_red_for_edges =
+                    (cfg_.conjugate_color == LfaConjugateColor::Magenta) &&
+                    (frame.format == PixelFormat::RGBA8 || frame.format == PixelFormat::RGB8 ||
+                     frame.format == PixelFormat::BGRA8);
+                const int bpp_e = (frame.format == PixelFormat::RGB8) ? 3 : 4;
+                const int r_ch_e = (frame.format == PixelFormat::BGRA8) ? 2 : 0;
+                auto sampleEdgeCh = [&](float x, float y) -> float {
+                    if (!use_red_for_edges) return sampleBilinearClamped(gray, x, y);
+                    const float fx = clampf(x, 0.0f, static_cast<float>(frame.width - 1));
+                    const float fy = clampf(y, 0.0f, static_cast<float>(frame.height - 1));
+                    const int x0 = static_cast<int>(std::floor(fx));
+                    const int y0 = static_cast<int>(std::floor(fy));
+                    const int x1 = std::min(x0 + 1, frame.width - 1);
+                    const int y1 = std::min(y0 + 1, frame.height - 1);
+                    const float ax = fx - static_cast<float>(x0);
+                    const float ay = fy - static_cast<float>(y0);
+                    const uint8_t* r0 = frame.data + static_cast<size_t>(y0) * frame.stride_bytes;
+                    const uint8_t* r1 = frame.data + static_cast<size_t>(y1) * frame.stride_bytes;
+                    const float v00 = static_cast<float>(r0[static_cast<size_t>(x0) * bpp_e + r_ch_e]);
+                    const float v10 = static_cast<float>(r0[static_cast<size_t>(x1) * bpp_e + r_ch_e]);
+                    const float v01 = static_cast<float>(r1[static_cast<size_t>(x0) * bpp_e + r_ch_e]);
+                    const float v11 = static_cast<float>(r1[static_cast<size_t>(x1) * bpp_e + r_ch_e]);
+                    return (1.0f - ax) * (1.0f - ay) * v00 + ax * (1.0f - ay) * v10 +
+                           (1.0f - ax) * ay * v01 + ax * ay * v11;
+                };
 
+                ImageF32 edge_patch(kSlices, n_v, 0.0f);
+                std::vector<TransverseSlice1D> slices(kSlices);
                 std::vector<float> vprof(static_cast<size_t>(n_v), 0.0f);
-                std::vector<float> neg_grad(static_cast<size_t>(n_v), 0.0f);
-                const int w_half_i = std::max(3, static_cast<int>(std::round(half_w_idx)));
-                const int edge_tol_i = std::max(2, static_cast<int>(std::round(0.28f * half_w_idx)));
-                const int inner_rad_i = std::max(2, static_cast<int>(std::round(0.65f * half_w_idx)));
-                const int flank_len_i = std::max(3, static_cast<int>(std::round(0.45f * half_w_idx)));
-                const int ci_lo = clampi(static_cast<int>(std::floor((half_scan_mm - kMaxShiftMm) / dv_mm)), w_half_i + 3, n_v - w_half_i - 4);
-                const int ci_hi = clampi(static_cast<int>(std::ceil((half_scan_mm + kMaxShiftMm) / dv_mm)), ci_lo, n_v - w_half_i - 4);
-
                 for (int si = 0; si < kSlices; ++si) {
                     const float frac = -1.0f + 2.0f * static_cast<float>(si) / static_cast<float>(kSlices - 1);
                     const float u_k = frac * u_span;
-
-                    // Average 3 tiny longitudinal sub-samples (-0.20, 0, +0.20 mm) to cut shot noise by sqrt(3)
                     for (int vi = 0; vi < n_v; ++vi) {
                         const float vm = -half_scan_mm + static_cast<float>(vi) * dv_mm;
                         const Point2f p0 = H.map({u_k - 0.20f, vm});
                         const Point2f p1 = H.map({u_k,         vm});
                         const Point2f p2 = H.map({u_k + 0.20f, vm});
-                        vprof[static_cast<size_t>(vi)] = (
-                            sampleBilinearClamped(gray, p0.x, p0.y) +
-                            sampleBilinearClamped(gray, p1.x, p1.y) +
-                            sampleBilinearClamped(gray, p2.x, p2.y)) * (1.0f / 3.0f);
+                        const float v_avg = (
+                            sampleEdgeCh(p0.x, p0.y) +
+                            sampleEdgeCh(p1.x, p1.y) +
+                            sampleEdgeCh(p2.x, p2.y)) * (1.0f / 3.0f);
+                        vprof[static_cast<size_t>(vi)] = v_avg;
+                        edge_patch.at(si, vi) = v_avg;
                     }
-
-                    auto smooth = tools::rollGaussian1D(vprof, 1.4f);
-                    auto grad = tools::derivative1D(smooth);
-                    for (int vi = 0; vi < n_v; ++vi) neg_grad[static_cast<size_t>(vi)] = -grad[static_cast<size_t>(vi)];
-
-                    // Coarse bright-corridor + twin-edge match over full +/-2.65 mm transverse range
-                    int best_ci = n_v / 2;
-                    float best_c_score = -1e9f;
-                    for (int ci = ci_lo; ci <= ci_hi; ++ci) {
-                        const int li = ci - w_half_i;
-                        const int ri = ci + w_half_i;
-                        float in_sum = 0.0f;
-                        int in_cnt = 0;
-                        for (int k = ci - inner_rad_i; k <= ci + inner_rad_i; ++k) {
-                            in_sum += smooth[static_cast<size_t>(k)];
-                            ++in_cnt;
-                        }
-                        const float in_mean = in_sum / static_cast<float>(std::max(1, in_cnt));
-
-                        float out_sum = 0.0f;
-                        int out_cnt = 0;
-                        for (int k = std::max(0, li - flank_len_i); k <= std::max(0, li - 2); ++k) {
-                            out_sum += smooth[static_cast<size_t>(k)];
-                            ++out_cnt;
-                        }
-                        for (int k = std::min(n_v - 1, ri + 2); k <= std::min(n_v - 1, ri + flank_len_i); ++k) {
-                            out_sum += smooth[static_cast<size_t>(k)];
-                            ++out_cnt;
-                        }
-                        const float out_mean = out_sum / static_cast<float>(std::max(1, out_cnt));
-
-                        float rise_l = 0.0f, fall_l = 0.0f;
-                        for (int k = std::max(2, li - edge_tol_i); k <= std::min(n_v - 3, li + edge_tol_i); ++k) {
-                            const float g = grad[static_cast<size_t>(k)];
-                            if (g > rise_l) rise_l = g;
-                            if (-g > fall_l) fall_l = -g;
-                        }
-                        float fall_r = 0.0f, rise_r = 0.0f;
-                        for (int k = std::max(2, ri - edge_tol_i); k <= std::min(n_v - 3, ri + edge_tol_i); ++k) {
-                            const float g = grad[static_cast<size_t>(k)];
-                            if (-g > fall_r) fall_r = -g;
-                            if (g > rise_r) rise_r = g;
-                        }
-
-                        const float dark_sc = std::max(0.0f, in_mean - out_mean) * 0.35f +
-                                              2.0f * std::min(rise_l, fall_r) + 0.5f * (rise_l + fall_r);
-                        const float bright_sc = std::max(0.0f, out_mean - in_mean) * 0.25f +
-                                                1.4f * std::min(fall_l, rise_r) + 0.35f * (fall_l + rise_r);
-                        const float v_c_mm = -half_scan_mm + static_cast<float>(ci) * dv_mm;
-                        const float prior = 0.88f + 0.12f * std::exp(-0.5f * (v_c_mm * v_c_mm) / (3.0f * 3.0f));
-                        const float sc = std::max(dark_sc, bright_sc) * prior;
-                        if (sc > best_c_score) {
-                            best_c_score = sc;
-                            best_ci = ci;
-                        }
-                    }
-
-                    // Local sub-step left & right edge detection around best_ci (supports all 3 wall optics)
-                    const int l_lo = clampi(static_cast<int>(std::floor(static_cast<float>(best_ci) - 1.32f * half_w_idx)), 2, best_ci - 2);
-                    const int l_hi = clampi(static_cast<int>(std::ceil(static_cast<float>(best_ci) - 0.65f * half_w_idx)), l_lo + 1, best_ci - 1);
-                    const int r_lo = clampi(static_cast<int>(std::floor(static_cast<float>(best_ci) + 0.65f * half_w_idx)), best_ci + 1, n_v - 4);
-                    const int r_hi = clampi(static_cast<int>(std::ceil(static_cast<float>(best_ci) + 1.32f * half_w_idx)), r_lo + 1, n_v - 3);
-
-                    int l_pos_i = l_lo, l_neg_i = l_lo;
-                    float l_pos_g = -1e9f, l_neg_g = 1e9f;
-                    for (int i = l_lo; i <= l_hi; ++i) {
-                        const float g = grad[static_cast<size_t>(i)];
-                        if (g > l_pos_g) { l_pos_g = g; l_pos_i = i; }
-                        if (g < l_neg_g) { l_neg_g = g; l_neg_i = i; }
-                    }
-                    int r_neg_i = r_lo, r_pos_i = r_lo;
-                    float r_neg_g = 1e9f, r_pos_g = -1e9f;
-                    for (int i = r_lo; i <= r_hi; ++i) {
-                        const float g = grad[static_cast<size_t>(i)];
-                        if (g < r_neg_g) { r_neg_g = g; r_neg_i = i; }
-                        if (g > r_pos_g) { r_pos_g = g; r_pos_i = i; }
-                    }
-
-                    const float l_dark_mag = std::max(0.0f, l_pos_g);
-                    const float l_bright_mag = std::max(0.0f, -l_neg_g);
-                    const float r_dark_mag = std::max(0.0f, -r_neg_g);
-                    const float r_bright_mag = std::max(0.0f, r_pos_g);
-                    const bool l_is_dark = (l_dark_mag >= 2.2f && l_dark_mag >= 0.40f * l_bright_mag) || (l_dark_mag >= l_bright_mag);
-                    const bool r_is_dark = (r_dark_mag >= 2.2f && r_dark_mag >= 0.40f * r_bright_mag) || (r_dark_mag >= r_bright_mag);
-                    const float l_mag = l_is_dark ? l_dark_mag : l_bright_mag;
-                    const float r_mag = r_is_dark ? r_dark_mag : r_bright_mag;
-                    const int best_l = l_is_dark ? l_pos_i : l_neg_i;
-                    const int best_r = r_is_dark ? r_neg_i : r_pos_i;
-
-                    // Interior membrane mean around best_ci
-                    float inner_sum = 0.0f;
-                    int inner_cnt = 0;
-                    const int in_a = clampi(best_ci - inner_rad_i, 0, n_v - 1);
-                    const int in_b = clampi(best_ci + inner_rad_i, in_a, n_v - 1);
-                    for (int i = in_a; i <= in_b; ++i) {
-                        inner_sum += smooth[static_cast<size_t>(i)];
-                        ++inner_cnt;
-                    }
-                    const float inner_mean = inner_sum / static_cast<float>(std::max(1, inner_cnt));
-
-                    auto wallStep = [&](int edge_i, bool is_left, bool is_dark) -> float {
-                        const int span = std::max(3, static_cast<int>(0.45f * half_w_idx));
-                        const int a = is_left ? clampi(edge_i - span, 0, edge_i) : edge_i;
-                        const int b = is_left ? edge_i : clampi(edge_i + span, edge_i, n_v - 1);
-                        float ext = inner_mean;
-                        for (int i = a; i <= b; ++i) {
-                            ext = is_dark ? std::min(ext, smooth[static_cast<size_t>(i)])
-                                          : std::max(ext, smooth[static_cast<size_t>(i)]);
-                        }
-                        return is_dark ? (inner_mean - ext) : (ext - inner_mean);
-                    };
-
-                    const float c_l = wallStep(best_l, true, l_is_dark);
-                    const float c_r = wallStep(best_r, false, r_is_dark);
-                    const bool l_ok = (l_mag >= 1.0f && c_l >= 4.0f);
-                    const bool r_ok = (r_mag >= 1.0f && c_r >= 4.0f);
-
-                    float v_l_mm = 0.0f, v_r_mm = 0.0f;
-                    float s_l = 0.0f, s_r = 0.0f;
-                    if (l_ok) {
-                        auto pk_l = tools::refinePeakParabolic1D(l_is_dark ? grad : neg_grad, best_l);
-                        v_l_mm = -half_scan_mm + pk_l.sub_index * dv_mm;
-                        s_l = pk_l.value / std::max(12.0f, c_l);
-                        pts_L.push_back({v_l_mm, u_k});
-                    }
-                    if (r_ok) {
-                        auto pk_r = tools::refinePeakParabolic1D(r_is_dark ? neg_grad : grad, best_r);
-                        v_r_mm = -half_scan_mm + pk_r.sub_index * dv_mm;
-                        s_r = pk_r.value / std::max(12.0f, c_r);
-                        pts_R.push_back({v_r_mm, u_k});
-                    }
-                    if (l_ok && r_ok) {
-                        const float w_meas = v_r_mm - v_l_mm;
-                        if (w_meas > 0.65f * strip_w_mm && w_meas < 1.45f * strip_w_mm) {
-                            sharps.push_back(0.5f * (s_l + s_r));
-                        }
-                    }
+                    auto& sl = slices[static_cast<size_t>(si)];
+                    sl.u_mm = u_k;
+                    sl.smooth = tools::rollGaussian1D(vprof, 1.4f);
                 }
 
-                const EdgeLineFit fit_L = fitStripEdgeLineHuber(pts_L, 0.16f);
-                const EdgeLineFit fit_R = fitStripEdgeLineHuber(pts_R, 0.16f);
+                // Locate guaranteed bright-membrane interior seed (handles +/-2.5 mm shifted stickers!)
+                const int seed_0 = findMembraneSeedIndex(slices, strip_w_mm, half_scan_mm, dv_mm);
+                const float seed_v_mm = -half_scan_mm + static_cast<float>(seed_0) * dv_mm;
+
+                tools::EdgeSnapConfig es_cfg;
+                es_cfg.method = tools::EdgeSnapMethod::ContinuousRadonNewton;
+                es_cfg.input_mode = tools::EdgeInputMode::RawIntensity;
+                es_cfg.polarity = tools::EdgePolarity::StartAny;
+                es_cfg.nearest_edge = true;
+                es_cfg.parallel = true; // Strictly parallel lit-corridor co-optimization in homography plane H!
+                es_cfg.max_angle_deg = 8.5f;
+                es_cfg.angle_steps = 11;
+                es_cfg.min_offset = 0.14f * strip_w_mm;
+                es_cfg.max_offset = 0.95f * strip_w_mm;
+                es_cfg.step_v = dv_mm;
+                es_cfg.smooth_sigma_steps = 1.4f;
+                es_cfg.outer_step_lo = 0.15f;
+                es_cfg.outer_step_hi = 0.55f;
+                es_cfg.edge_saturation = 22.0f;
+                es_cfg.spatial_window = tools::SpatialWindowMode::TukeyTaper;
+                es_cfg.tukey_taper_frac = 0.25f;
+                es_cfg.endpoint_floor = 0.25f;
+                es_cfg.robust_mode = tools::RobustWeightMode::Cauchy;
+                es_cfg.robust_delta = 0.25f;
+                es_cfg.consistency_weighting = true;
+                es_cfg.min_corridor_width = 0.50f * strip_w_mm;
+                es_cfg.max_corridor_width = 1.25f * strip_w_mm;
+
+                const auto cor = tools::snapCorridorEdgesInPatch(
+                    edge_patch, 2.0f * u_span, -half_scan_mm, dv_mm, seed_v_mm, es_cfg);
+
                 bool edge_fit_ok = false;
                 float raw_dv_mm = 0.0f;
                 float raw_dtheta_deg = 0.0f;
+                float med_sharp = 0.28f;
 
-                if (fit_L.valid && fit_R.valid) {
-                    const float w_fit = fit_R.intercept - fit_L.intercept;
-                    const float slope_diff = std::abs(fit_R.slope - fit_L.slope);
-                    if (w_fit >= 0.65f * strip_w_mm && w_fit <= 1.45f * strip_w_mm && slope_diff <= 0.08f) {
-                        // Exact width-invariant midline between independent left & right robust edge fits!
-                        raw_dv_mm = 0.5f * (fit_L.intercept + fit_R.intercept);
-                        raw_dtheta_deg = std::atan(0.5f * (fit_L.slope + fit_R.slope)) * kRadToDeg;
+                if (cor.valid) {
+                    raw_dv_mm = cor.mid_offset;
+                    raw_dtheta_deg = cor.mid_angle_deg;
+                    edge_fit_ok = true;
+                    const float s_l = cor.left.edge_strength / std::max(12.0f, cor.left.step_contrast);
+                    const float s_r = cor.right.edge_strength / std::max(12.0f, cor.right.step_contrast);
+                    med_sharp = std::max(0.18f, 0.5f * (s_l + s_r));
+                } else {
+                    // Single-wall fallback if one corridor wall is completely destroyed
+                    const auto rL = tools::snapSingleEdgeInPatch(edge_patch, 2.0f * u_span, -half_scan_mm, dv_mm, seed_v_mm, -1, es_cfg);
+                    const auto rR = tools::snapSingleEdgeInPatch(edge_patch, 2.0f * u_span, -half_scan_mm, dv_mm, seed_v_mm, +1, es_cfg);
+                    if (rL.valid && (!rR.valid || rL.uniformity >= rR.uniformity)) {
+                        raw_dv_mm = rL.offset + half_w_mm;
+                        raw_dtheta_deg = rL.angle_deg;
+                        med_sharp = std::max(0.18f, rL.edge_strength / std::max(12.0f, rL.step_contrast));
                         edge_fit_ok = true;
-                    } else {
-                        // Fallback if one side was corrupted by shadow/artifact: pick higher-inlier side +/- W/2
-                        const bool pick_L = (fit_L.inliers > fit_R.inliers) ||
-                            (fit_L.inliers == fit_R.inliers && fit_L.residual_mad <= fit_R.residual_mad);
-                        raw_dv_mm = pick_L ? (fit_L.intercept + half_w_mm) : (fit_R.intercept - half_w_mm);
-                        raw_dtheta_deg = std::atan(pick_L ? fit_L.slope : fit_R.slope) * kRadToDeg;
+                    } else if (rR.valid) {
+                        raw_dv_mm = rR.offset - half_w_mm;
+                        raw_dtheta_deg = rR.angle_deg;
+                        med_sharp = std::max(0.18f, rR.edge_strength / std::max(12.0f, rR.step_contrast));
                         edge_fit_ok = true;
                     }
-                } else if (fit_L.valid) {
-                    raw_dv_mm = fit_L.intercept + half_w_mm;
-                    raw_dtheta_deg = std::atan(fit_L.slope) * kRadToDeg;
-                    edge_fit_ok = true;
-                } else if (fit_R.valid) {
-                    raw_dv_mm = fit_R.intercept - half_w_mm;
-                    raw_dtheta_deg = std::atan(fit_R.slope) * kRadToDeg;
-                    edge_fit_ok = true;
                 }
 
                 raw_dv_mm = clampf(raw_dv_mm, -2.60f, 2.60f);
                 raw_dtheta_deg = clampf(raw_dtheta_deg, -8.5f, 8.5f);
-
-                float med_sharp = 0.28f;
-                if (!sharps.empty()) {
-                    std::sort(sharps.begin(), sharps.end());
-                    med_sharp = std::max(0.18f, sharps[sharps.size() / 2]);
-                }
 
                 // Stage 2b: Longitudinal Control-Line Registration along the Fitted Midline
                 // Uses fiducial-predicted initial guess ctrl_exp_u_mm, 5-row transverse averaging,

@@ -11,8 +11,13 @@ add_library(fia_tools STATIC
     tools/src/color.cpp
     tools/src/color_calib.cpp
     tools/src/geometry.cpp
+    tools/src/edge_snap.cpp
+    tools/src/snap_engine.cpp
+    tools/src/blob_snap.cpp
     tools/src/filter.cpp
     tools/src/signal.cpp
+    tools/src/morphology.cpp
+    tools/src/roi.cpp
 )
 
 target_include_directories(fia_tools PUBLIC

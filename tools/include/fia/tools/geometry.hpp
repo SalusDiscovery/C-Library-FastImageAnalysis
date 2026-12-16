@@ -3,10 +3,35 @@
 #include "fia/tools/result.hpp"
 #include "fia/tools/types.hpp"
 
+#include <array>
 #include <vector>
 
 namespace fia {
 namespace tools {
+
+// 3x3 Projective Homography solved via 4-point DLT.
+struct Homography3x3 {
+    bool valid = false;
+    double h[9] = {1, 0, 0, 0, 1, 0, 0, 0, 1};
+
+    bool solveFrom4Points(const std::array<Point2f, 4>& src,
+                          const std::array<Point2f, 4>& dst);
+    Point2f map(Point2f p) const;
+
+    // Build rectified-space -> raw-image homography from 4 raw-image corners [TL, TR, BL, BR]
+    // defining a centered ideal rectangle [-rect_w/2, +rect_w/2] x [-rect_h/2, +rect_h/2].
+    // When rect_w <= 0 or rect_h <= 0, automatically uses mean opposing pixel edge lengths of the quad.
+    static Homography3x3 fromRectToQuad(const std::array<Point2f, 4>& quad_tl_tr_bl_br,
+                                        float rect_w = 0.0f,
+                                        float rect_h = 0.0f);
+};
+
+// Bilinearly warp a 4-corner perspective quad [TL, TR, BL, BR] from `src` into an orthographic
+// rectified crop of dimensions (out_w x out_h).
+ImageF32 sampleRectifiedQuad(const ImageF32& src,
+                             const std::array<Point2f, 4>& quad_tl_tr_bl_br,
+                             int out_w,
+                             int out_h);
 
 // Transform a point in canonical oriented patch coordinates (0..patch_w-1, 0..patch_h-1)
 // back to oriented source image pixel coordinates.

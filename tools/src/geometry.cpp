@@ -189,5 +189,145 @@ std::vector<float> resampleLinear1D(const std::vector<float>& src, int target_le
     return dst;
 }
 
+namespace {
+
+bool solveLinear8x8(std::vector<std::vector<double>> A,
+                    std::vector<double> b,
+                    std::vector<double>& x) {
+    const size_t n = A.size();
+    x.assign(n, 0.0);
+    for (size_t col = 0; col < n; ++col) {
+        size_t piv = col;
+        double max_a = std::abs(A[col][col]);
+        for (size_t r = col + 1; r < n; ++r) {
+            const double v = std::abs(A[r][col]);
+            if (v > max_a) {
+                max_a = v;
+                piv = r;
+            }
+        }
+        if (max_a < 1e-12) return false;
+        if (piv != col) {
+            std::swap(A[piv], A[col]);
+            std::swap(b[piv], b[col]);
+        }
+        const double diag = A[col][col];
+        for (size_t c = col; c < n; ++c) A[col][c] /= diag;
+        b[col] /= diag;
+        for (size_t r = 0; r < n; ++r) {
+            if (r == col) continue;
+            const double f = A[r][col];
+            if (std::abs(f) < 1e-15) continue;
+            for (size_t c = col; c < n; ++c) A[r][c] -= f * A[col][c];
+            b[r] -= f * b[col];
+        }
+    }
+    x = std::move(b);
+    return true;
+}
+
+} // namespace
+
+bool Homography3x3::solveFrom4Points(const std::array<Point2f, 4>& src,
+                                     const std::array<Point2f, 4>& dst) {
+    valid = false;
+    std::vector<std::vector<double>> A(8, std::vector<double>(8, 0.0));
+    std::vector<double> rhs(8, 0.0);
+    for (size_t i = 0; i < 4; ++i) {
+        const double x = static_cast<double>(src[i].x);
+        const double y = static_cast<double>(src[i].y);
+        const double u = static_cast<double>(dst[i].x);
+        const double v = static_cast<double>(dst[i].y);
+        const size_t r0 = 2 * i;
+        const size_t r1 = 2 * i + 1;
+        A[r0] = {x, y, 1.0, 0.0, 0.0, 0.0, -u * x, -u * y};
+        rhs[r0] = u;
+        A[r1] = {0.0, 0.0, 0.0, x, y, 1.0, -v * x, -v * y};
+        rhs[r1] = v;
+    }
+    std::vector<double> sol;
+    if (!solveLinear8x8(A, rhs, sol)) return false;
+    for (size_t i = 0; i < 8; ++i) h[i] = sol[i];
+    h[8] = 1.0;
+    valid = true;
+    return true;
+}
+
+Point2f Homography3x3::map(Point2f p) const {
+    const double x = static_cast<double>(p.x);
+    const double y = static_cast<double>(p.y);
+    const double w = h[6] * x + h[7] * y + h[8];
+    if (std::abs(w) < 1e-12) return {0.0f, 0.0f};
+    return {
+        static_cast<float>((h[0] * x + h[1] * y + h[2]) / w),
+        static_cast<float>((h[3] * x + h[4] * y + h[5]) / w)
+    };
+}
+
+Homography3x3 Homography3x3::fromRectToQuad(const std::array<Point2f, 4>& quad_tl_tr_bl_br,
+                                            float rect_w,
+                                            float rect_h) {
+    Homography3x3 H;
+    const auto& tl = quad_tl_tr_bl_br[0];
+    const auto& tr = quad_tl_tr_bl_br[1];
+    const auto& bl = quad_tl_tr_bl_br[2];
+    const auto& br = quad_tl_tr_bl_br[3];
+    if (rect_w <= 0.0f) {
+        const float w_top = std::hypot(tr.x - tl.x, tr.y - tl.y);
+        const float w_bot = std::hypot(br.x - bl.x, br.y - bl.y);
+        rect_w = 0.5f * (w_top + w_bot);
+    }
+    if (rect_h <= 0.0f) {
+        const float h_lft = std::hypot(bl.x - tl.x, bl.y - tl.y);
+        const float h_rgt = std::hypot(br.x - tr.x, br.y - tr.y);
+        rect_h = 0.5f * (h_lft + h_rgt);
+    }
+    if (rect_w < 1e-3f || rect_h < 1e-3f) return H;
+    const float hw = 0.5f * rect_w;
+    const float hh = 0.5f * rect_h;
+    const std::array<Point2f, 4> rect_pts = {{
+        {-hw, -hh}, {+hw, -hh}, {-hw, +hh}, {+hw, +hh}
+    }};
+    H.solveFrom4Points(rect_pts, quad_tl_tr_bl_br);
+    return H;
+}
+
+ImageF32 sampleRectifiedQuad(const ImageF32& src,
+                             const std::array<Point2f, 4>& quad_tl_tr_bl_br,
+                             int out_w,
+                             int out_h) {
+    if (src.empty() || out_w <= 0 || out_h <= 0) return {};
+    const Homography3x3 H = Homography3x3::fromRectToQuad(quad_tl_tr_bl_br,
+                                                          static_cast<float>(out_w),
+                                                          static_cast<float>(out_h));
+    if (!H.valid) return {};
+    ImageF32 out(out_w, out_h, 0.0f);
+    const float hw = 0.5f * static_cast<float>(out_w - 1);
+    const float hh = 0.5f * static_cast<float>(out_h - 1);
+    for (int y = 0; y < out_h; ++y) {
+        float* row = out.row(y);
+        const float ry = static_cast<float>(y) - hh;
+        for (int x = 0; x < out_w; ++x) {
+            const float rx = static_cast<float>(x) - hw;
+            const Point2f ip = H.map({rx, ry});
+            const float fx = std::max(0.0f, std::min(static_cast<float>(src.width - 1), ip.x));
+            const float fy = std::max(0.0f, std::min(static_cast<float>(src.height - 1), ip.y));
+            const int x0 = static_cast<int>(std::floor(fx));
+            const int y0 = static_cast<int>(std::floor(fy));
+            const int x1 = std::min(x0 + 1, src.width - 1);
+            const int y1 = std::min(y0 + 1, src.height - 1);
+            const float ax = fx - static_cast<float>(x0);
+            const float ay = fy - static_cast<float>(y0);
+            const float v00 = src.at(x0, y0);
+            const float v10 = src.at(x1, y0);
+            const float v01 = src.at(x0, y1);
+            const float v11 = src.at(x1, y1);
+            row[x] = (1.0f - ax) * (1.0f - ay) * v00 + ax * (1.0f - ay) * v10 +
+                     (1.0f - ax) * ay * v01 + ax * ay * v11;
+        }
+    }
+    return out;
+}
+
 } // namespace tools
 } // namespace fia

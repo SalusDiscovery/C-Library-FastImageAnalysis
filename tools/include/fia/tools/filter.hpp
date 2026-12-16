@@ -130,5 +130,41 @@ std::vector<RidgeCandidate> detectDarkRidgesMultiScale(
     const ImageF32* flank_brightness_img = nullptr,
     float min_flank_brightness = 0.0f);
 
+// Pre-computed isotropic 2D Gaussian-smoothed intensity & Scharr vector gradient field (Gx, Gy)
+// on an optional sub-ROI of an image. Allows O(1) exact directional gradient evaluation along
+// any boundary normal (G . N) or tangent (G x T) and reuse across multiple blobs/circles.
+struct GradientField2D {
+    int roi_x = 0;       // Origin offset in full source image coordinates
+    int roi_y = 0;
+    int width = 0;       // Dimensions of the stored ROI
+    int height = 0;
+    float sigma = 1.1f;  // Gaussian smoothing sigma used prior to differentiation
+    ImageF32 gx;         // dI/dx (intensity per pixel)
+    ImageF32 gy;         // dI/dy (intensity per pixel)
+    ImageF32 smooth;     // Gaussian-smoothed intensity
+
+    bool empty() const { return width <= 0 || height <= 0 || gx.empty() || gy.empty(); }
+    bool covers(float x, float y, float margin = 0.0f) const;
+
+    // Bilinearly sample 2D gradient vector (Gx, Gy) at full-image coordinates (x, y).
+    Point2f sampleGrad(float x, float y) const;
+
+    // Bilinearly sample Gaussian-smoothed intensity at full-image coordinates (x, y).
+    float sampleSmooth(float x, float y) const;
+
+    // Exact directional derivative along `unit_normal`: G(x, y) . N.
+    float sampleNormalGrad(float x, float y, Point2f unit_normal) const;
+
+    // Equivalent tangent cross form (for positive-area winding in image coords +y down):
+    // G(x, y) x T = Gx * ty - Gy * tx == G . N_out.
+    float sampleCrossTangent(float x, float y, Point2f unit_tangent) const;
+};
+
+// Compute isotropic 2D GradientField2D on `roi` (or full image if `roi.empty()`).
+// Internally pads by ceil(3*sigma)+1 inside `img` so ROI borders have no smoothing artifacts.
+GradientField2D computeGradientField2D(const ImageF32& img,
+                                       float sigma = 1.1f,
+                                       Rect roi = {});
+
 } // namespace tools
 } // namespace fia

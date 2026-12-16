@@ -1,0 +1,352 @@
+# Vector ROI constructors (Currency 3), Composable + Feature Specs, and Parallel Region Measurement (data.table)
+
+# ============================================================================
+# Vector ROI Constructors (Unified (0, 0) upper-left (x, y) Coordinates)
+# ============================================================================
+
+.make_roi <- function(kind, id = 0L, label = "", role = "", color = "#22c55e", dashed = FALSE,
+                      x = 0, y = 0, width = 0, height = 0, rx = 0, ry = 0, angle_deg = 0,
+                      points = data.table::data.table(x = numeric(0), y = numeric(0))) {
+  if (!data.table::is.data.table(points)) {
+    if (is.matrix(points)) {
+      points <- data.table::data.table(x = as.numeric(points[, 1]), y = as.numeric(points[, 2]))
+    } else if (is.list(points) && all(c("x", "y") %in% names(points))) {
+      points <- data.table::data.table(x = as.numeric(points$x), y = as.numeric(points$y))
+    }
+  }
+  structure(
+    list(id = as.integer(id), kind = kind, label = as.character(label), role = as.character(role),
+         color = as.character(color), dashed = isTRUE(dashed),
+         x = as.numeric(x), y = as.numeric(y), width = as.numeric(width), height = as.numeric(height),
+         rx = as.numeric(rx), ry = as.numeric(ry), angle_deg = as.numeric(angle_deg),
+         points = points),
+    class = c("fia_roi", "list")
+  )
+}
+
+#' @export
+fia_roi_point <- function(x, y, id = 0L, label = "", role = "", color = "#ef4444") {
+  .make_roi("point", id = id, label = label, role = role, color = color, x = x, y = y)
+}
+
+#' @export
+fia_roi_line <- function(p1, p2, id = 0L, label = "", role = "", color = "#38bdf8", dashed = FALSE) {
+  pts <- data.table::data.table(x = c(as.numeric(p1[1]), as.numeric(p2[1])),
+                                y = c(as.numeric(p1[2]), as.numeric(p2[2])))
+  .make_roi("line", id = id, label = label, role = role, color = color, dashed = dashed, points = pts)
+}
+
+#' @export
+fia_roi_polyline <- function(points, id = 0L, label = "", role = "", color = "#facc15", dashed = FALSE) {
+  .make_roi("polyline", id = id, label = label, role = role, color = color, dashed = dashed, points = points)
+}
+
+#' @export
+fia_roi_polygon <- function(points, id = 0L, label = "", role = "", color = "#22c55e", dashed = FALSE) {
+  .make_roi("polygon", id = id, label = label, role = role, color = color, dashed = dashed, points = points)
+}
+
+#' @export
+fia_roi_rect <- function(x, y, width, height, id = 0L, label = "", role = "", color = "#22c55e", dashed = FALSE) {
+  .make_roi("rect", id = id, label = label, role = role, color = color, dashed = dashed,
+            x = x, y = y, width = width, height = height)
+}
+
+#' @export
+fia_roi_circle <- function(cx, cy, radius, id = 0L, label = "", role = "", color = "#38bdf8", dashed = FALSE) {
+  .make_roi("circle", id = id, label = label, role = role, color = color, dashed = dashed,
+            x = cx, y = cy, rx = radius, ry = radius)
+}
+
+#' @export
+fia_roi_ellipse <- function(cx, cy, rx, ry, angle_deg = 0, id = 0L, label = "", role = "",
+                            color = "#a855f7", dashed = FALSE) {
+  .make_roi("ellipse", id = id, label = label, role = role, color = color, dashed = dashed,
+            x = cx, y = cy, rx = rx, ry = ry, angle_deg = angle_deg)
+}
+
+#' Group Multiple `fia_roi` Objects into a `fia_roi_set`
+#' @export
+fia_roi_set <- function(...) {
+  items <- list(...)
+  if (length(items) == 1L && is.list(items[[1]]) && !inherits(items[[1]], "fia_roi")) {
+    items <- items[[1]]
+  }
+  structure(items, class = c("fia_roi_set", "list"))
+}
+
+#' @export
+print.fia_roi <- function(x, ...) {
+  cat(sprintf("<fia_roi:%s> id=%d label='%s' role='%s'\n", x$kind, x$id, x$label, x$role))
+  invisible(x)
+}
+
+#' @export
+print.fia_roi_set <- function(x, ...) {
+  kinds <- table(vapply(x, function(r) r$kind %||% "unknown", character(1)))
+  ks <- paste(sprintf("%s=%d", names(kinds), as.integer(kinds)), collapse = ", ")
+  cat(sprintf("<fia_roi_set> %d ROIs (%s)\n", length(x), ks))
+  invisible(x)
+}
+
+# ============================================================================
+# Composable `+` Region Feature Specification (`fia_features()`)
+# ============================================================================
+
+#' Create an Empty Composable Region Feature Specification
+#'
+#' Compose feature groups with `+`:
+#' `fia_features() + fia_feat_shape() + fia_feat_intensity(c("mean", "sd", "median")) + fia_feat_moments()`
+#' @export
+fia_features <- function() {
+  structure(
+    list(
+      shape = character(0),
+      intensity = character(0),
+      moments = FALSE,
+      custom = list()
+    ),
+    class = "fia_features"
+  )
+}
+
+#' Add Shape Features to a `fia_features()` Specification
+#' @export
+fia_feat_shape <- function(cols = c("area", "perimeter", "centroid_x", "centroid_y",
+                                    "bbox_x", "bbox_y", "bbox_w", "bbox_h",
+                                    "major_axis", "minor_axis", "angle_deg",
+                                    "eccentricity", "circularity", "solidity",
+                                    "extent", "equiv_diameter")) {
+  structure(list(type = "shape", cols = cols), class = "fia_feature_term")
+}
+
+#' Add Intensity & Quantile Features to a `fia_features()` Specification
+#' @export
+fia_feat_intensity <- function(cols = c("mean", "sd", "median", "mad", "min_val", "max_val", "sum",
+                                        "q05", "q10", "q25", "q75", "q90", "q95")) {
+  # Friendly aliases min/max -> min_val/max_val
+  cols <- sub("^min$", "min_val", cols)
+  cols <- sub("^max$", "max_val", cols)
+  structure(list(type = "intensity", cols = cols), class = "fia_feature_term")
+}
+
+#' Add Intensity-Weighted Centroid Moments to a `fia_features()` Specification
+#' @export
+fia_feat_moments <- function() {
+  structure(list(type = "moments"), class = "fia_feature_term")
+}
+
+#' Add a Custom Per-Region R Function `fn(pixels)` to a `fia_features()` Specification
+#' @export
+fia_feat_custom <- function(name, fn) {
+  if (!is.character(name) || length(name) != 1L || !nzchar(name)) stop("name must be a non-empty string")
+  if (!is.function(fn)) stop("fn must be a function taking a numeric vector of masked pixel values")
+  structure(list(type = "custom", name = name, fn = fn), class = "fia_feature_term")
+}
+
+#' Default Balanced Region Feature Specification
+#' @export
+fia_features_default <- function() {
+  fia_features() + fia_feat_shape() + fia_feat_intensity() + fia_feat_moments()
+}
+
+#' @export
+`+.fia_features` <- function(e1, e2) {
+  if (!inherits(e2, "fia_feature_term")) {
+    stop("Can only add fia_feat_*() terms to fia_features()")
+  }
+  out <- e1
+  if (e2$type == "shape") {
+    out$shape <- unique(c(out$shape, e2$cols))
+  } else if (e2$type == "intensity") {
+    out$intensity <- unique(c(out$intensity, e2$cols))
+  } else if (e2$type == "moments") {
+    out$moments <- TRUE
+  } else if (e2$type == "custom") {
+    out$custom[[e2$name]] <- e2$fn
+  }
+  out
+}
+
+#' @export
+print.fia_features <- function(x, ...) {
+  cat("<fia_features>\n")
+  if (length(x$shape)) cat("  shape    :", paste(x$shape, collapse = ", "), "\n")
+  if (length(x$intensity)) cat("  intensity:", paste(x$intensity, collapse = ", "), "\n")
+  if (isTRUE(x$moments)) cat("  moments  : weighted_cx, weighted_cy\n")
+  if (length(x$custom)) cat("  custom   :", paste(names(x$custom), collapse = ", "), "\n")
+  invisible(x)
+}
+
+# ============================================================================
+# Region Feature Extraction (C++ std::thread Parallel -> data.table)
+# ============================================================================
+
+#' Measure Region Shape & Intensity Features into a `data.table`
+#'
+#' Accepts a single-channel `fia_image`, a multi-channel `fia_image` (measuring EVERY channel
+#' automatically with `<ch>_` column prefixes!), a named list of images, or `NULL` (shape only).
+#' Regions can be a `fia_labels`, a `fia_mask`, a `fia_roi` / `fia_roi_set`, or `NULL` (whole image).
+#'
+#' @param img A `fia_image` (1+ channels), named list of `fia_image`s, or `NULL` (shape only).
+#' @param region A `fia_labels`, `fia_mask`, `fia_roi`, `fia_roi_set`, or `NULL` (whole image).
+#' @param features A `fia_features()` specification (default: `fia_features_default()`).
+#' @param threads C++ worker threads (`0` = auto up to 4 when >= 64 labels; `1` = single-threaded).
+#' @return A `data.table` with one row per `label_id`.
+#' @export
+fia_measure_regions <- function(img = NULL, region = NULL, features = fia_features_default(), threads = 0L) {
+  if (inherits(img, "fia_file_ref")) img <- fia_load(img)
+  if (inherits(region, "fia_file_ref")) region <- fia_load(region)
+
+  # Normalize image input into a named list of 1-channel fia_image objects
+  ch_list <- list()
+  if (!is.null(img)) {
+    if (inherits(img, "fia_image")) {
+      if (length(img) == 1L) {
+        ch_list <- list(img)
+        names(ch_list) <- ""
+      } else {
+        ch_list <- lapply(seq_along(img), function(i) img[i])
+        names(ch_list) <- names(img)
+      }
+    } else if (is.list(img)) {
+      ch_list <- img
+      if (is.null(names(ch_list))) names(ch_list) <- paste0("ch", seq_along(ch_list))
+    } else {
+      stop("img must be a fia_image, a named list of fia_image objects, or NULL")
+    }
+  }
+
+  # Normalize region -> fia_labels (or NULL for whole image)
+  labels_obj <- NULL
+  temp_labels <- FALSE
+  if (!is.null(region)) {
+    if (inherits(region, "fia_labels")) {
+      labels_obj <- region
+    } else if (inherits(region, "fia_mask")) {
+      labels_obj <- fia_labels_from_matrix(matrix(as.integer(fia_image_to_matrix(region) > 0),
+                                                  nrow = dim(region)["height"], ncol = dim(region)["width"]))
+      temp_labels <- TRUE
+    } else if (inherits(region, "fia_roi") || inherits(region, "fia_roi_set")) {
+      if (length(ch_list) == 0L) stop("Provide an image when measuring vector ROIs so dimensions are known")
+      d <- dim(ch_list[[1]])
+      labels_obj <- fia_rois_to_labels(region, as.integer(d["width"]), as.integer(d["height"]))
+      temp_labels <- TRUE
+    } else {
+      stop("region must be fia_labels, fia_mask, fia_roi, fia_roi_set, or NULL")
+    }
+  }
+  on.exit(if (temp_labels && !is.null(labels_obj)) fia_release(labels_obj), add = TRUE)
+
+  want_shape <- length(features$shape) > 0L
+  want_int <- (length(features$intensity) > 0L || isTRUE(features$moments)) && length(ch_list) > 0L
+  want_q <- any(features$intensity %in% c("median", "mad", "q05", "q10", "q25", "q75", "q90", "q95"))
+  want_mom <- isTRUE(features$moments)
+
+  cfg_base <- list(
+    compute_shape = want_shape,
+    compute_intensity = want_int,
+    compute_quantiles = want_q,
+    compute_moments = want_mom,
+    threads = as.integer(threads)
+  )
+
+  # Shape-only mode (no image provided)
+  if (length(ch_list) == 0L) {
+    if (is.null(labels_obj)) stop("Provide either an image or a region")
+    raw_dt <- fia_measure_regions_cpp(NULL, labels_obj, cfg_base)
+    keep_cols <- intersect(c("label_id", features$shape), names(raw_dt))
+    return(raw_dt[, ..keep_cols])
+  }
+
+  # Measure first channel (with shape if requested), then additional channels (intensity only!)
+  res_dt <- NULL
+  int_cols <- unique(c(features$intensity, if (want_mom) c("weighted_cx", "weighted_cy") else character(0)))
+
+  for (idx in seq_along(ch_list)) {
+    ch_name <- names(ch_list)[idx]
+    ch_img <- ch_list[[idx]]
+    cfg <- cfg_base
+    cfg$compute_shape <- (idx == 1L) && want_shape
+
+    raw_dt <- if (is.null(labels_obj)) {
+      fia_measure_whole_image_cpp(ch_img, cfg)
+    } else {
+      fia_measure_regions_cpp(ch_img, labels_obj, cfg)
+    }
+
+    # Build clean column subset
+    if (idx == 1L) {
+      base_cols <- intersect(c("label_id", if (want_shape) features$shape else character(0)), names(raw_dt))
+      res_dt <- raw_dt[, ..base_cols]
+    }
+    if (length(int_cols) > 0L) {
+      ic <- intersect(int_cols, names(raw_dt))
+      sub_dt <- raw_dt[, ..ic]
+      if (nzchar(ch_name)) {
+        data.table::setnames(sub_dt, ic, paste0(ch_name, "_", ic))
+      }
+      res_dt <- cbind(res_dt, sub_dt)
+    }
+
+    # Custom R per-ROI functions (if any)
+    if (length(features$custom) > 0L) {
+      lids <- res_dt$label_id
+      for (fn_name in names(features$custom)) {
+        fn <- features$custom[[fn_name]]
+        vals <- vapply(lids, function(id) {
+          px <- if (is.null(labels_obj)) as.numeric(fia_image_to_matrix(ch_img)) else fia_extract_masked_pixels(ch_img, labels_obj, as.integer(id))
+          as.numeric(fn(px))[1]
+        }, numeric(1))
+        col_nm <- if (nzchar(ch_name)) paste0(ch_name, "_", fn_name) else fn_name
+        res_dt[, (col_nm) := vals]
+      }
+    }
+  }
+
+  res_dt[]
+}
+
+# ============================================================================
+# Standalone Quick Region Helpers (Accept LabelImage, Mask, ROI, or NULL)
+# ============================================================================
+
+#' Compute Mean Intensity over Whole Image, Mask, Label Image, or Vector ROIs
+#' @export
+fia_region_mean <- function(img, region = NULL) {
+  dt <- fia_measure_regions(img, region, features = fia_features() + fia_feat_intensity("mean"))
+  if (is.null(region) || inherits(region, "fia_mask")) return(dt$mean[1])
+  dt
+}
+
+#' Compute Median Intensity over Whole Image, Mask, Label Image, or Vector ROIs
+#' @export
+fia_region_median <- function(img, region = NULL) {
+  dt <- fia_measure_regions(img, region, features = fia_features() + fia_feat_intensity("median"))
+  if (is.null(region) || inherits(region, "fia_mask")) return(dt$median[1])
+  dt
+}
+
+#' Compute Sum Intensity over Whole Image, Mask, Label Image, or Vector ROIs
+#' @export
+fia_region_sum <- function(img, region = NULL) {
+  dt <- fia_measure_regions(img, region, features = fia_features() + fia_feat_intensity("sum"))
+  if (is.null(region) || inherits(region, "fia_mask")) return(dt$sum[1])
+  dt
+}
+
+#' Extract Raw Pixel Values Inside a Mask, Label ID, or Vector ROI
+#' @export
+fia_masked_pixels <- function(img, region, id = 0L) {
+  if (inherits(img, "fia_file_ref")) img <- fia_load(img)
+  if (inherits(region, "fia_file_ref")) region <- fia_load(region)
+  if (inherits(region, "fia_mask")) return(fia_extract_mask_pixels(img, region))
+  if (inherits(region, "fia_labels")) return(fia_extract_masked_pixels(img, region, as.integer(id)))
+  if (inherits(region, "fia_roi")) {
+    d <- dim(img)
+    m <- fia_roi_to_mask(region, as.integer(d["width"]), as.integer(d["height"]))
+    on.exit(fia_release(m), add = TRUE)
+    return(fia_extract_mask_pixels(img, m))
+  }
+  stop("region must be fia_mask, fia_labels, or fia_roi")
+}

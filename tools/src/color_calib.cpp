@@ -383,42 +383,6 @@ std::array<float, 3> RootPolyCCM::apply(const std::array<float, 3>& rgb_lin) con
     return out;
 }
 
-bool Homography3x3::solveFrom4Points(const std::array<Point2f, 4>& src,
-                                     const std::array<Point2f, 4>& dst) {
-    valid = false;
-    std::vector<std::vector<double>> A(8, std::vector<double>(8, 0.0));
-    std::vector<double> rhs(8, 0.0);
-    for (size_t i = 0; i < 4; ++i) {
-        const double x = static_cast<double>(src[i].x);
-        const double y = static_cast<double>(src[i].y);
-        const double u = static_cast<double>(dst[i].x);
-        const double v = static_cast<double>(dst[i].y);
-        const size_t r0 = 2 * i;
-        const size_t r1 = 2 * i + 1;
-        A[r0] = {x, y, 1.0, 0.0, 0.0, 0.0, -u * x, -u * y};
-        rhs[r0] = u;
-        A[r1] = {0.0, 0.0, 0.0, x, y, 1.0, -v * x, -v * y};
-        rhs[r1] = v;
-    }
-    std::vector<double> sol;
-    if (!solveLinearDouble(A, rhs, sol)) return false;
-    for (size_t i = 0; i < 8; ++i) h[i] = sol[i];
-    h[8] = 1.0;
-    valid = true;
-    return true;
-}
-
-Point2f Homography3x3::map(Point2f p) const {
-    const double x = static_cast<double>(p.x);
-    const double y = static_cast<double>(p.y);
-    const double w = h[6] * x + h[7] * y + h[8];
-    if (std::abs(w) < 1e-12) return {0.0f, 0.0f};
-    return {
-        static_cast<float>((h[0] * x + h[1] * y + h[2]) / w),
-        static_cast<float>((h[3] * x + h[4] * y + h[5]) / w)
-    };
-}
-
 std::array<float, 3> SmartFiducialModel::calibrateByteRGB(float r_255, float g_255, float b_255) const {
     if (!valid) {
         return {srgbByteToLinear01(r_255), srgbByteToLinear01(g_255), srgbByteToLinear01(b_255)};

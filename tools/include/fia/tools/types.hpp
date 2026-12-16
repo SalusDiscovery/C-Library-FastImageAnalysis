@@ -142,4 +142,50 @@ struct ImageU8 {
     }
 };
 
+// Owning contiguous binary mask (0 = background, 1 = foreground; row-major, upper-left origin (0,0)).
+struct MaskU8 {
+    int width = 0;
+    int height = 0;
+    std::vector<uint8_t> data;
+
+    MaskU8() = default;
+    MaskU8(int w, int h, uint8_t init_val = 0)
+        : width(w > 0 ? w : 0),
+          height(h > 0 ? h : 0),
+          data(static_cast<size_t>(width) * static_cast<size_t>(height), init_val ? 1 : 0) {}
+
+    bool empty() const { return width <= 0 || height <= 0 || data.empty(); }
+    size_t size() const { return data.size(); }
+
+    uint8_t* row(int y) { return data.data() + static_cast<size_t>(y) * width; }
+    const uint8_t* row(int y) const { return data.data() + static_cast<size_t>(y) * width; }
+
+    uint8_t& at(int x, int y) { return data[static_cast<size_t>(y) * width + x]; }
+    uint8_t at(int x, int y) const { return data[static_cast<size_t>(y) * width + x]; }
+};
+
+// Owning contiguous 32-bit integer Label Image / Label Map (0 = background, 1..N = ROI IDs; row-major).
+struct LabelImageI32 {
+    int width = 0;
+    int height = 0;
+    int num_labels = 0;
+    std::vector<int32_t> data;
+
+    LabelImageI32() = default;
+    LabelImageI32(int w, int h, int32_t init_val = 0)
+        : width(w > 0 ? w : 0),
+          height(h > 0 ? h : 0),
+          num_labels(0),
+          data(static_cast<size_t>(width) * static_cast<size_t>(height), init_val) {}
+
+    bool empty() const { return width <= 0 || height <= 0 || data.empty(); }
+    size_t size() const { return data.size(); }
+
+    int32_t* row(int y) { return data.data() + static_cast<size_t>(y) * width; }
+    const int32_t* row(int y) const { return data.data() + static_cast<size_t>(y) * width; }
+
+    int32_t& at(int x, int y) { return data[static_cast<size_t>(y) * width + x]; }
+    int32_t at(int x, int y) const { return data[static_cast<size_t>(y) * width + x]; }
+};
+
 } // namespace fia

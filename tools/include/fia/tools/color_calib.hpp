@@ -1,5 +1,6 @@
 #pragma once
 
+#include "fia/tools/geometry.hpp"
 #include "fia/tools/result.hpp"
 #include "fia/tools/types.hpp"
 
@@ -47,16 +48,6 @@ private:
     bool valid_ = false;
     float fit_rmse_ = 0.0f;
     double w_[6][3] = {};
-};
-
-// 3x3 Projective Homography solved via 4-point DLT.
-struct Homography3x3 {
-    bool valid = false;
-    double h[9] = {1, 0, 0, 0, 1, 0, 0, 0, 1};
-
-    bool solveFrom4Points(const std::array<Point2f, 4>& src,
-                          const std::array<Point2f, 4>& dst);
-    Point2f map(Point2f p) const;
 };
 
 // Physical geometry & lot metrology metadata for the 2-Ink 4-Corner Smart Fiducial label

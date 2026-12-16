@@ -1,0 +1,36 @@
+#!/bin/sh
+set -e
+
+if [ "${RFIA_IN_CONFIGURE:-0}" = "1" ]; then
+  exit 0
+fi
+export RFIA_IN_CONFIGURE=1
+
+echo "[rfia configure] Scanning fia::tools C++17 headers and generating Rcpp wrappers..."
+
+if [ ! -d "../../tools/include/fia/tools" ]; then
+  echo "ERROR: Could not find C-Library-FastImageAnalysis/tools/include/fia/tools relative to bindings/r." >&2
+  echo "If installing from GitHub via remotes/devtools, pass build = FALSE so the parent C++ sources stay intact:" >&2
+  echo '  remotes::install_github("SalusDiscovery/C-Library-FastImageAnalysis", subdir = "bindings/r", build = FALSE)' >&2
+  exit 1
+fi
+
+PYTHON_BIN="${PYTHON:-python3}"
+if ! command -v "$PYTHON_BIN" >/dev/null 2>&1; then
+  echo "ERROR: python3 is required during rfia package build to auto-wrap fia::tools headers." >&2
+  exit 1
+fi
+
+"$PYTHON_BIN" tools/autogen_rfia.py
+
+echo "[rfia configure] Running Rcpp::compileAttributes('.')..."
+R_BIN="${R_HOME:-/Library/Frameworks/R.framework/Resources}/bin/Rscript"
+if [ ! -x "$R_BIN" ]; then
+  R_BIN="Rscript"
+fi
+"$R_BIN" -e 'Rcpp::compileAttributes(".")'
+
+echo "[rfia configure] Updating R/custom Rd help pages (if roxygen2 is available)..."
+"$R_BIN" -e 'if (requireNamespace("roxygen2", quietly = TRUE)) suppressWarnings(roxygen2::roxygenise(".", roclets = "rd", load_code = roxygen2::load_source))'
+
+echo "[rfia configure] Done!"

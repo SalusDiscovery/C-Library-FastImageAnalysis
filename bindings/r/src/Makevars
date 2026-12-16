@@ -1,0 +1,25 @@
+CXX_STD = CXX17
+
+FIA_ROOT = ../../..
+PKG_CPPFLAGS = -I$(FIA_ROOT)/tools/include -I$(FIA_ROOT)/computers/lfa/include -Ithird_party -O3
+
+FIA_TOOLS_SRCS = $(wildcard $(FIA_ROOT)/tools/src/*.cpp)
+FIA_LFA_SRCS   = $(wildcard $(FIA_ROOT)/computers/lfa/src/*.cpp)
+FIA_TOOLS_OBJS = $(patsubst $(FIA_ROOT)/tools/src/%.cpp,fia_obj_tools_%.o,$(FIA_TOOLS_SRCS))
+FIA_LFA_OBJS   = $(patsubst $(FIA_ROOT)/computers/lfa/src/%.cpp,fia_obj_lfa_%.o,$(FIA_LFA_SRCS))
+
+LOCAL_SRCS = $(wildcard *.cpp)
+LOCAL_OBJS = $(LOCAL_SRCS:.cpp=.o)
+
+OBJECTS = $(LOCAL_OBJS) $(FIA_TOOLS_OBJS) $(FIA_LFA_OBJS)
+
+all: $(SHLIB)
+
+fia_obj_tools_%.o: $(FIA_ROOT)/tools/src/%.cpp
+	$(CXX) $(ALL_CPPFLAGS) $(ALL_CXXFLAGS) -c $< -o $@
+
+fia_obj_lfa_%.o: $(FIA_ROOT)/computers/lfa/src/%.cpp
+	$(CXX) $(ALL_CPPFLAGS) $(ALL_CXXFLAGS) -c $< -o $@
+
+clean:
+	rm -f $(OBJECTS) *.so *.dll

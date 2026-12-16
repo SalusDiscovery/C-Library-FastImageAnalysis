@@ -1,0 +1,1147 @@
+#!/usr/bin/env python3
+"""
+Zero-dependency build-time auto-wrapper generator for rfia.
+Scans C-Library-FastImageAnalysis/tools/include/fia/tools/*.hpp and generates:
+  - src/generated_convert.hpp   (enum, config struct, result struct & data.table converters)
+  - src/wrap_autogen.cpp        (// [[Rcpp::export]] wrappers for all standard fia::tools functions)
+  - inst/tools_catalog.json     (catalog used by rfia::fia_list_tools())
+  - inst/build_stamp.txt        (source root & newest C++ timestamp for staleness detection)
+"""
+
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+PKG_DIR = Path(__file__).resolve().parent.parent
+FIA_ROOT = PKG_DIR.parent.parent
+TOOLS_INC = FIA_ROOT / "tools" / "include" / "fia" / "tools"
+TOOLS_SRC = FIA_ROOT / "tools" / "src"
+OUT_CONVERT = PKG_DIR / "src" / "generated_convert.hpp"
+OUT_AUTOGEN = PKG_DIR / "src" / "wrap_autogen.cpp"
+OUT_INST = PKG_DIR / "inst"
+OUT_MAN = PKG_DIR / "man"
+
+SKIP_HEADERS = {"types.hpp", "result.hpp", "computer.hpp"}
+
+# Types already handled natively in fia_handles.hpp / fia_convert.hpp
+HANDLED_OPAQUE = {
+    "ImageU8": "fia_image",
+    "ImageF32": "fia_image",
+    "MaskU8": "fia_mask",
+    "LabelImageI32": "fia_labels",
+    "GradientField2D": "fia_grad_field",
+    "IntegralImage": "fia_integral_image",
+    "Homography3x3": "fia_homography",
+    "SmartFiducialModel": "fia_fiducial_model",
+}
+
+HANDLED_PRIMITIVES = {"Point2f", "Rect", "Pose2D", "Roi"}
+SKIP_STRUCTS = {"MonotonePchip1D", "RootPolyCCM", "VisualScoreCard"}
+
+# Functions handled with richer custom dispatch/wrappers in wrap_custom.cpp
+CUSTOM_HANDLED_FUNCS = {
+    "downsampleToMaxDim",
+    "transformOverlayPatchToImage",
+    "adjustIntensity",
+    "snapFourSideEdges",
+    "snapQuadEdges",
+    "snapParallelogramEdges",
+    "snapRectangleEdges",
+    "evaluateClosedBSpline",
+    "fitSmartFiducialColorModel",
+    "snapEvalCatmullRom1D",
+    "scanCyclicLocalRadonRidge",
+    "buildStationNewtonTerms",
+    # Wrap measureRegions / extractMaskedPixels / etc. with custom R helpers in wrap_custom.cpp too?
+    # No — let autogen wrap measureRegions/etc. as fia_measure_regions_cpp or keep clean names!
+    # We'll give measureRegions a custom R front-end in R/features_and_rois.R that calls fia_measure_regions_raw!
+    "measureRegions",
+    "measureMaskRegion",
+    "measureWholeImage",
+    "computeRegionMean",
+    "computeRegionSum",
+    "computeRegionMedian",
+}
+
+
+def camel_to_snake(name: str) -> str:
+    # Normalize common acronyms/dimensions before splitting
+    s = name.replace("1D", "_1d").replace("2D", "_2d").replace("3x3", "_3x3")
+    s = s.replace("BSpline", "Bspline").replace("AUCs", "Aucs").replace("XofY", "XOfY")
+    s1 = re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", s)
+    s2 = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1_\2", s1)
+    s2 = re.sub(r"__+", "_", s2)
+    return s2.lower().strip("_")
+
+
+def strip_comments(text: str) -> str:
+    text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
+    text = re.sub(r"//[^\n]*", "", text)
+    return text
+
+
+def extract_tools_namespace_body(code: str) -> str:
+    m = re.search(r"namespace\s+tools\s*\{", code)
+    if not m:
+        return ""
+    start = m.end()
+    depth = 1
+    i = start
+    while i < len(code) and depth > 0:
+        if code[i] == "{":
+            depth += 1
+        elif code[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return code[start:i]
+        i += 1
+    return code[start:]
+
+
+def clean_type(t: str) -> str:
+    t = re.sub(r"\s+", " ", t.strip())
+    t = re.sub(r"\s*([&*<>:,])\s*", r"\1", t)
+    t = t.replace("const ", "const ")
+    # Normalize `const T&` / `const T*`
+    t = re.sub(r"const\s+", "const ", t)
+    t = t.replace("fia::tools::", "").replace("fia::", "")
+    return t
+
+
+def base_type(t: str) -> str:
+    s = t
+    if s.startswith("const "):
+        s = s[6:].strip()
+    if s.endswith("&") or s.endswith("*"):
+        s = s[:-1].strip()
+    return s
+
+
+def split_top_level(s: str, sep: str = ",") -> list:
+    parts = []
+    cur = []
+    d_angle = d_paren = d_brace = 0
+    for ch in s:
+        if ch == "<":
+            d_angle += 1
+        elif ch == ">":
+            d_angle = max(0, d_angle - 1)
+        elif ch == "(":
+            d_paren += 1
+        elif ch == ")":
+            d_paren = max(0, d_paren - 1)
+        elif ch == "{":
+            d_brace += 1
+        elif ch == "}":
+            d_brace = max(0, d_brace - 1)
+        if ch == sep and d_angle == 0 and d_paren == 0 and d_brace == 0:
+            parts.append("".join(cur).strip())
+            cur = []
+        else:
+            cur.append(ch)
+    tail = "".join(cur).strip()
+    if tail:
+        parts.append(tail)
+    return parts
+
+
+def extract_doc_comments_from_header(raw: str):
+    """Extract leading // doc blocks for functions/structs/enums and inline // comments on struct fields."""
+    func_docs = {}   # cpp_func_name -> str
+    struct_docs = {} # struct_name -> str
+    field_docs = {}  # (struct_name, field_name) -> (default_str, comment_str)
+
+    lines = raw.splitlines()
+    pending_comments = []
+    cur_struct = None
+    struct_depth = 0
+
+    for line in lines:
+        s = line.strip()
+        if not s:
+            pending_comments = []
+            continue
+        if s.startswith("//"):
+            body = s[2:].strip()
+            # Ignore decorative banner lines like // ===== or // ---
+            if body and not re.match(r"^[=\-*#]+$", body) and not (body.startswith("---") and body.endswith("---")):
+                pending_comments.append(body)
+            continue
+
+        # Inside a struct body: capture inline field comments and default values
+        if cur_struct is not None:
+            code_part = line.split("//", 1)[0]
+            inline_cmt = line.split("//", 1)[1].strip() if "//" in line else ""
+            if struct_depth == 1 and ";" in code_part and "(" not in code_part.split("=")[0]:
+                stmt = code_part.split(";")[0].strip()
+                if stmt and not stmt.startswith(("static ", "enum ", "using ")):
+                    parts = stmt.split("=", 1)
+                    lhs = parts[0].strip()
+                    dval = parts[1].strip() if len(parts) > 1 else ""
+                    fm = re.match(r"^(.*?)(\w+)$", lhs)
+                    if fm:
+                        fn = fm.group(2).strip()
+                        cmt = inline_cmt or (" ".join(pending_comments) if pending_comments else "")
+                        field_docs[(cur_struct, fn)] = (dval, cmt)
+            struct_depth += code_part.count("{") - code_part.count("}")
+            if struct_depth <= 0:
+                cur_struct = None
+                struct_depth = 0
+            pending_comments = []
+            continue
+
+        # Top-level struct/class start
+        m_st = re.match(r"^(struct|class)\s+(\w+)\s*\{", s)
+        if m_st:
+            cur_struct = m_st.group(2)
+            code_part = line.split("//", 1)[0]
+            struct_depth = code_part.count("{") - code_part.count("}")
+            if pending_comments:
+                struct_docs[cur_struct] = " ".join(pending_comments)
+            if struct_depth <= 0:
+                cur_struct = None
+            pending_comments = []
+            continue
+
+        # Top-level free function declaration start: e.g. `ImageF32 extractChannel(`
+        m_fn = re.match(r"^(?:[\w:<>,\s*&]+?)\b(\w+)\s*\(", s)
+        if m_fn and not s.startswith(("if", "for", "while", "switch", "return", "namespace", "enum", "using", "typedef")):
+            fname = m_fn.group(1)
+            if pending_comments and fname not in func_docs:
+                func_docs[fname] = " ".join(pending_comments)
+            pending_comments = []
+            continue
+
+        pending_comments = []
+
+    return func_docs, struct_docs, field_docs
+
+
+def rd_escape(text: str) -> str:
+    if not text:
+        return ""
+    s = str(text)
+    s = s.replace("\\", "\\\\")
+    s = s.replace("%", "\\%")
+    s = s.replace("{", "\\{")
+    s = s.replace("}", "\\}")
+    return s
+
+
+def format_r_usage_default(ptype: str, dval, enums: dict, structs: dict):
+    if dval is None:
+        return None
+    bt = base_type(ptype)
+    if ptype.endswith("*"):
+        return "NULL"
+    if bt == "bool":
+        return "TRUE" if dval.lower() == "true" else "FALSE"
+    if bt in ("int", "int32_t"):
+        return dval
+    if bt in ("float", "double"):
+        return dval.rstrip("fF")
+    if bt == "std::string":
+        return dval if dval.startswith('"') else '""'
+    if bt in enums:
+        enum_val = dval.split("::")[-1]
+        return f'"{camel_to_snake(enum_val)}"'
+    if bt in ("Rect", "Point2f", "Pose2D") or bt in structs or bt.startswith("std::vector"):
+        return "NULL"
+    return None
+
+
+def describe_param_r(p: dict, enums: dict, structs: dict) -> str:
+    t = p["type"]
+    bt = base_type(t)
+    opt = " (optional; default NULL)" if (t.endswith("*") or p["default"] in ("{}", "nullptr")) else ""
+    if bt == "ImageView":
+        return f"A \\code{{fia_image}} (1-channel mono or 3/4-channel RGB/RGBA){opt}."
+    if bt == "ImageF32":
+        return f"A 1-channel \\code{{fia_image}} (e.g., \\code{{img$g}}){opt}."
+    if bt == "MaskU8":
+        return f"A binary \\code{{fia_mask}} object{opt}."
+    if bt == "LabelImageI32":
+        return f"An integer \\code{{fia_labels}} label image{opt}."
+    if bt == "GradientField2D":
+        return f"A precomputed \\code{{fia_grad_field}} handle from \\code{{fia_compute_gradient_field_2d()}}{opt}."
+    if bt == "Homography3x3":
+        return f"A \\code{{fia_homography}} 3x3 projective transform handle{opt}."
+    if bt == "Point2f":
+        return f"Point coordinates \\code{{c(x, y)}} or \\code{{list(x = ..., y = ...)}} in (0, 0) upper-left pixel space{opt}."
+    if bt == "Rect":
+        return f"Rectangle \\code{{c(x, y, width, height)}} or \\code{{list(x, y, width, height)}}{opt}."
+    if bt == "Pose2D":
+        return f"2D pose \\code{{list(valid, cx, cy, angle_deg, px_per_mm)}}{opt}."
+    if bt == "Roi":
+        return f"A \\code{{fia_roi}} vector ROI created with \\code{{fia_roi_*()}}."
+    if bt == "std::vector<Roi>":
+        return f"A \\code{{fia_roi_set}} (or single \\code{{fia_roi}})."
+    if bt == "std::array<Point2f,4>":
+        return f"Four corners in [TL, TR, BL, BR] order as a 4-row data.frame/matrix with columns (x, y){opt}."
+    if bt == "std::vector<Point2f>":
+        return f"Point table/matrix with columns (x, y){opt}."
+    if bt == "std::vector<float>":
+        return f"Numeric 1D vector{opt}."
+    if bt == "std::vector<int>":
+        return f"Integer vector{opt}."
+    if bt in enums:
+        choices = ", ".join([f'"{camel_to_snake(v)}"' for v in enums[bt]])
+        d = format_r_usage_default(t, p["default"], enums, structs)
+        d_txt = f" Default: \\code{{{rd_escape(d)}}}." if d is not None else ""
+        return f"Character string ({bt}). One of: \\code{{{rd_escape(choices)}}}.{d_txt}"
+    if bt in structs:
+        return f"Named R \\code{{list}} (or JSON string) overriding default \\code{{{bt}}} fields; see Details."
+    if bt == "bool":
+        d = format_r_usage_default(t, p["default"], enums, structs)
+        return f"Logical scalar.{f' Default: {d}.' if d is not None else ''}"
+    if bt in ("int", "int32_t"):
+        d = format_r_usage_default(t, p["default"], enums, structs)
+        return f"Integer scalar.{f' Default: {d}.' if d is not None else ''}"
+    if bt in ("float", "double"):
+        d = format_r_usage_default(t, p["default"], enums, structs)
+        return f"Numeric scalar.{f' Default: {d}.' if d is not None else ''}"
+    if bt == "std::string":
+        return "Character string."
+    return f"Input parameter of C++ type \\code{{{rd_escape(t)}}}."
+
+
+def describe_return_r(ret_t: str, enums: dict, structs: dict) -> str:
+    if ret_t == "ImageF32":
+        return "A 1-channel \\code{fia_image} (float32 stored on the C++ heap)."
+    if ret_t == "MaskU8":
+        return "A binary \\code{fia_mask} (0/1 uint8 stored on the C++ heap)."
+    if ret_t == "LabelImageI32":
+        return "An integer \\code{fia_labels} label image (0 = background, 1..N = ROI IDs, stored on the C++ heap)."
+    if ret_t == "GradientField2D":
+        return "A \\code{fia_grad_field} C++ handle (access \\code{$gx}, \\code{$gy}, \\code{$smooth})."
+    if ret_t == "SmartFiducialModel":
+        return "A \\code{fia_fiducial_model} C++ handle (access \\code{$valid}, \\code{$corners_img}, \\code{$homography}, \\code{$inferred_strip_pose}, etc.)."
+    if ret_t == "Homography3x3":
+        return "A \\code{fia_homography} C++ handle (use \\code{as.matrix()} or \\code{fia_homography_map()})."
+    if ret_t in ("float", "double"):
+        return "Numeric scalar."
+    if ret_t == "int":
+        return "Integer scalar."
+    if ret_t == "bool":
+        return "Logical scalar."
+    if ret_t == "std::string":
+        return "Character string."
+    if ret_t == "Point2f":
+        return "Named numeric vector \\code{c(x = ..., y = ...)}."
+    if ret_t == "Rect":
+        return "Named list \\code{list(x, y, width, height)}."
+    if ret_t == "std::vector<float>":
+        return "Numeric vector."
+    if ret_t == "std::vector<Point2f>":
+        return "A \\code{data.table} with columns \\code{x} and \\code{y}."
+    if ret_t == "std::vector<Roi>":
+        return "A \\code{fia_roi_set} of vector ROIs."
+    if ret_t in structs:
+        fnames = ", ".join([fn for _, fn in structs[ret_t]])
+        return f"Named \\code{{list}} (class \\code{{fia_{camel_to_snake(ret_t)}}}) with fields: \\code{{{rd_escape(fnames)}}}."
+    m_vec = re.match(r"^std::vector<(\w+)>$", ret_t)
+    if m_vec and m_vec.group(1) in structs:
+        inner = m_vec.group(1)
+        fnames = ", ".join([fn for _, fn in structs[inner]])
+        if struct_is_tabular(structs[inner], enums):
+            return f"A \\code{{data.table}} with columns derived from \\code{{{inner}}} (\\code{{{rd_escape(fnames)}}})."
+        return f"List of \\code{{{inner}}} result objects."
+    return f"Converted R representation of C++ \\code{{{rd_escape(ret_t)}}}."
+
+
+def write_autogen_rd_files(wrapped, funcs_by_rname, enums, structs, all_func_docs, all_struct_docs, all_field_docs):
+    OUT_MAN.mkdir(parents=True, exist_ok=True)
+    # Clean stale autogen_*.Rd files
+    for old in OUT_MAN.glob("autogen_*.Rd"):
+        old.unlink()
+
+    for entry in wrapped:
+        r_name = entry["r_name"]
+        f = funcs_by_rname[r_name]
+        fname = f["name"]
+        header = f["header"]
+        doc_txt = all_func_docs.get(fname, "").strip()
+        if doc_txt:
+            # First sentence (up to ~90 chars) for \title
+            first_sent = doc_txt.split(". ")[0].rstrip(".")
+            title_txt = first_sent if len(first_sent) <= 95 else (first_sent[:92] + "...")
+        else:
+            title_txt = f"C++ fia::tools::{fname} wrapper"
+            doc_txt = f"Auto-wrapped C++17 primitive fia::tools::{fname}() from tools/include/fia/tools/{header}."
+
+        # Build \usage
+        u_args = []
+        for p in f["params"]:
+            ud = format_r_usage_default(p["type"], p["default"], enums, structs)
+            u_args.append(f"{p['name']} = {ud}" if ud is not None else p["name"])
+        usage_sig = f"{r_name}({', '.join(u_args)})"
+
+        rd = []
+        rd.append(f"% Auto-generated from tools/include/fia/tools/{header} by tools/autogen_rfia.py")
+        rd.append("\\encoding{UTF-8}")
+        rd.append(f"\\name{{{r_name}}}")
+        rd.append(f"\\alias{{{r_name}}}")
+        rd.append(f"\\title{{{rd_escape(title_txt)}}}")
+        rd.append("\\description{")
+        rd.append(rd_escape(doc_txt))
+        rd.append("}")
+        rd.append("\\usage{")
+        rd.append(usage_sig)
+        rd.append("}")
+        if f["params"]:
+            rd.append("\\arguments{")
+            for p in f["params"]:
+                rd.append(f"  \\item{{{p['name']}}}{{{describe_param_r(p, enums, structs)}}}")
+            rd.append("}")
+        rd.append("\\value{")
+        rd.append(describe_return_r(f["ret"], enums, structs))
+        rd.append("}")
+
+        # Details: C++ origin + any Config struct option reference straight from C++ header!
+        rd.append("\\details{")
+        rd.append(f"Wraps C++17 \\code{{fia::tools::{fname}()}} defined in \\code{{tools/include/fia/tools/{header}}}.")
+        rd.append("All spatial coordinates use (0, 0) at the upper-left corner with +x right and +y down.")
+        cfg_structs_seen = []
+        for p in f["params"]:
+            bt = base_type(p["type"])
+            if bt in structs and bt not in cfg_structs_seen:
+                cfg_structs_seen.append(bt)
+        for cs in cfg_structs_seen:
+            sdoc = all_struct_docs.get(cs, "")
+            rd.append(f"\\subsection{{Options for \\code{{{cs}}}}}{{")
+            if sdoc:
+                rd.append(rd_escape(sdoc))
+            rd.append("\\itemize{")
+            for ft, fn in structs[cs]:
+                if not field_convertible_from_r(ft, enums, structs):
+                    continue
+                dval, fcmt = all_field_docs.get((cs, fn), ("", ""))
+                extra = []
+                if ft in enums:
+                    extra.append("one of: " + ", ".join([f'"{camel_to_snake(v)}"' for v in enums[ft]]))
+                if dval and not dval.startswith("{"):
+                    if ft in enums and "::" in dval:
+                        extra.append(f'default="{camel_to_snake(dval.split("::")[-1])}"')
+                    elif ft == "bool":
+                        extra.append(f"default={'TRUE' if dval.lower() == 'true' else 'FALSE'}")
+                    else:
+                        extra.append(f"default={dval.rstrip('fF')}")
+                if fcmt:
+                    extra.append(fcmt)
+                desc = "; ".join(extra) if extra else ft
+                rd.append(f"  \\item \\code{{{fn}}}: {rd_escape(desc)}")
+            rd.append("}")
+            rd.append("}")
+        rd.append("}")
+        rd.append("\\seealso{\\code{\\link{fia_list_tools}}, \\code{\\link{fia_workflow}}, \\code{\\link{fia_inspect}}}")
+
+        (OUT_MAN / f"autogen_{r_name}.Rd").write_text("\n".join(rd) + "\n", encoding="utf-8")
+
+
+def parse_headers():
+    enums = {}    # name -> list of enumerator names
+    structs = {}  # name -> list of (type, field_name)
+    funcs = []    # list of dict(header, ret, name, params)
+    headers_used = []
+    all_func_docs = {}
+    all_struct_docs = {}
+    all_field_docs = {}
+
+    hpp_files = sorted(TOOLS_INC.glob("*.hpp"))
+    for hp in hpp_files:
+        if hp.name in SKIP_HEADERS:
+            continue
+        headers_used.append(hp.name)
+        raw = hp.read_text(encoding="utf-8")
+        fdocs, sdocs, flddocs = extract_doc_comments_from_header(raw)
+        all_func_docs.update(fdocs)
+        all_struct_docs.update(sdocs)
+        all_field_docs.update(flddocs)
+        body = extract_tools_namespace_body(strip_comments(raw))
+        if not body:
+            continue
+
+        # Parse top-level declarations inside namespace tools
+        i = 0
+        n = len(body)
+        while i < n:
+            while i < n and body[i] in " \t\r\n;":
+                i += 1
+            if i >= n:
+                break
+
+            # enum class Name ... { ... };
+            m_enum = re.match(r"enum\s+class\s+(\w+)(?:\s*:\s*[\w:]+)?\s*\{", body[i:])
+            if m_enum:
+                ename = m_enum.group(1)
+                start = i + m_enum.end()
+                end = body.find("}", start)
+                ebody = body[start:end]
+                vals = []
+                for item in split_top_level(ebody, ","):
+                    item = item.split("=")[0].strip()
+                    if item and re.match(r"^\w+$", item):
+                        vals.append(item)
+                if ename != "RoiKind":
+                    enums[ename] = vals
+                i = end + 1
+                continue
+
+            # struct / class Name { ... };
+            m_struct = re.match(r"(struct|class)\s+(\w+)\s*\{", body[i:])
+            if m_struct:
+                kind = m_struct.group(1)
+                sname = m_struct.group(2)
+                start = i + m_struct.end()
+                depth = 1
+                j = start
+                while j < n and depth > 0:
+                    if body[j] == "{":
+                        depth += 1
+                    elif body[j] == "}":
+                        depth -= 1
+                    j += 1
+                sbody = body[start : j - 1]
+                i = j
+                if kind == "struct" and sname not in HANDLED_OPAQUE and sname not in HANDLED_PRIMITIVES and sname not in SKIP_STRUCTS:
+                    fields = parse_struct_fields(sbody)
+                    structs[sname] = fields
+                continue
+
+            # Free function declaration ending with `;` (skip inline `{ ... }` bodies)
+            # Find next `;` or `{` at top level
+            j = i
+            d_paren = 0
+            found_brace = False
+            while j < n:
+                ch = body[j]
+                if ch == "(":
+                    d_paren += 1
+                elif ch == ")":
+                    d_paren = max(0, d_paren - 1)
+                elif ch == ";" and d_paren == 0:
+                    break
+                elif ch == "{" and d_paren == 0:
+                    found_brace = True
+                    break
+                j += 1
+
+            decl = body[i:j].strip()
+            if found_brace:
+                # skip function body
+                depth = 1
+                j += 1
+                while j < n and depth > 0:
+                    if body[j] == "{":
+                        depth += 1
+                    elif body[j] == "}":
+                        depth -= 1
+                    j += 1
+                i = j
+                continue
+            i = j + 1
+
+            if not decl or decl.startswith("using ") or decl.startswith("typedef ") or decl.startswith("template"):
+                continue
+
+            m_fn = re.match(r"^(.*?)\b(\w+)\s*\((.*)\)\s*$", decl, flags=re.S)
+            if not m_fn:
+                continue
+            ret_t = clean_type(m_fn.group(1))
+            fname = m_fn.group(2).strip()
+            params_str = m_fn.group(3).strip()
+            if not ret_t or ret_t in ("return", "else"):
+                continue
+
+            params = []
+            if params_str and params_str != "void":
+                for p in split_top_level(params_str, ","):
+                    default_val = None
+                    if "=" in p:
+                        left, right = p.split("=", 1)
+                        p = left.strip()
+                        default_val = right.strip()
+                    pm = re.match(r"^(.*?)(\w+)$", p)
+                    if not pm:
+                        params = None
+                        break
+                    pt = clean_type(pm.group(1))
+                    pn = pm.group(2).strip()
+                    params.append({"type": pt, "name": pn, "default": default_val})
+            if params is None:
+                continue
+            funcs.append({
+                "header": hp.name,
+                "ret": ret_t,
+                "name": fname,
+                "params": params,
+            })
+
+    return headers_used, enums, structs, funcs, all_func_docs, all_struct_docs, all_field_docs
+
+
+def parse_struct_fields(sbody: str) -> list:
+    fields = []
+    # Split statements at top level (skip nested braces / methods)
+    i = 0
+    n = len(sbody)
+    while i < n:
+        while i < n and sbody[i] in " \t\r\n;":
+            i += 1
+        if i >= n:
+            break
+        if sbody[i:].startswith("private:"):
+            break
+        if sbody[i:].startswith("public:"):
+            i += 7
+            continue
+        # Scan until `;` or `{` at depth 0
+        j = i
+        d_paren = d_brace = 0
+        hit_brace_stmt = False
+        while j < n:
+            ch = sbody[j]
+            if ch == "(":
+                d_paren += 1
+            elif ch == ")":
+                d_paren = max(0, d_paren - 1)
+            elif ch == "{":
+                d_brace += 1
+            elif ch == "}":
+                d_brace = max(0, d_brace - 1)
+                if d_brace == 0 and d_paren == 0:
+                    # Check if this was a method body `foo() { ... }` vs default initializer `= { ... };`
+                    prefix = sbody[i:j]
+                    if "(" in prefix and "=" not in prefix.split("(")[0]:
+                        hit_brace_stmt = True
+                        j += 1
+                        break
+            elif ch == ";" and d_paren == 0 and d_brace == 0:
+                break
+            j += 1
+        stmt = sbody[i:j].strip()
+        i = j + 1
+        if hit_brace_stmt or not stmt:
+            continue
+        if "(" in stmt.split("=")[0]:
+            continue  # method declaration
+        if stmt.startswith("static ") or stmt.startswith("enum ") or stmt.startswith("using "):
+            continue
+        lhs = stmt.split("=")[0].strip()
+        fm = re.match(r"^(.*?)(\w+)$", lhs)
+        if not fm:
+            continue
+        ft = clean_type(fm.group(1))
+        fn = fm.group(2).strip()
+        fields.append((ft, fn))
+    return fields
+
+
+def is_scalar_type(t: str) -> bool:
+    return t in ("bool", "int", "int32_t", "uint8_t", "float", "double", "std::string")
+
+
+def field_convertible_from_r(t: str, enums: dict, structs: dict) -> bool:
+    if is_scalar_type(t):
+        return True
+    if t in enums or t in ("Point2f", "Rect", "Pose2D"):
+        return True
+    if t in ("std::vector<float>", "std::vector<int>", "std::vector<Point2f>"):
+        return True
+    if t in ("std::array<Point2f,4>", "std::array<float,6>", "std::array<std::array<float,3>,3>"):
+        return True
+    return False
+
+
+def field_convertible_to_r(t: str, enums: dict, structs: dict) -> bool:
+    if is_scalar_type(t):
+        return True
+    if t in enums or t in ("Point2f", "Rect", "Pose2D"):
+        return True
+    if t in ("std::vector<float>", "std::vector<int>", "std::vector<bool>", "std::vector<Point2f>", "std::array<Point2f,4>"):
+        return True
+    if t in structs:
+        return True
+    return False
+
+
+def struct_is_tabular(fields: list, enums: dict) -> bool:
+    """True if every field is a scalar/enum/Rect so vector<Struct> turns cleanly into a flat data.table!"""
+    if not fields:
+        return False
+    for ft, _ in fields:
+        if ft in ("bool", "int", "int32_t", "uint8_t", "float", "double", "std::string", "Rect") or ft in enums:
+            continue
+        return False
+    return True
+
+
+def generate_convert_hpp(headers_used, enums, structs):
+    lines = []
+    lines.append("#pragma once")
+    lines.append("// AUTO-GENERATED by tools/autogen_rfia.py — DO NOT EDIT MANUALLY.")
+    lines.append('#include "fia_convert.hpp"')
+    for h in headers_used:
+        lines.append(f'#include "fia/tools/{h}"')
+    lines.append("")
+    lines.append("namespace fia_r {")
+    lines.append("")
+
+    # 1. Enum converters
+    for ename, vals in enums.items():
+        s_name = camel_to_snake(ename)
+        lines.append(f"inline fia::tools::{ename} {s_name}_from_string(const std::string& s) {{")
+        lines.append("    const std::string k = norm_key(s);")
+        valid_strs = []
+        for v in vals:
+            sv = camel_to_snake(v)
+            valid_strs.append(sv)
+            aliases = [sv, v.lower()]
+            # Convenient short aliases for ChannelMode
+            if ename == "ChannelMode":
+                short_map = {"Red": ["r"], "Green": ["g"], "Blue": ["b"], "Luma": ["y", "gray"],
+                             "GreenOverRed": ["g_over_r", "g/r"], "RedOverGreen": ["r_over_g", "r/g"]}
+                aliases.extend(short_map.get(v, []))
+            cond = " || ".join([f'k == "{a}"' for a in dict.fromkeys(aliases)])
+            lines.append(f"    if ({cond}) return fia::tools::{ename}::{v};")
+        lines.append(f'    Rcpp::stop("Unknown {ename} \'%s\'. Valid: {", ".join(valid_strs)}", s.c_str());')
+        lines.append("}")
+        lines.append("")
+        lines.append(f"inline const char* {s_name}_to_string(fia::tools::{ename} v) {{")
+        lines.append("    switch (v) {")
+        for v in vals:
+            lines.append(f'        case fia::tools::{ename}::{v}: return "{camel_to_snake(v)}";')
+        lines.append("    }")
+        lines.append(f'    return "{camel_to_snake(vals[0])}";')
+        lines.append("}")
+        lines.append("")
+
+    # 2. Forward declare struct converters (handles nested structs like CorridorEdgeResult -> SingleEdgeResult)
+    for sname in structs:
+        s_low = camel_to_snake(sname)
+        lines.append(f"inline fia::tools::{sname} {s_low}_from_r(SEXP x);")
+        lines.append(f"inline Rcpp::List {s_low}_to_r(const fia::tools::{sname}& v);")
+    lines.append("")
+
+    # 3. Struct from_r and to_r implementations
+    for sname, fields in structs.items():
+        s_low = camel_to_snake(sname)
+
+        # from_r
+        allowed_keys = [fn for ft, fn in fields if field_convertible_from_r(ft, enums, structs)]
+        lines.append(f"inline fia::tools::{sname} {s_low}_from_r(SEXP x) {{")
+        lines.append(f"    fia::tools::{sname} cfg;")
+        lines.append("    if (Rf_isNull(x)) return cfg;")
+        lines.append("    Rcpp::List opts = as_config_list(x);")
+        if allowed_keys:
+            keys_lit = ", ".join([f'"{k}"' for k in allowed_keys])
+            lines.append(f'    static const std::set<std::string> kAllowed = {{{keys_lit}}};')
+            lines.append(f'    validate_opt_keys(opts, kAllowed, "{sname}");')
+        for ft, fn in fields:
+            if not field_convertible_from_r(ft, enums, structs):
+                continue
+            if is_scalar_type(ft):
+                lines.append(f'    get_opt(opts, "{fn}", cfg.{fn});')
+            elif ft in enums:
+                en_low = camel_to_snake(ft)
+                lines.append(f'    if (opts.containsElementNamed("{fn}") && !Rf_isNull(opts["{fn}"])) {{')
+                lines.append(f'        cfg.{fn} = {en_low}_from_string(Rcpp::as<std::string>(opts["{fn}"]));')
+                lines.append("    }")
+            elif ft == "Point2f":
+                lines.append(f'    if (opts.containsElementNamed("{fn}") && !Rf_isNull(opts["{fn}"])) cfg.{fn} = point2f_from_r(opts["{fn}"]);')
+            elif ft == "Rect":
+                lines.append(f'    if (opts.containsElementNamed("{fn}") && !Rf_isNull(opts["{fn}"])) cfg.{fn} = rect_from_r(opts["{fn}"]);')
+            elif ft == "Pose2D":
+                lines.append(f'    if (opts.containsElementNamed("{fn}") && !Rf_isNull(opts["{fn}"])) cfg.{fn} = pose2d_from_r(opts["{fn}"]);')
+            elif ft == "std::vector<float>":
+                lines.append(f'    if (opts.containsElementNamed("{fn}") && !Rf_isNull(opts["{fn}"])) cfg.{fn} = vec_f32_from_r(opts["{fn}"]);')
+            elif ft == "std::vector<int>":
+                lines.append(f'    if (opts.containsElementNamed("{fn}") && !Rf_isNull(opts["{fn}"])) cfg.{fn} = vec_int_from_r(opts["{fn}"]);')
+            elif ft == "std::vector<Point2f>":
+                lines.append(f'    if (opts.containsElementNamed("{fn}") && !Rf_isNull(opts["{fn}"])) cfg.{fn} = points_from_r(opts["{fn}"]);')
+            elif ft == "std::array<Point2f,4>":
+                lines.append(f'    if (opts.containsElementNamed("{fn}") && !Rf_isNull(opts["{fn}"])) cfg.{fn} = quad4_from_r(opts["{fn}"]);')
+            elif ft == "std::array<float,6>":
+                lines.append(f'    if (opts.containsElementNamed("{fn}") && !Rf_isNull(opts["{fn}"])) {{')
+                lines.append(f'        Rcpp::NumericVector vv(opts["{fn}"]);')
+                lines.append('        if (vv.size() != 6) Rcpp::stop("Expected length 6 numeric vector");')
+                lines.append(f'        for (int i = 0; i < 6; ++i) cfg.{fn}[static_cast<size_t>(i)] = static_cast<float>(vv[i]);')
+                lines.append("    }")
+            elif ft == "std::array<std::array<float,3>,3>":
+                lines.append(f'    if (opts.containsElementNamed("{fn}") && !Rf_isNull(opts["{fn}"])) {{')
+                lines.append(f'        Rcpp::NumericMatrix mm(opts["{fn}"]);')
+                lines.append('        if (mm.nrow() != 3 || mm.ncol() != 3) Rcpp::stop("Expected 3x3 numeric matrix");')
+                lines.append(f'        for (int r = 0; r < 3; ++r) for (int c = 0; c < 3; ++c) cfg.{fn}[static_cast<size_t>(r)][static_cast<size_t>(c)] = static_cast<float>(mm(r, c));')
+                lines.append("    }")
+        lines.append("    return cfg;")
+        lines.append("}")
+        lines.append("")
+
+        # to_r
+        lines.append(f"inline Rcpp::List {s_low}_to_r(const fia::tools::{sname}& v) {{")
+        lines.append("    Rcpp::List out;")
+        for ft, fn in fields:
+            if not field_convertible_to_r(ft, enums, structs):
+                continue
+            if is_scalar_type(ft):
+                lines.append(f'    out["{fn}"] = v.{fn};')
+            elif ft in enums:
+                lines.append(f'    out["{fn}"] = std::string({camel_to_snake(ft)}_to_string(v.{fn}));')
+            elif ft == "Point2f":
+                lines.append(f'    out["{fn}"] = point2f_to_r(v.{fn});')
+            elif ft == "Rect":
+                lines.append(f'    out["{fn}"] = rect_to_r(v.{fn});')
+            elif ft == "Pose2D":
+                lines.append(f'    out["{fn}"] = pose2d_to_r(v.{fn});')
+            elif ft == "std::vector<float>":
+                lines.append(f'    out["{fn}"] = vec_f32_to_r(v.{fn});')
+            elif ft == "std::vector<int>":
+                lines.append(f'    out["{fn}"] = Rcpp::IntegerVector(v.{fn}.begin(), v.{fn}.end());')
+            elif ft == "std::vector<bool>":
+                lines.append(f'    out["{fn}"] = vec_bool_to_r(v.{fn});')
+            elif ft == "std::vector<Point2f>":
+                lines.append(f'    out["{fn}"] = points_to_dt(v.{fn});')
+            elif ft == "std::array<Point2f,4>":
+                lines.append(f'    out["{fn}"] = quad4_to_dt(v.{fn});')
+            elif ft in structs:
+                lines.append(f'    out["{fn}"] = {camel_to_snake(ft)}_to_r(v.{fn});')
+        lines.append(f'    out.attr("class") = Rcpp::CharacterVector::create("fia_{s_low}", "list");')
+        lines.append("    return out;")
+        lines.append("}")
+        lines.append("")
+
+        # Vector -> data.table converter for tabular structs!
+        if struct_is_tabular(fields, enums):
+            lines.append(f"inline Rcpp::List vec_{s_low}_to_dt(const std::vector<fia::tools::{sname}>& vec) {{")
+            lines.append("    const R_xlen_t n = static_cast<R_xlen_t>(vec.size());")
+            col_decls = []
+            col_fills = []
+            col_assigns = []
+            for ft, fn in fields:
+                if ft == "Rect":
+                    for sub in ("x", "y", "width", "height"):
+                        cname = f"{fn}_{sub}"
+                        col_decls.append(f"    Rcpp::IntegerVector col_{cname}(n);")
+                        col_fills.append(f"        col_{cname}[i] = vec[static_cast<size_t>(i)].{fn}.{sub};")
+                        col_assigns.append(f'    cols["{cname}"] = col_{cname};')
+                elif ft == "bool":
+                    col_decls.append(f"    Rcpp::LogicalVector col_{fn}(n);")
+                    col_fills.append(f"        col_{fn}[i] = vec[static_cast<size_t>(i)].{fn} ? 1 : 0;")
+                    col_assigns.append(f'    cols["{fn}"] = col_{fn};')
+                elif ft in ("int", "int32_t", "uint8_t"):
+                    col_decls.append(f"    Rcpp::IntegerVector col_{fn}(n);")
+                    col_fills.append(f"        col_{fn}[i] = static_cast<int>(vec[static_cast<size_t>(i)].{fn});")
+                    col_assigns.append(f'    cols["{fn}"] = col_{fn};')
+                elif ft in ("float", "double"):
+                    col_decls.append(f"    Rcpp::NumericVector col_{fn}(n);")
+                    col_fills.append(f"        col_{fn}[i] = static_cast<double>(vec[static_cast<size_t>(i)].{fn});")
+                    col_assigns.append(f'    cols["{fn}"] = col_{fn};')
+                elif ft == "std::string":
+                    col_decls.append(f"    Rcpp::CharacterVector col_{fn}(n);")
+                    col_fills.append(f"        col_{fn}[i] = vec[static_cast<size_t>(i)].{fn};")
+                    col_assigns.append(f'    cols["{fn}"] = col_{fn};')
+                elif ft in enums:
+                    col_decls.append(f"    Rcpp::CharacterVector col_{fn}(n);")
+                    col_fills.append(f"        col_{fn}[i] = {camel_to_snake(ft)}_to_string(vec[static_cast<size_t>(i)].{fn});")
+                    col_assigns.append(f'    cols["{fn}"] = col_{fn};')
+            lines.extend(col_decls)
+            lines.append("    for (R_xlen_t i = 0; i < n; ++i) {")
+            lines.extend(col_fills)
+            lines.append("    }")
+            lines.append("    Rcpp::List cols;")
+            lines.extend(col_assigns)
+            lines.append("    return as_data_table(cols);")
+            lines.append("}")
+            lines.append("")
+
+    lines.append("} // namespace fia_r")
+    return "\n".join(lines) + "\n"
+
+
+def format_r_default(ptype: str, dval, enums: dict, structs: dict):
+    """Map a C++ default argument string into a clean Rcpp C++ default argument."""
+    if dval is None:
+        return None
+    bt = base_type(ptype)
+    if ptype.endswith("*"):
+        return "R_NilValue"
+    if bt in ("bool", "int", "float", "double"):
+        v = dval.rstrip("fF")
+        return v
+    if bt == "std::string":
+        return dval if dval.startswith('"') else '""'
+    if bt in enums:
+        # e.g. ChannelMode::Green -> "green"
+        enum_val = dval.split("::")[-1]
+        return f'"{camel_to_snake(enum_val)}"'
+    if bt in ("Rect", "Point2f", "Pose2D") or bt in structs or bt.startswith("std::vector"):
+        return "R_NilValue"
+    return None
+
+
+def map_param(p: dict, enums: dict, structs: dict):
+    """Returns (rcpp_param_decl, cpp_prep_lines, cpp_arg_expr) or None if unsupported."""
+    t = p["type"]
+    name = p["name"]
+    dval = p["default"]
+    bt = base_type(t)
+    is_ptr = t.endswith("*")
+    is_nonconst_ref = t.endswith("&") and not t.startswith("const ")
+    if is_nonconst_ref:
+        return None  # out-ref param -> skip or custom wrap
+
+    r_def = format_r_default(t, dval, enums, structs)
+    def_suffix = f" = {r_def}" if r_def is not None else ""
+
+    # Optional pointers (must be const T*)
+    if is_ptr:
+        if not t.startswith("const "):
+            return None
+        if bt == "Homography3x3":
+            return (f"SEXP {name} = R_NilValue", [], f"fia_r::opt_homography_ptr({name})")
+        if bt == "GradientField2D":
+            return (f"SEXP {name} = R_NilValue", [], f"fia_r::opt_grad_ptr({name})")
+        if bt == "MaskU8":
+            return (f"SEXP {name} = R_NilValue", [], f"fia_r::opt_mask_ptr({name})")
+        if bt == "ImageF32":
+            prep = [
+                f"    std::unique_ptr<fia_r::ImageF32Borrow> _b_{name};",
+                f'    if (!Rf_isNull({name})) _b_{name} = std::make_unique<fia_r::ImageF32Borrow>(fia_r::borrow_image_f32({name}, "{name}"));',
+            ]
+            return (f"SEXP {name} = R_NilValue", prep, f"(_b_{name} ? &_b_{name}->ref() : nullptr)")
+        if bt in structs:
+            s_low = camel_to_snake(bt)
+            prep = [
+                f"    fia::tools::{bt} _opt_{name};",
+                f"    const fia::tools::{bt}* _ptr_{name} = nullptr;",
+                f"    if (!Rf_isNull({name})) {{ _opt_{name} = fia_r::{s_low}_from_r({name}); _ptr_{name} = &_opt_{name}; }}",
+            ]
+            return (f"SEXP {name} = R_NilValue", prep, f"_ptr_{name}")
+        if bt == "std::array<Point2f,4>":
+            prep = [
+                f"    std::array<fia::Point2f, 4> _opt_{name};",
+                f"    const std::array<fia::Point2f, 4>* _ptr_{name} = nullptr;",
+                f"    if (!Rf_isNull({name})) {{ _opt_{name} = fia_r::quad4_from_r({name}); _ptr_{name} = &_opt_{name}; }}",
+            ]
+            return (f"SEXP {name} = R_NilValue", prep, f"_ptr_{name}")
+        return None
+
+    # Value / const ref parameters
+    if bt == "ImageView":
+        prep = [f'    auto _v_{name} = fia_r::borrow_image_view({name}, "{name}");']
+        return (f"SEXP {name}", prep, f"_v_{name}.view")
+    if bt == "ImageF32":
+        prep = [f'    auto _b_{name} = fia_r::borrow_image_f32({name}, "{name}");']
+        return (f"SEXP {name}", prep, f"_b_{name}.ref()")
+    if bt == "MaskU8":
+        return (f"SEXP {name}", [], f'fia_r::deref_raw_handle<fia::MaskU8>({name}, "fia_mask")')
+    if bt == "LabelImageI32":
+        return (f"SEXP {name}", [], f'fia_r::deref_raw_handle<fia::LabelImageI32>({name}, "fia_labels")')
+    if bt == "GradientField2D":
+        return (f"SEXP {name}", [], f'fia_r::deref_raw_handle<fia::tools::GradientField2D>({name}, "fia_grad_field")')
+    if bt == "Homography3x3":
+        return (f"SEXP {name}", [], f'fia_r::deref_raw_handle<fia::tools::Homography3x3>({name}, "fia_homography")')
+    if bt == "bool":
+        return (f"bool {name}{def_suffix}", [], name)
+    if bt in ("int", "int32_t"):
+        return (f"int {name}{def_suffix}", [], name)
+    if bt == "float":
+        return (f"double {name}{def_suffix}", [], f"static_cast<float>({name})")
+    if bt == "double":
+        return (f"double {name}{def_suffix}", [], name)
+    if bt == "std::string":
+        return (f"std::string {name}{def_suffix}", [], name)
+    if bt in enums:
+        return (f"std::string {name}{def_suffix}", [], f"fia_r::{camel_to_snake(bt)}_from_string({name})")
+    if bt == "Point2f":
+        return (f"SEXP {name}{def_suffix}", [], f"fia_r::point2f_from_r({name})")
+    if bt == "Rect":
+        return (f"SEXP {name}{def_suffix}", [], f"fia_r::rect_from_r({name})")
+    if bt == "Pose2D":
+        return (f"SEXP {name}{def_suffix}", [], f"fia_r::pose2d_from_r({name})")
+    if bt == "Roi":
+        return (f"SEXP {name}", [], f"fia_r::roi_from_r({name})")
+    if bt == "std::vector<Roi>":
+        return (f"SEXP {name}", [], f"fia_r::rois_from_r({name})")
+    if bt == "std::vector<float>":
+        return (f"SEXP {name}{def_suffix}", [], f"fia_r::vec_f32_from_r({name})")
+    if bt == "std::vector<int>":
+        return (f"SEXP {name}{def_suffix}", [], f"fia_r::vec_int_from_r({name})")
+    if bt == "std::vector<Point2f>":
+        return (f"SEXP {name}{def_suffix}", [], f"fia_r::points_from_r({name})")
+    if bt == "std::array<Point2f,4>":
+        return (f"SEXP {name}{def_suffix}", [], f"fia_r::quad4_from_r({name})")
+    if bt in structs:
+        return (f"SEXP {name}{def_suffix}", [], f"fia_r::{camel_to_snake(bt)}_from_r({name})")
+    return None
+
+
+def map_return(ret_t: str, enums: dict, structs: dict):
+    """Returns (rcpp_ret_type, wrap_expr_template_with_{RES}) or None if unsupported."""
+    if ret_t == "ImageF32":
+        return ("SEXP", 'fia_r::wrap_fia_image_f32(std::move({RES}), "m")')
+    if ret_t == "MaskU8":
+        return ("SEXP", "fia_r::wrap_fia_mask(std::move({RES}))")
+    if ret_t == "LabelImageI32":
+        return ("SEXP", "fia_r::wrap_fia_labels(std::move({RES}))")
+    if ret_t == "GradientField2D":
+        return ("SEXP", 'fia_r::wrap_raw_handle<fia::tools::GradientField2D>(std::move({RES}), "fia_grad_field")')
+    if ret_t == "SmartFiducialModel":
+        return ("SEXP", 'fia_r::wrap_raw_handle<fia::tools::SmartFiducialModel>(std::move({RES}), "fia_fiducial_model")')
+    if ret_t == "Homography3x3":
+        return ("SEXP", 'fia_r::wrap_raw_handle<fia::tools::Homography3x3>(std::move({RES}), "fia_homography")')
+    if ret_t in ("bool", "int", "float", "double", "std::string"):
+        rcpp_t = "double" if ret_t == "float" else ret_t
+        return (rcpp_t, "{RES}")
+    if ret_t == "Point2f":
+        return ("Rcpp::NumericVector", "fia_r::point2f_to_r({RES})")
+    if ret_t == "Rect":
+        return ("Rcpp::List", "fia_r::rect_to_r({RES})")
+    if ret_t == "std::vector<float>":
+        return ("Rcpp::NumericVector", "fia_r::vec_f32_to_r({RES})")
+    if ret_t == "std::vector<Point2f>":
+        return ("Rcpp::List", "fia_r::points_to_dt({RES})")
+    if ret_t == "std::vector<Roi>":
+        return ("Rcpp::List", "fia_r::rois_to_r({RES})")
+    if ret_t == "std::vector<uint8_t>":
+        return ("Rcpp::IntegerVector", "Rcpp::IntegerVector({RES}.begin(), {RES}.end())")
+    if ret_t in structs:
+        return ("Rcpp::List", f"fia_r::{camel_to_snake(ret_t)}_to_r({{RES}})")
+    m_vec = re.match(r"^std::vector<(\w+)>$", ret_t)
+    if m_vec:
+        inner = m_vec.group(1)
+        if inner in structs:
+            s_low = camel_to_snake(inner)
+            if struct_is_tabular(structs[inner], enums):
+                return ("Rcpp::List", f"fia_r::vec_{s_low}_to_dt({{RES}})")
+            else:
+                return ("Rcpp::List", f"([](const auto& v){{ Rcpp::List out(v.size()); for(size_t i=0;i<v.size();++i) out[static_cast<R_xlen_t>(i)] = fia_r::{s_low}_to_r(v[i]); return out; }})({{RES}})")
+    return None
+
+
+def generate_autogen_cpp(headers_used, enums, structs, funcs):
+    # Count occurrences of each C++ function name to detect overloads
+    counts = {}
+    for f in funcs:
+        counts[f["name"]] = counts.get(f["name"], 0) + 1
+
+    lines = []
+    lines.append("// AUTO-GENERATED by tools/autogen_rfia.py — DO NOT EDIT MANUALLY.")
+    lines.append('#include "generated_convert.hpp"')
+    lines.append("")
+
+    wrapped = []
+    skipped = []
+
+    for f in funcs:
+        fname = f["name"]
+        if fname in CUSTOM_HANDLED_FUNCS:
+            continue
+        if counts[fname] > 1:
+            skipped.append((f["header"], fname, "overloaded C++ function"))
+            continue
+
+        ret_mapped = map_return(f["ret"], enums, structs)
+        if ret_mapped is None:
+            skipped.append((f["header"], fname, f"unsupported return type '{f['ret']}'"))
+            continue
+
+        param_decls = []
+        prep_lines = []
+        call_args = []
+        ok = True
+        bad_reason = ""
+        for p in f["params"]:
+            mp = map_param(p, enums, structs)
+            if mp is None:
+                ok = False
+                bad_reason = f"unsupported param '{p['type']} {p['name']}'"
+                break
+            param_decls.append(mp[0])
+            prep_lines.extend(mp[1])
+            call_args.append(mp[2])
+
+        if not ok:
+            skipped.append((f["header"], fname, bad_reason))
+            continue
+
+        r_name = "fia_" + camel_to_snake(fname)
+        rcpp_ret, ret_tpl = ret_mapped
+
+        lines.append(f"// [[Rcpp::export]]")
+        lines.append(f"{rcpp_ret} {r_name}({', '.join(param_decls)}) {{")
+        lines.extend(prep_lines)
+        lines.append(f"    auto _res = fia::tools::{fname}({', '.join(call_args)});")
+        lines.append(f"    return {ret_tpl.format(RES='_res')};")
+        lines.append("}")
+        lines.append("")
+
+        wrapped.append({
+            "r_name": r_name,
+            "cpp_name": f"fia::tools::{fname}",
+            "header": f["header"],
+            "return_type": f["ret"],
+            "params": [p["name"] for p in f["params"]],
+        })
+
+    return "\n".join(lines) + "\n", wrapped, skipped
+
+
+def newest_cpp_mtime() -> float:
+    latest = 0.0
+    for folder in (TOOLS_INC, TOOLS_SRC, FIA_ROOT / "computers" / "lfa"):
+        if not folder.exists():
+            continue
+        for p in folder.rglob("*"):
+            if p.suffix in (".hpp", ".h", ".cpp"):
+                mt = p.stat().st_mtime
+                if mt > latest:
+                    latest = mt
+    return latest
+
+
+def main():
+    headers_used, enums, structs, funcs, all_func_docs, all_struct_docs, all_field_docs = parse_headers()
+    conv_code = generate_convert_hpp(headers_used, enums, structs)
+    auto_code, wrapped, skipped = generate_autogen_cpp(headers_used, enums, structs, funcs)
+
+    funcs_by_rname = {}
+    for f in funcs:
+        rn = "fia_" + camel_to_snake(f["name"])
+        if rn not in funcs_by_rname:
+            funcs_by_rname[rn] = f
+
+    OUT_CONVERT.write_text(conv_code, encoding="utf-8")
+    OUT_AUTOGEN.write_text(auto_code, encoding="utf-8")
+    OUT_INST.mkdir(parents=True, exist_ok=True)
+
+    write_autogen_rd_files(wrapped, funcs_by_rname, enums, structs, all_func_docs, all_struct_docs, all_field_docs)
+
+    catalog = {
+        "headers": headers_used,
+        "enums": sorted(enums.keys()),
+        "structs": sorted(structs.keys()),
+        "autogen_tools": wrapped,
+        "skipped": [{"header": h, "cpp_name": n, "reason": r} for h, n, r in skipped],
+    }
+    (OUT_INST / "tools_catalog.json").write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
+
+    stamp = {
+        "pkg_dir": str(PKG_DIR),
+        "fia_root": str(FIA_ROOT),
+        "cpp_mtime": newest_cpp_mtime(),
+        "tool_count": len(wrapped),
+    }
+    (OUT_INST / "build_stamp.txt").write_text(json.dumps(stamp, indent=2) + "\n", encoding="utf-8")
+
+    print(f"[rfia autogen] Scanned {len(headers_used)} headers: "
+          f"{len(enums)} enums, {len(structs)} structs, {len(wrapped)} auto-wrapped functions (+ {len(wrapped)} Rd help pages).")
+    if skipped:
+        for h, n, r in skipped:
+            print(f"[rfia autogen]   skipped {h}::{n}() ({r})")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,1507 @@
+{
+  "headers": [
+    "blob_snap.hpp",
+    "color.hpp",
+    "color_calib.hpp",
+    "edge_snap.hpp",
+    "filter.hpp",
+    "geometry.hpp",
+    "morphology.hpp",
+    "roi.hpp",
+    "signal.hpp",
+    "snap_engine.hpp"
+  ],
+  "enums": [
+    "BlobInitMode",
+    "BlobShapeConstraint",
+    "ChannelMode",
+    "EdgeInputMode",
+    "EdgePolarity",
+    "EdgeSnapMethod",
+    "FourSideConstraint",
+    "ProfileAgg",
+    "RobustWeightMode",
+    "RollAlign",
+    "SpatialWindowMode",
+    "SplineRedistributeMode",
+    "StructElemShape",
+    "WeightedBGType",
+    "WeightedBGWeight"
+  ],
+  "structs": [
+    "BaselineALSResult",
+    "BlobSnapConfig",
+    "BlobSnapResult",
+    "BoxGuess",
+    "CorridorEdgeResult",
+    "EdgeSnapConfig",
+    "EsdOutlierResult",
+    "FourSideEdgeResult",
+    "LabelScalarRow",
+    "LineFitResult",
+    "LineProfileResult",
+    "MedMadResult",
+    "Peak1D",
+    "Peak2D",
+    "PeakAUCResult",
+    "RadonRidgeHit",
+    "RegionFeatureRow",
+    "RegionMeasureConfig",
+    "RegionStats",
+    "RidgeCandidate",
+    "SingleEdgeResult",
+    "SmartFiducialConfig",
+    "SnapEngineParams",
+    "SnapRegionModel",
+    "StationNewtonTerm",
+    "SubpixelPeak1D",
+    "WeightedBGOptions",
+    "WeightedMeanSubResult",
+    "WindowPeakAUC"
+  ],
+  "autogen_tools": [
+    {
+      "r_name": "fia_snap_blob_from_seed",
+      "cpp_name": "fia::tools::snapBlobFromSeed",
+      "header": "blob_snap.hpp",
+      "return_type": "BlobSnapResult",
+      "params": [
+        "img",
+        "seed",
+        "cfg",
+        "H",
+        "precomputed_grad"
+      ]
+    },
+    {
+      "r_name": "fia_snap_blob_from_circle",
+      "cpp_name": "fia::tools::snapBlobFromCircle",
+      "header": "blob_snap.hpp",
+      "return_type": "BlobSnapResult",
+      "params": [
+        "img",
+        "center",
+        "radius",
+        "cfg",
+        "H",
+        "precomputed_grad"
+      ]
+    },
+    {
+      "r_name": "fia_snap_blob_from_contour",
+      "cpp_name": "fia::tools::snapBlobFromContour",
+      "header": "blob_snap.hpp",
+      "return_type": "BlobSnapResult",
+      "params": [
+        "img",
+        "init_contour",
+        "cfg",
+        "H",
+        "precomputed_grad"
+      ]
+    },
+    {
+      "r_name": "fia_snap_blob_from_box",
+      "cpp_name": "fia::tools::snapBlobFromBox",
+      "header": "blob_snap.hpp",
+      "return_type": "BlobSnapResult",
+      "params": [
+        "img",
+        "roi",
+        "cfg",
+        "H",
+        "precomputed_grad"
+      ]
+    },
+    {
+      "r_name": "fia_snap_circle",
+      "cpp_name": "fia::tools::snapCircle",
+      "header": "blob_snap.hpp",
+      "return_type": "BlobSnapResult",
+      "params": [
+        "img",
+        "center",
+        "radius",
+        "outward",
+        "cfg",
+        "H",
+        "precomputed_grad"
+      ]
+    },
+    {
+      "r_name": "fia_snap_blob_from_seed_in_quad",
+      "cpp_name": "fia::tools::snapBlobFromSeedInQuad",
+      "header": "blob_snap.hpp",
+      "return_type": "BlobSnapResult",
+      "params": [
+        "img",
+        "quad_tl_tr_bl_br",
+        "seed_rect",
+        "cfg",
+        "rect_w",
+        "rect_h"
+      ]
+    },
+    {
+      "r_name": "fia_interpolate_closed_bspline",
+      "cpp_name": "fia::tools::interpolateClosedBSpline",
+      "header": "blob_snap.hpp",
+      "return_type": "std::vector<Point2f>",
+      "params": [
+        "curve_points"
+      ]
+    },
+    {
+      "r_name": "fia_extract_channel",
+      "cpp_name": "fia::tools::extractChannel",
+      "header": "color.hpp",
+      "return_type": "ImageF32",
+      "params": [
+        "src",
+        "mode",
+        "roi",
+        "rotate_cw_deg"
+      ]
+    },
+    {
+      "r_name": "fia_sample_bilinear",
+      "cpp_name": "fia::tools::sampleBilinear",
+      "header": "color.hpp",
+      "return_type": "float",
+      "params": [
+        "img",
+        "x",
+        "y",
+        "clamp_border",
+        "border_val"
+      ]
+    },
+    {
+      "r_name": "fia_sample_oriented_patch",
+      "cpp_name": "fia::tools::sampleOrientedPatch",
+      "header": "color.hpp",
+      "return_type": "ImageF32",
+      "params": [
+        "src",
+        "center",
+        "angle_deg",
+        "out_w",
+        "out_h",
+        "src_step_x",
+        "src_step_y",
+        "clamp_border",
+        "border_val"
+      ]
+    },
+    {
+      "r_name": "fia_downsample_area",
+      "cpp_name": "fia::tools::downsampleArea",
+      "header": "color.hpp",
+      "return_type": "ImageF32",
+      "params": [
+        "src",
+        "factor"
+      ]
+    },
+    {
+      "r_name": "fia_compute_laplacian_variance",
+      "cpp_name": "fia::tools::computeLaplacianVariance",
+      "header": "color.hpp",
+      "return_type": "float",
+      "params": [
+        "img",
+        "roi"
+      ]
+    },
+    {
+      "r_name": "fia_compute_saturation_fraction",
+      "cpp_name": "fia::tools::computeSaturationFraction",
+      "header": "color.hpp",
+      "return_type": "float",
+      "params": [
+        "img",
+        "thresh",
+        "roi"
+      ]
+    },
+    {
+      "r_name": "fia_srgb_to_linear01",
+      "cpp_name": "fia::tools::srgbToLinear01",
+      "header": "color_calib.hpp",
+      "return_type": "float",
+      "params": [
+        "y_01"
+      ]
+    },
+    {
+      "r_name": "fia_srgb_byte_to_linear01",
+      "cpp_name": "fia::tools::srgbByteToLinear01",
+      "header": "color_calib.hpp",
+      "return_type": "float",
+      "params": [
+        "y_255"
+      ]
+    },
+    {
+      "r_name": "fia_detect_smart_fiducial_from_seed",
+      "cpp_name": "fia::tools::detectSmartFiducialFromSeed",
+      "header": "color_calib.hpp",
+      "return_type": "SmartFiducialModel",
+      "params": [
+        "frame",
+        "seed_corners",
+        "cfg",
+        "search_frac"
+      ]
+    },
+    {
+      "r_name": "fia_detect_smart_fiducial_upstream",
+      "cpp_name": "fia::tools::detectSmartFiducialUpstream",
+      "header": "color_calib.hpp",
+      "return_type": "SmartFiducialModel",
+      "params": [
+        "frame",
+        "cfg",
+        "guide_corners_hint",
+        "guide_square_px_hint"
+      ]
+    },
+    {
+      "r_name": "fia_decode_code128_from_profile",
+      "cpp_name": "fia::tools::decodeCode128FromProfile",
+      "header": "color_calib.hpp",
+      "return_type": "std::string",
+      "params": [
+        "luma_profile"
+      ]
+    },
+    {
+      "r_name": "fia_detect_smart_fiducial_label",
+      "cpp_name": "fia::tools::detectSmartFiducialLabel",
+      "header": "color_calib.hpp",
+      "return_type": "SmartFiducialModel",
+      "params": [
+        "frame",
+        "strip_pose",
+        "px_per_mm",
+        "cfg"
+      ]
+    },
+    {
+      "r_name": "fia_snap_single_edge",
+      "cpp_name": "fia::tools::snapSingleEdge",
+      "header": "edge_snap.hpp",
+      "return_type": "SingleEdgeResult",
+      "params": [
+        "img",
+        "guess_p0",
+        "guess_p1",
+        "search_dir",
+        "cfg",
+        "H"
+      ]
+    },
+    {
+      "r_name": "fia_snap_corridor_edges",
+      "cpp_name": "fia::tools::snapCorridorEdges",
+      "header": "edge_snap.hpp",
+      "return_type": "CorridorEdgeResult",
+      "params": [
+        "img",
+        "guess_p0",
+        "guess_p1",
+        "cfg",
+        "H"
+      ]
+    },
+    {
+      "r_name": "fia_snap_single_edge_in_patch",
+      "cpp_name": "fia::tools::snapSingleEdgeInPatch",
+      "header": "edge_snap.hpp",
+      "return_type": "SingleEdgeResult",
+      "params": [
+        "patch",
+        "u_span",
+        "v_min",
+        "step_v",
+        "seed_v",
+        "search_dir",
+        "cfg"
+      ]
+    },
+    {
+      "r_name": "fia_snap_corridor_edges_in_patch",
+      "cpp_name": "fia::tools::snapCorridorEdgesInPatch",
+      "header": "edge_snap.hpp",
+      "return_type": "CorridorEdgeResult",
+      "params": [
+        "patch",
+        "u_span",
+        "v_min",
+        "step_v",
+        "seed_v",
+        "cfg"
+      ]
+    },
+    {
+      "r_name": "fia_snap_single_edge_in_quad",
+      "cpp_name": "fia::tools::snapSingleEdgeInQuad",
+      "header": "edge_snap.hpp",
+      "return_type": "SingleEdgeResult",
+      "params": [
+        "img",
+        "quad_tl_tr_bl_br",
+        "guess_p0_rect",
+        "guess_p1_rect",
+        "search_dir",
+        "cfg",
+        "rect_w",
+        "rect_h"
+      ]
+    },
+    {
+      "r_name": "fia_snap_corridor_edges_in_quad",
+      "cpp_name": "fia::tools::snapCorridorEdgesInQuad",
+      "header": "edge_snap.hpp",
+      "return_type": "CorridorEdgeResult",
+      "params": [
+        "img",
+        "quad_tl_tr_bl_br",
+        "guess_p0_rect",
+        "guess_p1_rect",
+        "cfg",
+        "rect_w",
+        "rect_h"
+      ]
+    },
+    {
+      "r_name": "fia_snap_four_side_edges_in_quad",
+      "cpp_name": "fia::tools::snapFourSideEdgesInQuad",
+      "header": "edge_snap.hpp",
+      "return_type": "FourSideEdgeResult",
+      "params": [
+        "img",
+        "quad_tl_tr_bl_br",
+        "guess_rect",
+        "constraint",
+        "cfg_axis1",
+        "cfg_axis2",
+        "rect_w",
+        "rect_h"
+      ]
+    },
+    {
+      "r_name": "fia_box_filter",
+      "cpp_name": "fia::tools::boxFilter",
+      "header": "filter.hpp",
+      "return_type": "ImageF32",
+      "params": [
+        "img",
+        "kernel_w",
+        "kernel_h"
+      ]
+    },
+    {
+      "r_name": "fia_stripe_matched_filter",
+      "cpp_name": "fia::tools::stripeMatchedFilter",
+      "header": "filter.hpp",
+      "return_type": "ImageF32",
+      "params": [
+        "img",
+        "stripe_width",
+        "stripe_height",
+        "dark_stripe"
+      ]
+    },
+    {
+      "r_name": "fia_gaussian_blur_2d",
+      "cpp_name": "fia::tools::gaussianBlur2D",
+      "header": "filter.hpp",
+      "return_type": "ImageF32",
+      "params": [
+        "img",
+        "sigma_x",
+        "sigma_y",
+        "radius_x",
+        "radius_y"
+      ]
+    },
+    {
+      "r_name": "fia_fast_gaussian_blur_2d",
+      "cpp_name": "fia::tools::fastGaussianBlur2D",
+      "header": "filter.hpp",
+      "return_type": "ImageF32",
+      "params": [
+        "img",
+        "sigma_x",
+        "sigma_y"
+      ]
+    },
+    {
+      "r_name": "fia_find_local_maxima_2d",
+      "cpp_name": "fia::tools::findLocalMaxima2D",
+      "header": "filter.hpp",
+      "return_type": "std::vector<Peak2D>",
+      "params": [
+        "img",
+        "min_spacing",
+        "min_value",
+        "border_margin"
+      ]
+    },
+    {
+      "r_name": "fia_compute_otsu_threshold",
+      "cpp_name": "fia::tools::computeOtsuThreshold",
+      "header": "filter.hpp",
+      "return_type": "float",
+      "params": [
+        "img",
+        "min_val",
+        "max_val",
+        "bins"
+      ]
+    },
+    {
+      "r_name": "fia_measure_connected_region_bfs",
+      "cpp_name": "fia::tools::measureConnectedRegionBFS",
+      "header": "filter.hpp",
+      "return_type": "RegionStats",
+      "params": [
+        "img",
+        "seed_x",
+        "seed_y",
+        "threshold",
+        "eight_connected"
+      ]
+    },
+    {
+      "r_name": "fia_find_connected_regions",
+      "cpp_name": "fia::tools::findConnectedRegions",
+      "header": "filter.hpp",
+      "return_type": "std::vector<RegionStats>",
+      "params": [
+        "img",
+        "threshold",
+        "min_area",
+        "eight_connected",
+        "invert"
+      ]
+    },
+    {
+      "r_name": "fia_detect_dark_ridges_multi_scale",
+      "cpp_name": "fia::tools::detectDarkRidgesMultiScale",
+      "header": "filter.hpp",
+      "return_type": "std::vector<RidgeCandidate>",
+      "params": [
+        "img",
+        "sigmas",
+        "min_response",
+        "max_candidates",
+        "flank_brightness_img",
+        "min_flank_brightness"
+      ]
+    },
+    {
+      "r_name": "fia_compute_gradient_field_2d",
+      "cpp_name": "fia::tools::computeGradientField2D",
+      "header": "filter.hpp",
+      "return_type": "GradientField2D",
+      "params": [
+        "img",
+        "sigma",
+        "roi"
+      ]
+    },
+    {
+      "r_name": "fia_sample_rectified_quad",
+      "cpp_name": "fia::tools::sampleRectifiedQuad",
+      "header": "geometry.hpp",
+      "return_type": "ImageF32",
+      "params": [
+        "src",
+        "quad_tl_tr_bl_br",
+        "out_w",
+        "out_h"
+      ]
+    },
+    {
+      "r_name": "fia_patch_to_image",
+      "cpp_name": "fia::tools::patchToImage",
+      "header": "geometry.hpp",
+      "return_type": "Point2f",
+      "params": [
+        "p_patch",
+        "center",
+        "angle_deg",
+        "patch_w",
+        "patch_h",
+        "src_step_x",
+        "src_step_y"
+      ]
+    },
+    {
+      "r_name": "fia_image_to_patch",
+      "cpp_name": "fia::tools::imageToPatch",
+      "header": "geometry.hpp",
+      "return_type": "Point2f",
+      "params": [
+        "p_img",
+        "center",
+        "angle_deg",
+        "patch_w",
+        "patch_h",
+        "src_step_x",
+        "src_step_y"
+      ]
+    },
+    {
+      "r_name": "fia_fit_robust_line_x_of_y",
+      "cpp_name": "fia::tools::fitRobustLineXofY",
+      "header": "geometry.hpp",
+      "return_type": "LineFitResult",
+      "params": [
+        "pts",
+        "mad_thresh"
+      ]
+    },
+    {
+      "r_name": "fia_resample_linear_1d",
+      "cpp_name": "fia::tools::resampleLinear1D",
+      "header": "geometry.hpp",
+      "return_type": "std::vector<float>",
+      "params": [
+        "src",
+        "target_len"
+      ]
+    },
+    {
+      "r_name": "fia_threshold_mask",
+      "cpp_name": "fia::tools::thresholdMask",
+      "header": "morphology.hpp",
+      "return_type": "MaskU8",
+      "params": [
+        "img",
+        "thresh",
+        "invert"
+      ]
+    },
+    {
+      "r_name": "fia_threshold_band_mask",
+      "cpp_name": "fia::tools::thresholdBandMask",
+      "header": "morphology.hpp",
+      "return_type": "MaskU8",
+      "params": [
+        "img",
+        "lo",
+        "hi",
+        "invert"
+      ]
+    },
+    {
+      "r_name": "fia_threshold_otsu_mask",
+      "cpp_name": "fia::tools::thresholdOtsuMask",
+      "header": "morphology.hpp",
+      "return_type": "MaskU8",
+      "params": [
+        "img",
+        "invert",
+        "min_val",
+        "max_val",
+        "bins"
+      ]
+    },
+    {
+      "r_name": "fia_adaptive_threshold_mask",
+      "cpp_name": "fia::tools::adaptiveThresholdMask",
+      "header": "morphology.hpp",
+      "return_type": "MaskU8",
+      "params": [
+        "img",
+        "window_radius",
+        "offset",
+        "gaussian",
+        "invert"
+      ]
+    },
+    {
+      "r_name": "fia_hysteresis_threshold_mask",
+      "cpp_name": "fia::tools::hysteresisThresholdMask",
+      "header": "morphology.hpp",
+      "return_type": "MaskU8",
+      "params": [
+        "img",
+        "low_thresh",
+        "high_thresh",
+        "eight_connected"
+      ]
+    },
+    {
+      "r_name": "fia_erode_mask",
+      "cpp_name": "fia::tools::erodeMask",
+      "header": "morphology.hpp",
+      "return_type": "MaskU8",
+      "params": [
+        "mask",
+        "radius",
+        "shape"
+      ]
+    },
+    {
+      "r_name": "fia_dilate_mask",
+      "cpp_name": "fia::tools::dilateMask",
+      "header": "morphology.hpp",
+      "return_type": "MaskU8",
+      "params": [
+        "mask",
+        "radius",
+        "shape"
+      ]
+    },
+    {
+      "r_name": "fia_morph_open_mask",
+      "cpp_name": "fia::tools::morphOpenMask",
+      "header": "morphology.hpp",
+      "return_type": "MaskU8",
+      "params": [
+        "mask",
+        "radius",
+        "shape"
+      ]
+    },
+    {
+      "r_name": "fia_morph_close_mask",
+      "cpp_name": "fia::tools::morphCloseMask",
+      "header": "morphology.hpp",
+      "return_type": "MaskU8",
+      "params": [
+        "mask",
+        "radius",
+        "shape"
+      ]
+    },
+    {
+      "r_name": "fia_morph_gradient_mask",
+      "cpp_name": "fia::tools::morphGradientMask",
+      "header": "morphology.hpp",
+      "return_type": "MaskU8",
+      "params": [
+        "mask",
+        "radius",
+        "shape"
+      ]
+    },
+    {
+      "r_name": "fia_top_hat_mask",
+      "cpp_name": "fia::tools::topHatMask",
+      "header": "morphology.hpp",
+      "return_type": "MaskU8",
+      "params": [
+        "mask",
+        "radius",
+        "shape"
+      ]
+    },
+    {
+      "r_name": "fia_black_hat_mask",
+      "cpp_name": "fia::tools::blackHatMask",
+      "header": "morphology.hpp",
+      "return_type": "MaskU8",
+      "params": [
+        "mask",
+        "radius",
+        "shape"
+      ]
+    },
+    {
+      "r_name": "fia_fill_holes_mask",
+      "cpp_name": "fia::tools::fillHolesMask",
+      "header": "morphology.hpp",
+      "return_type": "MaskU8",
+      "params": [
+        "mask"
+      ]
+    },
+    {
+      "r_name": "fia_clear_border_mask",
+      "cpp_name": "fia::tools::clearBorderMask",
+      "header": "morphology.hpp",
+      "return_type": "MaskU8",
+      "params": [
+        "mask",
+        "eight_connected"
+      ]
+    },
+    {
+      "r_name": "fia_remove_small_objects_mask",
+      "cpp_name": "fia::tools::removeSmallObjectsMask",
+      "header": "morphology.hpp",
+      "return_type": "MaskU8",
+      "params": [
+        "mask",
+        "min_area",
+        "eight_connected"
+      ]
+    },
+    {
+      "r_name": "fia_remove_small_holes_mask",
+      "cpp_name": "fia::tools::removeSmallHolesMask",
+      "header": "morphology.hpp",
+      "return_type": "MaskU8",
+      "params": [
+        "mask",
+        "max_hole_area"
+      ]
+    },
+    {
+      "r_name": "fia_mask_and",
+      "cpp_name": "fia::tools::maskAnd",
+      "header": "morphology.hpp",
+      "return_type": "MaskU8",
+      "params": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "r_name": "fia_mask_or",
+      "cpp_name": "fia::tools::maskOr",
+      "header": "morphology.hpp",
+      "return_type": "MaskU8",
+      "params": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "r_name": "fia_mask_xor",
+      "cpp_name": "fia::tools::maskXor",
+      "header": "morphology.hpp",
+      "return_type": "MaskU8",
+      "params": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "r_name": "fia_mask_not",
+      "cpp_name": "fia::tools::maskNot",
+      "header": "morphology.hpp",
+      "return_type": "MaskU8",
+      "params": [
+        "mask"
+      ]
+    },
+    {
+      "r_name": "fia_distance_transform_mask",
+      "cpp_name": "fia::tools::distanceTransformMask",
+      "header": "morphology.hpp",
+      "return_type": "ImageF32",
+      "params": [
+        "mask"
+      ]
+    },
+    {
+      "r_name": "fia_watershed_distance_labels",
+      "cpp_name": "fia::tools::watershedDistanceLabels",
+      "header": "morphology.hpp",
+      "return_type": "LabelImageI32",
+      "params": [
+        "mask",
+        "min_peak_distance",
+        "min_peak_height",
+        "eight_connected"
+      ]
+    },
+    {
+      "r_name": "fia_watershed_seeded_labels",
+      "cpp_name": "fia::tools::watershedSeededLabels",
+      "header": "morphology.hpp",
+      "return_type": "LabelImageI32",
+      "params": [
+        "mask",
+        "seeds",
+        "elevation",
+        "invert_elevation",
+        "eight_connected"
+      ]
+    },
+    {
+      "r_name": "fia_label_connected_components",
+      "cpp_name": "fia::tools::labelConnectedComponents",
+      "header": "morphology.hpp",
+      "return_type": "LabelImageI32",
+      "params": [
+        "mask",
+        "eight_connected",
+        "min_area"
+      ]
+    },
+    {
+      "r_name": "fia_filter_labels",
+      "cpp_name": "fia::tools::filterLabels",
+      "header": "morphology.hpp",
+      "return_type": "LabelImageI32",
+      "params": [
+        "labels",
+        "keep_ids",
+        "relabel"
+      ]
+    },
+    {
+      "r_name": "fia_relabel_sequential",
+      "cpp_name": "fia::tools::relabelSequential",
+      "header": "morphology.hpp",
+      "return_type": "LabelImageI32",
+      "params": [
+        "labels"
+      ]
+    },
+    {
+      "r_name": "fia_dilate_labels",
+      "cpp_name": "fia::tools::dilateLabels",
+      "header": "morphology.hpp",
+      "return_type": "LabelImageI32",
+      "params": [
+        "labels",
+        "radius",
+        "restrict_mask"
+      ]
+    },
+    {
+      "r_name": "fia_labels_to_mask",
+      "cpp_name": "fia::tools::labelsToMask",
+      "header": "morphology.hpp",
+      "return_type": "MaskU8",
+      "params": [
+        "labels",
+        "label_id"
+      ]
+    },
+    {
+      "r_name": "fia_roi_to_mask",
+      "cpp_name": "fia::tools::roiToMask",
+      "header": "roi.hpp",
+      "return_type": "MaskU8",
+      "params": [
+        "roi",
+        "width",
+        "height"
+      ]
+    },
+    {
+      "r_name": "fia_rois_to_labels",
+      "cpp_name": "fia::tools::roisToLabels",
+      "header": "roi.hpp",
+      "return_type": "LabelImageI32",
+      "params": [
+        "rois",
+        "width",
+        "height"
+      ]
+    },
+    {
+      "r_name": "fia_labels_to_rois",
+      "cpp_name": "fia::tools::labelsToRois",
+      "header": "roi.hpp",
+      "return_type": "std::vector<Roi>",
+      "params": [
+        "labels",
+        "simplify"
+      ]
+    },
+    {
+      "r_name": "fia_extract_masked_pixels",
+      "cpp_name": "fia::tools::extractMaskedPixels",
+      "header": "roi.hpp",
+      "return_type": "std::vector<float>",
+      "params": [
+        "img",
+        "labels",
+        "label_id"
+      ]
+    },
+    {
+      "r_name": "fia_extract_mask_pixels",
+      "cpp_name": "fia::tools::extractMaskPixels",
+      "header": "roi.hpp",
+      "return_type": "std::vector<float>",
+      "params": [
+        "img",
+        "mask"
+      ]
+    },
+    {
+      "r_name": "fia_extract_line_profile",
+      "cpp_name": "fia::tools::extractLineProfile",
+      "header": "signal.hpp",
+      "return_type": "LineProfileResult",
+      "params": [
+        "img",
+        "p1",
+        "p2",
+        "band_width",
+        "agg",
+        "quantile",
+        "num_samples"
+      ]
+    },
+    {
+      "r_name": "fia_roll_gaussian_1d",
+      "cpp_name": "fia::tools::rollGaussian1D",
+      "header": "signal.hpp",
+      "return_type": "std::vector<float>",
+      "params": [
+        "x",
+        "w"
+      ]
+    },
+    {
+      "r_name": "fia_rolling_median_1d",
+      "cpp_name": "fia::tools::rollingMedian1D",
+      "header": "signal.hpp",
+      "return_type": "std::vector<float>",
+      "params": [
+        "x",
+        "window_size"
+      ]
+    },
+    {
+      "r_name": "fia_suppress_noise",
+      "cpp_name": "fia::tools::suppressNoise",
+      "header": "signal.hpp",
+      "return_type": "std::vector<float>",
+      "params": [
+        "x",
+        "median_window",
+        "noise_level",
+        "suppression_factor"
+      ]
+    },
+    {
+      "r_name": "fia_suppress_noise2",
+      "cpp_name": "fia::tools::suppressNoise2",
+      "header": "signal.hpp",
+      "return_type": "std::vector<float>",
+      "params": [
+        "x",
+        "median_window",
+        "noise_level",
+        "suppression_factor"
+      ]
+    },
+    {
+      "r_name": "fia_baseline_als",
+      "cpp_name": "fia::tools::baselineALS",
+      "header": "signal.hpp",
+      "return_type": "BaselineALSResult",
+      "params": [
+        "x",
+        "lambda",
+        "p",
+        "max_iter",
+        "presmooth_w",
+        "postsmooth_w"
+      ]
+    },
+    {
+      "r_name": "fia_refine_peak_parabolic_1d",
+      "cpp_name": "fia::tools::refinePeakParabolic1D",
+      "header": "signal.hpp",
+      "return_type": "SubpixelPeak1D",
+      "params": [
+        "y",
+        "peak_idx"
+      ]
+    },
+    {
+      "r_name": "fia_find_max_peak_in_window_1d",
+      "cpp_name": "fia::tools::findMaxPeakInWindow1D",
+      "header": "signal.hpp",
+      "return_type": "SubpixelPeak1D",
+      "params": [
+        "y",
+        "idx_start",
+        "idx_end"
+      ]
+    },
+    {
+      "r_name": "fia_trapezoid_auc",
+      "cpp_name": "fia::tools::trapezoidAUC",
+      "header": "signal.hpp",
+      "return_type": "double",
+      "params": [
+        "x",
+        "y",
+        "idx_start",
+        "idx_end"
+      ]
+    },
+    {
+      "r_name": "fia_compute_ranks",
+      "cpp_name": "fia::tools::computeRanks",
+      "header": "signal.hpp",
+      "return_type": "std::vector<float>",
+      "params": [
+        "x"
+      ]
+    },
+    {
+      "r_name": "fia_normalize_min_max",
+      "cpp_name": "fia::tools::normalizeMinMax",
+      "header": "signal.hpp",
+      "return_type": "std::vector<float>",
+      "params": [
+        "x"
+      ]
+    },
+    {
+      "r_name": "fia_med_mad",
+      "cpp_name": "fia::tools::medMAD",
+      "header": "signal.hpp",
+      "return_type": "MedMadResult",
+      "params": [
+        "x"
+      ]
+    },
+    {
+      "r_name": "fia_quantile_mean",
+      "cpp_name": "fia::tools::quantileMean",
+      "header": "signal.hpp",
+      "return_type": "float",
+      "params": [
+        "x",
+        "q_lo",
+        "q_hi"
+      ]
+    },
+    {
+      "r_name": "fia_quantile_median",
+      "cpp_name": "fia::tools::quantileMedian",
+      "header": "signal.hpp",
+      "return_type": "float",
+      "params": [
+        "x",
+        "q_lo",
+        "q_hi"
+      ]
+    },
+    {
+      "r_name": "fia_weighted_quantile",
+      "cpp_name": "fia::tools::weightedQuantile",
+      "header": "signal.hpp",
+      "return_type": "float",
+      "params": [
+        "x",
+        "weights",
+        "q"
+      ]
+    },
+    {
+      "r_name": "fia_estimate_background_mad",
+      "cpp_name": "fia::tools::estimateBackgroundMAD",
+      "header": "signal.hpp",
+      "return_type": "float",
+      "params": [
+        "x",
+        "n_mad",
+        "n_range"
+      ]
+    },
+    {
+      "r_name": "fia_get_weighted_bg",
+      "cpp_name": "fia::tools::getWeightedBG",
+      "header": "signal.hpp",
+      "return_type": "float",
+      "params": [
+        "x",
+        "opts"
+      ]
+    },
+    {
+      "r_name": "fia_weighted_mean_subtraction",
+      "cpp_name": "fia::tools::weightedMeanSubtraction",
+      "header": "signal.hpp",
+      "return_type": "WeightedMeanSubResult",
+      "params": [
+        "x",
+        "width",
+        "pow_base",
+        "reflect",
+        "custom_weights"
+      ]
+    },
+    {
+      "r_name": "fia_rolling_mean_1d",
+      "cpp_name": "fia::tools::rollingMean1D",
+      "header": "signal.hpp",
+      "return_type": "std::vector<float>",
+      "params": [
+        "x",
+        "window_size",
+        "align"
+      ]
+    },
+    {
+      "r_name": "fia_rolling_min_1d",
+      "cpp_name": "fia::tools::rollingMin1D",
+      "header": "signal.hpp",
+      "return_type": "std::vector<float>",
+      "params": [
+        "x",
+        "window_size",
+        "align"
+      ]
+    },
+    {
+      "r_name": "fia_rolling_max_1d",
+      "cpp_name": "fia::tools::rollingMax1D",
+      "header": "signal.hpp",
+      "return_type": "std::vector<float>",
+      "params": [
+        "x",
+        "window_size",
+        "align"
+      ]
+    },
+    {
+      "r_name": "fia_rolling_sd_1d",
+      "cpp_name": "fia::tools::rollingSD1D",
+      "header": "signal.hpp",
+      "return_type": "std::vector<float>",
+      "params": [
+        "x",
+        "window_size",
+        "align"
+      ]
+    },
+    {
+      "r_name": "fia_rolling_rank_1d",
+      "cpp_name": "fia::tools::rollingRank1D",
+      "header": "signal.hpp",
+      "return_type": "std::vector<float>",
+      "params": [
+        "x",
+        "window_size",
+        "align"
+      ]
+    },
+    {
+      "r_name": "fia_derivative_1d",
+      "cpp_name": "fia::tools::derivative1D",
+      "header": "signal.hpp",
+      "return_type": "std::vector<float>",
+      "params": [
+        "y",
+        "x"
+      ]
+    },
+    {
+      "r_name": "fia_auc_diff",
+      "cpp_name": "fia::tools::aucDiff",
+      "header": "signal.hpp",
+      "return_type": "float",
+      "params": [
+        "y",
+        "idx_start",
+        "idx_end"
+      ]
+    },
+    {
+      "r_name": "fia_rolling_auc_diff",
+      "cpp_name": "fia::tools::rollingAUCDiff",
+      "header": "signal.hpp",
+      "return_type": "std::vector<float>",
+      "params": [
+        "y",
+        "window_size"
+      ]
+    },
+    {
+      "r_name": "fia_find_peaks_1d",
+      "cpp_name": "fia::tools::findPeaks1D",
+      "header": "signal.hpp",
+      "return_type": "std::vector<Peak1D>",
+      "params": [
+        "x",
+        "y",
+        "neigh_lim",
+        "min_h",
+        "min_h_rel",
+        "valleys"
+      ]
+    },
+    {
+      "r_name": "fia_calculate_peak_aucs",
+      "cpp_name": "fia::tools::calculatePeakAUCs",
+      "header": "signal.hpp",
+      "return_type": "std::vector<PeakAUCResult>",
+      "params": [
+        "x",
+        "y",
+        "peak_neigh_lim",
+        "valley_neigh_lim",
+        "min_h",
+        "min_h_rel",
+        "interpolate_bounds"
+      ]
+    },
+    {
+      "r_name": "fia_eval_window_auc",
+      "cpp_name": "fia::tools::evalWindowAUC",
+      "header": "signal.hpp",
+      "return_type": "WindowPeakAUC",
+      "params": [
+        "y",
+        "win_start",
+        "win_width",
+        "subtract_chord",
+        "y_precision"
+      ]
+    },
+    {
+      "r_name": "fia_find_peaks_window_auc",
+      "cpp_name": "fia::tools::findPeaksWindowAUC",
+      "header": "signal.hpp",
+      "return_type": "std::vector<WindowPeakAUC>",
+      "params": [
+        "y",
+        "win_width",
+        "subtract_chord",
+        "y_precision"
+      ]
+    },
+    {
+      "r_name": "fia_student_t_quantile",
+      "cpp_name": "fia::tools::studentTQuantile",
+      "header": "signal.hpp",
+      "return_type": "float",
+      "params": [
+        "p_upper",
+        "df"
+      ]
+    },
+    {
+      "r_name": "fia_grubbs_upper_critical_value",
+      "cpp_name": "fia::tools::grubbsUpperCriticalValue",
+      "header": "signal.hpp",
+      "return_type": "float",
+      "params": [
+        "n",
+        "alpha"
+      ]
+    },
+    {
+      "r_name": "fia_detect_upper_outliers_esd",
+      "cpp_name": "fia::tools::detectUpperOutliersESD",
+      "header": "signal.hpp",
+      "return_type": "EsdOutlierResult",
+      "params": [
+        "vals",
+        "confidence",
+        "max_outliers",
+        "min_rel_scale"
+      ]
+    },
+    {
+      "r_name": "fia_find_first_up_crossing",
+      "cpp_name": "fia::tools::findFirstUpCrossing",
+      "header": "signal.hpp",
+      "return_type": "float",
+      "params": [
+        "x",
+        "y",
+        "thresh",
+        "undetected_val"
+      ]
+    },
+    {
+      "r_name": "fia_find_first_reliable_up_crossing",
+      "cpp_name": "fia::tools::findFirstReliableUpCrossing",
+      "header": "signal.hpp",
+      "return_type": "float",
+      "params": [
+        "x",
+        "y",
+        "thresh",
+        "min_consecutive",
+        "undetected_val"
+      ]
+    },
+    {
+      "r_name": "fia_find_first_down_crossing",
+      "cpp_name": "fia::tools::findFirstDownCrossing",
+      "header": "signal.hpp",
+      "return_type": "float",
+      "params": [
+        "x",
+        "y",
+        "thresh",
+        "undetected_val"
+      ]
+    },
+    {
+      "r_name": "fia_snap_median_of",
+      "cpp_name": "fia::tools::snapMedianOf",
+      "header": "snap_engine.hpp",
+      "return_type": "float",
+      "params": [
+        "v"
+      ]
+    },
+    {
+      "r_name": "fia_snap_soft_saturate",
+      "cpp_name": "fia::tools::snapSoftSaturate",
+      "header": "snap_engine.hpp",
+      "return_type": "float",
+      "params": [
+        "x",
+        "e_sat"
+      ]
+    },
+    {
+      "r_name": "fia_snap_project_polarity",
+      "cpp_name": "fia::tools::snapProjectPolarity",
+      "header": "snap_engine.hpp",
+      "return_type": "float",
+      "params": [
+        "signed_migration_grad",
+        "polarity"
+      ]
+    },
+    {
+      "r_name": "fia_snap_robust_weight",
+      "cpp_name": "fia::tools::snapRobustWeight",
+      "header": "snap_engine.hpp",
+      "return_type": "float",
+      "params": [
+        "r",
+        "mode",
+        "delta",
+        "power_p"
+      ]
+    },
+    {
+      "r_name": "fia_snap_eval_linear_1d",
+      "cpp_name": "fia::tools::snapEvalLinear1D",
+      "header": "snap_engine.hpp",
+      "return_type": "float",
+      "params": [
+        "arr",
+        "idx"
+      ]
+    },
+    {
+      "r_name": "fia_sample_field_normal_grad_rect",
+      "cpp_name": "fia::tools::sampleFieldNormalGradRect",
+      "header": "snap_engine.hpp",
+      "return_type": "float",
+      "params": [
+        "field",
+        "p_rect",
+        "unit_normal_rect",
+        "H"
+      ]
+    },
+    {
+      "r_name": "fia_sample_field_grad_rect",
+      "cpp_name": "fia::tools::sampleFieldGradRect",
+      "header": "snap_engine.hpp",
+      "return_type": "Point2f",
+      "params": [
+        "field",
+        "p_rect",
+        "H"
+      ]
+    },
+    {
+      "r_name": "fia_sample_field_smooth_rect",
+      "cpp_name": "fia::tools::sampleFieldSmoothRect",
+      "header": "snap_engine.hpp",
+      "return_type": "float",
+      "params": [
+        "field",
+        "p_rect",
+        "H"
+      ]
+    },
+    {
+      "r_name": "fia_compute_padded_circle_roi",
+      "cpp_name": "fia::tools::computePaddedCircleROI",
+      "header": "snap_engine.hpp",
+      "return_type": "Rect",
+      "params": [
+        "img",
+        "center_rect",
+        "radius_rect",
+        "margin_px",
+        "H"
+      ]
+    },
+    {
+      "r_name": "fia_compute_padded_polygon_roi",
+      "cpp_name": "fia::tools::computePaddedPolygonROI",
+      "header": "snap_engine.hpp",
+      "return_type": "Rect",
+      "params": [
+        "img",
+        "poly_rect",
+        "margin_rect",
+        "margin_px",
+        "H"
+      ]
+    },
+    {
+      "r_name": "fia_estimate_disk_region_model",
+      "cpp_name": "fia::tools::estimateDiskRegionModel",
+      "header": "snap_engine.hpp",
+      "return_type": "SnapRegionModel",
+      "params": [
+        "field",
+        "center_rect",
+        "disk_radius",
+        "params",
+        "H"
+      ]
+    },
+    {
+      "r_name": "fia_estimate_ring_region_model",
+      "cpp_name": "fia::tools::estimateRingRegionModel",
+      "header": "snap_engine.hpp",
+      "return_type": "SnapRegionModel",
+      "params": [
+        "field",
+        "center_rect",
+        "outer_radius",
+        "ring_width",
+        "params",
+        "H"
+      ]
+    },
+    {
+      "r_name": "fia_estimate_perimeter_region_model",
+      "cpp_name": "fia::tools::estimatePerimeterRegionModel",
+      "header": "snap_engine.hpp",
+      "return_type": "SnapRegionModel",
+      "params": [
+        "field",
+        "poly_rect",
+        "params",
+        "H"
+      ]
+    },
+    {
+      "r_name": "fia_precompute_sustained_step_mask_1d",
+      "cpp_name": "fia::tools::precomputeSustainedStepMask1D",
+      "header": "snap_engine.hpp",
+      "return_type": "std::vector<uint8_t>",
+      "params": [
+        "smooth_prof",
+        "step_v",
+        "params",
+        "model",
+        "outward"
+      ]
+    }
+  ],
+  "skipped": []
+}

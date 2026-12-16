@@ -1560,7 +1560,8 @@ void testPortraitDefaultFlipControlSideAndFiducialAuto() {
                                         float scale_mult, float roll_deg, float pitch_deg,
                                         bool office_print_jitter,
                                         float strip_du_mm = 0.0f, float strip_dv_mm = 0.0f,
-                                        float strip_dtheta_deg = 0.0f, bool with_barcode = true) -> fia::ImageU8 {
+                                        float strip_dtheta_deg = 0.0f, bool with_barcode = true,
+                                        bool bezel_decoy_shadow = false) -> fia::ImageU8 {
                 fia::ImageU8 img(W, H, fia::PixelFormat::RGBA8, 255);
                 const float f_px = 0.85f * static_cast<float>(H);
                 const float ppm_cur = (0.37f * static_cast<float>(H) / 35.0f) * scale_mult;
@@ -1618,8 +1619,21 @@ void testPortraitDefaultFlipControlSideAndFiducialAuto() {
                                     0.86f - 0.52f * g_c - 0.234f * g_t,
                                     0.86f - 0.37f * g_c - 0.167f * g_t
                                 };
+                                if (bezel_decoy_shadow && v_p > 1.60f) {
+                                    // 48-deg side cast shadow encroaching onto right 0.90 mm of strip (+1.60..+2.50 mm)
+                                    const float sh = 0.48f;
+                                    lin = {lin[0] * sh, lin[1] * sh, lin[2] * sh};
+                                }
                             } else if (std::abs(u_p) <= 6.0f && std::abs(v_p) <= 4.25f) {
-                                lin = {0.38f, 0.38f, 0.38f};
+                                if (bezel_decoy_shadow && std::abs(v_p) >= 3.85f) {
+                                    // Strong dark bezel AO rim at +/-4.0 mm (stronger gradient than strip edge at +/-2.5 mm!)
+                                    lin = {0.06f, 0.06f, 0.06f};
+                                } else {
+                                    lin = {0.38f, 0.38f, 0.38f};
+                                }
+                            } else if (bezel_decoy_shadow && std::abs(u_p) <= 7.2f && std::abs(v_p) <= 5.5f) {
+                                // Bright lit outer plastic bezel chamfer at +/-4.25..5.5 mm
+                                lin = {0.66f, 0.66f, 0.66f};
                             }
 
                             // Top-corridor Code 128C barcode "0427"
@@ -1830,6 +1844,28 @@ void testPortraitDefaultFlipControlSideAndFiducialAuto() {
                             dv_f1, dv_f2);
                 EXPECT_NEAR(dv_f1, +1.0, 0.25); // Frame 1 immune to single-frame glitch
                 EXPECT_NEAR(dv_f2, -1.0, 0.25); // Frame 2 confirms jump & flushes consensus!
+            }
+
+            // (f8) Bezel Rim Decoy (+/-4.0 mm stronger than strip edge!) + 48 deg Cast Shadow (+1.60..+2.50 mm):
+            //      Outward first-edge march MUST stop at -2.50 mm (strip edge) & +1.60 mm (shadow boundary),
+            //      centering cleanly on the unshaded lit corridor (-0.45 mm) instead of jumping to bezel rim!
+            {
+                auto img_bz = renderCassette3D(960, 1280, +0.03f, -0.02f, 0.95f, +2.0f, 6.0f, false,
+                                               0.0f, 0.0f, 0.0f, true, true);
+                fia::computers::LfaComputer comp_bz;
+                std::string err;
+                EXPECT_TRUE(comp_bz.configure(cfg_fh, err));
+                auto pkt = comp_bz.compute(img_bz.view(), {1, 33.3});
+                const double dv = extractJsonNum(pkt.data_json, "strip_offset_v_mm");
+                const double dt = extractJsonNum(pkt.data_json, "strip_skew_deg");
+                const double ratio = extractJsonNum(pkt.data_json, "auc_ratio_to_control");
+                std::printf("[Bezel Rim Decoy + Cast Shadow] ok=%d, stable=%d, dV=%.2f (exp -0.45), dTh=%.2f°, ratio=%.3f (true=0.450)\n",
+                            pkt.status.ok ? 1 : 0, pkt.status.stable ? 1 : 0, dv, dt, ratio);
+                EXPECT_TRUE(pkt.status.ok);
+                EXPECT_TRUE(pkt.status.stable);
+                EXPECT_NEAR(dv, -0.45, 0.25);
+                EXPECT_NEAR(dt, 0.0, 0.60);
+                EXPECT_NEAR(ratio, 0.45, 0.04);
             }
         }
     }

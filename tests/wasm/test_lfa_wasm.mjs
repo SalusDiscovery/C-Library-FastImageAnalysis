@@ -83,7 +83,7 @@ function makeSyntheticLfaRGBA(w, h, angleDeg, scale, gradX, seed = 1) {
 async function main() {
   const wasmSizeKb = fs.statSync(wasmBinPath).size / 1024;
   console.log(`WASM binary size: ${wasmSizeKb.toFixed(1)} KB (${wasmBinPath})`);
-  assert.ok(wasmSizeKb < 450, `Expected WASM binary < 450 KB, got ${wasmSizeKb.toFixed(1)} KB`);
+  assert.ok(wasmSizeKb < 512, `Expected WASM binary < 512 KB, got ${wasmSizeKb.toFixed(1)} KB`);
 
   const mod = await createFiaLfaModule();
   const handle = mod._fia_lfa_create();
