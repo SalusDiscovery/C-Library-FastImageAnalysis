@@ -1,6 +1,32 @@
 # Unified fia_image currency, C++ handle S3 methods, JSON helpers, orientation-safe I/O, and memory scopes
 
 # ============================================================================
+# Bundled Sample Images (`inst/extdata/`)
+# ============================================================================
+
+#' Path to a Bundled Sample Color PNG Image for Quick-Start Examples
+#'
+#' Returns the full file path to a compact, copyright-free sample color PNG bundled
+#' inside `rfia`:
+#' - `"cells"` (default): 320x240 multi-channel synthetic microscopy image with a ring
+#'   (interior hole), two touching objects (for watershed splitting), dim/bright cells,
+#'   speckle noise, and a border artifact.
+#' - `"lfa"`: 360x140 synthetic color Lateral Flow Assay strip with Control and Test lines.
+#'
+#' @param name Either `"cells"` (default) or `"lfa"`.
+#' @return Character file path suitable for `fia_read_image()`.
+#' @export
+fia_example_image <- function(name = c("cells", "lfa")) {
+  name <- match.arg(name)
+  fname <- paste0("sample_", name, ".png")
+  p <- system.file("extdata", fname, package = "rfia")
+  if (!nzchar(p) || !file.exists(p)) {
+    stop("Bundled sample image '", fname, "' not found. Reinstall rfia.")
+  }
+  p
+}
+
+# ============================================================================
 # Metadata & Channel Accessors
 # ============================================================================
 
