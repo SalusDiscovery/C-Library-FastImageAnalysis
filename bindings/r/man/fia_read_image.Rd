@@ -16,6 +16,6 @@ A unified \code{fia_image} (or \code{fia_labels} for 32-bit integer TIFFs).
 }
 \description{
 Color PNG/JPEG files are de-interleaved directly during C++ decode into separate single-channel
-handles (\code{r}, \code{g}, \code{b}\link[=, `a`]{, \code{a}}) inside a unified \code{fia_image} object with metadata in \code{fia_meta()}.
+handles (\code{r}, \code{g}, \code{b}, and optional \code{a}) inside a unified \code{fia_image} object with metadata in \code{fia_meta()}.
 Uncompressed 32-bit float TIFFs load bit-exact as float32 \code{fia_image}; 32-bit int TIFFs load as \code{fia_labels}.
 }

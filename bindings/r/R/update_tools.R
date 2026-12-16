@@ -32,27 +32,60 @@
 
 #' Rebuild & Auto-Wrap Updated C++ fia::tools into rfia
 #'
-#' Automatically scans C-Library-FastImageAnalysis/tools/include/fia/tools/*.hpp,
-#' regenerates Rcpp bindings for any new or modified C++ tools/configs/enums,
-#' compiles the updated C++17 library, and installs rfia.
+#' Automatically updates `rfia` with the latest C++17 `fia::tools` wrappers and `?help` pages:
+#' - If `pkg_dir` is supplied (or a valid local checkout is found via the last local build stamp,
+#'   `getOption("rfia.pkg_dir")`, or `./bindings/r`), rebuilds directly from that local source directory.
+#' - Otherwise (e.g., when installed from GitHub), automatically pulls and rebuilds the latest
+#'   `SalusDiscovery/C-Library-FastImageAnalysis` (`subdir = "bindings/r"`, `build = FALSE`) via `remotes`.
 #'
-#' @param pkg_dir Optional path to `bindings/r`. Auto-detected from the last build stamp if omitted.
+#' @param pkg_dir Optional local path to `bindings/r`. Auto-detected if omitted.
+#' @param from_github Optional logical; set `TRUE` to force updating from GitHub even when a local
+#'   checkout exists, or `FALSE` to require a local checkout.
+#' @param repo GitHub repository spec (default `"SalusDiscovery/C-Library-FastImageAnalysis"`).
+#' @param ref GitHub branch/tag/commit (default `"HEAD"`).
 #' @param restart_rstudio If TRUE and running inside RStudio, cleanly restarts R and runs `library(rfia)`.
 #' @export
-fia_update_tools <- function(pkg_dir = NULL, restart_rstudio = interactive()) {
-  if (is.null(pkg_dir)) {
+fia_update_tools <- function(pkg_dir = NULL,
+                             from_github = NULL,
+                             repo = "SalusDiscovery/C-Library-FastImageAnalysis",
+                             ref = "HEAD",
+                             restart_rstudio = interactive()) {
+  # Resolve local checkout if not forcing GitHub
+  if (!isTRUE(from_github) && is.null(pkg_dir)) {
     stamp <- .fia_read_stamp()
-    pkg_dir <- stamp$pkg_dir
+    cands <- c(
+      getOption("rfia.pkg_dir"),
+      if (!is.null(stamp$pkg_dir)) stamp$pkg_dir else NULL,
+      if (file.exists("DESCRIPTION") && file.exists("tools/autogen_rfia.py")) getwd() else NULL,
+      if (file.exists("bindings/r/DESCRIPTION")) normalizePath("bindings/r", mustWork = FALSE) else NULL
+    )
+    cands <- unique(cands[!is.na(cands) & nzchar(cands)])
+    for (cand in cands) {
+      if (dir.exists(cand) && file.exists(file.path(cand, "DESCRIPTION")) &&
+          dir.exists(file.path(cand, "..", "..", "tools", "include", "fia", "tools"))) {
+        pkg_dir <- cand
+        break
+      }
+    }
   }
-  if (is.null(pkg_dir) || !dir.exists(pkg_dir)) {
-    stop("Could not locate rfia source directory. Pass `pkg_dir = '.../bindings/r'`.")
+
+  if (!isTRUE(from_github) && !is.null(pkg_dir)) {
+    if (!dir.exists(pkg_dir)) stop("Local rfia directory not found: ", pkg_dir)
+    r_bin <- file.path(R.home("bin"), "R")
+    message("Rebuilding rfia from local checkout: ", pkg_dir)
+    status <- system2(r_bin, c("CMD", "INSTALL", "--no-multiarch", "--with-keep.source", shQuote(pkg_dir)))
+    if (status != 0L) stop("rfia rebuild failed with exit status ", status)
+  } else {
+    if (identical(from_github, FALSE)) {
+      stop("Could not locate local rfia source directory. Pass `pkg_dir = '.../bindings/r'` or set `from_github = TRUE`.")
+    }
+    if (!requireNamespace("remotes", quietly = TRUE)) {
+      stop("Package 'remotes' is required to update rfia from GitHub. Install it with install.packages('remotes').")
+    }
+    message("Updating rfia from GitHub: ", repo, "@", ref)
+    remotes::install_github(repo, subdir = "bindings/r", ref = ref, build = FALSE, force = TRUE)
   }
-  r_bin <- file.path(R.home("bin"), "R")
-  message("Rebuilding rfia from: ", pkg_dir)
-  status <- system2(r_bin, c("CMD", "INSTALL", "--no-multiarch", "--with-keep.source", shQuote(pkg_dir)))
-  if (status != 0L) {
-    stop("rfia rebuild failed with exit status ", status)
-  }
+
   message("rfia rebuilt & installed successfully!")
   if (isTRUE(restart_rstudio) && requireNamespace("rstudioapi", quietly = TRUE) && rstudioapi::isAvailable()) {
     message("Restarting RStudio session to load fresh C++ binary...")

@@ -11,7 +11,7 @@ fia_write_image(x, path, auto_contrast = TRUE)
 
 \item{path}{Destination path ending in \code{.png}, \code{.tif}, or \code{.tiff}.}
 
-\item{auto_contrast}{If TRUE (default), auto-stretches non-\link{0..255} float32 images when writing 8-bit PNG.}
+\item{auto_contrast}{If TRUE (default), auto-stretches float32 images outside (0..255) when writing 8-bit PNG.}
 }
 \value{
 The written file path.

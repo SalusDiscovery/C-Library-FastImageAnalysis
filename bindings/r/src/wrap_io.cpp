@@ -166,7 +166,7 @@ int fia_release_handle_cpp(SEXP x) {
 //' Read an Image File Directly onto the C++ Heap (PNG, JPEG, BMP, or Baseline TIFF)
 //'
 //' Color PNG/JPEG files are de-interleaved directly during C++ decode into separate single-channel
-//' handles (`r`, `g`, `b`[, `a`]) inside a unified `fia_image` object with metadata in `fia_meta()`.
+//' handles (`r`, `g`, `b`, and optional `a`) inside a unified `fia_image` object with metadata in `fia_meta()`.
 //' Uncompressed 32-bit float TIFFs load bit-exact as float32 `fia_image`; 32-bit int TIFFs load as `fia_labels`.
 //' @param path File path to `.png`, `.jpg`, `.jpeg`, `.bmp`, `.tif`, or `.tiff`.
 //' @param dtype Target channel storage for 8-bit files: `"f32"` (default) or `"u8"`.
@@ -301,7 +301,7 @@ SEXP fia_read_labels(std::string path) {
 //'   IEEE floats (`fia_image`) and exact 32-bit integer ROI IDs (`fia_labels`), compatible with ImageJ/Fiji.
 //' @param x A `fia_image`, `fia_mask`, or `fia_labels`.
 //' @param path Destination path ending in `.png`, `.tif`, or `.tiff`.
-//' @param auto_contrast If TRUE (default), auto-stretches non-[0..255] float32 images when writing 8-bit PNG.
+//' @param auto_contrast If TRUE (default), auto-stretches float32 images outside (0..255) when writing 8-bit PNG.
 //' @return The written file path.
 // [[Rcpp::export]]
 std::string fia_write_image(SEXP x, std::string path, bool auto_contrast = true) {

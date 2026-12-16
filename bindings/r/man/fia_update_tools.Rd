@@ -4,15 +4,32 @@
 \alias{fia_update_tools}
 \title{Rebuild & Auto-Wrap Updated C++ fia::tools into rfia}
 \usage{
-fia_update_tools(pkg_dir = NULL, restart_rstudio = interactive())
+fia_update_tools(
+  pkg_dir = NULL,
+  from_github = NULL,
+  repo = "SalusDiscovery/C-Library-FastImageAnalysis",
+  ref = "HEAD",
+  restart_rstudio = interactive()
+)
 }
 \arguments{
-\item{pkg_dir}{Optional path to \code{bindings/r}. Auto-detected from the last build stamp if omitted.}
+\item{pkg_dir}{Optional local path to \code{bindings/r}. Auto-detected if omitted.}
+
+\item{from_github}{Optional logical; set \code{TRUE} to force updating from GitHub even when a local
+checkout exists, or \code{FALSE} to require a local checkout.}
+
+\item{repo}{GitHub repository spec (default \code{"SalusDiscovery/C-Library-FastImageAnalysis"}).}
+
+\item{ref}{GitHub branch/tag/commit (default \code{"HEAD"}).}
 
 \item{restart_rstudio}{If TRUE and running inside RStudio, cleanly restarts R and runs \code{library(rfia)}.}
 }
 \description{
-Automatically scans C-Library-FastImageAnalysis/tools/include/fia/tools/*.hpp,
-regenerates Rcpp bindings for any new or modified C++ tools/configs/enums,
-compiles the updated C++17 library, and installs rfia.
+Automatically updates \code{rfia} with the latest C++17 \code{fia::tools} wrappers and \code{?help} pages:
+\itemize{
+\item If \code{pkg_dir} is supplied (or a valid local checkout is found via the last local build stamp,
+\code{getOption("rfia.pkg_dir")}, or \code{./bindings/r}), rebuilds directly from that local source directory.
+\item Otherwise (e.g., when installed from GitHub), automatically pulls and rebuilds the latest
+\code{SalusDiscovery/C-Library-FastImageAnalysis} (\code{subdir = "bindings/r"}, \code{build = FALSE}) via \code{remotes}.
+}
 }
