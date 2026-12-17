@@ -739,4 +739,19 @@ test_that("fia_inspect(wf, img) live parameter extraction, AST mutation, and htt
 
   expect_true(fia_inspect_stop(quiet = TRUE))
   fia_release(img, res0)
+
+  # 4. Auto-reload from source file_path if user calls fia_release(img, res) while viewer is open!
+  img2 <- fia_read_image(fia_example_image("cells"))
+  res_rel <- fia_run(wf, img2)
+  u_rel <- fia_inspect(res_rel, live = TRUE, open = FALSE)
+  fia_release(img2, res_rel)
+  r_after_free <- rfia:::.fia_live_handle_update(list(
+    list(step_id = "blur", param_id = "p1", value = 1.95, kind = "num")
+  ))
+  expect_true(isTRUE(r_after_free$ok))
+  expect_true("blur" %in% unlist(r_after_free$recomputed_steps))
+  r_rst_after_free <- rfia:::.fia_live_handle_reset()
+  expect_true(isTRUE(r_rst_after_free$ok))
+  fia_release(fia_inspect_result())
+  expect_true(fia_inspect_stop(quiet = TRUE))
 })

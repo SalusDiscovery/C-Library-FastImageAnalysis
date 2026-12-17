@@ -117,18 +117,20 @@ fia_inspect_stop <- function(quiet = FALSE) {
   }
 
   if (viewer == "window") {
-    launch_win <- getOption("shiny.launch.browser")
-    if (in_rstudio && is.function(launch_win)) {
+    if (in_rstudio) {
+      # Call RStudio's internal window viewer directly (ignores Shiny's "Run External" preference!)
+      rs_win <- if ("tools:rstudio" %in% search() &&
+                    exists(".rs.invokeShinyWindowViewer", envir = as.environment("tools:rstudio"), mode = "function")) {
+        get(".rs.invokeShinyWindowViewer", envir = as.environment("tools:rstudio"), mode = "function")
+      } else NULL
       u <- ensure_url()
-      if (grepl("^https?://", u)) {
-        launch_win(u)
+      if (is.function(rs_win) && grepl("^https?://", u)) {
+        rs_win(u)
         return(invisible(u))
       }
-    }
-    # Fallback when outside RStudio or if no internal window handler exists: try pane, then browseURL
-    if (in_rstudio) {
-      rstudioapi::viewer(target)
-      return(invisible(target))
+      # Never jump out to Chrome/Firefox when inside RStudio unless viewer == "browser"
+      rstudioapi::viewer(u)
+      return(invisible(u))
     }
     vfn <- getOption("viewer")
     if (is.function(vfn)) {
@@ -206,6 +208,38 @@ fia_inspect_result <- function() {
   out
 }
 
+# Record reloadable file paths for workflow inputs so live tuning still works
+# even if the user called fia_release(img, res) in their R script afterward!
+.fia_extract_input_paths <- function(res) {
+  inps <- attr(res, "inputs") %||% list()
+  paths <- list()
+  for (nm in names(inps)) {
+    obj <- inps[[nm]]
+    fp <- NULL
+    if (inherits(obj, "fia_file_ref") && !is.null(obj$path) && file.exists(obj$path)) {
+      fp <- obj$path
+    } else if (inherits(obj, "fia_image") || inherits(obj, "fia_mask") || inherits(obj, "fia_labels")) {
+      m <- fia_meta(obj)
+      if (!is.null(m$file_path) && nzchar(m$file_path) && file.exists(m$file_path)) {
+        fp <- m$file_path
+      }
+    }
+    if (!is.null(fp)) paths[[nm]] <- fp
+  }
+  paths
+}
+
+.fia_reload_inputs_from_paths <- function(input_paths) {
+  if (length(input_paths) == 0L) return(NULL)
+  out <- list()
+  for (nm in names(input_paths)) {
+    p <- input_paths[[nm]]
+    if (!file.exists(p)) return(NULL)
+    out[[nm]] <- fia_read_image(p)
+  }
+  out
+}
+
 # Core live update handler (used both by httpuv POST /api/update and unit tests)
 .fia_live_handle_update <- function(updates) {
   cur_wf <- get("cur_wf", envir = .fia_live_state, inherits = FALSE)
@@ -213,14 +247,38 @@ fia_inspect_result <- function() {
   orig_ptrs <- get("orig_ptrs", envir = .fia_live_state, inherits = FALSE)
   caller_env <- get("caller_env", envir = .fia_live_state, inherits = FALSE)
   max_dim <- get("max_dim", envir = .fia_live_state, inherits = FALSE)
+  input_paths <- if (exists("input_paths", envir = .fia_live_state, inherits = FALSE)) {
+    get("input_paths", envir = .fia_live_state, inherits = FALSE)
+  } else list()
 
   t_start <- proc.time()[3]
   res_obj <- tryCatch({
     new_wf <- .apply_workflow_param_updates(cur_wf, updates)
     new_res <- fia_run(new_wf, prev_run = cur_res, .caller_env = caller_env)
-    list(ok = TRUE, wf = new_wf, res = new_res)
+    list(ok = TRUE, wf = new_wf, res = new_res, reloaded = FALSE)
   }, error = function(e) {
-    list(ok = FALSE, error = conditionMessage(e))
+    msg <- conditionMessage(e)
+    # If the user freed the original image/result via fia_release(), transparently reload from disk!
+    if (grepl("Null or released", msg, fixed = TRUE) && length(input_paths) > 0L) {
+      reloaded_inps <- tryCatch(.fia_reload_inputs_from_paths(input_paths), error = function(e2) NULL)
+      if (!is.null(reloaded_inps)) {
+        return(tryCatch({
+          new_wf <- .apply_workflow_param_updates(cur_wf, updates)
+          new_res <- if (length(reloaded_inps) == 1L && identical(names(reloaded_inps)[1L], "input")) {
+            fia_run(new_wf, reloaded_inps[[1L]], .caller_env = caller_env)
+          } else {
+            do.call(fia_run, c(list(wf = new_wf, .caller_env = caller_env), reloaded_inps))
+          }
+          list(ok = TRUE, wf = new_wf, res = new_res, reloaded = TRUE)
+        }, error = function(e3) {
+          list(ok = FALSE, error = conditionMessage(e3))
+        }))
+      }
+    }
+    if (grepl("Null or released", msg, fixed = TRUE)) {
+      msg <- "Input handles were freed via fia_release(); re-run fia_inspect(wf, img) with a live image."
+    }
+    list(ok = FALSE, error = msg)
   })
 
   if (!isTRUE(res_obj$ok)) {
@@ -247,7 +305,7 @@ fia_inspect_result <- function() {
 
   for (i in seq_along(new_res)) {
     sid <- names(new_res)[i]
-    was_cached <- if (!is.null(cached_flags) && i <= length(cached_flags)) isTRUE(cached_flags[i]) else FALSE
+    was_cached <- if (!isTRUE(res_obj$reloaded) && !is.null(cached_flags) && i <= length(cached_flags)) isTRUE(cached_flags[i]) else FALSE
     if (was_cached) next
 
     recomp_ids <- c(recomp_ids, sid)
@@ -279,13 +337,37 @@ fia_inspect_result <- function() {
   orig_res <- get("orig_res", envir = .fia_live_state, inherits = FALSE)
   cur_res <- get("cur_res", envir = .fia_live_state, inherits = FALSE)
   orig_ptrs <- get("orig_ptrs", envir = .fia_live_state, inherits = FALSE)
+  caller_env <- get("caller_env", envir = .fia_live_state, inherits = FALSE)
   max_dim <- get("max_dim", envir = .fia_live_state, inherits = FALSE)
+  input_paths <- if (exists("input_paths", envir = .fia_live_state, inherits = FALSE)) {
+    get("input_paths", envir = .fia_live_state, inherits = FALSE)
+  } else list()
+
+  rec <- tryCatch(
+    .build_run_record(orig_res, row_label = attr(orig_res, "sample_id") %||% "Run 1", max_dim = max_dim),
+    error = function(e) {
+      if (grepl("Null or released", conditionMessage(e), fixed = TRUE) && length(input_paths) > 0L) {
+        reloaded_inps <- .fia_reload_inputs_from_paths(input_paths)
+        if (!is.null(reloaded_inps)) {
+          orig_res <<- if (length(reloaded_inps) == 1L && identical(names(reloaded_inps)[1L], "input")) {
+            fia_run(orig_wf, reloaded_inps[[1L]], .caller_env = caller_env)
+          } else {
+            do.call(fia_run, c(list(wf = orig_wf, .caller_env = caller_env), reloaded_inps))
+          }
+          assign("orig_res", orig_res, envir = .fia_live_state)
+          assign("orig_ptrs", .fia_collect_handle_addrs(orig_res), envir = .fia_live_state)
+          orig_ptrs <<- get("orig_ptrs", envir = .fia_live_state, inherits = FALSE)
+          return(.build_run_record(orig_res, row_label = attr(orig_res, "sample_id") %||% "Run 1", max_dim = max_dim))
+        }
+      }
+      stop(e)
+    }
+  )
 
   .fia_release_handles_except(cur_res, orig_ptrs)
   assign("cur_wf", orig_wf, envir = .fia_live_state)
   assign("cur_res", orig_res, envir = .fia_live_state)
 
-  rec <- .build_run_record(orig_res, row_label = attr(orig_res, "sample_id") %||% "Run 1", max_dim = max_dim)
   steps_map <- list()
   for (st in rec$steps) {
     if (st$index > 0L) steps_map[[as.character(st$index)]] <- st
@@ -327,6 +409,7 @@ fia_inspect_result <- function() {
   assign("orig_wf", wf, envir = .fia_live_state)
   assign("orig_res", res, envir = .fia_live_state)
   assign("orig_ptrs", .fia_collect_handle_addrs(res), envir = .fia_live_state)
+  assign("input_paths", .fia_extract_input_paths(res), envir = .fia_live_state)
   assign("cur_wf", wf, envir = .fia_live_state)
   assign("cur_res", res, envir = .fia_live_state)
   assign("caller_env", caller_env, envir = .fia_live_state)
