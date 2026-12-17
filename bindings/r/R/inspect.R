@@ -160,6 +160,19 @@
     return(prims)
   }
 
+  if (inherits(obj, "fia_corridor_edge_result")) {
+    if (!is.null(obj$left) && isTRUE(obj$left$valid) && !is.null(obj$left$p0_img)) {
+      add_p("line", list(c(obj$left$p0_img[1], obj$left$p0_img[2]), c(obj$left$p1_img[1], obj$left$p1_img[2])), color = "#22c55e", label = paste0(name, ":L"))
+    }
+    if (!is.null(obj$right) && isTRUE(obj$right$valid) && !is.null(obj$right$p0_img)) {
+      add_p("line", list(c(obj$right$p0_img[1], obj$right$p0_img[2]), c(obj$right$p1_img[1], obj$right$p1_img[2])), color = "#22c55e", label = paste0(name, ":R"))
+    }
+    if (!is.null(obj$mid_p0_img) && !is.null(obj$mid_p1_img)) {
+      add_p("line", list(c(obj$mid_p0_img[1], obj$mid_p0_img[2]), c(obj$mid_p1_img[1], obj$mid_p1_img[2])), color = "#facc15", label = name, dashed = TRUE)
+    }
+    return(prims)
+  }
+
   if (inherits(obj, "fia_result_packet") && !is.null(obj$overlays)) {
     return(.extract_overlay_primitives(name, obj$overlays))
   }
@@ -217,6 +230,23 @@
             if (length(vv) > 512L) vv <- vv[round(seq(1, length(vv), length.out = 512L))]
             vectors[[length(vectors) + 1L]] <<- list(name = paste0(nm, "$", cn), values = vv, orig_len = nr)
           }
+        }
+      }
+      # Surface LineProfileResult scan segment (x, y, signal) as a selectable line overlay!
+      if (nr >= 2L && all(c("x", "y", "signal") %in% names(val)) &&
+          is.numeric(val$x) && is.numeric(val$y)) {
+        x0 <- as.numeric(val$x[1L]); y0 <- as.numeric(val$y[1L])
+        x1 <- as.numeric(val$x[nr]); y1 <- as.numeric(val$y[nr])
+        if (all(is.finite(c(x0, y0, x1, y1)))) {
+          overlays[[length(overlays) + 1L]] <<- list(
+            name = nm,
+            primitives = list(list(
+              kind = "line",
+              coords = list(c(x0, y0), c(x1, y1)),
+              color = "#38bdf8", label = nm, dashed = TRUE,
+              x = 0, y = 0, width = 0, height = 0, rx = 0, ry = 0, angle_deg = 0
+            ))
+          )
         }
       }
       # Surface any table-level metadata (e.g. band_samples, iterations via fia_meta())
@@ -417,6 +447,24 @@
   pre.json { background: #020617; border: 1px solid #334155; border-radius: 6px; padding: 10px;
              font-size: 12px; overflow: auto; color: #a5f3fc; margin: 0; }
   #histCanvas { width: 100%; height: 54px; background: #0f172a; border: 1px solid #334155; border-radius: 4px; }
+  .ov-slot { display: flex; flex-direction: column; gap: 4px; }
+  .ov-row { display: flex; align-items: center; gap: 4px; }
+  .ov-row select { flex: 1; min-width: 0; font-size: 11.5px; padding: 2px 4px; }
+  .ov-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.3); }
+  .ov-dot-rainbow { background: conic-gradient(#e6194b, #ffe119, #3cb44b, #0082c8, #911eb4, #e6194b); }
+  .ov-icon-btn { background: #0f172a; color: #cbd5e1; border: 1px solid #475569; border-radius: 4px;
+                 padding: 1px 5px; font-size: 11px; cursor: pointer; flex-shrink: 0; line-height: 1.4; }
+  .ov-icon-btn:hover { background: #334155; color: #fff; }
+  .ov-icon-btn.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+  .ov-icon-btn.del:hover { background: #be123c; color: #fff; border-color: #fb7185; }
+  .ov-tray { padding: 6px 7px; background: #0f172a; border: 1px solid #334155; border-radius: 5px;
+             display: flex; flex-direction: column; gap: 5px; font-size: 11px; }
+  .ov-tray-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .ov-color-in { width: 28px; height: 20px; padding: 0; border: 1px solid #475569; border-radius: 3px;
+                 background: transparent; cursor: pointer; }
+  .ov-badge { font-size: 10.5px; color: #94a3b8; background: #1e293b; border: 1px solid #334155;
+              border-radius: 4px; padding: 1px 6px; }
+  .backdrop-tag { font-size: 11px; color: #94a3b8; font-style: italic; margin-left: 4px; }
 </style>
 </head>
 <body>
@@ -440,41 +488,12 @@
         <div id="hud" class="hud">(x, y) —</div>
       </div>
     </div>
-    <div class="side">
-      <div class="sec-title">Display Window</div>
-      <canvas id="histCanvas" width="230" height="54"></canvas>
-      <div class="row-ctrl"><span>Min</span><input id="minNum" type="number" step="any" style="width:88px" /></div>
-      <input id="minSlider" type="range" min="0" max="1000" value="0" />
-      <div class="row-ctrl"><span>Max</span><input id="maxNum" type="number" step="any" style="width:88px" /></div>
-      <input id="maxSlider" type="range" min="0" max="1000" value="1000" />
-      <div class="row-ctrl" style="gap:4px;">
-        <button class="btn" id="btnAuto">Auto 1-99%</button>
-        <button class="btn" id="btnFull">Full</button>
-        <button class="btn" id="btn255">0-255</button>
-      </div>
-      <div class="row-ctrl"><span>Gamma</span><span id="gammaVal">1.00</span></div>
-      <input id="gammaSlider" type="range" min="0.2" max="3.0" step="0.05" value="1.0" />
+    <div class="side">', .fia_display_window_html(include_zoom = TRUE), '
       <div class="row-ctrl">
-        <span>Colormap</span>
-        <select id="cmapSel">
-          <option value="gray">Grayscale</option>
-          <option value="viridis">Viridis</option>
-          <option value="magma">Magma</option>
-          <option value="turbo">Turbo</option>
-          <option value="red">Red</option>
-          <option value="green">Green</option>
-          <option value="blue">Blue</option>
-        </select>
+        <span class="sec-title">Overlays</span>
+        <button class="ov-icon-btn" id="btnClearOverlays" style="display:none;" title="Remove all active overlays">Clear</button>
       </div>
-      <div class="sec-title">Zoom &amp; Pan</div>
-      <div class="row-ctrl">
-        <button class="btn" id="btnFit">Fit</button>
-        <button class="btn" id="btn1to1">1:1</button>
-        <button class="btn" id="btnZoomIn">+</button>
-        <button class="btn" id="btnZoomOut">&minus;</button>
-      </div>
-      <div class="sec-title">Overlays</div>
-      <div id="overlayList" style="display:flex; flex-direction:column; gap:4px;"></div>
+      <div id="overlayList" style="display:flex; flex-direction:column; gap:5px;"></div>
     </div>
   </div>
 
@@ -498,39 +517,8 @@
 
 <script>
 const DATA = ', data_json, ';
-const GLASBEY = [
-  [230,25,75],[60,180,75],[255,225,25],[0,130,200],[245,130,48],[145,30,180],
-  [70,240,240],[240,50,230],[210,245,60],[250,190,212],[0,128,128],[220,190,255],
-  [170,110,40],[255,250,200],[128,0,0],[170,255,195],[128,128,0],[255,215,180],
-  [0,0,128],[128,128,128],[255,102,102],[102,204,255],[255,178,102],[178,102,255]
-];
-
-function lerpPalette(stops) {
-  const lut = new Uint8Array(256 * 3);
-  for (let i = 0; i < 256; i++) {
-    const t = i / 255 * (stops.length - 1);
-    const k = Math.min(stops.length - 2, Math.floor(t));
-    const f = t - k;
-    for (let c = 0; c < 3; c++) lut[i*3+c] = Math.round(stops[k][c]*(1-f) + stops[k+1][c]*f);
-  }
-  return lut;
-}
-const CMAPS = {
-  gray: lerpPalette([[0,0,0],[255,255,255]]),
-  red: lerpPalette([[0,0,0],[255,0,0]]),
-  green: lerpPalette([[0,0,0],[0,255,0]]),
-  blue: lerpPalette([[0,0,0],[0,0,255]]),
-  viridis: lerpPalette([[68,1,84],[59,82,139],[33,145,140],[94,201,98],[253,231,37]]),
-  magma: lerpPalette([[0,0,4],[59,15,112],[140,41,129],[222,73,104],[254,159,109],[252,253,191]]),
-  turbo: lerpPalette([[48,18,59],[70,107,227],[40,187,236],[50,242,152],[164,252,60],[250,186,57],[228,70,10],[122,4,3]])
-};
-
-function decodeB64(b64) {
-  const bin = atob(b64);
-  const arr = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-  return arr;
-}
+', .fia_display_window_js(), '
+const OV_PALETTE = ["#38bdf8", "#facc15", "#22c55e", "#f472b6", "#fb923c", "#a78bfa", "#ef4444"];
 
 const state = {
   filteredRows: DATA.records.map((_, i) => i),
@@ -542,11 +530,379 @@ const state = {
   zoom: 1, panX: 0, panY: 0,
   needsFit: true,
   vmin: 0, vmax: 255, dataMin: 0, dataMax: 255, gamma: 1.0, cmap: "gray",
-  overlayVisible: {},
+  overlayStack: [],
+  overlayPaletteIdx: 0,
+  overlaySeededRec: null,
   decodedCache: {},
   imgObj: null,
   offscreen: document.createElement("canvas")
 };
+
+function hexToRgb(hex) {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || "#38bdf8");
+  return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [56, 189, 248];
+}
+
+function getActiveImages() {
+  const rec = currentRecord();
+  const st = currentStep();
+  const pl = st.payload;
+  if (pl.images && pl.images.length > 0) {
+    return { images: pl.images, isBackdrop: false, backdropLabel: "" };
+  }
+  if (pl.overlays && pl.overlays.length > 0) {
+    for (const s of rec.steps) {
+      if (s.payload && s.payload.images && s.payload.images.length > 0) {
+        return { images: s.payload.images, isBackdrop: true, backdropLabel: s.index + ": " + s.id };
+      }
+    }
+  }
+  return { images: [], isBackdrop: false, backdropLabel: "" };
+}
+
+function getWorkflowOverlayCatalog() {
+  const rec = currentRecord();
+  const multi = rec.steps.length > 1;
+  const items = [];
+  const byKey = new Map();
+  for (const st of rec.steps) {
+    const pl = st.payload || {};
+    const pref = multi ? (st.index + ": ") : "";
+    for (const ov of (pl.overlays || [])) {
+      const key = "roi::" + st.index + ":" + ov.name;
+      if (byKey.has(key)) continue;
+      let defCol = null;
+      if (ov.primitives && ov.primitives.length > 0 && ov.primitives[0].color) {
+        defCol = ov.primitives[0].color;
+      }
+      const item = {
+        key, ovType: "roi", stepIndex: st.index, stepId: st.id, name: ov.name,
+        label: pref + ov.name + " (" + ov.primitives.length + ")",
+        shortLabel: "ROI \\u00B7 " + pref + ov.name + " (" + ov.primitives.length + ")",
+        primitives: ov.primitives, defaultColor: defCol
+      };
+      items.push(item);
+      byKey.set(key, item);
+    }
+    for (const im of (pl.images || [])) {
+      if (im.kind === "labels") {
+        const key = "labels::" + st.index + ":" + im.name;
+        if (byKey.has(key)) continue;
+        const cntTxt = im.num_labels ? (" (" + im.num_labels + " objs)") : "";
+        const item = {
+          key, ovType: "labels", stepIndex: st.index, stepId: st.id, name: im.name,
+          label: pref + im.name + cntTxt,
+          shortLabel: "Label \\u00B7 " + pref + im.name + cntTxt,
+          imageEntry: im
+        };
+        items.push(item);
+        byKey.set(key, item);
+      } else if (im.kind === "mask") {
+        const key = "mask::" + st.index + ":" + im.name;
+        if (byKey.has(key)) continue;
+        const item = {
+          key, ovType: "mask", stepIndex: st.index, stepId: st.id, name: im.name,
+          label: pref + im.name,
+          shortLabel: "Mask \\u00B7 " + pref + im.name,
+          imageEntry: im
+        };
+        items.push(item);
+        byKey.set(key, item);
+      }
+    }
+  }
+  return { items, byKey };
+}
+
+function makeOverlaySlot(catItem) {
+  const palCol = OV_PALETTE[state.overlayPaletteIdx++ % OV_PALETTE.length];
+  if (catItem.ovType === "labels") {
+    return { key: catItem.key, color: "#38bdf8", colorCustomized: false, alpha: 0.45, showIds: false, expanded: false };
+  }
+  if (catItem.ovType === "mask") {
+    return { key: catItem.key, color: palCol, colorCustomized: true, alpha: 0.45, showIds: false, expanded: false };
+  }
+  return {
+    key: catItem.key,
+    color: catItem.defaultColor || palCol,
+    colorCustomized: false,
+    alpha: 0.95,
+    showIds: false,
+    expanded: false
+  };
+}
+
+function seedDefaultOverlaysIfNeeded() {
+  const recIdx = state.filteredRows[state.rowPos] ?? 0;
+  if (state.overlaySeededRec === recIdx) return;
+  state.overlaySeededRec = recIdx;
+  const rec = currentRecord();
+  const cat = getWorkflowOverlayCatalog();
+  if (rec.steps.length === 1) {
+    state.overlayStack = cat.items.filter(it => it.ovType === "roi").map(it => makeOverlaySlot(it));
+  } else {
+    state.overlayStack = state.overlayStack.filter(s => cat.byKey.has(s.key));
+  }
+}
+
+function getRasterOverlayCanvas(catItem, colorHex) {
+  const im = catItem.imageEntry;
+  const arr = getDecoded(im);
+  const w = im.width, h = im.height;
+  if (catItem.ovType === "mask") {
+    if (im._ovCanvas && im._ovColor === colorHex) return im._ovCanvas;
+    const cv = im._ovCanvas || document.createElement("canvas");
+    cv.width = w; cv.height = h;
+    const octx = cv.getContext("2d");
+    const imgData = octx.createImageData(w, h);
+    const d = imgData.data;
+    const [r, g, b] = hexToRgb(colorHex);
+    const n = w * h;
+    for (let i = 0; i < n; i++) {
+      if (arr[i] !== 0) {
+        d[i*4] = r; d[i*4+1] = g; d[i*4+2] = b; d[i*4+3] = 255;
+      }
+    }
+    octx.putImageData(imgData, 0, 0);
+    im._ovCanvas = cv;
+    im._ovColor = colorHex;
+    return cv;
+  }
+  if (im._ovCanvas) return im._ovCanvas;
+  const cv = document.createElement("canvas");
+  cv.width = w; cv.height = h;
+  const octx = cv.getContext("2d");
+  const imgData = octx.createImageData(w, h);
+  const d = imgData.data;
+  const sums = new Map();
+  for (let y = 0; y < h; y++) {
+    const rowOff = y * w;
+    for (let x = 0; x < w; x++) {
+      const i = rowOff + x;
+      const id = arr[i];
+      if (id > 0) {
+        const col = GLASBEY[(id - 1) % GLASBEY.length];
+        d[i*4] = col[0]; d[i*4+1] = col[1]; d[i*4+2] = col[2]; d[i*4+3] = 255;
+        let acc = sums.get(id);
+        if (!acc) { acc = [0, 0, 0]; sums.set(id, acc); }
+        acc[0] += x; acc[1] += y; acc[2] += 1;
+      }
+    }
+  }
+  octx.putImageData(imgData, 0, 0);
+  const sx = im.orig_width / Math.max(1, w);
+  const sy = im.orig_height / Math.max(1, h);
+  const centroids = [];
+  for (const [id, acc] of sums.entries()) {
+    centroids.push({ id, cx: (acc[0] / acc[2] + 0.5) * sx, cy: (acc[1] / acc[2] + 0.5) * sy });
+  }
+  im._ovCanvas = cv;
+  im._ovCentroids = centroids;
+  return cv;
+}
+
+function buildOverlaySelect(catalog, selectedKey, usedKeys, isTrailing) {
+  const sel = document.createElement("select");
+  const optNone = document.createElement("option");
+  optNone.value = "";
+  optNone.textContent = isTrailing ? (state.overlayStack.length > 0 ? "+ Add overlay (None)" : "None") : "None";
+  if (!selectedKey) optNone.selected = true;
+  sel.appendChild(optNone);
+
+  const groups = [
+    ["roi", "ROIs & Vectors"],
+    ["labels", "Labels"],
+    ["mask", "Masks"]
+  ];
+  for (const [ovType, gLabel] of groups) {
+    const gItems = catalog.items.filter(it => it.ovType === ovType);
+    if (gItems.length === 0) continue;
+    const og = document.createElement("optgroup");
+    og.label = gLabel;
+    for (const it of gItems) {
+      const o = document.createElement("option");
+      o.value = it.key;
+      const inOther = usedKeys.has(it.key) && it.key !== selectedKey;
+      o.textContent = it.shortLabel + (inOther ? " (active)" : "");
+      if (it.key === selectedKey) o.selected = true;
+      if (inOther) o.disabled = true;
+      og.appendChild(o);
+    }
+    sel.appendChild(og);
+  }
+  return sel;
+}
+
+function renderOverlayStack() {
+  seedDefaultOverlaysIfNeeded();
+  const ovBox = document.getElementById("overlayList");
+  const clearBtn = document.getElementById("btnClearOverlays");
+  if (!ovBox) return;
+  ovBox.innerHTML = "";
+
+  const catalog = getWorkflowOverlayCatalog();
+  state.overlayStack = state.overlayStack.filter(s => catalog.byKey.has(s.key));
+  if (clearBtn) {
+    clearBtn.style.display = state.overlayStack.length > 0 ? "inline-block" : "none";
+  }
+
+  if (catalog.items.length === 0) {
+    const emptyMsg = document.createElement("span");
+    emptyMsg.style.color = "#64748b";
+    emptyMsg.textContent = "No overlays";
+    ovBox.appendChild(emptyMsg);
+    return;
+  }
+
+  const usedKeys = new Set(state.overlayStack.map(s => s.key));
+
+  state.overlayStack.forEach((slot, idx) => {
+    const catItem = catalog.byKey.get(slot.key);
+    const wrapDiv = document.createElement("div");
+    wrapDiv.className = "ov-slot";
+
+    const row = document.createElement("div");
+    row.className = "ov-row";
+
+    const dot = document.createElement("span");
+    dot.className = "ov-dot" + (catItem.ovType === "labels" ? " ov-dot-rainbow" : "");
+    if (catItem.ovType !== "labels") dot.style.background = slot.color;
+    row.appendChild(dot);
+
+    const sel = buildOverlaySelect(catalog, slot.key, usedKeys, false);
+    sel.onchange = () => {
+      const nv = sel.value;
+      if (!nv) {
+        state.overlayStack.splice(idx, 1);
+      } else {
+        const nextCat = catalog.byKey.get(nv);
+        if (nextCat) {
+          const prevType = catItem.ovType;
+          slot.key = nv;
+          if (nextCat.ovType !== prevType) {
+            const fresh = makeOverlaySlot(nextCat);
+            slot.color = fresh.color;
+            slot.colorCustomized = fresh.colorCustomized;
+            slot.alpha = fresh.alpha;
+            slot.showIds = false;
+          } else if (nextCat.ovType === "roi" && !slot.colorCustomized && nextCat.defaultColor) {
+            slot.color = nextCat.defaultColor;
+          }
+        }
+      }
+      renderOverlayStack();
+      drawCanvas();
+    };
+    row.appendChild(sel);
+
+    const optBtn = document.createElement("button");
+    optBtn.className = "ov-icon-btn" + (slot.expanded ? " active" : "");
+    optBtn.textContent = "...";
+    optBtn.title = "Color & opacity settings";
+    optBtn.onclick = () => {
+      slot.expanded = !slot.expanded;
+      renderOverlayStack();
+    };
+    row.appendChild(optBtn);
+
+    const delBtn = document.createElement("button");
+    delBtn.className = "ov-icon-btn del";
+    delBtn.innerHTML = "&times;";
+    delBtn.title = "Remove overlay";
+    delBtn.onclick = () => {
+      state.overlayStack.splice(idx, 1);
+      renderOverlayStack();
+      drawCanvas();
+    };
+    row.appendChild(delBtn);
+
+    wrapDiv.appendChild(row);
+
+    if (slot.expanded) {
+      const tray = document.createElement("div");
+      tray.className = "ov-tray";
+
+      if (catItem.ovType === "labels") {
+        const r1 = document.createElement("div");
+        r1.className = "ov-tray-row";
+        const badge = document.createElement("span");
+        badge.className = "ov-badge";
+        badge.textContent = "Auto Glasbey";
+        r1.appendChild(badge);
+        const idLbl = document.createElement("label");
+        idLbl.style.display = "flex"; idLbl.style.alignItems = "center"; idLbl.style.gap = "4px"; idLbl.style.cursor = "pointer";
+        const idCb = document.createElement("input");
+        idCb.type = "checkbox";
+        idCb.checked = !!slot.showIds;
+        idCb.onchange = () => { slot.showIds = idCb.checked; drawCanvas(); };
+        idLbl.appendChild(idCb);
+        idLbl.appendChild(document.createTextNode("IDs"));
+        r1.appendChild(idLbl);
+        tray.appendChild(r1);
+      } else {
+        const r1 = document.createElement("div");
+        r1.className = "ov-tray-row";
+        const cLbl = document.createElement("span");
+        cLbl.textContent = "Color";
+        const cIn = document.createElement("input");
+        cIn.type = "color";
+        cIn.className = "ov-color-in";
+        cIn.value = /^#[0-9a-f]{6}$/i.test(slot.color) ? slot.color : "#38bdf8";
+        cIn.oninput = () => {
+          slot.color = cIn.value;
+          slot.colorCustomized = true;
+          dot.style.background = slot.color;
+          drawCanvas();
+        };
+        r1.appendChild(cLbl);
+        r1.appendChild(cIn);
+        tray.appendChild(r1);
+      }
+
+      const r2 = document.createElement("div");
+      r2.className = "ov-tray-row";
+      const opLbl = document.createElement("span");
+      opLbl.textContent = "Opacity";
+      const opSl = document.createElement("input");
+      opSl.type = "range"; opSl.min = "0"; opSl.max = "100"; opSl.step = "1";
+      opSl.value = String(Math.round(slot.alpha * 100));
+      opSl.style.flex = "1";
+      const opVal = document.createElement("span");
+      opVal.style.minWidth = "30px"; opVal.style.textAlign = "right";
+      opVal.textContent = Math.round(slot.alpha * 100) + "%";
+      opSl.oninput = () => {
+        slot.alpha = Number(opSl.value) / 100;
+        opVal.textContent = opSl.value + "%";
+        drawCanvas();
+      };
+      r2.appendChild(opLbl);
+      r2.appendChild(opSl);
+      r2.appendChild(opVal);
+      tray.appendChild(r2);
+
+      wrapDiv.appendChild(tray);
+    }
+
+    ovBox.appendChild(wrapDiv);
+  });
+
+  // Always show one trailing "None" dropdown (no ... and no X!)
+  const addRow = document.createElement("div");
+  addRow.className = "ov-row";
+  const addSel = buildOverlaySelect(catalog, "", usedKeys, true);
+  addSel.onchange = () => {
+    const nv = addSel.value;
+    if (!nv) return;
+    const nextCat = catalog.byKey.get(nv);
+    if (nextCat) {
+      state.overlayStack.push(makeOverlaySlot(nextCat));
+      renderOverlayStack();
+      drawCanvas();
+    }
+  };
+  addRow.appendChild(addSel);
+  ovBox.appendChild(addRow);
+}
 
 function currentRecord() {
   const idx = state.filteredRows[state.rowPos] ?? 0;
@@ -556,16 +912,6 @@ function currentStep() {
   const rec = currentRecord();
   if (state.stepIdx >= rec.steps.length) state.stepIdx = 0;
   return rec.steps[state.stepIdx];
-}
-
-function getDecoded(imgEntry) {
-  if (!imgEntry._decoded) {
-    const u8 = decodeB64(imgEntry.b64);
-    if (imgEntry.kind === "f32") imgEntry._decoded = new Float32Array(u8.buffer, u8.byteOffset, u8.byteLength / 4);
-    else if (imgEntry.kind === "labels") imgEntry._decoded = new Int32Array(u8.buffer, u8.byteOffset, u8.byteLength / 4);
-    else imgEntry._decoded = u8;
-  }
-  return imgEntry._decoded;
 }
 
 function buildDimBar() {
@@ -655,10 +1001,11 @@ function renderStepBar() {
 
 function renderTabs() {
   const pl = currentStep().payload;
+  const actImgs = getActiveImages();
   const bar = document.getElementById("tabBar");
   bar.innerHTML = "";
   const tabs = [
-    ["images", "Images", pl.images.length],
+    ["images", "Images", actImgs.images.length],
     ["tables", "Tables", pl.tables.length],
     ["jsons", "JSON / Lists", pl.jsons.length],
     ["overlays", "ROIs / Overlays", pl.overlays.length],
@@ -677,113 +1024,53 @@ function renderTabs() {
   document.getElementById("pane-" + state.tab).classList.add("active");
 }
 
-function computeAutoWindow(arr, kind) {
-  if (kind === "rgb8" || kind === "mask" || kind === "labels") return [0, 255];
-  const step = Math.max(1, Math.floor(arr.length / 20000));
-  const samp = [];
-  for (let i = 0; i < arr.length; i += step) if (Number.isFinite(arr[i])) samp.push(arr[i]);
-  if (samp.length === 0) return [0, 1];
-  samp.sort((a, b) => a - b);
-  const lo = samp[Math.floor(samp.length * 0.01)];
-  const hi = samp[Math.min(samp.length - 1, Math.floor(samp.length * 0.99))];
-  return hi > lo ? [lo, hi] : [samp[0], samp[samp.length - 1] + 1e-6];
-}
-
-function drawHistogram(arr, kind) {
-  const hc = document.getElementById("histCanvas");
-  const ctx = hc.getContext("2d");
-  ctx.clearRect(0, 0, hc.width, hc.height);
-  if ((kind !== "f32" && kind !== "rgb8") || arr.length === 0) return;
-  const bins = 64, counts = new Uint32Array(bins);
-  const dmin = state.dataMin, dspan = Math.max(state.dataMax - dmin, 1e-9);
-  let maxC = 1;
-  if (kind === "rgb8") {
-    const nPx = Math.floor(arr.length / 3);
-    const step = Math.max(1, Math.floor(nPx / 40000));
-    for (let i = 0; i < nPx; i += step) {
-      const lum = 0.2126 * arr[i*3] + 0.7152 * arr[i*3+1] + 0.0722 * arr[i*3+2];
-      const b = Math.max(0, Math.min(bins - 1, Math.floor((lum - dmin) / dspan * (bins - 1))));
-      counts[b]++;
-      if (counts[b] > maxC) maxC = counts[b];
-    }
-  } else {
-    const step = Math.max(1, Math.floor(arr.length / 40000));
-    for (let i = 0; i < arr.length; i += step) {
-      const b = Math.max(0, Math.min(bins - 1, Math.floor((arr[i] - dmin) / dspan * (bins - 1))));
-      counts[b]++;
-      if (counts[b] > maxC) maxC = counts[b];
-    }
-  }
-  ctx.fillStyle = "#38bdf8";
-  const bw = hc.width / bins;
-  for (let b = 0; b < bins; b++) {
-    const h = Math.log1p(counts[b]) / Math.log1p(maxC) * (hc.height - 4);
-    ctx.fillRect(b * bw, hc.height - h, Math.max(1, bw - 0.5), h);
-  }
-  const xLo = (state.vmin - dmin) / dspan * hc.width;
-  const xHi = (state.vmax - dmin) / dspan * hc.width;
-  ctx.strokeStyle = "#facc15"; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(xLo, 0); ctx.lineTo(xLo, hc.height); ctx.moveTo(xHi, 0); ctx.lineTo(xHi, hc.height); ctx.stroke();
-}
-
 function updateImageOffscreen() {
-  const pl = currentStep().payload;
-  if (pl.images.length === 0) return;
-  if (state.imgIdx >= pl.images.length) state.imgIdx = 0;
-  const entry = pl.images[state.imgIdx];
-  const arr = getDecoded(entry);
-  const w = entry.width, h = entry.height;
-  state.offscreen.width = w; state.offscreen.height = h;
-  const octx = state.offscreen.getContext("2d");
-  const imgData = octx.createImageData(w, h);
-  const d = imgData.data;
-  const n = w * h;
-
-  if (entry.kind === "rgb8") {
-    const lo = state.vmin, span = Math.max(state.vmax - lo, 1e-6), g = state.gamma;
-    for (let i = 0; i < n; i++) {
-      for (let c = 0; c < 3; c++) {
-        let t = Math.max(0, Math.min(1, (arr[i*3+c] - lo) / span));
-        if (g !== 1.0) t = Math.pow(t, g);
-        d[i*4+c] = Math.round(t * 255);
-      }
-      d[i*4+3] = 255;
-    }
-  } else if (entry.kind === "mask") {
-    for (let i = 0; i < n; i++) {
-      const v = arr[i] ? 255 : 0;
-      d[i*4] = v; d[i*4+1] = v; d[i*4+2] = v; d[i*4+3] = 255;
-    }
-  } else if (entry.kind === "labels") {
-    for (let i = 0; i < n; i++) {
-      const id = arr[i];
-      if (id > 0) {
-        const col = GLASBEY[(id - 1) % GLASBEY.length];
-        d[i*4] = col[0]; d[i*4+1] = col[1]; d[i*4+2] = col[2]; d[i*4+3] = 255;
-      } else {
-        d[i*4] = 0; d[i*4+1] = 0; d[i*4+2] = 0; d[i*4+3] = 255;
-      }
-    }
-  } else {
-    const lut = CMAPS[state.cmap] || CMAPS.gray;
-    const lo = state.vmin, span = Math.max(state.vmax - lo, 1e-9), g = state.gamma;
-    for (let i = 0; i < n; i++) {
-      let t = Math.max(0, Math.min(1, (arr[i] - lo) / span));
-      if (g !== 1.0) t = Math.pow(t, g);
-      const ci = Math.min(255, Math.max(0, Math.round(t * 255))) * 3;
-      d[i*4] = lut[ci]; d[i*4+1] = lut[ci+1]; d[i*4+2] = lut[ci+2]; d[i*4+3] = 255;
-    }
-  }
-  octx.putImageData(imgData, 0, 0);
-  drawHistogram(arr, entry.kind);
+  const imgs = getActiveImages().images;
+  if (imgs.length === 0) return;
+  if (state.imgIdx >= imgs.length) state.imgIdx = 0;
+  fiaRenderEntryToOffscreen(imgs[state.imgIdx], state);
   drawCanvas();
+}
+
+function drawVectorPrimitives(ctx, primitives, colorOverride, alpha) {
+  ctx.save();
+  ctx.translate(0.5, 0.5);
+  ctx.globalAlpha = alpha;
+  for (const p of primitives) {
+    ctx.save();
+    const col = colorOverride || p.color || "#22c55e";
+    ctx.strokeStyle = col;
+    ctx.fillStyle = col;
+    ctx.lineWidth = Math.max(1 / state.zoom, 1.5 / state.zoom);
+    if (p.dashed) ctx.setLineDash([6 / state.zoom, 4 / state.zoom]);
+    if (p.kind === "rect") {
+      const rw = p.width > 1 ? p.width - 1 : p.width;
+      const rh = p.height > 1 ? p.height - 1 : p.height;
+      ctx.strokeRect(p.x, p.y, rw, rh);
+    } else if (p.kind === "circle") {
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.rx, 0, Math.PI * 2); ctx.stroke();
+    } else if (p.kind === "ellipse") {
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, p.rx, p.ry || p.rx, (p.angle_deg || 0) * Math.PI / 180, 0, Math.PI * 2); ctx.stroke();
+    } else if (p.kind === "point") {
+      ctx.beginPath(); ctx.arc(p.x, p.y, 3.5 / state.zoom, 0, Math.PI * 2); ctx.fill();
+    } else if ((p.kind === "line" || p.kind === "polyline" || p.kind === "polygon") && p.coords && p.coords.length >= 2) {
+      ctx.beginPath();
+      ctx.moveTo(p.coords[0][0], p.coords[0][1]);
+      for (let i = 1; i < p.coords.length; i++) ctx.lineTo(p.coords[i][0], p.coords[i][1]);
+      if (p.kind === "polygon") ctx.closePath();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
 }
 
 function drawCanvas() {
   const wrap = document.getElementById("canvasWrap");
   const canvas = document.getElementById("viewCanvas");
-  const pl = currentStep().payload;
-  if (pl.images.length === 0) return;
+  const actImgs = getActiveImages();
+  const imgs = actImgs.images;
+  if (imgs.length === 0) return;
   const cw = wrap.clientWidth, ch = wrap.clientHeight;
   if (cw < 32 || ch < 32) {
     state.needsFit = true;
@@ -793,7 +1080,8 @@ function drawCanvas() {
     fitView();
     return;
   }
-  const entry = pl.images[state.imgIdx];
+  if (state.imgIdx >= imgs.length) state.imgIdx = 0;
+  const entry = imgs[state.imgIdx];
   canvas.width = cw; canvas.height = ch;
   const ctx = canvas.getContext("2d");
   ctx.imageSmoothingEnabled = false;
@@ -804,51 +1092,65 @@ function drawCanvas() {
   ctx.scale(state.zoom, state.zoom);
   ctx.drawImage(state.offscreen, 0, 0, entry.orig_width, entry.orig_height);
 
-  // Draw active vector overlays at pixel centers (+0.5, +0.5) in (0, 0) upper-left (x, y) coords!
-  ctx.save();
-  ctx.translate(0.5, 0.5);
-  for (const ov of pl.overlays) {
-    if (state.overlayVisible[ov.name] === false) continue;
-    for (const p of ov.primitives) {
+  // Draw stacked workflow overlays (Masks, Auto-Colored Labels, and ROIs) in order!
+  const catalog = getWorkflowOverlayCatalog();
+  const drawnKeys = new Set();
+  for (const slot of state.overlayStack) {
+    const catItem = catalog.byKey.get(slot.key);
+    if (!catItem) continue;
+    drawnKeys.add(slot.key);
+    if (catItem.ovType === "mask" || catItem.ovType === "labels") {
+      const ovCv = getRasterOverlayCanvas(catItem, slot.color);
       ctx.save();
-      ctx.strokeStyle = p.color || "#22c55e";
-      ctx.fillStyle = p.color || "#22c55e";
-      ctx.lineWidth = Math.max(1 / state.zoom, 1.5 / state.zoom);
-      if (p.dashed) ctx.setLineDash([6 / state.zoom, 4 / state.zoom]);
-      if (p.kind === "rect") {
-        const rw = p.width > 1 ? p.width - 1 : p.width;
-        const rh = p.height > 1 ? p.height - 1 : p.height;
-        ctx.strokeRect(p.x, p.y, rw, rh);
-      } else if (p.kind === "circle") {
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.rx, 0, Math.PI * 2); ctx.stroke();
-      } else if (p.kind === "ellipse") {
-        ctx.beginPath(); ctx.ellipse(p.x, p.y, p.rx, p.ry || p.rx, (p.angle_deg || 0) * Math.PI / 180, 0, Math.PI * 2); ctx.stroke();
-      } else if (p.kind === "point") {
-        ctx.beginPath(); ctx.arc(p.x, p.y, 3.5 / state.zoom, 0, Math.PI * 2); ctx.fill();
-      } else if ((p.kind === "line" || p.kind === "polyline" || p.kind === "polygon") && p.coords && p.coords.length >= 2) {
-        ctx.beginPath();
-        ctx.moveTo(p.coords[0][0], p.coords[0][1]);
-        for (let i = 1; i < p.coords.length; i++) ctx.lineTo(p.coords[i][0], p.coords[i][1]);
-        if (p.kind === "polygon") ctx.closePath();
-        ctx.stroke();
-      }
+      ctx.globalAlpha = slot.alpha;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(ovCv, 0, 0, entry.orig_width, entry.orig_height);
       ctx.restore();
+      if (catItem.ovType === "labels" && slot.showIds && catItem.imageEntry._ovCentroids) {
+        ctx.save();
+        const fontPx = Math.max(8, 12 / state.zoom);
+        ctx.font = "700 " + fontPx + "px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.lineWidth = Math.max(1.5 / state.zoom, 2.5 / state.zoom);
+        ctx.strokeStyle = "rgba(2,6,23,0.9)";
+        ctx.fillStyle = "#ffffff";
+        for (const c of catItem.imageEntry._ovCentroids) {
+          ctx.strokeText(String(c.id), c.cx, c.cy);
+          ctx.fillText(String(c.id), c.cx, c.cy);
+        }
+        ctx.restore();
+      }
+    } else if (catItem.ovType === "roi") {
+      drawVectorPrimitives(ctx, catItem.primitives, slot.colorCustomized ? slot.color : null, slot.alpha);
     }
   }
-  ctx.restore();
+
+  // If viewing an overlay-only step (e.g. 13: rois) on backdrop 0: input, auto-draw its own ROIs too!
+  if (actImgs.isBackdrop) {
+    const st = currentStep();
+    for (const ov of (st.payload.overlays || [])) {
+      const k = "roi::" + st.index + ":" + ov.name;
+      if (!drawnKeys.has(k)) {
+        drawVectorPrimitives(ctx, ov.primitives, null, 0.95);
+      }
+    }
+  }
+
   ctx.restore();
 }
 
 function fitView() {
   const wrap = document.getElementById("canvasWrap");
-  const pl = currentStep().payload;
-  if (pl.images.length === 0) return;
+  const imgs = getActiveImages().images;
+  if (imgs.length === 0) return;
   const cw = wrap.clientWidth, ch = wrap.clientHeight;
   if (cw < 32 || ch < 32) {
     state.needsFit = true;
     return;
   }
-  const entry = pl.images[state.imgIdx];
+  if (state.imgIdx >= imgs.length) state.imgIdx = 0;
+  const entry = imgs[state.imgIdx];
   const pad = 20;
   const zw = Math.max(10, cw - pad) / Math.max(1, entry.orig_width);
   const zh = Math.max(10, ch - pad) / Math.max(1, entry.orig_height);
@@ -861,46 +1163,30 @@ function fitView() {
   drawCanvas();
 }
 
-function syncSliders() {
-  const dmin = state.dataMin, dspan = Math.max(state.dataMax - dmin, 1e-9);
-  document.getElementById("minNum").value = Number(state.vmin.toPrecision(5));
-  document.getElementById("maxNum").value = Number(state.vmax.toPrecision(5));
-  document.getElementById("minSlider").value = Math.max(0, Math.min(1000, Math.round((state.vmin - dmin) / dspan * 1000)));
-  document.getElementById("maxSlider").value = Math.max(0, Math.min(1000, Math.round((state.vmax - dmin) / dspan * 1000)));
-}
+function syncSliders() { fiaSyncDisplaySliders(state); }
 
 function loadActiveImage(resetWindow = true, preserveView = false) {
-  const pl = currentStep().payload;
+  const actImgs = getActiveImages();
+  const imgs = actImgs.images;
   const subBar = document.getElementById("imgSubBar");
   subBar.innerHTML = "";
-  pl.images.forEach((im, idx) => {
+  if (state.imgIdx >= imgs.length) state.imgIdx = 0;
+  imgs.forEach((im, idx) => {
     const p = document.createElement("button");
     p.className = "pill" + (idx === state.imgIdx ? " active" : "");
     p.textContent = im.name + " (" + im.orig_width + "x" + im.orig_height + ")";
     p.onclick = () => { state.imgIdx = idx; loadActiveImage(true, false); };
     subBar.appendChild(p);
   });
-  const ovBox = document.getElementById("overlayList");
-  ovBox.innerHTML = "";
-  if (pl.overlays.length === 0) {
-    const emptyMsg = document.createElement("span");
-    emptyMsg.style.color = "#64748b";
-    emptyMsg.textContent = "No overlays";
-    ovBox.appendChild(emptyMsg);
-  } else {
-    for (const ov of pl.overlays) {
-      if (state.overlayVisible[ov.name] === undefined) state.overlayVisible[ov.name] = true;
-      const lbl = document.createElement("label");
-      lbl.style.display = "flex"; lbl.style.alignItems = "center"; lbl.style.gap = "6px";
-      const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = state.overlayVisible[ov.name];
-      cb.onchange = () => { state.overlayVisible[ov.name] = cb.checked; drawCanvas(); };
-      lbl.appendChild(cb);
-      lbl.appendChild(document.createTextNode(ov.name + " (" + ov.primitives.length + ")"));
-      ovBox.appendChild(lbl);
-    }
+  if (actImgs.isBackdrop) {
+    const tag = document.createElement("span");
+    tag.className = "backdrop-tag";
+    tag.textContent = "(backdrop: " + actImgs.backdropLabel + ")";
+    subBar.appendChild(tag);
   }
-  if (pl.images.length === 0) return;
-  const entry = pl.images[state.imgIdx];
+  renderOverlayStack();
+  if (imgs.length === 0) return;
+  const entry = imgs[state.imgIdx];
   const arr = getDecoded(entry);
   if (resetWindow) {
     state.dataMin = entry.kind === "f32" ? entry.min : 0;
@@ -1416,72 +1702,27 @@ function initLiveTuning() {
   updateLiveButtons();
 }
 
-// Controls & Mouse Interactions
-document.getElementById("minSlider").oninput = e => {
-  state.vmin = state.dataMin + (e.target.value / 1000) * Math.max(state.dataMax - state.dataMin, 1e-9);
-  if (state.vmin >= state.vmax) state.vmax = state.vmin + 1e-6;
-  document.getElementById("minNum").value = Number(state.vmin.toPrecision(5));
-  updateImageOffscreen();
-};
-document.getElementById("maxSlider").oninput = e => {
-  state.vmax = state.dataMin + (e.target.value / 1000) * Math.max(state.dataMax - state.dataMin, 1e-9);
-  if (state.vmax <= state.vmin) state.vmin = state.vmax - 1e-6;
-  document.getElementById("maxNum").value = Number(state.vmax.toPrecision(5));
-  updateImageOffscreen();
-};
-document.getElementById("minNum").onchange = e => { state.vmin = parseFloat(e.target.value); syncSliders(); updateImageOffscreen(); };
-document.getElementById("maxNum").onchange = e => { state.vmax = parseFloat(e.target.value); syncSliders(); updateImageOffscreen(); };
-document.getElementById("btnAuto").onclick = () => {
-  const entry = currentStep().payload.images[state.imgIdx]; if (!entry) return;
-  [state.vmin, state.vmax] = computeAutoWindow(getDecoded(entry), entry.kind);
-  syncSliders(); updateImageOffscreen();
-};
-document.getElementById("btnFull").onclick = () => {
-  state.vmin = state.dataMin; state.vmax = state.dataMax; syncSliders(); updateImageOffscreen();
-};
-document.getElementById("btn255").onclick = () => {
-  state.vmin = 0; state.vmax = 255; syncSliders(); updateImageOffscreen();
-};
-document.getElementById("gammaSlider").oninput = e => {
-  state.gamma = parseFloat(e.target.value);
-  document.getElementById("gammaVal").textContent = state.gamma.toFixed(2);
-  updateImageOffscreen();
-};
-document.getElementById("cmapSel").onchange = e => { state.cmap = e.target.value; updateImageOffscreen(); };
-document.getElementById("btnFit").onclick = fitView;
-document.getElementById("btn1to1").onclick = () => {
-  const wrapEl = document.getElementById("canvasWrap");
-  const pl = currentStep().payload;
-  const entry = pl.images[state.imgIdx];
-  state.zoom = 1;
-  state.needsFit = false;
-  if (entry && wrapEl.clientWidth > 0) {
-    state.panX = (wrapEl.clientWidth - entry.orig_width) / 2;
-    state.panY = (wrapEl.clientHeight - entry.orig_height) / 2;
-  } else {
-    state.panX = 10; state.panY = 10;
-  }
+// Controls & Mouse Interactions (shared Display Window & Zoom/Pan bindings)
+fiaBindDisplayControls({
+  state,
+  getEntry: () => { const imgs = getActiveImages().images; return imgs[state.imgIdx]; },
+  onDisplayUpdate: updateImageOffscreen,
+  onDraw: drawCanvas,
+  onFit: fitView
+});
+document.getElementById("btnClearOverlays").onclick = () => {
+  state.overlayStack = [];
+  renderOverlayStack();
   drawCanvas();
 };
-function zoomByCenter(factor) {
-  const wrapEl = document.getElementById("canvasWrap");
-  const cx = wrapEl.clientWidth / 2, cy = wrapEl.clientHeight / 2;
-  state.panX = cx - (cx - state.panX) * factor;
-  state.panY = cy - (cy - state.panY) * factor;
-  state.zoom *= factor;
-  state.needsFit = false;
-  drawCanvas();
-}
-document.getElementById("btnZoomIn").onclick = () => zoomByCenter(1.3);
-document.getElementById("btnZoomOut").onclick = () => zoomByCenter(1 / 1.3);
 
 const wrap = document.getElementById("canvasWrap");
 let dragging = false, lastX = 0, lastY = 0;
 wrap.onmousedown = e => { dragging = true; lastX = e.clientX; lastY = e.clientY; };
 window.onmouseup = () => { dragging = false; };
 window.onmousemove = e => {
-  const pl = currentStep().payload;
-  const entry = pl.images[state.imgIdx];
+  const imgs = getActiveImages().images;
+  const entry = imgs[state.imgIdx];
   if (dragging) {
     state.panX += e.clientX - lastX; state.panY += e.clientY - lastY;
     lastX = e.clientX; lastY = e.clientY; drawCanvas();
@@ -1501,7 +1742,24 @@ window.onmousemove = e => {
     else if (entry.kind === "labels") valTxt = `label_id=${arr[k]}`;
     else if (entry.kind === "mask") valTxt = `mask=${arr[k]}`;
     else valTxt = `val=${Number(arr[k].toPrecision(5))}`;
-    hud.textContent = `(x=${ix}, y=${iy})  ${valTxt}  | zoom=${(state.zoom*100).toFixed(0)}%`;
+    // Append active label/mask overlay pixel info to HUD
+    let ovInfo = "";
+    if (state.overlayStack.length > 0) {
+      const cat = getWorkflowOverlayCatalog();
+      const bits = [];
+      for (let oi = state.overlayStack.length - 1; oi >= 0 && bits.length < 2; oi--) {
+        const it = cat.byKey.get(state.overlayStack[oi].key);
+        if (!it || (it.ovType !== "labels" && it.ovType !== "mask")) continue;
+        const oim = it.imageEntry;
+        const ox = Math.min(oim.width - 1, Math.floor(ix * oim.width / entry.orig_width));
+        const oy = Math.min(oim.height - 1, Math.floor(iy * oim.height / entry.orig_height));
+        const oval = getDecoded(oim)[oy * oim.width + ox];
+        if (it.ovType === "labels") bits.push(it.name + "=#" + oval);
+        else bits.push(it.name + "=" + (oval ? 1 : 0));
+      }
+      if (bits.length > 0) ovInfo = "  | " + bits.join(", ");
+    }
+    hud.textContent = `(x=${ix}, y=${iy})  ${valTxt}${ovInfo}  | zoom=${(state.zoom*100).toFixed(0)}%`;
   } else {
     hud.textContent = `(x, y) outside  | zoom=${(state.zoom*100).toFixed(0)}%`;
   }
@@ -1638,7 +1896,8 @@ fia_inspect <- function(x,
         if (is.list(dt[[cn]]) && nr > 0L) {
           v1 <- dt[[cn]][[1]]
           if (inherits(v1, "fia_roi") || inherits(v1, "fia_roi_set") ||
-              inherits(v1, "fia_blob_snap_result") || inherits(v1, "fia_four_side_edge_result")) {
+              inherits(v1, "fia_blob_snap_result") || inherits(v1, "fia_four_side_edge_result") ||
+              inherits(v1, "fia_corridor_edge_result")) {
             ov_cands <- c(ov_cands, cn)
           }
         }

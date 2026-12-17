@@ -786,3 +786,271 @@ test_that("fia_inspect(wf, img) live parameter extraction, AST mutation, and htt
   fia_release(fia_inspect_result())
   expect_true(fia_inspect_stop(quiet = TRUE))
 })
+
+test_that("fia_inspect supports stacked workflow overlays (ROIs, masks, labels, profile line, corridors)", {
+  img <- fia_read_image(fia_example_image("cells"))
+  wf <- fia_workflow("ov_test") +
+    fia_step("g",      input$g) +
+    fia_step("thresh", fia_compute_otsu_threshold(g) * 0.9) +
+    fia_step("mask",   fia_threshold_mask(g, thresh)) +
+    fia_step("labels", fia_watershed_distance_labels(mask)) +
+    fia_step("rois",   fia_labels_to_rois(labels)) +
+    fia_step("prof",   fia_extract_line_profile(g, p1 = c(20, 85), p2 = c(280, 85), band_width = 8))
+
+  res <- fia_run(wf, img)
+
+  # LineProfileResult data.table should emit a dashed scan-line overlay primitive
+  prof_pl <- rfia:::.classify_step_payload("prof", res$prof)
+  expect_equal(length(prof_pl$overlays), 1L)
+  expect_equal(prof_pl$overlays[[1L]]$primitives[[1L]]$kind, "line")
+  expect_true(isTRUE(prof_pl$overlays[[1L]]$primitives[[1L]]$dashed))
+
+  # Corridor edge result emits left/right walls + dashed centerline
+  mock_corr <- structure(
+    list(
+      left = list(valid = TRUE, p0_img = c(10, 20), p1_img = c(10, 100)),
+      right = list(valid = TRUE, p0_img = c(50, 20), p1_img = c(50, 100)),
+      mid_p0_img = c(30, 20),
+      mid_p1_img = c(30, 100)
+    ),
+    class = c("fia_corridor_edge_result", "fia_result", "list")
+  )
+  corr_prims <- rfia:::.extract_overlay_primitives("corr", mock_corr)
+  expect_equal(length(corr_prims), 3L)
+  expect_true(isTRUE(corr_prims[[3L]]$dashed))
+
+  # HTML contains cascading overlay stack & raster overlay cache
+  tf <- fia_inspect(res, open = FALSE)
+  html <- paste(readLines(tf, warn = FALSE), collapse = "\n")
+  expect_true(grepl("function getWorkflowOverlayCatalog()", html, fixed = TRUE))
+  expect_true(grepl("function renderOverlayStack()", html, fixed = TRUE))
+  expect_true(grepl("function getRasterOverlayCanvas(", html, fixed = TRUE))
+  expect_true(grepl("btnClearOverlays", html, fixed = TRUE))
+  expect_true(grepl("backdrop-tag", html, fixed = TRUE))
+  fia_release(img, res)
+})
+
+test_that("fia_write_roi / fia_read_roi lossless round-trip and fia_get_user_roi per-sample batch caching", {
+  td <- tempfile("rfia_roi_test_")
+  dir.create(td, recursive = TRUE)
+  on.exit(unlink(td, recursive = TRUE), add = TRUE)
+
+  # 1. Round-trip every geometry kind + fia_roi_set
+  r_pt   <- fia_roi_point(12.5, 34.25, id = 1L, label = "seed")
+  r_line <- fia_roi_line(c(10, 20), c(110, 80), id = 2L, label = "scan", dashed = TRUE)
+  r_pl   <- fia_roi_polyline(data.table(x = c(1, 5, 9), y = c(2, 6, 3)), id = 3L, label = "trace")
+  r_poly <- fia_roi_polygon(data.table(x = c(10, 40, 40, 10), y = c(10, 10, 50, 50)), id = 4L, label = "box_poly")
+  r_rect <- fia_roi_rect(5, 6, 40, 30, id = 5L, label = "crop")
+  r_circ <- fia_roi_circle(50, 60, 18.5, id = 6L, label = "well")
+  r_ell  <- fia_roi_ellipse(70, 80, 20, 10, angle_deg = 35, id = 7L, label = "cell")
+
+  for (r in list(r_pt, r_line, r_pl, r_poly, r_rect, r_circ, r_ell)) {
+    p <- file.path(td, paste0(r$kind, ".roi.json"))
+    fia_write_roi(r, p)
+    rr <- fia_read_roi(p)
+    expect_s3_class(rr, "fia_roi")
+    expect_equal(rr$kind, r$kind)
+    expect_equal(rr$label, r$label)
+    expect_equal(rr$x, r$x, tolerance = 1e-6)
+    expect_equal(rr$y, r$y, tolerance = 1e-6)
+    expect_equal(rr$width, r$width, tolerance = 1e-6)
+    expect_equal(rr$rx, r$rx, tolerance = 1e-6)
+    expect_equal(rr$angle_deg, r$angle_deg, tolerance = 1e-6)
+    expect_true(data.table::is.data.table(rr$points))
+    expect_equal(nrow(rr$points), nrow(r$points))
+  }
+
+  rset <- fia_roi_set(r_pt, r_poly, r_circ)
+  p_set <- file.path(td, "multi.roi.json")
+  fia_write_roi(rset, p_set)
+  rset2 <- fia_read_roi(p_set)
+  expect_s3_class(rset2, "fia_roi_set")
+  expect_equal(length(rset2), 3L)
+  expect_equal(rset2[[2L]]$kind, "polygon")
+
+  # 2. Direct roi= bypasses popup when force = FALSE
+  img <- fia_read_image(fia_example_image("cells"))
+  got_direct <- fia_get_user_roi(img, "seed", type = "pt", roi = r_pt, force = FALSE)
+  expect_identical(got_direct, r_pt)
+
+  # 3. Per-sample JSON cache works automatically inside data.table fia_run_dt() groups!
+  roi_cache <- file.path(td, "rois")
+  r_s1 <- fia_roi_rect(10, 10, 40, 40, label = "crop_S1")
+  r_s2 <- fia_roi_rect(80, 90, 50, 60, label = "crop_S2")
+  fia_write_roi(r_s1, file.path(roi_cache, "S1", "crop.roi.json"))
+  fia_write_roi(r_s2, file.path(roi_cache, "S2", "crop.roi.json"))
+
+  wf_roi <- fia_workflow("user_roi_batch") +
+    fia_step("crop_roi", fia_get_user_roi(input, name = "crop", type = "rect", roi_dir = roi_cache)) +
+    fia_step("roi_x",    crop_roi$x)
+
+  # Ensure fia_get_user_roi is never exposed as a live-tuner slider
+  tps <- rfia:::.fia_build_workflow_tunables(wf_roi)
+  expect_false(any(vapply(tps, function(x) identical(x$step_id, "crop_roi"), logical(1))))
+
+  exp_dt <- data.table(
+    sample_id = c("S1", "S2"),
+    img_path = c(fia_example_image("cells"), fia_example_image("cells"))
+  )
+  out_dt <- exp_dt[, fia_run_dt(wf_roi, img_path, keep = .(crop_roi, roi_x)), by = .(sample_id)]
+  expect_equal(nrow(out_dt), 2L)
+  expect_equal(out_dt$roi_x, c(10, 80))
+  expect_equal(out_dt$crop_roi[[1L]]$label, "crop_S1")
+  expect_equal(out_dt$crop_roi[[2L]]$label, "crop_S2")
+
+  # 4. Payload parser handles quad + multi mode cleanly
+  quad_payload <- list(items = list(list(
+    kind = "quad", label = "strip_quad",
+    points = list(list(x = 10, y = 10), list(x = 100, y = 10), list(x = 10, y = 80), list(x = 100, y = 80))
+  )))
+  q_roi <- rfia:::.fia_roi_from_editor_payload(quad_payload, name = "strip", multi = FALSE)
+  expect_s3_class(q_roi, "fia_roi")
+  expect_equal(q_roi$kind, "polygon")
+  expect_equal(q_roi$role, "quad")
+  expect_equal(nrow(q_roi$points), 4L)
+
+  multi_payload <- list(items = list(
+    list(kind = "point", x = 5, y = 6),
+    list(kind = "circle", x = 50, y = 50, rx = 12, ry = 12)
+  ))
+  m_rois <- rfia:::.fia_roi_from_editor_payload(multi_payload, name = "marks", multi = TRUE)
+  expect_s3_class(m_rois, "fia_roi_set")
+  expect_equal(length(m_rois), 2L)
+
+  # 5. Catalog registration check
+  tools_dt <- fia_list_tools(all = TRUE)
+  expect_true("fia_get_user_roi" %in% tools_dt$r_name)
+  expect_true("fia_write_roi" %in% tools_dt$r_name)
+  expect_true("fia_read_roi" %in% tools_dt$r_name)
+
+  fia_release(img)
+})
+
+test_that("fia_get_user_roi() live C++ Snap modes, defaults, r_call reproducibility, and provenance JSON", {
+  # 1. Type normalization & strict guidance + submode hints
+  nt_all <- rfia:::.normalize_roi_types("snap")
+  expect_equal(nt_all$tools, c("snap.blob", "snap.circle", "snap.edge", "snap.corridor", "snap.quad"))
+
+  nt_circ <- rfia:::.normalize_roi_types("snap.circle")
+  expect_equal(nt_circ$tools, "snap.circle")
+
+  nt_rect <- rfia:::.normalize_roi_types("snap.rect")
+  expect_equal(nt_rect$tools, "snap.quad")
+  expect_equal(nt_rect$hints$constraint, "rectangle")
+
+  nt_bcirc <- rfia:::.normalize_roi_types("snap.blob_circle")
+  expect_equal(nt_bcirc$tools, "snap.blob")
+  expect_equal(nt_bcirc$hints$blob_init, "circle")
+
+  nt_mix <- rfia:::.normalize_roi_types(c("snap.corridor", "polygon"))
+  expect_equal(nt_mix$tools, c("snap.corridor", "polygon"))
+
+  # 2. Snap defaults parsing + polarity aliases + typo validation
+  defs <- rfia:::.parse_snap_defaults(list(polarity = "startlight", max_radius = 90, parallel = TRUE), snap_channel = "g")
+  expect_equal(defs$polarity, "start_light")
+  expect_equal(defs$max_radius, 90)
+  expect_true(isTRUE(defs$parallel))
+  expect_equal(defs$channel, "g")
+  expect_error(rfia:::.parse_snap_defaults(list(nonexistent_knob = 5)), "Unknown snap parameter")
+
+  # 3. Live C++ snap dispatch across circle, blob_seed, blob_circle, blob_box, edge, corridor, and quad!
+  mat <- matrix(20, nrow = 160, ncol = 200)
+  yy <- row(mat) - 1L
+  xx <- col(mat) - 1L
+  # Bright circle centered at (55, 65), radius 24
+  mat[((xx - 55)^2 + (yy - 65)^2) <= 24^2] <- 220
+  # Bright rectangle from x=115..175, y=40..120
+  mat[yy >= 40 & yy <= 120 & xx >= 115 & xx <= 175] <- 220
+  img <- as_fia_image(mat)
+
+  # (a) Snap Circle (outward from seed)
+  sc <- rfia:::.fia_exec_snap_request(img, list(
+    mode = "circle", channel = "m",
+    guess = list(kind = "circle", x = 57, y = 63, rx = 0),
+    params = list(polarity = "start_light", outward = TRUE, max_radius = 60, grad_sigma = 1.1)
+  ))
+  expect_true(isTRUE(sc$ok))
+  expect_true(isTRUE(sc$valid))
+  expect_equal(sc$roi$kind, "circle")
+  expect_equal(sc$roi$x, 55, tolerance = 2.0)
+  expect_equal(sc$roi$y, 65, tolerance = 2.0)
+  expect_equal(sc$roi$rx, 24, tolerance = 2.0)
+  expect_true(grepl("fia_snap_circle\\(", sc$r_call))
+  expect_true(grepl('polarity = "start_light"', sc$r_call, fixed = TRUE))
+  # Verify generated r_call executes cleanly standalone!
+  input <- img
+  repro_c <- eval(parse(text = sc$r_call))
+  expect_true(isTRUE(repro_c$valid))
+  expect_equal(repro_c$circle_radius, sc$roi$rx, tolerance = 0.25)
+
+  # (b) Snap Blob (from seed)
+  sb <- rfia:::.fia_exec_snap_request(img, list(
+    mode = "blob_seed", channel = "m",
+    guess = list(kind = "point", x = 56, y = 64),
+    params = list(polarity = "start_light", max_radius = 60, max_spacing = 10, grad_sigma = 1.1)
+  ))
+  expect_true(isTRUE(sb$ok))
+  expect_true(isTRUE(sb$valid))
+  expect_equal(sb$roi$kind, "polygon")
+  expect_true(length(sb$roi$points) >= 8L)
+  expect_true(grepl("fia_snap_blob_from_seed\\(", sb$r_call))
+
+  # (c) Snap Single Edge (top edge of bright rectangle at y = 40)
+  se <- rfia:::.fia_exec_snap_request(img, list(
+    mode = "edge", channel = "m",
+    guess = list(kind = "line", points = list(list(x = 125, y = 55), list(x = 165, y = 55))),
+    params = list(search_dir = -1L, polarity = "start_light", max_offset = 30, max_angle_deg = 10)
+  ))
+  expect_true(isTRUE(se$ok))
+  expect_true(isTRUE(se$valid))
+  expect_equal(se$roi$kind, "line")
+  expect_equal(se$roi$points[[1L]]$y, 40, tolerance = 2.0)
+
+  # (d) Snap Corridor (vertical strip of bright rectangle x=115..175, width ~60)
+  scor <- rfia:::.fia_exec_snap_request(img, list(
+    mode = "corridor", channel = "m",
+    guess = list(kind = "line", points = list(list(x = 145, y = 50), list(x = 145, y = 110))),
+    params = list(polarity = "start_light", max_offset = 45, max_angle_deg = 10, parallel = TRUE)
+  ))
+  expect_true(isTRUE(scor$ok))
+  expect_true(isTRUE(scor$valid))
+  expect_equal(scor$roi$kind, "polygon")
+  expect_equal(scor$roi$role, "corridor")
+  expect_equal(length(scor$roi$points), 4L)
+  expect_equal(scor$metrics$width, 60, tolerance = 3.0)
+  expect_true(length(scor$extras) >= 1L)
+
+  # (e) Snap Quad / Rectangle (5-DOF rectangle snap around bright rectangle)
+  sq <- rfia:::.fia_exec_snap_request(img, list(
+    mode = "quad", channel = "m",
+    guess = list(kind = "rect", x = 125, y = 50, width = 40, height = 60),
+    params = list(constraint = "rectangle", polarity = "start_light", max_offset = 55, max_angle_deg = 10)
+  ))
+  expect_true(isTRUE(sq$ok))
+  expect_true(isTRUE(sq$valid))
+  expect_equal(sq$roi$kind, "quad")
+  expect_equal(length(sq$roi$points), 4L)
+  expect_true(grepl("fia_snap_rectangle_edges\\(", sq$r_call))
+  repro_q <- eval(parse(text = sq$r_call))
+  expect_true(isTRUE(repro_q$valid))
+
+  # 4. Snap provenance round-trip through payload parser & fia_write_roi / fia_read_roi
+  td <- tempfile("rfia_snap_roi_")
+  dir.create(td, recursive = TRUE)
+  on.exit(unlink(td, recursive = TRUE), add = TRUE)
+
+  saved_item <- c(sc$roi, list(label = "well_1", snap = sc$snap))
+  roi_built <- rfia:::.fia_roi_from_editor_payload(list(items = list(saved_item)), name = "well", multi = FALSE)
+  expect_s3_class(roi_built, "fia_roi")
+  expect_equal(attr(roi_built, "snap")$tool, "fia_snap_circle")
+  expect_equal(attr(roi_built, "snap")$r_call, sc$r_call)
+
+  p_json <- file.path(td, "well.roi.json")
+  fia_write_roi(roi_built, p_json)
+  roi_reloaded <- fia_read_roi(p_json)
+  expect_equal(attr(roi_reloaded, "snap")$tool, "fia_snap_circle")
+  expect_equal(attr(roi_reloaded, "snap")$r_call, sc$r_call)
+  expect_equal(attr(roi_reloaded, "snap")$guess$x, 57, tolerance = 1e-6)
+
+  fia_release(img)
+})

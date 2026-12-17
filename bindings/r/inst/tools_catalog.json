@@ -11649,6 +11649,191 @@
           "config_struct": "EdgeSnapConfig"
         }
       ]
+    },
+    {
+      "r_name": "fia_get_user_roi",
+      "cpp_name": "rfia::fia_get_user_roi",
+      "header": "roi.hpp",
+      "type": "workflow",
+      "doc": "Interactively create, edit, or C++-snap vector ROIs on an image inside RStudio (cached per sample unless force = TRUE).",
+      "return_type": "fia_roi|fia_roi_set",
+      "return_tag": "fia_roi|fia_roi_set",
+      "return_fields": [
+        {
+          "name": "kind",
+          "type": "chr",
+          "doc": "Geometry type (point/line/polyline/polygon/rect/circle/ellipse)"
+        },
+        {
+          "name": "points",
+          "type": "dt(x<num>, y<num>)",
+          "doc": "Vertex coordinates (0,0 upper-left)"
+        },
+        {
+          "name": "x",
+          "type": "num",
+          "doc": "Center or origin x"
+        },
+        {
+          "name": "y",
+          "type": "num",
+          "doc": "Center or origin y"
+        },
+        {
+          "name": "width",
+          "type": "num",
+          "doc": "Rectangle width"
+        },
+        {
+          "name": "height",
+          "type": "num",
+          "doc": "Rectangle height"
+        },
+        {
+          "name": "rx",
+          "type": "num",
+          "doc": "Radius or x semi-axis"
+        },
+        {
+          "name": "ry",
+          "type": "num",
+          "doc": "y semi-axis"
+        },
+        {
+          "name": "angle_deg",
+          "type": "num",
+          "doc": "Ellipse angle in degrees"
+        }
+      ],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>, name<chr = \"roi\">, type<\"polygon\"|\"point\"|\"line\"|\"polyline\"|\"quad\"|\"rect\"|\"circle\"|\"ellipse\"|\"any\"|\"snap\"|\"snap.blob\"|\"snap.circle\"|\"snap.edge\"|\"snap.corridor\"|\"snap.quad\"|\"snap.rect\"|\"snap.parallelogram\" = \"polygon\">, multi<lgl = FALSE>, roi<fia_roi|fia_roi_set = NULL>, force<lgl = FALSE>, sample_id<chr = NULL>, roi_dir<chr = NULL>, save<lgl = TRUE>, snap_channel<chr = NULL>",
+      "params": [
+        "img",
+        "name",
+        "type",
+        "multi",
+        "roi",
+        "force",
+        "sample_id",
+        "roi_dir",
+        "save",
+        "snap_channel"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "name",
+          "type": "chr",
+          "default": "\"roi\"",
+          "required": false
+        },
+        {
+          "name": "type",
+          "type": "\"polygon\"|\"point\"|\"line\"|\"polyline\"|\"quad\"|\"rect\"|\"circle\"|\"ellipse\"|\"any\"|\"snap\"|\"snap.blob\"|\"snap.circle\"|\"snap.edge\"|\"snap.corridor\"|\"snap.quad\"|\"snap.rect\"|\"snap.parallelogram\"",
+          "default": "\"polygon\"",
+          "required": false
+        },
+        {
+          "name": "multi",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false
+        },
+        {
+          "name": "roi",
+          "type": "fia_roi|fia_roi_set",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "force",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false
+        },
+        {
+          "name": "sample_id",
+          "type": "chr",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "roi_dir",
+          "type": "chr",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "save",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false
+        },
+        {
+          "name": "snap_channel",
+          "type": "chr",
+          "default": "NULL",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_write_roi",
+      "cpp_name": "rfia::fia_write_roi",
+      "header": "roi.hpp",
+      "type": "workflow",
+      "doc": "Save a fia_roi or fia_roi_set to a lossless rfia_roi_v1 JSON file.",
+      "return_type": "chr",
+      "return_tag": "chr",
+      "return_fields": [],
+      "primary_input_type": "fia_roi|fia_roi_set",
+      "inputs_sig": "roi<fia_roi|fia_roi_set>, path<chr>",
+      "params": [
+        "roi",
+        "path"
+      ],
+      "params_detailed": [
+        {
+          "name": "roi",
+          "type": "fia_roi|fia_roi_set",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "path",
+          "type": "chr",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_read_roi",
+      "cpp_name": "rfia::fia_read_roi",
+      "header": "roi.hpp",
+      "type": "workflow",
+      "doc": "Load a fia_roi or fia_roi_set from an rfia_roi_v1 JSON file.",
+      "return_type": "fia_roi|fia_roi_set",
+      "return_tag": "fia_roi|fia_roi_set",
+      "return_fields": [],
+      "primary_input_type": "chr",
+      "inputs_sig": "path<chr>",
+      "params": [
+        "path"
+      ],
+      "params_detailed": [
+        {
+          "name": "path",
+          "type": "chr",
+          "default": null,
+          "required": true
+        }
+      ]
     }
   ],
   "all_tools": [
@@ -20664,6 +20849,191 @@
           "default": "NULL",
           "required": false,
           "config_struct": "EdgeSnapConfig"
+        }
+      ]
+    },
+    {
+      "r_name": "fia_get_user_roi",
+      "cpp_name": "rfia::fia_get_user_roi",
+      "header": "roi.hpp",
+      "type": "workflow",
+      "doc": "Interactively create, edit, or C++-snap vector ROIs on an image inside RStudio (cached per sample unless force = TRUE).",
+      "return_type": "fia_roi|fia_roi_set",
+      "return_tag": "fia_roi|fia_roi_set",
+      "return_fields": [
+        {
+          "name": "kind",
+          "type": "chr",
+          "doc": "Geometry type (point/line/polyline/polygon/rect/circle/ellipse)"
+        },
+        {
+          "name": "points",
+          "type": "dt(x<num>, y<num>)",
+          "doc": "Vertex coordinates (0,0 upper-left)"
+        },
+        {
+          "name": "x",
+          "type": "num",
+          "doc": "Center or origin x"
+        },
+        {
+          "name": "y",
+          "type": "num",
+          "doc": "Center or origin y"
+        },
+        {
+          "name": "width",
+          "type": "num",
+          "doc": "Rectangle width"
+        },
+        {
+          "name": "height",
+          "type": "num",
+          "doc": "Rectangle height"
+        },
+        {
+          "name": "rx",
+          "type": "num",
+          "doc": "Radius or x semi-axis"
+        },
+        {
+          "name": "ry",
+          "type": "num",
+          "doc": "y semi-axis"
+        },
+        {
+          "name": "angle_deg",
+          "type": "num",
+          "doc": "Ellipse angle in degrees"
+        }
+      ],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>, name<chr = \"roi\">, type<\"polygon\"|\"point\"|\"line\"|\"polyline\"|\"quad\"|\"rect\"|\"circle\"|\"ellipse\"|\"any\"|\"snap\"|\"snap.blob\"|\"snap.circle\"|\"snap.edge\"|\"snap.corridor\"|\"snap.quad\"|\"snap.rect\"|\"snap.parallelogram\" = \"polygon\">, multi<lgl = FALSE>, roi<fia_roi|fia_roi_set = NULL>, force<lgl = FALSE>, sample_id<chr = NULL>, roi_dir<chr = NULL>, save<lgl = TRUE>, snap_channel<chr = NULL>",
+      "params": [
+        "img",
+        "name",
+        "type",
+        "multi",
+        "roi",
+        "force",
+        "sample_id",
+        "roi_dir",
+        "save",
+        "snap_channel"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "name",
+          "type": "chr",
+          "default": "\"roi\"",
+          "required": false
+        },
+        {
+          "name": "type",
+          "type": "\"polygon\"|\"point\"|\"line\"|\"polyline\"|\"quad\"|\"rect\"|\"circle\"|\"ellipse\"|\"any\"|\"snap\"|\"snap.blob\"|\"snap.circle\"|\"snap.edge\"|\"snap.corridor\"|\"snap.quad\"|\"snap.rect\"|\"snap.parallelogram\"",
+          "default": "\"polygon\"",
+          "required": false
+        },
+        {
+          "name": "multi",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false
+        },
+        {
+          "name": "roi",
+          "type": "fia_roi|fia_roi_set",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "force",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false
+        },
+        {
+          "name": "sample_id",
+          "type": "chr",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "roi_dir",
+          "type": "chr",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "save",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false
+        },
+        {
+          "name": "snap_channel",
+          "type": "chr",
+          "default": "NULL",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_write_roi",
+      "cpp_name": "rfia::fia_write_roi",
+      "header": "roi.hpp",
+      "type": "workflow",
+      "doc": "Save a fia_roi or fia_roi_set to a lossless rfia_roi_v1 JSON file.",
+      "return_type": "chr",
+      "return_tag": "chr",
+      "return_fields": [],
+      "primary_input_type": "fia_roi|fia_roi_set",
+      "inputs_sig": "roi<fia_roi|fia_roi_set>, path<chr>",
+      "params": [
+        "roi",
+        "path"
+      ],
+      "params_detailed": [
+        {
+          "name": "roi",
+          "type": "fia_roi|fia_roi_set",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "path",
+          "type": "chr",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_read_roi",
+      "cpp_name": "rfia::fia_read_roi",
+      "header": "roi.hpp",
+      "type": "workflow",
+      "doc": "Load a fia_roi or fia_roi_set from an rfia_roi_v1 JSON file.",
+      "return_type": "fia_roi|fia_roi_set",
+      "return_tag": "fia_roi|fia_roi_set",
+      "return_fields": [],
+      "primary_input_type": "chr",
+      "inputs_sig": "path<chr>",
+      "params": [
+        "path"
+      ],
+      "params_detailed": [
+        {
+          "name": "path",
+          "type": "chr",
+          "default": null,
+          "required": true
         }
       ]
     }

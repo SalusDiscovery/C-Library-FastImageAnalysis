@@ -141,8 +141,8 @@ fia_workflow <- function(name = "workflow") {
     fn_nm <- if (is.symbol(fn_expr)) as.character(fn_expr) else deparse1(fn_expr)
     fn_bare <- sub("^rfia::", "", fn_nm)
 
-    # Skip c(...) vectors and `$` field-access RHS symbols
-    if (fn_bare %in% c("c", ":", "seq", "seq_len", "seq_along", "function")) return()
+    # Skip c(...) vectors, `$` field-access RHS symbols, and interactive UI steps
+    if (fn_bare %in% c("c", ":", "seq", "seq_len", "seq_along", "function", "fia_get_user_roi")) return()
     if (fn_bare == "$") {
       # Walk LHS in case of `tbl[area >= 150]$label_id`
       if (length(node) >= 2L) walk(node[[2L]], c(path, 2L))
@@ -841,6 +841,33 @@ fia_run <- function(wf, ...,
     }
   }
 
+  # Propagate lightweight execution context into ctx so steps like fia_get_user_roi()
+  # automatically resolve per-sample persistence paths (<roi_dir>/<sample_id>/<name>.roi.json)!
+  sample_id_explicit <- !missing(sample_id) && !is.null(sample_id) && nzchar(as.character(sample_id)[1L])
+  effective_sample_id <- as.character(sample_id)[1L]
+  if (!sample_id_explicit && length(inputs_stored) >= 1L) {
+    first_in <- inputs_stored[[1L]]
+    fp <- NULL
+    if (inherits(first_in, "fia_file_ref") && !is.null(first_in$path)) {
+      fp <- first_in$path
+    } else if (inherits(first_in, "fia_image") || inherits(first_in, "fia_mask") || inherits(first_in, "fia_labels")) {
+      m <- fia_meta(first_in)
+      if (!is.null(m$file_path) && nzchar(m$file_path)) fp <- m$file_path
+    }
+    if (!is.null(fp) && nzchar(fp)) {
+      stem <- gsub("[^A-Za-z0-9._-]+", "_", tools::file_path_sans_ext(basename(fp)))
+      if (nzchar(stem)) effective_sample_id <- stem
+    }
+  }
+  wf_raw <- unclass(wf)
+  ctx[[".fia_ctx"]] <- list(
+    sample_id = effective_sample_id,
+    sample_id_explicit = sample_id_explicit,
+    out_dir = out_dir,
+    wf_name = wf_raw$name %||% "workflow",
+    step_id = NULL
+  )
+
   # Determine cache eligibility when prev_run is provided
   prev_steps <- if (!is.null(prev_run)) unclass(attr(prev_run, "workflow"))$steps else NULL
   prev_map <- list()
@@ -850,7 +877,6 @@ fia_run <- function(wf, ...,
   dirty <- character(0)
   forced_from <- FALSE
 
-  wf_raw <- unclass(wf)
   wf_steps <- wf_raw$steps
   n_steps <- length(wf_steps)
   outputs <- vector("list", n_steps)
@@ -885,6 +911,7 @@ fia_run <- function(wf, ...,
       cached_flags[i] <- TRUE
     } else {
       dirty <- c(dirty, sid)
+      ctx[[".fia_ctx"]]$step_id <- sid
       t0 <- proc.time()[3]
       step_eval_expr <- .strip_wf_prefix(st$expr, all_step_ids, caller_env)
       val <- eval(step_eval_expr, envir = ctx)
@@ -1259,11 +1286,23 @@ fia_run_dt <- function(wf, ..., keep = "all",
   keep_expr <- substitute(keep)
   spec <- .parse_keep_spec(keep_expr, step_ids, caller_env)
 
+  # Auto-detect `sample_id` from data.table's `by = .(sample_id, ...)` group when not explicitly supplied!
+  dot_args <- list(...)
+  if (!("sample_id" %in% names(dot_args))) {
+    if (exists("sample_id", envir = caller_env, inherits = FALSE)) {
+      sid_val <- get("sample_id", envir = caller_env, inherits = FALSE)
+      if ((is.character(sid_val) || is.integer(sid_val) || is.numeric(sid_val) || is.factor(sid_val)) &&
+          length(sid_val) == 1L && !is.na(sid_val) && nzchar(as.character(sid_val))) {
+        dot_args$sample_id <- as.character(sid_val)
+      }
+    }
+  }
+
   if (identical(spec$mode, "custom")) {
     # If include_run = TRUE, retain all steps in `r` (or disk refs) so fia_inspect() sees the whole workflow;
     # otherwise retain ONLY the minimal steps needed for `keep` to free C++ RAM immediately!
     run_keep <- if (isTRUE(include_run)) "all" else spec$needed_steps
-    r <- fia_run(wf, ..., keep = run_keep, .caller_env = caller_env)
+    r <- do.call(fia_run, c(list(wf = wf), dot_args, list(keep = run_keep, .caller_env = caller_env)))
 
     eval_env <- list2env(unclass(r), parent = caller_env)
     in_list <- attr(r, "inputs")
@@ -1302,7 +1341,7 @@ fia_run_dt <- function(wf, ..., keep = "all",
       release_p(r)
     }
   } else {
-    r <- fia_run(wf, ..., keep = spec$mode, .caller_env = caller_env)
+    r <- do.call(fia_run, c(list(wf = wf), dot_args, list(keep = spec$mode, .caller_env = caller_env)))
     dt <- as.data.table.fia_run_result(r, unpack = unpack)
   }
 

@@ -77,7 +77,12 @@ fia_roi_set <- function(...) {
 
 #' @export
 print.fia_roi <- function(x, ...) {
-  cat(sprintf("<fia_roi:%s> id=%d label='%s' role='%s'\n", x$kind, x$id, x$label, x$role))
+  snap_info <- attr(x, "snap")
+  snap_str <- if (is.list(snap_info) && !is.null(snap_info$tool)) paste0(" [", snap_info$tool, "]") else ""
+  cat(sprintf("<fia_roi:%s> id=%d label='%s' role='%s'%s\n", x$kind, x$id, x$label, x$role, snap_str))
+  if (is.list(snap_info) && !is.null(snap_info$r_call) && nzchar(snap_info$r_call)) {
+    cat(sprintf("  snap call: %s\n", snap_info$r_call))
+  }
   invisible(x)
 }
 
@@ -87,6 +92,129 @@ print.fia_roi_set <- function(x, ...) {
   ks <- paste(sprintf("%s=%d", names(kinds), as.integer(kinds)), collapse = ", ")
   cat(sprintf("<fia_roi_set> %d ROIs (%s)\n", length(x), ks))
   invisible(x)
+}
+
+# ============================================================================
+# ROI JSON Serialization (`fia_write_roi()` / `fia_read_roi()`)
+# ============================================================================
+
+.fia_roi_to_plain <- function(r) {
+  pts <- if (!is.null(r$points) && nrow(r$points) > 0L) {
+    lapply(seq_len(nrow(r$points)), function(i) {
+      list(x = as.numeric(r$points$x[i]), y = as.numeric(r$points$y[i]))
+    })
+  } else {
+    list()
+  }
+  out <- list(
+    id = as.integer(r$id %||% 0L),
+    kind = as.character(r$kind %||% "polygon"),
+    label = as.character(r$label %||% ""),
+    role = as.character(r$role %||% ""),
+    color = as.character(r$color %||% "#22c55e"),
+    dashed = isTRUE(r$dashed),
+    x = as.numeric(r$x %||% 0),
+    y = as.numeric(r$y %||% 0),
+    width = as.numeric(r$width %||% 0),
+    height = as.numeric(r$height %||% 0),
+    rx = as.numeric(r$rx %||% 0),
+    ry = as.numeric(r$ry %||% 0),
+    angle_deg = as.numeric(r$angle_deg %||% 0),
+    points = pts
+  )
+  snap_info <- attr(r, "snap")
+  if (is.list(snap_info) && length(snap_info) > 0L) {
+    out$snap <- snap_info
+  }
+  out
+}
+
+.fia_roi_from_plain <- function(p) {
+  pts <- data.table::data.table(x = numeric(0), y = numeric(0))
+  if (!is.null(p$points) && length(p$points) > 0L) {
+    if (is.data.frame(p$points) && all(c("x", "y") %in% names(p$points))) {
+      pts <- data.table::data.table(x = as.numeric(p$points$x), y = as.numeric(p$points$y))
+    } else if (is.list(p$points)) {
+      xs <- vapply(p$points, function(pt) as.numeric(pt$x %||% pt[[1L]] %||% 0), numeric(1))
+      ys <- vapply(p$points, function(pt) as.numeric(pt$y %||% pt[[2L]] %||% 0), numeric(1))
+      pts <- data.table::data.table(x = xs, y = ys)
+    }
+  }
+  res <- .make_roi(
+    kind = as.character(p$kind %||% "polygon"),
+    id = as.integer(p$id %||% 0L),
+    label = as.character(p$label %||% ""),
+    role = as.character(p$role %||% ""),
+    color = as.character(p$color %||% "#22c55e"),
+    dashed = isTRUE(p$dashed),
+    x = as.numeric(p$x %||% 0),
+    y = as.numeric(p$y %||% 0),
+    width = as.numeric(p$width %||% 0),
+    height = as.numeric(p$height %||% 0),
+    rx = as.numeric(p$rx %||% 0),
+    ry = as.numeric(p$ry %||% 0),
+    angle_deg = as.numeric(p$angle_deg %||% 0),
+    points = pts
+  )
+  if (is.list(p$snap) && length(p$snap) > 0L) {
+    attr(res, "snap") <- p$snap
+  }
+  res
+}
+
+#' Save a `fia_roi` or `fia_roi_set` to a JSON File
+#'
+#' Writes a vector ROI or ROI set in lossless `rfia_roi_v1` JSON format so it
+#' can be reloaded across R sessions or reused automatically by `fia_get_user_roi()`.
+#'
+#' @param roi A `fia_roi` or `fia_roi_set` object.
+#' @param path Output `.json` file path (parent directories are created automatically).
+#' @return Invisibly returns `path`.
+#' @export
+fia_write_roi <- function(roi, path) {
+  if (!inherits(roi, "fia_roi") && !inherits(roi, "fia_roi_set")) {
+    stop("`roi` must be a `fia_roi` or `fia_roi_set`")
+  }
+  is_set <- inherits(roi, "fia_roi_set")
+  items <- if (is_set) lapply(unclass(roi), .fia_roi_to_plain) else list(.fia_roi_to_plain(roi))
+  payload <- list(
+    schema = "rfia_roi_v1",
+    is_set = is_set,
+    saved_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z"),
+    items = items
+  )
+  dir.create(dirname(path), showWarnings = FALSE, recursive = TRUE)
+  txt <- jsonlite::toJSON(payload, auto_unbox = TRUE, pretty = TRUE, digits = NA, null = "null")
+  writeLines(as.character(txt), path, useBytes = TRUE)
+  invisible(path)
+}
+
+#' Load a `fia_roi` or `fia_roi_set` from a JSON File
+#'
+#' Reads an `rfia_roi_v1` JSON file created by `fia_write_roi()` or `fia_get_user_roi()`
+#' and reconstructs the exact `fia_roi` or `fia_roi_set` object (including `data.table`
+#' `$points` coordinates).
+#'
+#' @param path Path to a `.roi.json` file.
+#' @return A `fia_roi` or `fia_roi_set`.
+#' @export
+fia_read_roi <- function(path) {
+  if (!is.character(path) || length(path) != 1L || !file.exists(path)) {
+    stop("ROI file not found: ", path)
+  }
+  raw <- jsonlite::fromJSON(path, simplifyVector = FALSE)
+  if (!is.list(raw)) stop("Invalid ROI JSON file: ", path)
+  if (is.list(raw$items)) {
+    rois <- lapply(raw$items, .fia_roi_from_plain)
+    if (isTRUE(raw$is_set) || length(rois) != 1L) {
+      return(fia_roi_set(rois))
+    }
+    return(rois[[1L]])
+  }
+  if (!is.null(raw$kind)) {
+    return(.fia_roi_from_plain(raw))
+  }
+  stop("Unrecognized ROI JSON schema in: ", path)
 }
 
 # ============================================================================

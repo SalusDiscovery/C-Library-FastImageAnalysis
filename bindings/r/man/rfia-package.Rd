@@ -246,6 +246,10 @@ images are never rotated 90 degrees.
     (2) \strong{live workflow tuning (\code{fia_inspect(wf, img)} or \code{fia_inspect(res)})}
     with Step Indexer (\code{0: input} -> step N), Datatype Tabs (\code{Images},
     \code{Tables}, \code{JSON / Lists}, \code{ROIs / Overlays}, \code{Vectors}),
+    \strong{stacked cross-step overlays} (overlay any workflow ROIs, binary masks,
+    and auto-colored Glasbey label images onto \code{0: input} or any step via
+    cascading dropdowns with compact \code{...} color/opacity/label-ID settings
+    that update live on \strong{Shift+Enter}!),
     AND interactive widgets for every user-supplied atomic parameter (\code{num},
     \code{int}, \code{lgl}, \code{enum}/\code{chr}, plus arithmetic/filter constants)
     with a \code{This Step | All Steps} toggle and highlighted \strong{Run (Shift+Enter)}
@@ -255,6 +259,23 @@ images are never rotated 90 degrees.
     background servers anytime with \code{\link{fia_inspect_stop}()},
     and (3) n-dimensional \code{data.table} with auto-generated dimension filters
     and adjacent ROI/overlay column toggles.
+  \item \strong{Interactive Workflow ROI Creation & Live C++ Snap Tuning (\code{\link{fia_get_user_roi}()}):}
+    Define, edit, or \strong{live-snap} vector ROIs directly inside RStudio's internal
+    window (reusing the same histogram/Min-Max/Gamma/Colormap controls as \code{fia_inspect()}).
+    Supports manual types (\code{"polygon"}, \code{"point"}, \code{"line"},
+    \code{"polyline"}, \code{"quad"}, \code{"rect"}, \code{"circle"}, \code{"ellipse"},
+    \code{"any"}) AND live C++17 snap modes (\code{"snap"} for all 11 snap tools, or
+    guided single modes like \code{"snap.circle"}, \code{"snap.blob"},
+    \code{"snap.corridor"}, \code{"snap.edge"}, \code{"snap.quad"}, \code{"snap.rect"},
+    \code{"snap.parallelogram"}) with pre-seeded defaults via \code{...}
+    (e.g., \code{polarity = "start_light"}, \code{max_radius = 80}, \code{snap_channel = "g"}).
+    In snap mode, clicking a guess snaps live in C++, dragging guess handles or tweaking
+    any parameter / \code{opts<json>} updates the snapped ROI in real time, and
+    \strong{Copy R Call} copies the exact \code{fia_snap_*()} call for automated workflows!
+    Prompts \strong{only} when no ROI exists yet for \code{(sample_id, name)} or when
+    \code{force = TRUE}, caching per sample to \code{<roi_dir>/<sample_id>/<name>.roi.json}
+    across \code{data.table} \code{\link{fia_run_dt}()} groups (\code{\link{fia_read_roi}()} /
+    \code{\link{fia_write_roi}()}).
 }
 }
 
