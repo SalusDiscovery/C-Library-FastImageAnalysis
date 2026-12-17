@@ -2,16 +2,36 @@
 % Please edit documentation in R/update_tools.R
 \name{fia_list_tools}
 \alias{fia_list_tools}
-\title{List All Auto-Discovered C++ fia::tools Available in rfia}
+\title{List Available fia::tools With 5-Currency Input/Output Signatures}
 \usage{
-fia_list_tools(header = NULL)
+fia_list_tools(
+  type = c("workflow", "all", "low_level"),
+  header = NULL,
+  accepts = NULL,
+  returns = NULL,
+  all = FALSE
+)
 }
 \arguments{
-\item{header}{Optional substring filter on header name (e.g. \code{"morphology"}, \code{"signal"}, \code{"snap"}).}
+\item{type}{Filter by tool category: \code{"workflow"} (default, ~112 workflow-ready tools),
+\code{"low_level"} (internal math/snap helpers), or \code{"all"} (every exposed tool).}
+
+\item{header}{Optional substring filter on source header (e.g. \code{"morphology"}, \code{"signal"}, \code{"roi"}, \code{"io"}).}
+
+\item{accepts}{Optional filter for tools whose primary input accepts a given currency tag
+(e.g. \code{"vec:num"}, \code{"img:1ch"}, \code{"mask"}, \code{"labels"}, \code{"rois"}), OR pass an actual R object /
+\code{wf$step} reference (e.g. \code{fia_list_tools(accepts = prof$signal)} or \code{fia_list_tools(accepts = wf$prof$signal)}).}
+
+\item{returns}{Optional substring filter on return currency tag (e.g. \code{"mask"}, \code{"labels"}, \code{"vec:num"}, \code{"img"}).}
+
+\item{all}{Logical shortcut; if \code{TRUE}, overrides \code{type} to \code{"all"} and also includes \code{cpp_name}.}
 }
 \value{
-A \code{data.table} of available \verb{fia_*()} tools, their C++ names, source headers, and arguments.
+A \code{data.table} of matching tools with \code{r_name}, \code{header}, \code{inputs}, \code{returns}, and \code{type}.
 }
 \description{
-List All Auto-Discovered C++ fia::tools Available in rfia
+Shows all auto-discovered C++17 \code{fia::tools} and high-level \code{rfia} tools with
+typed input parameters (\verb{name<type=default>}) and expanded return structures
+(\verb{list\{field<type>, ...\}} or \code{dt(col1, col2, ...)}), making it immediately clear
+how outputs from one tool wire into inputs of the next.
 }

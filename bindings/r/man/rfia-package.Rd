@@ -37,10 +37,10 @@ wf <- fia_workflow("object_pipeline") +
   fia_step("blur",    fia_gaussian_blur_2d(g, sigma_x = 1.2)) +
   fia_step("thresh",  fia_compute_otsu_threshold(blur) * 0.90) +
   fia_step("raw_msk", fia_threshold_mask(blur, thresh)) +
-  fia_step("opened",  fia_morph_open_mask(raw_msk, radius = 2L, shape = "disk")) +
+  fia_step("nobord",  fia_clear_border_mask(raw_msk)) +
+  fia_step("opened",  fia_morph_open_mask(nobord, radius = 2L, shape = "disk")) +
   fia_step("closed",  fia_morph_close_mask(opened, radius = 3L, shape = "disk")) +
-  fia_step("filled",  fia_fill_holes_mask(closed)) +
-  fia_step("mask",    fia_clear_border_mask(filled)) +
+  fia_step("mask",    fia_fill_holes_mask(closed)) +
   fia_step("labels",  fia_watershed_distance_labels(mask, min_peak_distance = 12L,
                                                     min_peak_height = 5.0)) +
   fia_step("tbl",     fia_measure_regions(input, labels, features = feats)) +
@@ -68,8 +68,8 @@ fia_view(res$g, zlim = "auto") +
 wf2  <- wf + fia_replace("als", fia_baseline_als(prof$signal, lambda = 5e4, p = 0.005))
 res2 <- fia_run(wf2, prev_run = res)
 
-# 5. Save to an organized output folder & free C++ RAM immediately
-out_dir <- file.path(tempdir(), "rfia_demo_out")
+# 5. Save to an organized output folder in your project & free C++ RAM immediately
+out_dir <- file.path(getwd(), "rfia_demo_out")
 res_disk <- fia_run(
   wf, sample_png,
   storage   = "disk",
@@ -79,13 +79,45 @@ res_disk <- fia_run(
   preview   = TRUE      # Also writes Finder-friendly _preview.png next to .tif
 )
 
-# 6. Run across an n-dimensional data.table & open the unified 3-level viewer
+# 6. The data.table way of batch analysis...
 exp_dt <- data.table(
   sample_id = c("S1", "S2"),
   condition = c("ctrl", "drug"),
   z_depth   = c(1L, 2L),
   img_path  = c(fia_example_image("cells"), fia_example_image("cells"))
 )
+
+# (a) Unquoted keep = .(...) inside data.table (unnamed `als` auto-unpacks into als.baseline, als.corrected, ...!)
+#     Columns: sample_id, condition, z_depth, g (list<fia_image>), prof.signal (list<num>),
+#              als.baseline (list<num>), als.corrected (list<num>), als.smoothed, als.weights, als.iterations (int)
+dt_unpacked <- exp_dt[, fia_run_dt(wf, img_path, keep = .(g, prof$signal, als)),
+                      by = .(sample_id, condition, z_depth)]
+
+# (b) Explicitly named items stay packaged as 1 column (`alsObject = als`) -- works unquoted or quoted!
+#     Columns: sample_id, condition, z_depth, g (list<fia_image>), myprof (list<num>), alsObject (list<fia_result>)
+dt_packaged <- exp_dt[, fia_run_dt(wf, img_path, keep = .(g = g, myprof = prof$signal, alsObject = als)),
+                      by = .(sample_id, condition, z_depth)]
+
+# (c) In-place multi-column := assignment with unquoted step names (unkept C++ RAM freed immediately!)
+#     Adds cols: thresh (numeric), tbl (list<data.table>), filteredImg (list<fia_image>), rois (list<fia_roi_set>)
+dt_cols <- copy(exp_dt)
+dt_cols[, c("thresh", "tbl", "filteredImg", "rois") :=
+          fia_run_dt(wf, img_path, keep = .(thresh, tbl, blur, rois)),
+        by = .(sample_id, condition, z_depth)]
+fia_inspect(dt_cols, image_col = "filteredImg", overlay_col = "rois")
+
+# (d) Unpack one table step directly across all groups (1 row per object)
+#     Columns: sample_id, condition, z_depth, label_id, area, perimeter, ..., r_mean, g_mean, ...
+feat_dt <- exp_dt[, fia_run(wf, img_path, keep = "tbl")$tbl,
+                  by = .(sample_id, condition, z_depth)]
+
+# (e) Or keep disk-backed full runs + every unpacked step column for the 3-level step viewer:
+dt_runs <- exp_dt[, fia_run_dt(wf, img_path, storage = "disk", out_dir = out_dir,
+                               sample_id = sample_id, preview = TRUE, include_run = TRUE),
+                  by = .(sample_id, condition, z_depth)]
+fia_inspect(dt_runs)
+
+# 7. Convenience wrapper: fia_run_table() (adds run + extracted step columns to exp_dt)
 exp_dt <- fia_run_table(
   wf, exp_dt,
   input_col = "img_path",
@@ -98,7 +130,7 @@ exp_dt <- fia_run_table(
 )
 fia_inspect(exp_dt)   # Dimension dropdowns -> Step indexer -> Datatype tabs
 
-# 7. Check & free C++ memory
+# 8. Check & free C++ memory
 fia_mem_stats()
 fia_release(img, res, res2)
 }

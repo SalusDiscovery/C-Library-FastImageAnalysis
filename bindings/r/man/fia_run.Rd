@@ -15,7 +15,8 @@ fia_run(
   out_dir = NULL,
   sample_id = "sample_001",
   format = c("auto", "png", "tif"),
-  preview = FALSE
+  preview = FALSE,
+  .caller_env = parent.frame()
 )
 }
 \arguments{

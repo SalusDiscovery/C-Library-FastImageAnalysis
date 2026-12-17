@@ -24,7 +24,7 @@ print(tools_dt[, .(count = .N), by = header])
 # Prepare a test image (uses a real image from test_data/ if available,
 # AND creates a crisp synthetic multi-object color PNG so every demo works anywhere!)
 # ------------------------------------------------------------------------------
-demo_dir <- file.path(tempdir(), "rfia_quickstart_demo")
+demo_dir <- file.path(getwd(), "rfia_quickstart_demo")
 dir.create(demo_dir, showWarnings = FALSE, recursive = TRUE)
 cat("\nDemo working directory:", demo_dir, "\n")
 
@@ -190,6 +190,37 @@ exp_dt <- data.table(
 batch_out_dir <- file.path(demo_dir, "batch_outputs")
 unlink(batch_out_dir, recursive = TRUE)
 
+# The data.table way of batch analysis...
+# (a) Unquoted keep = .(...) inside data.table (unnamed `als` auto-unpacks into als.baseline, als.corrected, ...!)
+dt_unpacked <- exp_dt[, fia_run_dt(wf, img_path, keep = .(g, prof$signal, als)),
+                      by = .(sample_id, condition, z_depth)]
+cat("\nUnquoted keep = .(g, prof$signal, als) columns:\n ", paste(names(dt_unpacked), collapse = ", "), "\n")
+fia_release(dt_unpacked$g)
+
+# (b) Named items stay packaged in 1 column (`alsObject = als`)!
+dt_packaged <- exp_dt[, fia_run_dt(wf, img_path, keep = .(g = g, myprof = prof$signal, alsObject = als)),
+                      by = .(sample_id, condition, z_depth)]
+cat("Named keep = .(g = g, myprof = prof$signal, alsObject = als) columns:\n ", paste(names(dt_packaged), collapse = ", "), "\n")
+fia_release(dt_packaged$g)
+
+# (c) In-place := assignment with unquoted step names (unkept C++ RAM freed immediately!)
+dt_cols <- copy(exp_dt)
+dt_cols[, c("thresh", "tbl", "filteredImg", "rois") :=
+          fia_run_dt(wf, img_path, keep = .(thresh, tbl, blur, rois)),
+        by = .(sample_id, condition, z_depth)]
+fia_release(dt_cols$filteredImg)
+
+# (d) Unpack one table step directly across all groups (1 row per object)
+feat_dt <- exp_dt[, fia_run(wf, img_path, keep = "tbl")$tbl,
+                  by = .(sample_id, condition, z_depth)]
+cat("Pooled features via native data.table by = grouping:", nrow(feat_dt), "rows\n")
+
+# (e) Or keep disk-backed full runs + every unpacked step column for fia_inspect():
+dt_runs <- exp_dt[, fia_run_dt(wf, img_path, storage = "disk", out_dir = batch_out_dir,
+                               sample_id = sample_id, preview = TRUE, include_run = TRUE),
+                  by = .(sample_id, condition, z_depth)]
+
+# Convenience wrapper: fia_run_table() (adds run + extracted step columns to exp_dt)
 exp_dt <- fia_run_table(
   wf, exp_dt,
   input_col = "img_path",

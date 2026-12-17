@@ -183,8 +183,8 @@ fia_layer_fiducial <- function(fid, color = "#facc15", lwd = 2, name = "fiducial
 }
 
 #' @export
-fia_layer_rois <- function(rois, color = NULL, lwd = 2, name = "rois") {
-  .make_layer("rois", rois, color = color, lwd = lwd, name = name)
+fia_layer_rois <- function(rois, color = NULL, lwd = 2, show_labels = FALSE, name = "rois") {
+  .make_layer("rois", list(rois = rois, show_labels = show_labels), color = color, lwd = lwd, name = name)
 }
 
 #' @export
@@ -225,14 +225,16 @@ fia_layer_rect <- function(x, y, width, height, color = "#22c55e", lwd = 2, lty 
   out
 }
 
-.draw_single_roi_base <- function(r, default_col = "#22c55e", lwd = 2) {
+.draw_single_roi_base <- function(r, default_col = "#22c55e", lwd = 2, show_labels = FALSE) {
   col <- if (!is.null(default_col)) default_col else (r$color %||% "#22c55e")
   lty <- if (isTRUE(r$dashed)) 2 else 1
   k <- r$kind %||% "polygon"
   if (k == "point") {
     graphics::points(r$x, r$y, col = col, pch = 16, cex = 1.0)
   } else if (k == "rect") {
-    graphics::rect(r$x, r$y + r$height, r$x + r$width, r$y, border = col, lwd = lwd, lty = lty)
+    rw <- if (r$width > 1) r$width - 1 else r$width
+    rh <- if (r$height > 1) r$height - 1 else r$height
+    graphics::rect(r$x, r$y + rh, r$x + rw, r$y, border = col, lwd = lwd, lty = lty)
   } else if (k == "circle") {
     th <- seq(0, 2 * pi, length.out = 96)
     graphics::lines(r$x + r$rx * cos(th), r$y + r$rx * sin(th), col = col, lwd = lwd, lty = lty)
@@ -247,7 +249,7 @@ fia_layer_rect <- function(x, y, width, height, color = "#22c55e", lwd = 2, lty 
   } else if (k == "polygon" && !is.null(r$points) && nrow(r$points) >= 3L) {
     graphics::polygon(r$points$x, r$points$y, border = col, col = NA, lwd = lwd, lty = lty)
   }
-  if (!is.null(r$label) && nzchar(r$label)) {
+  if (isTRUE(show_labels) && !is.null(r$label) && nzchar(r$label)) {
     lx <- if (!is.null(r$points) && nrow(r$points) > 0L) mean(r$points$x) else r$x
     ly <- if (!is.null(r$points) && nrow(r$points) > 0L) mean(r$points$y) else r$y
     graphics::text(lx, ly, labels = r$label, col = col, cex = 0.75)
@@ -290,24 +292,26 @@ fia_layer_rect <- function(x, y, width, height, color = "#22c55e", lwd = 2, lty 
       graphics::points(info$corners_img$x, info$corners_img$y, col = ly$color, pch = 3, cex = 1.2, lwd = 2)
     }
   } else if (k == "rois") {
-    if (inherits(d, "fia_roi")) {
-      .draw_single_roi_base(d, ly$color, ly$lwd)
-    } else if (is.list(d)) {
-      for (r in d) .draw_single_roi_base(r, ly$color, ly$lwd)
+    rr <- if (is.list(d) && !is.null(d$rois) && !inherits(d, "fia_roi")) d$rois else d
+    sl <- is.list(d) && isTRUE(d$show_labels)
+    if (inherits(rr, "fia_roi")) {
+      .draw_single_roi_base(rr, ly$color, ly$lwd, show_labels = sl)
+    } else if (is.list(rr)) {
+      for (r in rr) .draw_single_roi_base(r, ly$color, ly$lwd, show_labels = sl)
     }
   } else if (k == "mask") {
     m <- if (inherits(d, "fia_file_ref")) fia_load(d) else d
     mat <- fia_image_to_matrix(m)
     col_fg <- grDevices::adjustcolor(ly$color, alpha.f = ly$alpha)
     cm <- matrix(ifelse(mat > 0, col_fg, "#00000000"), nrow = nrow(mat), ncol = ncol(mat))
-    graphics::rasterImage(grDevices::as.raster(cm), 0, img_h, img_w, 0, interpolate = FALSE)
+    graphics::rasterImage(grDevices::as.raster(cm), -0.5, img_h - 0.5, img_w - 0.5, -0.5, interpolate = FALSE)
   } else if (k == "labels") {
     lbl <- if (inherits(d$labels, "fia_file_ref")) fia_load(d$labels) else d$labels
     mat <- fia_image_to_matrix(lbl)
     pal <- vapply(.fia_glasbey_hex(), function(hc) grDevices::adjustcolor(hc, alpha.f = ly$alpha), character(1))
     idx <- ifelse(mat > 0, ((as.integer(mat) - 1L) %% length(pal)) + 1L, 0L)
     cm <- matrix(ifelse(idx > 0L, pal[pmax(1L, idx)], "#00000000"), nrow = nrow(mat), ncol = ncol(mat))
-    graphics::rasterImage(grDevices::as.raster(cm), 0, img_h, img_w, 0, interpolate = FALSE)
+    graphics::rasterImage(grDevices::as.raster(cm), -0.5, img_h - 0.5, img_w - 0.5, -0.5, interpolate = FALSE)
     if (isTRUE(d$show_ids)) {
       sh <- fia_measure_regions(NULL, lbl, features = fia_features() + fia_feat_shape(c("centroid_x", "centroid_y")))
       if (nrow(sh) > 0L) graphics::text(sh$centroid_x, sh$centroid_y, labels = sh$label_id, col = "#ffffff", cex = 0.7)
@@ -315,9 +319,13 @@ fia_layer_rect <- function(x, y, width, height, color = "#22c55e", lwd = 2, lty 
   } else if (k == "regions") {
     if (data.table::is.data.table(d) || is.data.frame(d)) {
       if (all(c("bbox_x", "bbox_y", "bbox_w", "bbox_h") %in% names(d))) {
-        graphics::rect(d$bbox_x, d$bbox_y + d$bbox_h, d$bbox_x + d$bbox_w, d$bbox_y, border = ly$color, lwd = ly$lwd)
+        rw <- ifelse(d$bbox_w > 1, d$bbox_w - 1, d$bbox_w)
+        rh <- ifelse(d$bbox_h > 1, d$bbox_h - 1, d$bbox_h)
+        graphics::rect(d$bbox_x, d$bbox_y + rh, d$bbox_x + rw, d$bbox_y, border = ly$color, lwd = ly$lwd)
       } else if (all(c("bbox_x", "bbox_y", "bbox_width", "bbox_height") %in% names(d))) {
-        graphics::rect(d$bbox_x, d$bbox_y + d$bbox_height, d$bbox_x + d$bbox_width, d$bbox_y, border = ly$color, lwd = ly$lwd)
+        rw <- ifelse(d$bbox_width > 1, d$bbox_width - 1, d$bbox_width)
+        rh <- ifelse(d$bbox_height > 1, d$bbox_height - 1, d$bbox_height)
+        graphics::rect(d$bbox_x, d$bbox_y + rh, d$bbox_x + rw, d$bbox_y, border = ly$color, lwd = ly$lwd)
       }
       if (all(c("centroid_x", "centroid_y") %in% names(d))) {
         graphics::points(d$centroid_x, d$centroid_y, col = ly$color, pch = 3, cex = 0.8)
@@ -331,7 +339,9 @@ fia_layer_rect <- function(x, y, width, height, color = "#22c55e", lwd = 2, lty 
     else if (is.matrix(pts)) graphics::points(pts[, 1], pts[, 2], col = ly$color, pch = d$pch, cex = d$cex)
     else if (is.numeric(pts) && length(pts) >= 2L) graphics::points(pts[1], pts[2], col = ly$color, pch = d$pch, cex = d$cex)
   } else if (k == "rect") {
-    graphics::rect(d$x, d$y + d$height, d$x + d$width, d$y, border = ly$color, lwd = ly$lwd, lty = ly$lty)
+    rw <- if (d$width > 1) d$width - 1 else d$width
+    rh <- if (d$height > 1) d$height - 1 else d$height
+    graphics::rect(d$x, d$y + rh, d$x + rw, d$y, border = ly$color, lwd = ly$lwd, lty = ly$lty)
   }
 }
 
@@ -344,10 +354,11 @@ plot.fia_view <- function(x, ...) {
   on.exit(graphics::par(op), add = TRUE)
 
   graphics::plot.new()
-  # ylim = c(h, 0) places (0, 0) at UPPER-LEFT with +x right and +y down!
-  graphics::plot.window(xlim = c(0, w), ylim = c(h, 0), asp = 1, xaxs = "i", yaxs = "i")
-  # rasterImage expects ybottom (lower on screen = h) and ytop (upper on screen = 0)
-  graphics::rasterImage(r$raster, xleft = 0, ybottom = h, xright = w, ytop = 0,
+  # Pixel (x, y) is centered at (x, y), spanning [x - 0.5, x + 0.5] x [y - 0.5, y + 0.5],
+  # with (0, 0) at UPPER-LEFT, +x right, and +y down!
+  graphics::plot.window(xlim = c(-0.5, w - 0.5), ylim = c(h - 0.5, -0.5), asp = 1, xaxs = "i", yaxs = "i")
+  # rasterImage expects ybottom (lower on screen = h - 0.5) and ytop (upper on screen = -0.5)
+  graphics::rasterImage(r$raster, xleft = -0.5, ybottom = h - 0.5, xright = w - 0.5, ytop = -0.5,
                         interpolate = isTRUE(x$interpolate))
   for (ly in x$layers) .draw_layer_base(ly, w, h)
   graphics::axis(1)

@@ -807,7 +807,7 @@ def generate_convert_hpp(headers_used, enums, structs):
                 lines.append(f'    out["{fn}"] = quad4_to_dt(v.{fn});')
             elif ft in structs:
                 lines.append(f'    out["{fn}"] = {camel_to_snake(ft)}_to_r(v.{fn});')
-        lines.append(f'    out.attr("class") = Rcpp::CharacterVector::create("fia_{s_low}", "list");')
+        lines.append(f'    out.attr("class") = Rcpp::CharacterVector::create("fia_{s_low}", "fia_result", "list");')
         lines.append("    return out;")
         lines.append("}")
         lines.append("")
@@ -1021,7 +1021,268 @@ def map_return(ret_t: str, enums: dict, structs: dict):
     return None
 
 
-def generate_autogen_cpp(headers_used, enums, structs, funcs):
+LOW_LEVEL_HEADERS = {"snap_engine.hpp"}
+LOW_LEVEL_FUNCS = {
+    "srgbToLinear01",
+    "srgbByteToLinear01",
+    "studentTQuantile",
+    "grubbsUpperCriticalValue",
+    "patchToImage",
+    "imageToPatch",
+    "interpolateClosedBSpline",
+    "sampleBilinear",
+}
+
+
+def cpp_type_to_currency_tag(cpp_type: str, enums: dict, structs: dict, expand_struct: bool = False) -> str:
+    """Map a C++ type string to a concise, human-readable rfia 5-currency tag."""
+    bt = base_type(cpp_type)
+    if bt in ("ImageView", "ImageF32", "ImageU8"):
+        return "img:1ch"
+    if bt == "MaskU8":
+        return "mask"
+    if bt == "LabelImageI32":
+        return "labels"
+    if bt == "GradientField2D":
+        return "grad_field"
+    if bt == "Homography3x3":
+        return "homography"
+    if bt == "SmartFiducialModel":
+        return "fiducial_model"
+    if bt == "Roi":
+        return "roi"
+    if bt == "std::vector<Roi>":
+        return "rois"
+    if bt in ("float", "double"):
+        return "num"
+    if bt in ("int", "int32_t", "uint8_t"):
+        return "int"
+    if bt == "bool":
+        return "bool"
+    if bt == "std::string":
+        return "str"
+    if bt in enums:
+        vals = [camel_to_snake(v) for v in enums[bt]]
+        joined = "|".join(vals[:5]) + ("|..." if len(vals) > 5 else "")
+        return f"enum:{joined}"
+    if bt == "Point2f":
+        return "pt(x,y)"
+    if bt == "Rect":
+        return "rect(x,y,w,h)"
+    if bt == "Pose2D":
+        return "pose(x,y,ang)"
+    if bt == "std::vector<float>":
+        return "vec:num"
+    if bt in ("std::vector<int>", "std::vector<uint8_t>"):
+        return "vec:int"
+    if bt == "std::vector<bool>":
+        return "vec:bool"
+    if bt == "std::vector<Point2f>":
+        return "dt(x,y)"
+    if bt == "std::array<Point2f,4>":
+        return "quad4"
+    if bt in structs:
+        if expand_struct:
+            parts = []
+            for ft, fn in structs[bt]:
+                if not field_convertible_to_r(ft, enums, structs):
+                    continue
+                ftag = cpp_type_to_currency_tag(ft, enums, structs, expand_struct=False)
+                parts.append(f"{fn}<{ftag}>")
+            return "list{" + ", ".join(parts) + "}"
+        return f"opts:{bt}"
+    m_vec = re.match(r"^std::vector<(\w+)>$", bt)
+    if m_vec and m_vec.group(1) in structs:
+        inner = m_vec.group(1)
+        if struct_is_tabular(structs[inner], enums):
+            cols = []
+            for ft, fn in structs[inner]:
+                if ft == "Rect":
+                    cols.extend([f"{fn}_x", f"{fn}_y", f"{fn}_width", f"{fn}_height"])
+                else:
+                    cols.append(fn)
+            shown = ", ".join(cols[:6]) + (", ..." if len(cols) > 6 else "")
+            return f"dt({shown})"
+        return f"list[{inner}]"
+    return bt
+
+
+def get_return_fields(ret_t: str, enums: dict, structs: dict, all_field_docs: dict) -> list:
+    """Return list of {name, type, cpp_type, doc} for struct returns or tabular dt returns."""
+    bt = base_type(ret_t)
+    if bt in structs:
+        out = []
+        for ft, fn in structs[bt]:
+            if not field_convertible_to_r(ft, enums, structs):
+                continue
+            _, fdoc = all_field_docs.get((bt, fn), ("", ""))
+            out.append({
+                "name": fn,
+                "type": cpp_type_to_currency_tag(ft, enums, structs, expand_struct=False),
+                "cpp_type": ft,
+                "doc": fdoc,
+            })
+        return out
+    m_vec = re.match(r"^std::vector<(\w+)>$", bt)
+    if m_vec and m_vec.group(1) in structs and struct_is_tabular(structs[m_vec.group(1)], enums):
+        inner = m_vec.group(1)
+        out = []
+        for ft, fn in structs[inner]:
+            _, fdoc = all_field_docs.get((inner, fn), ("", ""))
+            if ft == "Rect":
+                for sub in ("x", "y", "width", "height"):
+                    out.append({"name": f"{fn}_{sub}", "type": "int", "cpp_type": "int", "doc": fdoc})
+            else:
+                out.append({
+                    "name": fn,
+                    "type": cpp_type_to_currency_tag(ft, enums, structs, expand_struct=False),
+                    "cpp_type": ft,
+                    "doc": fdoc,
+                })
+        return out
+    return []
+
+
+def format_param_default_display(ptype: str, dval, enums: dict, structs: dict):
+    if dval is None:
+        return None
+    r_def = format_r_default(ptype, dval, enums, structs)
+    if r_def == "R_NilValue":
+        return "NULL"
+    if r_def is not None:
+        return r_def
+    return dval
+
+
+def build_custom_tools_catalog() -> list:
+    """Curated catalog entries for custom R / wrap_io / wrap_custom workflow tools."""
+    def entry(r_name, header, doc, params_detailed, return_tag, return_fields=None, tool_type="workflow", cpp_name=""):
+        sig_parts = []
+        for p in params_detailed:
+            opt = f"={p['default']}" if p.get("default") is not None else ("?" if not p.get("required", True) else "")
+            sig_parts.append(f"{p['name']}<{p['type']}{opt}>")
+        primary_in = params_detailed[0]["type"] if params_detailed else ""
+        return {
+            "r_name": r_name,
+            "cpp_name": cpp_name or r_name,
+            "header": header,
+            "type": tool_type,
+            "doc": doc,
+            "return_type": return_tag,
+            "return_tag": return_tag,
+            "return_fields": return_fields or [],
+            "primary_input_type": primary_in,
+            "inputs_sig": ", ".join(sig_parts),
+            "params": [p["name"] for p in params_detailed],
+            "params_detailed": params_detailed,
+        }
+
+    return [
+        entry(
+            "fia_read_image", "io",
+            "Read a PNG, JPEG, or 32-bit float TIFF directly into C++ memory (color images auto-split into r, g, b channels).",
+            [{"name": "path", "type": "str", "default": None, "required": True},
+             {"name": "as_gray", "type": "bool", "default": "FALSE", "required": False}],
+            "img",
+            [{"name": "r", "type": "img:1ch", "doc": "Red channel (color images)"},
+             {"name": "g", "type": "img:1ch", "doc": "Green channel (color images)"},
+             {"name": "b", "type": "img:1ch", "doc": "Blue channel (color images)"},
+             {"name": "m", "type": "img:1ch", "doc": "Mono channel (grayscale images)"}],
+            cpp_name="wrap_io::fia_read_image",
+        ),
+        entry(
+            "fia_write_image", "io",
+            "Write a fia_image, fia_mask, or fia_labels directly from C++ memory to lossless PNG or exact 32-bit TIFF.",
+            [{"name": "x", "type": "img|mask|labels", "default": None, "required": True},
+             {"name": "path", "type": "str", "default": None, "required": True},
+             {"name": "format", "type": "enum:auto|png|tif", "default": "\"auto\"", "required": False}],
+            "str",
+            cpp_name="wrap_io::fia_write_image",
+        ),
+        entry(
+            "fia_combine", "io",
+            "Combine multiple single-channel fia_image objects into one named multi-channel fia_image (e.g. r, g, b).",
+            [{"name": "...", "type": "img:1ch", "default": None, "required": True}],
+            "img",
+        ),
+        entry(
+            "fia_measure_regions", "roi.hpp",
+            "Measure shape, intensity, moment, and custom R features per labeled region (multi-threaded in C++).",
+            [{"name": "img", "type": "img", "default": None, "required": True},
+             {"name": "labels", "type": "labels|mask|rois", "default": None, "required": True},
+             {"name": "features", "type": "fia_features", "default": "NULL", "required": False},
+             {"name": "threads", "type": "int", "default": "0", "required": False}],
+            "dt(label_id, area, perimeter, centroid_x, centroid_y, ...)",
+            [{"name": "label_id", "type": "int", "doc": "Region ID"},
+             {"name": "area", "type": "int", "doc": "Pixel count"},
+             {"name": "perimeter", "type": "num", "doc": "Boundary perimeter"},
+             {"name": "centroid_x", "type": "num", "doc": "X centroid (px)"},
+             {"name": "centroid_y", "type": "num", "doc": "Y centroid (px)"},
+             {"name": "circularity", "type": "num", "doc": "4*pi*area/perimeter^2"},
+             {"name": "solidity", "type": "num", "doc": "area / convex_hull_area"}],
+            cpp_name="fia::tools::measureRegions",
+        ),
+        entry(
+            "fia_region_mean", "roi.hpp",
+            "Compute mean intensity inside a mask/ROI (or whole image when region is NULL).",
+            [{"name": "img", "type": "img:1ch", "default": None, "required": True},
+             {"name": "region", "type": "mask|roi|NULL", "default": "NULL", "required": False}],
+            "num",
+            cpp_name="fia::tools::computeRegionMean",
+        ),
+        entry(
+            "fia_region_sum", "roi.hpp",
+            "Compute sum of intensities inside a mask/ROI (or whole image when region is NULL).",
+            [{"name": "img", "type": "img:1ch", "default": None, "required": True},
+             {"name": "region", "type": "mask|roi|NULL", "default": "NULL", "required": False}],
+            "num",
+            cpp_name="fia::tools::computeRegionSum",
+        ),
+        entry(
+            "fia_region_median", "roi.hpp",
+            "Compute median intensity inside a mask/ROI (or whole image when region is NULL).",
+            [{"name": "img", "type": "img:1ch", "default": None, "required": True},
+             {"name": "region", "type": "mask|roi|NULL", "default": "NULL", "required": False}],
+            "num",
+            cpp_name="fia::tools::computeRegionMedian",
+        ),
+        entry(
+            "fia_downsample_to_max_dim", "color.hpp",
+            "Downsample an image via area averaging so max(width, height) <= max_dim.",
+            [{"name": "img", "type": "img:1ch", "default": None, "required": True},
+             {"name": "max_dim", "type": "int", "default": "1024", "required": False}],
+            "list{image<img:1ch>, scale<num>}",
+            [{"name": "image", "type": "img:1ch", "doc": "Downsampled image"},
+             {"name": "scale", "type": "num", "doc": "Scale factor applied"}],
+            cpp_name="fia::tools::downsampleToMaxDim",
+        ),
+        entry(
+            "fia_adjust_intensity", "color.hpp",
+            "Apply linear gain/offset and gamma intensity adjustment to a single-channel image.",
+            [{"name": "img", "type": "img:1ch", "default": None, "required": True},
+             {"name": "gain", "type": "num", "default": "1", "required": False},
+             {"name": "offset", "type": "num", "default": "0", "required": False},
+             {"name": "gamma", "type": "num", "default": "1", "required": False}],
+            "img:1ch",
+            cpp_name="fia::tools::adjustIntensity",
+        ),
+        entry(
+            "fia_snap_four_side_edges", "edge_snap.hpp",
+            "Snap all 4 sides of a quadrilateral/rectangle/parallelogram to image edges.",
+            [{"name": "img", "type": "img:1ch", "default": None, "required": True},
+             {"name": "init_quad", "type": "quad4", "default": None, "required": True},
+             {"name": "cfg", "type": "opts:EdgeSnapConfig", "default": "NULL", "required": False},
+             {"name": "constraint", "type": "enum:free|parallelogram|rectangle", "default": "\"free\"", "required": False}],
+            "list{valid<bool>, corners_img<dt(x,y)>, score<num>, ...}",
+            [{"name": "valid", "type": "bool", "doc": "Whether snap converged"},
+             {"name": "corners_img", "type": "dt(x,y)", "doc": "4 snapped image corners"},
+             {"name": "score", "type": "num", "doc": "Combined edge quality score"}],
+            cpp_name="fia::tools::snapFourSideEdges",
+        ),
+    ]
+
+
+def generate_autogen_cpp(headers_used, enums, structs, funcs, all_func_docs, all_field_docs):
     # Count occurrences of each C++ function name to detect overloads
     counts = {}
     for f in funcs:
@@ -1078,12 +1339,41 @@ def generate_autogen_cpp(headers_used, enums, structs, funcs):
         lines.append("}")
         lines.append("")
 
+        params_detailed = []
+        sig_parts = []
+        for p in f["params"]:
+            ptag = cpp_type_to_currency_tag(p["type"], enums, structs, expand_struct=False)
+            pdef = format_param_default_display(p["type"], p["default"], enums, structs)
+            req = p["default"] is None and not p["type"].endswith("*")
+            params_detailed.append({
+                "name": p["name"],
+                "type": ptag,
+                "cpp_type": p["type"],
+                "default": pdef,
+                "required": req,
+            })
+            opt = f"={pdef}" if pdef is not None else ("?" if not req else "")
+            sig_parts.append(f"{p['name']}<{ptag}{opt}>")
+
+        ret_tag = cpp_type_to_currency_tag(f["ret"], enums, structs, expand_struct=True)
+        ret_fields = get_return_fields(f["ret"], enums, structs, all_field_docs)
+        tool_type = "low_level" if (f["header"] in LOW_LEVEL_HEADERS or fname in LOW_LEVEL_FUNCS) else "workflow"
+        raw_doc = all_func_docs.get(fname, "").strip()
+        short_doc = raw_doc.splitlines()[0].strip() if raw_doc else ""
+
         wrapped.append({
             "r_name": r_name,
             "cpp_name": f"fia::tools::{fname}",
             "header": f["header"],
+            "type": tool_type,
+            "doc": short_doc,
             "return_type": f["ret"],
+            "return_tag": ret_tag,
+            "return_fields": ret_fields,
+            "primary_input_type": params_detailed[0]["type"] if params_detailed else "",
+            "inputs_sig": ", ".join(sig_parts),
             "params": [p["name"] for p in f["params"]],
+            "params_detailed": params_detailed,
         })
 
     return "\n".join(lines) + "\n", wrapped, skipped
@@ -1105,7 +1395,7 @@ def newest_cpp_mtime() -> float:
 def main():
     headers_used, enums, structs, funcs, all_func_docs, all_struct_docs, all_field_docs = parse_headers()
     conv_code = generate_convert_hpp(headers_used, enums, structs)
-    auto_code, wrapped, skipped = generate_autogen_cpp(headers_used, enums, structs, funcs)
+    auto_code, wrapped, skipped = generate_autogen_cpp(headers_used, enums, structs, funcs, all_func_docs, all_field_docs)
 
     funcs_by_rname = {}
     for f in funcs:
@@ -1119,11 +1409,27 @@ def main():
 
     write_autogen_rd_files(wrapped, funcs_by_rname, enums, structs, all_func_docs, all_struct_docs, all_field_docs)
 
+    struct_schemas = {}
+    for sname in sorted(structs.keys()):
+        s_low = camel_to_snake(sname)
+        struct_schemas[sname] = {
+            "r_class": f"fia_{s_low}",
+            "doc": all_struct_docs.get(sname, ""),
+            "tabular": struct_is_tabular(structs[sname], enums),
+            "fields": get_return_fields(sname, enums, structs, all_field_docs),
+        }
+
+    custom_tools = build_custom_tools_catalog()
+    all_tools = wrapped + custom_tools
+
     catalog = {
         "headers": headers_used,
-        "enums": sorted(enums.keys()),
+        "enums": {k: [camel_to_snake(v) for v in enums[k]] for k in sorted(enums.keys())},
         "structs": sorted(structs.keys()),
+        "struct_schemas": struct_schemas,
         "autogen_tools": wrapped,
+        "custom_tools": custom_tools,
+        "all_tools": all_tools,
         "skipped": [{"header": h, "cpp_name": n, "reason": r} for h, n, r in skipped],
     }
     (OUT_INST / "tools_catalog.json").write_text(json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
@@ -1132,12 +1438,12 @@ def main():
         "pkg_dir": str(PKG_DIR),
         "fia_root": str(FIA_ROOT),
         "cpp_mtime": newest_cpp_mtime(),
-        "tool_count": len(wrapped),
+        "tool_count": len(all_tools),
     }
     (OUT_INST / "build_stamp.txt").write_text(json.dumps(stamp, indent=2) + "\n", encoding="utf-8")
 
     print(f"[rfia autogen] Scanned {len(headers_used)} headers: "
-          f"{len(enums)} enums, {len(structs)} structs, {len(wrapped)} auto-wrapped functions (+ {len(wrapped)} Rd help pages).")
+          f"{len(enums)} enums, {len(structs)} structs, {len(wrapped)} auto-wrapped + {len(custom_tools)} custom tools (+ {len(wrapped)} Rd help pages).")
     if skipped:
         for h, n, r in skipped:
             print(f"[rfia autogen]   skipped {h}::{n}() ({r})")

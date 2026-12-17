@@ -14,5 +14,6 @@ fia_step(id, expr)
 \description{
 Inside \code{expr}, refer to the workflow's input as \code{input} (or named inputs like \code{img1}, \code{img2}),
 any earlier step by its bare name (\code{green}, \code{mask}, \code{fid}), any sub-output via \code{$} (\code{fid$corners_img},
-\code{prof$signal}, \code{als$corrected}), or the immediately preceding step via \code{.}.
+\code{prof$signal}, \code{als$corrected} — or \code{wf$prof$signal} using RStudio \code{$} tab-completion!), or the
+immediately preceding step via \code{.}.
 }

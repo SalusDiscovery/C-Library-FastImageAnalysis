@@ -35,11 +35,86 @@ fia_workflow <- function(name = "workflow") {
   out
 }
 
+.infer_step_schema <- function(expr) {
+  if (is.null(expr)) return(list(return_tag = "unknown", return_fields = list()))
+  # Unwrap pipe `lhs |> rhs(...)` to inspect the final call
+  if (is.call(expr) && identical(expr[[1L]], as.symbol("|>")) && length(expr) >= 3L) {
+    return(.infer_step_schema(expr[[3L]]))
+  }
+  # Parenthesized expression
+  if (is.call(expr) && identical(expr[[1L]], as.symbol("(")) && length(expr) >= 2L) {
+    return(.infer_step_schema(expr[[2L]]))
+  }
+  # Channel extraction like input$g or img$r or input[1]
+  if (is.call(expr) && identical(expr[[1L]], as.symbol("$")) && length(expr) == 3L) {
+    rhs <- as.character(expr[[3L]])
+    if (rhs %in% c("r", "g", "b", "a", "m")) {
+      return(list(return_tag = "img:1ch", return_fields = list()))
+    }
+    return(list(return_tag = "unknown", return_fields = list()))
+  }
+  # Named list literal: list(mean = ..., qc = list(pass = TRUE))
+  if (is.call(expr) && identical(expr[[1L]], as.symbol("list"))) {
+    args <- as.list(expr)[-1L]
+    nms <- names(args)
+    if (!is.null(nms) && length(args) > 0L && all(nzchar(nms))) {
+      fields <- lapply(seq_along(args), function(i) {
+        sub_sc <- .infer_step_schema(args[[i]])
+        list(name = nms[i], type = sub_sc$return_tag %||% "unknown", doc = "")
+      })
+      tag <- paste0("list{", paste(vapply(fields, function(f) paste0(f$name, "<", f$type, ">"), character(1)), collapse = ", "), "}")
+      return(list(return_tag = tag, return_fields = fields))
+    }
+    return(list(return_tag = "list", return_fields = list()))
+  }
+  # Scalar arithmetic / comparisons
+  if (is.call(expr)) {
+    fn_nm <- deparse1(expr[[1L]])
+    # Strip rfia:: prefix if present
+    fn_nm <- sub("^rfia::", "", fn_nm)
+    if (fn_nm %in% c("+", "-", "*", "/", "^", "mean", "median", "sd", "min", "max", "sum")) {
+      return(list(return_tag = "num", return_fields = list()))
+    }
+    if (fn_nm %in% c("nrow", "ncol", "length")) {
+      return(list(return_tag = "int", return_fields = list()))
+    }
+    entry <- tryCatch(.fia_tool_entry(fn_nm), error = function(e) NULL)
+    if (!is.null(entry)) {
+      return(list(
+        return_tag = entry$return_tag %||% entry$return_type %||% "unknown",
+        return_fields = entry$return_fields %||% list()
+      ))
+    }
+  }
+  list(return_tag = "unknown", return_fields = list())
+}
+
+# Strip optional `wf$` prefix from expressions so `wf$prof$signal` and `prof$signal` are identical
+.strip_wf_prefix <- function(expr, step_ids, eval_env) {
+  if (is.call(expr)) {
+    if (identical(expr[[1L]], as.symbol("$")) && length(expr) == 3L && is.symbol(expr[[2L]])) {
+      lhs_nm <- as.character(expr[[2L]])
+      rhs_nm <- as.character(expr[[3L]])
+      if (rhs_nm %in% step_ids) {
+        lhs_val <- tryCatch(get(lhs_nm, envir = eval_env), error = function(e) NULL)
+        if (inherits(lhs_val, "fia_workflow")) {
+          return(as.symbol(rhs_nm))
+        }
+      }
+    }
+    for (i in seq_along(expr)) {
+      expr[[i]] <- .strip_wf_prefix(expr[[i]], step_ids, eval_env)
+    }
+  }
+  expr
+}
+
 #' Define a Named Workflow Step (Evaluated Inside the Workflow Namespace)
 #'
 #' Inside `expr`, refer to the workflow's input as `input` (or named inputs like `img1`, `img2`),
 #' any earlier step by its bare name (`green`, `mask`, `fid`), any sub-output via `$` (`fid$corners_img`,
-#' `prof$signal`, `als$corrected`), or the immediately preceding step via `.`.
+#' `prof$signal`, `als$corrected` — or `wf$prof$signal` using RStudio `$` tab-completion!), or the
+#' immediately preceding step via `.`.
 #'
 #' @param id Unique character name for this step (e.g., `"green"`, `"mask"`, `"tbl"`).
 #' @param expr Any R expression (calling any `fia_*()` tool or arbitrary R calculation).
@@ -49,6 +124,7 @@ fia_step <- function(id, expr) {
     stop("Step `id` must be a non-empty character string")
   }
   q_expr <- substitute(expr)
+  schema <- .infer_step_schema(q_expr)
   structure(
     list(
       op = "add",
@@ -56,7 +132,9 @@ fia_step <- function(id, expr) {
       expr = q_expr,
       expr_text = paste(deparse(q_expr, width.cutoff = 100L), collapse = " "),
       deps = setdiff(all.vars(q_expr), "."),
-      scalar_params = .extract_scalar_params(q_expr)
+      scalar_params = .extract_scalar_params(q_expr),
+      return_tag = schema$return_tag,
+      return_fields = schema$return_fields
     ),
     class = "fia_workflow_op"
   )
@@ -66,10 +144,14 @@ fia_step <- function(id, expr) {
 #' @export
 fia_replace <- function(id, expr) {
   op <- fia_step(id, expr)
-  op$expr <- substitute(expr)
-  op$expr_text <- paste(deparse(op$expr, width.cutoff = 100L), collapse = " ")
-  op$deps <- setdiff(all.vars(op$expr), ".")
-  op$scalar_params <- .extract_scalar_params(op$expr)
+  q_expr <- substitute(expr)
+  schema <- .infer_step_schema(q_expr)
+  op$expr <- q_expr
+  op$expr_text <- paste(deparse(q_expr, width.cutoff = 100L), collapse = " ")
+  op$deps <- setdiff(all.vars(q_expr), ".")
+  op$scalar_params <- .extract_scalar_params(q_expr)
+  op$return_tag <- schema$return_tag
+  op$return_fields <- schema$return_fields
   op$op <- "replace"
   op
 }
@@ -78,10 +160,14 @@ fia_replace <- function(id, expr) {
 #' @export
 fia_insert_after <- function(after_id, id, expr) {
   op <- fia_step(id, expr)
-  op$expr <- substitute(expr)
-  op$expr_text <- paste(deparse(op$expr, width.cutoff = 100L), collapse = " ")
-  op$deps <- setdiff(all.vars(op$expr), ".")
-  op$scalar_params <- .extract_scalar_params(op$expr)
+  q_expr <- substitute(expr)
+  schema <- .infer_step_schema(q_expr)
+  op$expr <- q_expr
+  op$expr_text <- paste(deparse(q_expr, width.cutoff = 100L), collapse = " ")
+  op$deps <- setdiff(all.vars(q_expr), ".")
+  op$scalar_params <- .extract_scalar_params(q_expr)
+  op$return_tag <- schema$return_tag
+  op$return_fields <- schema$return_fields
   op$op <- "insert_after"
   op$after_id <- after_id
   op
@@ -98,7 +184,7 @@ fia_drop <- function(id) {
   if (!inherits(e2, "fia_workflow_op")) {
     stop("Can only add fia_step(), fia_replace(), fia_insert_after(), or fia_drop() to a fia_workflow()")
   }
-  wf <- e1
+  wf <- unclass(e1)
   existing_ids <- vapply(wf$steps, function(s) s$id, character(1))
 
   if (e2$op == "add") {
@@ -121,18 +207,84 @@ fia_drop <- function(id) {
     if (is.na(idx)) stop("Cannot drop step '", e2$id, "': not found in workflow")
     wf$steps <- wf$steps[-idx]
   }
-  wf
+  structure(wf, class = "fia_workflow")
+}
+
+#' @export
+`$.fia_workflow` <- function(x, name) {
+  raw <- unclass(x)
+  for (st in raw$steps) {
+    if (identical(st$id, name)) {
+      return(structure(
+        list(
+          step = st$id,
+          path = character(0),
+          type = st$return_tag %||% "unknown",
+          fields = st$return_fields %||% list()
+        ),
+        class = "fia_step_ref"
+      ))
+    }
+  }
+  raw[[name]]
+}
+
+#' @export
+.DollarNames.fia_workflow <- function(x, pattern = "") {
+  step_ids <- vapply(unclass(x)$steps, function(s) s$id, character(1))
+  grep(pattern, step_ids, value = TRUE)
+}
+
+#' @export
+`$.fia_step_ref` <- function(x, name) {
+  u <- unclass(x)
+  fields <- u$fields %||% list()
+  fmatch <- NULL
+  for (f in fields) {
+    if (identical(f$name, name)) { fmatch <- f; break }
+  }
+  structure(
+    list(
+      step = u$step,
+      path = c(u$path, name),
+      type = if (!is.null(fmatch)) fmatch$type else "unknown",
+      fields = list()
+    ),
+    class = "fia_step_ref"
+  )
+}
+
+#' @export
+.DollarNames.fia_step_ref <- function(x, pattern = "") {
+  fields <- unclass(x)$fields %||% list()
+  if (length(fields) == 0L) return(character(0))
+  nms <- vapply(fields, function(f) as.character(f$name), character(1))
+  grep(pattern, nms, value = TRUE)
+}
+
+#' @export
+print.fia_step_ref <- function(x, ...) {
+  u <- unclass(x)
+  full_path <- paste(c(u$step, u$path), collapse = "$")
+  cat(sprintf("<fia_step_ref: %s>  =>  <%s>\n", full_path, u$type %||% "unknown"))
+  if (length(u$fields) > 0L) {
+    for (f in u$fields) {
+      fdoc <- if (!is.null(f$doc) && nzchar(f$doc)) paste0("  # ", f$doc) else ""
+      cat(sprintf("  $%-16s <%s>%s\n", f$name, f$type %||% "unknown", fdoc))
+    }
+  }
+  invisible(x)
 }
 
 #' @export
 print.fia_workflow <- function(x, ...) {
-  cat(sprintf("<fia_workflow '%s'> (%d steps)\n", x$name, length(x$steps)))
-  step_ids <- vapply(x$steps, function(s) s$id, character(1))
-  for (i in seq_along(x$steps)) {
-    s <- x$steps[[i]]
-    step_deps <- intersect(s$deps, c("input", step_ids[seq_len(i - 1L)]))
-    dep_txt <- if (length(step_deps)) paste0("  [deps: ", paste(step_deps, collapse = ", "), "]") else ""
-    cat(sprintf("  %2d. %-14s <- %s%s\n", i, s$id, s$expr_text, dep_txt))
+  raw <- unclass(x)
+  cat(sprintf("<fia_workflow '%s'> (%d steps)\n", raw$name, length(raw$steps)))
+  for (i in seq_along(raw$steps)) {
+    s <- raw$steps[[i]]
+    rt <- s$return_tag %||% ""
+    rt_txt <- if (nzchar(rt) && rt != "unknown") paste0("  =>  ", rt) else ""
+    cat(sprintf("  %2d. %-12s <- %s%s\n", i, s$id, s$expr_text, rt_txt))
   }
   invisible(x)
 }
@@ -222,7 +374,8 @@ fia_run <- function(wf, ...,
                     out_dir = NULL,
                     sample_id = "sample_001",
                     format = c("auto", "png", "tif"),
-                    preview = FALSE) {
+                    preview = FALSE,
+                    .caller_env = parent.frame()) {
   if (!inherits(wf, "fia_workflow")) stop("Expected a fia_workflow")
   storage <- match.arg(storage)
   format <- match.arg(format)
@@ -231,7 +384,7 @@ fia_run <- function(wf, ...,
     out_dir <- file.path(tempdir(), paste0("fia_run_", format(Sys.time(), "%Y%m%d_%H%M%S")))
   }
 
-  caller_env <- parent.frame()
+  caller_env <- .caller_env
   ctx <- new.env(parent = caller_env)
 
   inputs <- list(...)
@@ -273,7 +426,7 @@ fia_run <- function(wf, ...,
   }
 
   # Determine cache eligibility when prev_run is provided
-  prev_steps <- if (!is.null(prev_run)) attr(prev_run, "workflow")$steps else NULL
+  prev_steps <- if (!is.null(prev_run)) unclass(attr(prev_run, "workflow"))$steps else NULL
   prev_map <- list()
   if (!is.null(prev_steps)) {
     for (ps in prev_steps) prev_map[[ps$id]] <- ps
@@ -281,14 +434,17 @@ fia_run <- function(wf, ...,
   dirty <- character(0)
   forced_from <- FALSE
 
-  n_steps <- length(wf$steps)
+  wf_raw <- unclass(wf)
+  wf_steps <- wf_raw$steps
+  n_steps <- length(wf_steps)
   outputs <- vector("list", n_steps)
-  names(outputs) <- vapply(wf$steps, function(s) s$id, character(1))
+  all_step_ids <- vapply(wf_steps, function(s) s$id, character(1))
+  names(outputs) <- all_step_ids
   timings_ms <- numeric(n_steps)
   cached_flags <- logical(n_steps)
 
   for (i in seq_len(n_steps)) {
-    st <- wf$steps[[i]]
+    st <- wf_steps[[i]]
     sid <- st$id
     if (!is.null(from) && identical(sid, from)) forced_from <- TRUE
 
@@ -296,7 +452,7 @@ fia_run <- function(wf, ...,
     if (!is.null(prev_run) && !forced_from && !is.null(prev_map[[sid]]) && (sid %in% names(prev_run))) {
       same_expr <- identical(prev_map[[sid]]$expr_text, st$expr_text)
       uses_dot <- "." %in% all.vars(st$expr)
-      prev_step_dirty <- if (i > 1L) wf$steps[[i - 1L]]$id %in% dirty else FALSE
+      prev_step_dirty <- if (i > 1L) wf_steps[[i - 1L]]$id %in% dirty else FALSE
       deps_clean <- !any(st$deps %in% dirty) && !(uses_dot && prev_step_dirty)
       if (same_expr && deps_clean) {
         can_reuse <- TRUE
@@ -314,7 +470,8 @@ fia_run <- function(wf, ...,
     } else {
       dirty <- c(dirty, sid)
       t0 <- proc.time()[3]
-      val <- eval(st$expr, envir = ctx)
+      step_eval_expr <- .strip_wf_prefix(st$expr, all_step_ids, caller_env)
+      val <- eval(step_eval_expr, envir = ctx)
       timings_ms[i] <- (proc.time()[3] - t0) * 1000.0
       ctx[[sid]] <- val
       ctx[["."]] <- val
@@ -405,10 +562,16 @@ fia_run <- function(wf, ...,
 
   if (!is.null(out_dir) && (storage == "disk" || !identical(save, "none"))) {
     wf_meta <- list(
-      name = wf$name,
-      steps = lapply(wf$steps, function(s) list(id = s$id, expr = s$expr_text, params = s$scalar_params))
+      name = wf_raw$name,
+      steps = lapply(wf_steps, function(s) list(id = s$id, expr = s$expr_text, params = s$scalar_params))
     )
     fia_write_json(wf_meta, file.path(out_dir, "workflow.json"))
+  }
+
+  # Preserve user-specified step order when `keep` lists specific step names
+  if (is.character(keep) && !identical(keep, "all") && !identical(keep, "results")) {
+    keep_present <- intersect(keep, names(final_outputs))
+    if (length(keep_present) > 0L) final_outputs <- final_outputs[keep_present]
   }
 
   structure(
@@ -423,13 +586,323 @@ fia_run <- function(wf, ...,
   )
 }
 
+# Predicate: is `el` an unpackable named key-value map (either a C++ struct `fia_result`
+# or a plain named JSON-like list, excluding single-unit S3 currencies like fia_image / data.table)?
+.is_unpackable_map <- function(el) {
+  if (!is.list(el) || length(el) == 0L) return(FALSE)
+  nms <- names(el)
+  if (is.null(nms) || !all(nzchar(nms)) || anyDuplicated(nms)) return(FALSE)
+  if (inherits(el, "fia_result")) return(TRUE)
+  !is.object(el)
+}
+
+# Package a named list of (col_name, value, was_named, force_package) items into a 1-row data.table
+.pack_items_to_dt <- function(items, unpack = c("auto", "all", "none")) {
+  unpack <- match.arg(unpack)
+  out_cols <- list()
+
+  add_val <- function(prefix, el, do_unpack, depth = 0L) {
+    if (do_unpack && depth < 8L && .is_unpackable_map(el)) {
+      raw_el <- unclass(el)
+      for (sub_nm in names(raw_el)) {
+        add_val(paste0(prefix, ".", sub_nm), raw_el[[sub_nm]], TRUE, depth + 1L)
+      }
+    } else {
+      out_cols[[prefix]] <<- el
+    }
+  }
+
+  for (it in items) {
+    do_unpack <- if (identical(unpack, "none") || isTRUE(it$force_package)) {
+      FALSE
+    } else if (identical(unpack, "all")) {
+      TRUE
+    } else {
+      # "auto": unpack unnamed fia_result / JSON maps; keep explicitly named items packaged as 1 column!
+      !isTRUE(it$was_named)
+    }
+    add_val(it$name, it$value, do_unpack, 0L)
+  }
+
+  cols <- lapply(out_cols, function(el) {
+    if (is.atomic(el) && length(el) == 1L && !inherits(el, "fia_handle")) {
+      el
+    } else {
+      list(el)
+    }
+  })
+  data.table::as.data.table(cols)
+}
+
+.default_col_name_for_expr <- function(expr) {
+  if (is.symbol(expr)) return(as.character(expr))
+  if (is.call(expr) && identical(expr[[1L]], as.symbol("$")) && length(expr) == 3L) {
+    return(paste0(.default_col_name_for_expr(expr[[2L]]), ".", as.character(expr[[3L]])))
+  }
+  s <- gsub("\\s+", "", deparse1(expr))
+  gsub("\\$", ".", s)
+}
+
+# Parse NSE `keep` argument (supports `.(g, prof$signal, als)`, `.(g = g, myprof = prof$signal, alsObject = als)`,
+# `.(g = "g", myprof = "prof$signal")`, `I(als)`, `wf$prof$signal`, or character vectors `"all"`/`"results"`/`c(...)`)
+.parse_keep_spec <- function(keep_expr, step_ids, caller_env) {
+  # 1. Default string literals ("all" / "results")
+  if (is.character(keep_expr) && length(keep_expr) == 1L) {
+    if (keep_expr %in% c("all", "results")) {
+      return(list(mode = keep_expr, items = NULL, needed_steps = keep_expr))
+    }
+    e <- .strip_wf_prefix(str2lang(keep_expr), step_ids, caller_env)
+    return(list(
+      mode = "custom",
+      items = list(list(name = .default_col_name_for_expr(e), expr = e, was_named = FALSE, force_package = FALSE)),
+      needed_steps = intersect(all.vars(e), step_ids)
+    ))
+  }
+
+  # 2. Bare symbol: could be a workflow step name (keep = blur) OR a character variable in caller_env (my_keep <- c("g","als"))
+  if (is.symbol(keep_expr)) {
+    sym_nm <- as.character(keep_expr)
+    if (sym_nm %in% step_ids) {
+      return(list(
+        mode = "custom",
+        items = list(list(name = sym_nm, expr = keep_expr, was_named = FALSE, force_package = FALSE)),
+        needed_steps = sym_nm
+      ))
+    }
+    val <- eval(keep_expr, envir = caller_env)
+    return(.parse_keep_charvec(val, step_ids, caller_env))
+  }
+
+  # 3. Call to `.()`, `list()`, or `c()`
+  if (is.call(keep_expr)) {
+    hd <- as.character(keep_expr[[1L]])
+    if (hd %in% c(".", "list", "c")) {
+      args <- as.list(keep_expr)[-1L]
+      nms <- names(args)
+      # If every element in c(...) is a character literal, treat via charvec path;
+      # otherwise support mixed unquoted expressions and quoted strings inside .() / list() / c()!
+      items <- vector("list", length(args))
+      needed <- character(0)
+      for (i in seq_along(args)) {
+        raw_arg <- args[[i]]
+        was_named <- !is.null(nms) && nzchar(nms[i])
+        force_pkg <- FALSE
+
+        # Unwrap I(...) to force single-column packaging even if unnamed
+        if (is.call(raw_arg) && identical(raw_arg[[1L]], as.symbol("I")) && length(raw_arg) == 2L) {
+          force_pkg <- TRUE
+          raw_arg <- raw_arg[[2L]]
+        }
+
+        if (is.character(raw_arg) && length(raw_arg) == 1L) {
+          expr_i <- .strip_wf_prefix(str2lang(raw_arg), step_ids, caller_env)
+        } else {
+          expr_i <- .strip_wf_prefix(raw_arg, step_ids, caller_env)
+        }
+
+        col_nm <- if (was_named) nms[i] else .default_col_name_for_expr(expr_i)
+        items[[i]] <- list(name = col_nm, expr = expr_i, was_named = was_named, force_package = force_pkg)
+        needed <- c(needed, intersect(all.vars(expr_i), step_ids))
+      }
+      return(list(mode = "custom", items = items, needed_steps = unique(needed)))
+    }
+
+    # Single unquoted expression like `keep = prof$signal` or `keep = wf$als$corrected`
+    stripped <- .strip_wf_prefix(keep_expr, step_ids, caller_env)
+    vars_in_wf <- intersect(all.vars(stripped), step_ids)
+    if (length(vars_in_wf) > 0L) {
+      return(list(
+        mode = "custom",
+        items = list(list(name = .default_col_name_for_expr(stripped), expr = stripped, was_named = FALSE, force_package = FALSE)),
+        needed_steps = unique(vars_in_wf)
+      ))
+    }
+
+    # Otherwise evaluate expression in caller_env (e.g. a function returning a character vector)
+    val <- eval(keep_expr, envir = caller_env)
+    return(.parse_keep_charvec(val, step_ids, caller_env))
+  }
+
+  stop("Unsupported `keep` specification in fia_run_dt()")
+}
+
+.parse_keep_charvec <- function(val, step_ids, caller_env) {
+  if (!is.character(val)) stop("`keep` must be \"all\", \"results\", a character vector, or unquoted .(...)")
+  if (length(val) == 1L && val %in% c("all", "results")) {
+    return(list(mode = val, items = NULL, needed_steps = val))
+  }
+  nms <- names(val)
+  items <- vector("list", length(val))
+  needed <- character(0)
+  for (i in seq_along(val)) {
+    was_named <- !is.null(nms) && nzchar(nms[i])
+    expr_i <- .strip_wf_prefix(str2lang(val[i]), step_ids, caller_env)
+    col_nm <- if (was_named) nms[i] else .default_col_name_for_expr(expr_i)
+    items[[i]] <- list(name = col_nm, expr = expr_i, was_named = was_named, force_package = FALSE)
+    needed <- c(needed, intersect(all.vars(expr_i), step_ids))
+  }
+  list(mode = "custom", items = items, needed_steps = unique(needed))
+}
+
+#' Convert a Workflow Run Result into a Single-Row data.table
+#'
+#' Maps each retained step in a `fia_run_result` to its own column so a workflow
+#' drops naturally into `data.table` `by =` and `:=` idioms. Length-1 atomic
+#' scalars (`numeric`, `integer`, `character`, `logical`) become plain atomic
+#' columns; images (`fia_image`), masks, labels, tables, ROIs, file refs, and
+#' lists are wrapped in length-1 list-columns.
+#'
+#' @param x A `fia_run_result` returned by `fia_run()`.
+#' @param keep.rownames Ignored (part of the `as.data.table` generic).
+#' @param steps Optional character vector of step names (or `"step$sub"` sub-output
+#'   paths, optionally named to rename columns, e.g. `c(filteredImg = "blur", "als$corrected")`).
+#' @param unpack Unpacking policy for multi-output `fia_result` structs and plain named
+#'   JSON-like maps: `"none"` (default for `as.data.table()`), `"auto"` (unpack unnamed maps,
+#'   keep named aliases packaged), or `"all"` (recursively unpack all maps into `step.field` columns).
+#' @param flatten Optional logical alias; if `TRUE`, sets `unpack = "all"`.
+#' @param ... Unused.
+#' @return A 1-row `data.table` with one column per selected output.
+#' @export
+as.data.table.fia_run_result <- function(x, keep.rownames = FALSE, steps = NULL,
+                                         unpack = c("none", "auto", "all"),
+                                         flatten = NULL, ...) {
+  unpack <- if (isTRUE(flatten)) "all" else match.arg(unpack)
+  raw <- unclass(x)
+  items <- list()
+  if (!is.null(steps)) {
+    parts <- strsplit(steps, "$", fixed = TRUE)
+    knms <- names(steps)
+    for (i in seq_along(steps)) {
+      p <- parts[[i]]
+      if (!(p[1L] %in% names(raw))) stop("Unknown step in as.data.table(): ", p[1L])
+      val <- raw[[p[1L]]]
+      if (length(p) > 1L) {
+        for (k in p[-1L]) {
+          if (is.null(val)) break
+          val <- val[[k]]
+        }
+      }
+      was_named <- !is.null(knms) && nzchar(knms[i])
+      col_nm <- if (was_named) knms[i] else paste(p, collapse = ".")
+      items[[i]] <- list(name = col_nm, value = val, was_named = was_named, force_package = FALSE)
+    }
+  } else {
+    nms <- names(raw)
+    for (i in seq_along(nms)) {
+      items[[i]] <- list(name = nms[i], value = raw[[nms[i]]], was_named = FALSE, force_package = FALSE)
+    }
+  }
+  .pack_items_to_dt(items, unpack = unpack)
+}
+
+#' Run a Workflow Directly Inside `data.table` `j` / `:=` Expressions
+#'
+#' Purpose-built wrapper around `fia_run()` for idiomatic `data.table` batch
+#' analysis with **unquoted workflow step names**:
+#' - `exp_dt[, fia_run_dt(wf, img_path, keep = .(g, prof$signal, als)), by = .(sample_id, condition)]`
+#' - `exp_dt[, fia_run_dt(wf, img_path, keep = .(g = g, myprof = prof$signal, alsObject = als)), by = ...]`
+#' - `exp_dt[, c("thresh", "tbl", "filteredImg") := fia_run_dt(wf, img_path, keep = .(thresh, tbl, blur)), by = ...]`
+#'
+#' Packages every selected output cleanly into a single-row `data.table`:
+#' - Length-1 atomic scalars (`numeric`, `integer`, `character`, `logical`) become
+#'   plain atomic columns.
+#' - Heavy or structured single-unit currencies (`fia_image`, `fia_mask`, `fia_labels`,
+#'   `data.table`, `fia_roi_set`, `fia_file_ref`, vectors) are wrapped in length-1
+#'   list-columns automatically (no manual `list(list(...))` double-wrapping needed).
+#' - Under `unpack = "auto"` (default), **unnamed** multi-output `fia_result` structs
+#'   (like `als` or `prof`) and plain named JSON-like maps automatically expand into
+#'   `step.field` columns (`als.baseline`, `als.corrected`), whereas **explicitly named**
+#'   items (`alsObject = als`) or `I(als)` stay packaged as a single list-column!
+#' - Any unkept C++ handles (including unselected sub-outputs) are freed deterministically.
+#'
+#' @param wf A `fia_workflow` built with `fia_workflow() + fia_step(...)`.
+#' @param ... Arguments passed to `fia_run()` (inputs, `storage`, `out_dir`,
+#'   `sample_id`, `format`, `preview`, `prev_run`, etc.).
+#' @param keep Unquoted `.(...)` expression list (e.g. `.(g, prof$signal, als)`,
+#'   `.(g = g, myprof = prof$signal, alsObject = als)`, `.(g = "g", myprof = "prof$signal")`,
+#'   `.(g, wf$prof$signal, n_cells = nrow(tbl))`), `"all"`, `"results"`, or a character vector.
+#' @param unpack How to handle multi-output `fia_result` structs and plain named JSON-like maps:
+#'   `"auto"` (default: unpack unnamed maps, keep named aliases or `I(...)` packaged),
+#'   `"all"` (recursively unpack all maps), or `"none"` (always 1 column per item).
+#' @param include_run Logical; if `TRUE`, prepends a `run` list-column containing
+#'   the `fia_run_result` so the resulting `data.table` can be passed straight to
+#'   `fia_inspect()` with the full step indexer.
+#' @param flatten Optional backwards-compatible alias (`flatten = TRUE` sets `unpack = "all"`).
+#' @return A 1-row `data.table` with one column per output.
+#' @export
+fia_run_dt <- function(wf, ..., keep = "all",
+                       unpack = c("auto", "all", "none"),
+                       include_run = FALSE,
+                       flatten = NULL) {
+  if (!inherits(wf, "fia_workflow")) stop("Expected a fia_workflow")
+  unpack <- if (isTRUE(flatten)) "all" else match.arg(unpack)
+  caller_env <- parent.frame()
+  wf_steps <- unclass(wf)$steps
+  step_ids <- vapply(wf_steps, function(s) s$id, character(1))
+
+  keep_expr <- substitute(keep)
+  spec <- .parse_keep_spec(keep_expr, step_ids, caller_env)
+
+  if (identical(spec$mode, "custom")) {
+    # If include_run = TRUE, retain all steps in `r` (or disk refs) so fia_inspect() sees the whole workflow;
+    # otherwise retain ONLY the minimal steps needed for `keep` to free C++ RAM immediately!
+    run_keep <- if (isTRUE(include_run)) "all" else spec$needed_steps
+    r <- fia_run(wf, ..., keep = run_keep, .caller_env = caller_env)
+
+    eval_env <- list2env(unclass(r), parent = caller_env)
+    in_list <- attr(r, "inputs")
+    if (is.list(in_list)) {
+      for (nm in names(in_list)) {
+        if (!exists(nm, envir = eval_env, inherits = FALSE)) eval_env[[nm]] <- in_list[[nm]]
+      }
+    }
+
+    eval_items <- lapply(spec$items, function(it) {
+      val <- eval(it$expr, envir = eval_env)
+      list(name = it$name, value = val, was_named = it$was_named, force_package = it$force_package)
+    })
+    dt <- .pack_items_to_dt(eval_items, unpack = unpack)
+
+    if (!isTRUE(include_run)) {
+      keep_addrs <- character(0)
+      collect_p <- function(obj) {
+        if (is.null(obj)) return()
+        if (typeof(obj) == "externalptr" && inherits(obj, "fia_handle")) {
+          keep_addrs <<- c(keep_addrs, format(obj))
+        } else if (is.list(obj)) {
+          for (el in unclass(obj)) collect_p(el)
+        }
+      }
+      collect_p(dt)
+      release_p <- function(obj) {
+        if (is.null(obj)) return()
+        if (typeof(obj) == "externalptr" && inherits(obj, "fia_handle")) {
+          if (!(format(obj) %in% keep_addrs)) fia_release_handle_cpp(obj)
+        } else if (is.list(obj)) {
+          if (inherits(obj, "fia_run_result")) release_p(attr(obj, "inputs"))
+          for (el in unclass(obj)) release_p(el)
+        }
+      }
+      release_p(r)
+    }
+  } else {
+    r <- fia_run(wf, ..., keep = spec$mode, .caller_env = caller_env)
+    dt <- as.data.table.fia_run_result(r, unpack = unpack)
+  }
+
+  if (isTRUE(include_run)) {
+    dt <- cbind(data.table::data.table(run = list(r)), dt)
+  }
+  dt
+}
+
 #' @export
 print.fia_run_result <- function(x, ...) {
   wf <- attr(x, "workflow")
   tms <- attr(x, "timings_ms")
   cch <- attr(x, "cached")
   cat(sprintf("<fia_run_result '%s'> sample='%s' | total=%.2f ms\n",
-              wf$name %||% "workflow", attr(x, "sample_id") %||% "", sum(tms)))
+              if (!is.null(wf)) unclass(wf)$name else "workflow", attr(x, "sample_id") %||% "", sum(tms)))
   for (nm in names(x)) {
     obj <- x[[nm]]
     cls <- if (is.null(obj)) "dropped" else class(obj)[1]

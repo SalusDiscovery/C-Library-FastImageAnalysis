@@ -266,6 +266,84 @@ test_that("DAG fia_workflow(): cross-step refs, R math, cached prev_run, disk st
   expect_true(data.table::is.data.table(res_dt))
   expect_true(all(c("run", "tbl", "rois") %in% names(res_dt)))
 
+  # Native data.table by= and := assignment via fia_run_dt() with unquoted keep = .(...)
+  # Build cleanly using wf_sub$prof$signal (RStudio autocomplete form!)
+  wf_sub <- wf +
+    fia_step("prof", fia_extract_line_profile(blur, p1 = c(10, 25), p2 = c(90, 25), band_width = 5))
+  wf_sub <- wf_sub +
+    fia_step("als",  fia_baseline_als(wf_sub$prof$signal, lambda = 1e3, p = 0.01)) +
+    fia_step("stats", list(
+      mean = fia_region_mean(blur, NULL),
+      n_obj = nrow(tbl),
+      qc = list(pass = TRUE, tag = "ok")
+    ))
+
+  # Static RStudio $ tab-completion BEFORE running workflow!
+  expect_true(all(c("blur", "prof", "als", "stats") %in% utils::.DollarNames(wf_sub, "")))
+  expect_true(all(c("signal", "x", "y") %in% utils::.DollarNames(wf_sub$prof, "")))
+  expect_true(all(c("baseline", "corrected") %in% utils::.DollarNames(wf_sub$als, "")))
+  expect_true(all(c("mean", "n_obj", "qc") %in% utils::.DollarNames(wf_sub$stats, "")))
+
+  # 5-currency tool catalog & wiring discovery
+  t_wf <- fia_list_tools()
+  t_all <- fia_list_tools(type = "all")
+  expect_true(nrow(t_all) > nrow(t_wf))
+  expect_true(all(t_wf$type == "workflow"))
+  t_vec <- fia_list_tools(accepts = wf_sub$prof$signal)
+  expect_true("fia_baseline_als" %in% t_vec$r_name)
+  expect_true("fia_find_peaks_window_auc" %in% t_vec$r_name)
+  expect_s3_class(fia_schema(wf_sub), "data.table")
+
+  # Case A: Unquoted keep = .(blur, prof$signal, als) -> unnamed `als` auto-unpacks!
+  dt_unpacked <- exp_dt[, fia_run_dt(wf_sub, img_path, keep = .(blur, prof$signal, als)),
+                        by = .(sample_id, condition, z_depth)]
+  expect_true(all(c("blur", "prof.signal", "als.baseline", "als.corrected", "als.iterations") %in% names(dt_unpacked)))
+  expect_s3_class(dt_unpacked$blur[[1]], "fia_image")
+  expect_true(is.numeric(dt_unpacked$prof.signal[[1]]) && length(dt_unpacked$prof.signal[[1]]) > 10L)
+  expect_true(is.integer(dt_unpacked$als.iterations))
+  fia_release(dt_unpacked$blur)
+
+  # Case B: Named unquoted keep = .(blur = blur, myprof = prof$signal, alsObject = als) -> `alsObject` stays packaged!
+  dt_pkg <- exp_dt[, fia_run_dt(wf_sub, img_path, keep = .(blur = blur, myprof = prof$signal, alsObject = als)),
+                   by = .(sample_id, condition, z_depth)]
+  expect_equal(names(dt_pkg), c("sample_id", "condition", "z_depth", "blur", "myprof", "alsObject"))
+  expect_s3_class(dt_pkg$alsObject[[1]], "fia_result")
+  expect_true("corrected" %in% names(dt_pkg$alsObject[[1]]))
+  fia_release(dt_pkg$blur)
+
+  # Case C: Quoted strings inside .() + I() packaging + wf$ prefix + arbitrary R expression!
+  dt_q <- exp_dt[, fia_run_dt(wf_sub, img_path, keep = .(myprof = "prof$signal", alsObject = "als", n_cells = nrow(tbl), I(stats))),
+                 by = .(sample_id, condition, z_depth)]
+  expect_equal(names(dt_q), c("sample_id", "condition", "z_depth", "myprof", "alsObject", "n_cells", "stats"))
+  expect_equal(dt_q$n_cells, c(2L, 2L))
+  expect_true(is.list(dt_q$stats[[1]]) && isTRUE(dt_q$stats[[1]]$qc$pass))
+
+  # Case D: In-place := assignment + deterministic C++ handle cleanup (only kept blur handles survive!)
+  dt_cols <- data.table::copy(exp_dt)
+  gc(FALSE)
+  h_before <- fia_mem_stats()$live_handles
+  dt_cols[, c("mean_val", "tbl", "filteredImg", "rois") :=
+            fia_run_dt(wf_sub, img_path, keep = .(stats$mean, tbl, blur, rois)),
+          by = .(sample_id, condition, z_depth)]
+  gc(FALSE) # collects the unnamed |> intermediate inside step "mask"
+  expect_equal(fia_mem_stats()$live_handles - h_before, 2L) # Only 2 kept blur handles!
+  expect_true(is.numeric(dt_cols$mean_val) && length(dt_cols$mean_val) == 2L)
+  expect_s3_class(dt_cols$filteredImg[[1]], "fia_image")
+  expect_true(data.table::is.data.table(dt_cols$tbl[[1]]))
+  expect_s3_class(dt_cols$rois[[1]], "fia_roi_set")
+  fia_release(dt_cols$filteredImg)
+  expect_equal(fia_mem_stats()$live_handles, h_before)
+
+  # Case E: unpack = "all" recursively expands nested JSON-like maps (stats.qc.pass, stats.qc.tag) + include_run
+  dt_flat <- exp_dt[, fia_run_dt(wf_sub, img_path, keep = .(thresh, stats, tbl),
+                                 unpack = "all", include_run = TRUE),
+                    by = .(sample_id, condition, z_depth)]
+  expect_true(all(c("run", "thresh", "stats.mean", "stats.n_obj", "stats.qc.pass", "stats.qc.tag", "tbl") %in% names(dt_flat)))
+  expect_true(is.numeric(dt_flat$stats.mean) && is.integer(dt_flat$stats.n_obj))
+  expect_true(is.logical(dt_flat$stats.qc.pass) && all(dt_flat$stats.qc.pass))
+  expect_equal(dt_flat$stats.qc.tag, c("ok", "ok"))
+  expect_equal(dt_flat$stats.n_obj, c(2L, 2L))
+
   # Static fia_view() + overlays to temp PNG device
   view_png <- tempfile(fileext = ".png")
   on.exit(unlink(view_png), add = TRUE)
@@ -283,6 +361,15 @@ test_that("DAG fia_workflow(): cross-step refs, R math, cached prev_run, disk st
   expect_true(file.exists(h1) && file.info(h1)$size > 5000)
   expect_true(file.exists(h2) && file.info(h2)$size > 5000)
   expect_true(file.exists(h3) && file.info(h3)$size > 5000)
+
+  # Verify embedded JavaScript parses cleanly in Node (catches any JS syntax errors!)
+  if (nzchar(Sys.which("node"))) {
+    js_ok <- system2("node", c("-e", shQuote(paste0(
+      'const fs=require("fs"); const html=fs.readFileSync(', jsonlite::toJSON(h3, auto_unbox = TRUE), ',"utf8");',
+      'const m=html.match(/<script>([\\s\\S]*?)<\\/script>/); if(!m) process.exit(2); new Function(m[1]);'
+    ))))
+    expect_equal(js_ok, 0L)
+  }
 })
 
 test_that("4-layer memory safety: released handle error, fia_with_scope, and auto-GC watermark", {

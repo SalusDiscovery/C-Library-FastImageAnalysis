@@ -155,6 +155,36 @@ as.matrix.fia_labels <- function(x, ...) {
 }
 
 #' @export
+print.fia_result <- function(x, ...) {
+  cls <- class(x)[1L]
+  raw <- unclass(x)
+  nms <- names(raw)
+  cat(sprintf("<%s> (named list -- access fields with $)\n", cls))
+  for (nm in nms) {
+    el <- raw[[nm]]
+    tag <- .fia_infer_value_tag(el)
+    preview <- if (is.atomic(el) && length(el) == 1L) {
+      if (is.numeric(el)) format(signif(el, 5)) else as.character(el)
+    } else if (is.atomic(el) && length(el) > 1L) {
+      vals <- utils::head(el, 4L)
+      if (is.numeric(vals)) vals <- signif(vals, 4)
+      paste0("[", length(el), "] ", paste(vals, collapse = ", "), if (length(el) > 4L) ", ..." else "")
+    } else if (data.table::is.data.table(el) || is.data.frame(el)) {
+      sprintf("[%d x %d]", nrow(el), ncol(el))
+    } else if (inherits(el, "fia_image") || inherits(el, "fia_mask") || inherits(el, "fia_labels")) {
+      d <- dim(el)
+      sprintf("[%dx%d]", d["width"], d["height"])
+    } else if (is.list(el)) {
+      sprintf("[%d items]", length(el))
+    } else {
+      ""
+    }
+    cat(sprintf("  $%-16s <%s>  %s\n", nm, tag, preview))
+  }
+  invisible(x)
+}
+
+#' @export
 print.fia_handle <- function(x, ...) {
   cls <- class(x)[1]
   cat(sprintf("<%s> (C++ heap handle)\n", cls))
@@ -367,6 +397,7 @@ fia_with_scope <- function(expr) {
     if (typeof(obj) == "externalptr" && inherits(obj, "fia_handle")) {
       keep_addrs <<- c(keep_addrs, format(obj))
     } else if (is.list(obj)) {
+      if (inherits(obj, "fia_run_result")) collect_ptrs(attr(obj, "inputs"))
       for (el in unclass(obj)) collect_ptrs(el)
     }
   }
@@ -377,6 +408,7 @@ fia_with_scope <- function(expr) {
     if (typeof(obj) == "externalptr" && inherits(obj, "fia_handle")) {
       if (!(format(obj) %in% keep_addrs)) fia_release_handle_cpp(obj)
     } else if (is.list(obj)) {
+      if (inherits(obj, "fia_run_result")) release_unkept(attr(obj, "inputs"))
       for (el in unclass(obj)) release_unkept(el)
     }
   }

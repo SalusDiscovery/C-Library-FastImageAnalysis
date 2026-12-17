@@ -431,7 +431,7 @@ inline Rcpp::List blob_snap_config_to_r(const fia::tools::BlobSnapConfig& v) {
     out["robust_delta"] = v.robust_delta;
     out["robust_power_p"] = v.robust_power_p;
     out["consistency_weighting"] = v.consistency_weighting;
-    out.attr("class") = Rcpp::CharacterVector::create("fia_blob_snap_config", "list");
+    out.attr("class") = Rcpp::CharacterVector::create("fia_blob_snap_config", "fia_result", "list");
     return out;
 }
 
@@ -632,7 +632,7 @@ inline Rcpp::List blob_snap_result_to_r(const fia::tools::BlobSnapResult& v) {
     out["outer_iters_used"] = v.outer_iters_used;
     out["converged"] = v.converged;
     out["hit_max_radius"] = v.hit_max_radius;
-    out.attr("class") = Rcpp::CharacterVector::create("fia_blob_snap_result", "list");
+    out.attr("class") = Rcpp::CharacterVector::create("fia_blob_snap_result", "fia_result", "list");
     return out;
 }
 
@@ -699,7 +699,7 @@ inline Rcpp::List smart_fiducial_config_to_r(const fia::tools::SmartFiducialConf
     out["min_w90_luma_dn"] = v.min_w90_luma_dn;
     out["strip_glare_excess_dn"] = v.strip_glare_excess_dn;
     out["strip_glare_rbg_max"] = v.strip_glare_rbg_max;
-    out.attr("class") = Rcpp::CharacterVector::create("fia_smart_fiducial_config", "list");
+    out.attr("class") = Rcpp::CharacterVector::create("fia_smart_fiducial_config", "fia_result", "list");
     return out;
 }
 
@@ -802,7 +802,7 @@ inline Rcpp::List edge_snap_config_to_r(const fia::tools::EdgeSnapConfig& v) {
     out["min_corridor_width"] = v.min_corridor_width;
     out["max_corridor_width"] = v.max_corridor_width;
     out["max_non_parallel_slope"] = v.max_non_parallel_slope;
-    out.attr("class") = Rcpp::CharacterVector::create("fia_edge_snap_config", "list");
+    out.attr("class") = Rcpp::CharacterVector::create("fia_edge_snap_config", "fia_result", "list");
     return out;
 }
 
@@ -847,7 +847,7 @@ inline Rcpp::List single_edge_result_to_r(const fia::tools::SingleEdgeResult& v)
     out["p1_rect"] = point2f_to_r(v.p1_rect);
     out["p0_img"] = point2f_to_r(v.p0_img);
     out["p1_img"] = point2f_to_r(v.p1_img);
-    out.attr("class") = Rcpp::CharacterVector::create("fia_single_edge_result", "list");
+    out.attr("class") = Rcpp::CharacterVector::create("fia_single_edge_result", "fia_result", "list");
     return out;
 }
 
@@ -884,7 +884,7 @@ inline Rcpp::List corridor_edge_result_to_r(const fia::tools::CorridorEdgeResult
     out["mid_p1_rect"] = point2f_to_r(v.mid_p1_rect);
     out["mid_p0_img"] = point2f_to_r(v.mid_p0_img);
     out["mid_p1_img"] = point2f_to_r(v.mid_p1_img);
-    out.attr("class") = Rcpp::CharacterVector::create("fia_corridor_edge_result", "list");
+    out.attr("class") = Rcpp::CharacterVector::create("fia_corridor_edge_result", "fia_result", "list");
     return out;
 }
 
@@ -909,7 +909,7 @@ inline Rcpp::List box_guess_to_r(const fia::tools::BoxGuess& v) {
     out["span_1"] = v.span_1;
     out["span_2"] = v.span_2;
     out["skew_deg"] = v.skew_deg;
-    out.attr("class") = Rcpp::CharacterVector::create("fia_box_guess", "list");
+    out.attr("class") = Rcpp::CharacterVector::create("fia_box_guess", "fia_result", "list");
     return out;
 }
 
@@ -950,7 +950,7 @@ inline Rcpp::List four_side_edge_result_to_r(const fia::tools::FourSideEdgeResul
     out["width_axis2"] = v.width_axis2;
     out["angle_axis1_deg"] = v.angle_axis1_deg;
     out["angle_axis2_deg"] = v.angle_axis2_deg;
-    out.attr("class") = Rcpp::CharacterVector::create("fia_four_side_edge_result", "list");
+    out.attr("class") = Rcpp::CharacterVector::create("fia_four_side_edge_result", "fia_result", "list");
     return out;
 }
 
@@ -971,7 +971,7 @@ inline Rcpp::List peak_2d_to_r(const fia::tools::Peak2D& v) {
     out["x"] = v.x;
     out["y"] = v.y;
     out["value"] = v.value;
-    out.attr("class") = Rcpp::CharacterVector::create("fia_peak_2d", "list");
+    out.attr("class") = Rcpp::CharacterVector::create("fia_peak_2d", "fia_result", "list");
     return out;
 }
 
@@ -1027,7 +1027,7 @@ inline Rcpp::List region_stats_to_r(const fia::tools::RegionStats& v) {
     out["minor_length"] = v.minor_length;
     out["mean_value"] = v.mean_value;
     out["max_value"] = v.max_value;
-    out.attr("class") = Rcpp::CharacterVector::create("fia_region_stats", "list");
+    out.attr("class") = Rcpp::CharacterVector::create("fia_region_stats", "fia_result", "list");
     return out;
 }
 
@@ -1107,7 +1107,7 @@ inline Rcpp::List ridge_candidate_to_r(const fia::tools::RidgeCandidate& v) {
     out["angle_deg"] = v.angle_deg;
     out["response"] = v.response;
     out["anisotropy"] = v.anisotropy;
-    out.attr("class") = Rcpp::CharacterVector::create("fia_ridge_candidate", "list");
+    out.attr("class") = Rcpp::CharacterVector::create("fia_ridge_candidate", "fia_result", "list");
     return out;
 }
 
@@ -1158,7 +1158,7 @@ inline Rcpp::List line_fit_result_to_r(const fia::tools::LineFitResult& v) {
     out["intercept"] = v.intercept;
     out["tilt_deg"] = v.tilt_deg;
     out["inliers"] = v.inliers;
-    out.attr("class") = Rcpp::CharacterVector::create("fia_line_fit_result", "list");
+    out.attr("class") = Rcpp::CharacterVector::create("fia_line_fit_result", "fia_result", "list");
     return out;
 }
 
@@ -1206,7 +1206,7 @@ inline Rcpp::List region_measure_config_to_r(const fia::tools::RegionMeasureConf
     out["compute_quantiles"] = v.compute_quantiles;
     out["compute_moments"] = v.compute_moments;
     out["threads"] = v.threads;
-    out.attr("class") = Rcpp::CharacterVector::create("fia_region_measure_config", "list");
+    out.attr("class") = Rcpp::CharacterVector::create("fia_region_measure_config", "fia_result", "list");
     return out;
 }
 
@@ -1314,7 +1314,7 @@ inline Rcpp::List region_feature_row_to_r(const fia::tools::RegionFeatureRow& v)
     out["kurtosis"] = v.kurtosis;
     out["weighted_cx"] = v.weighted_cx;
     out["weighted_cy"] = v.weighted_cy;
-    out.attr("class") = Rcpp::CharacterVector::create("fia_region_feature_row", "list");
+    out.attr("class") = Rcpp::CharacterVector::create("fia_region_feature_row", "fia_result", "list");
     return out;
 }
 
@@ -1446,7 +1446,7 @@ inline Rcpp::List label_scalar_row_to_r(const fia::tools::LabelScalarRow& v) {
     Rcpp::List out;
     out["label_id"] = v.label_id;
     out["value"] = v.value;
-    out.attr("class") = Rcpp::CharacterVector::create("fia_label_scalar_row", "list");
+    out.attr("class") = Rcpp::CharacterVector::create("fia_label_scalar_row", "fia_result", "list");
     return out;
 }
 
@@ -1483,7 +1483,7 @@ inline Rcpp::List line_profile_result_to_r(const fia::tools::LineProfileResult& 
     out["y"] = vec_f32_to_r(v.y);
     out["signal"] = vec_f32_to_r(v.signal);
     out["band_samples"] = v.band_samples;
-    out.attr("class") = Rcpp::CharacterVector::create("fia_line_profile_result", "list");
+    out.attr("class") = Rcpp::CharacterVector::create("fia_line_profile_result", "fia_result", "list");
     return out;
 }
 
@@ -1508,7 +1508,7 @@ inline Rcpp::List baseline_als_result_to_r(const fia::tools::BaselineALSResult& 
     out["smoothed"] = vec_f32_to_r(v.smoothed);
     out["weights"] = vec_f32_to_r(v.weights);
     out["iterations"] = v.iterations;
-    out.attr("class") = Rcpp::CharacterVector::create("fia_baseline_als_result", "list");
+    out.attr("class") = Rcpp::CharacterVector::create("fia_baseline_als_result", "fia_result", "list");
     return out;
 }
 
@@ -1531,7 +1531,7 @@ inline Rcpp::List subpixel_peak_1d_to_r(const fia::tools::SubpixelPeak1D& v) {
     out["index"] = v.index;
     out["sub_index"] = v.sub_index;
     out["value"] = v.value;
-    out.attr("class") = Rcpp::CharacterVector::create("fia_subpixel_peak_1d", "list");
+    out.attr("class") = Rcpp::CharacterVector::create("fia_subpixel_peak_1d", "fia_result", "list");
     return out;
 }
 
@@ -1570,7 +1570,7 @@ inline Rcpp::List med_mad_result_to_r(const fia::tools::MedMadResult& v) {
     Rcpp::List out;
     out["median"] = v.median;
     out["mad"] = v.mad;
-    out.attr("class") = Rcpp::CharacterVector::create("fia_med_mad_result", "list");
+    out.attr("class") = Rcpp::CharacterVector::create("fia_med_mad_result", "fia_result", "list");
     return out;
 }
 
@@ -1613,7 +1613,7 @@ inline Rcpp::List weighted_bg_options_to_r(const fia::tools::WeightedBGOptions& 
     out["weight_mode"] = std::string(weighted_bg_weight_to_string(v.weight_mode));
     out["bg_type"] = std::string(weighted_bg_type_to_string(v.bg_type));
     out["sd_adj"] = v.sd_adj;
-    out.attr("class") = Rcpp::CharacterVector::create("fia_weighted_bg_options", "list");
+    out.attr("class") = Rcpp::CharacterVector::create("fia_weighted_bg_options", "fia_result", "list");
     return out;
 }
 
@@ -1655,7 +1655,7 @@ inline Rcpp::List weighted_mean_sub_result_to_r(const fia::tools::WeightedMeanSu
     Rcpp::List out;
     out["corrected"] = vec_f32_to_r(v.corrected);
     out["baseline"] = vec_f32_to_r(v.baseline);
-    out.attr("class") = Rcpp::CharacterVector::create("fia_weighted_mean_sub_result", "list");
+    out.attr("class") = Rcpp::CharacterVector::create("fia_weighted_mean_sub_result", "fia_result", "list");
     return out;
 }
 
@@ -1676,7 +1676,7 @@ inline Rcpp::List peak_1d_to_r(const fia::tools::Peak1D& v) {
     out["index"] = v.index;
     out["x"] = v.x;
     out["y"] = v.y;
-    out.attr("class") = Rcpp::CharacterVector::create("fia_peak_1d", "list");
+    out.attr("class") = Rcpp::CharacterVector::create("fia_peak_1d", "fia_result", "list");
     return out;
 }
 
@@ -1722,7 +1722,7 @@ inline Rcpp::List peak_auc_result_to_r(const fia::tools::PeakAUCResult& v) {
     out["right_x"] = v.right_x;
     out["auc"] = v.auc;
     out["total_auc"] = v.total_auc;
-    out.attr("class") = Rcpp::CharacterVector::create("fia_peak_auc_result", "list");
+    out.attr("class") = Rcpp::CharacterVector::create("fia_peak_auc_result", "fia_result", "list");
     return out;
 }
 
@@ -1790,7 +1790,7 @@ inline Rcpp::List window_peak_auc_to_r(const fia::tools::WindowPeakAUC& v) {
     out["auc"] = v.auc;
     out["auc_to_zero"] = v.auc_to_zero;
     out["auc_above_chord"] = v.auc_above_chord;
-    out.attr("class") = Rcpp::CharacterVector::create("fia_window_peak_auc", "list");
+    out.attr("class") = Rcpp::CharacterVector::create("fia_window_peak_auc", "fia_result", "list");
     return out;
 }
 
@@ -1852,7 +1852,7 @@ inline Rcpp::List esd_outlier_result_to_r(const fia::tools::EsdOutlierResult& v)
     Rcpp::List out;
     out["is_outlier"] = vec_bool_to_r(v.is_outlier);
     out["outlier_count"] = v.outlier_count;
-    out.attr("class") = Rcpp::CharacterVector::create("fia_esd_outlier_result", "list");
+    out.attr("class") = Rcpp::CharacterVector::create("fia_esd_outlier_result", "fia_result", "list");
     return out;
 }
 
@@ -1907,7 +1907,7 @@ inline Rcpp::List snap_engine_params_to_r(const fia::tools::SnapEngineParams& v)
     out["robust_delta"] = v.robust_delta;
     out["robust_power_p"] = v.robust_power_p;
     out["consistency_weighting"] = v.consistency_weighting;
-    out.attr("class") = Rcpp::CharacterVector::create("fia_snap_engine_params", "list");
+    out.attr("class") = Rcpp::CharacterVector::create("fia_snap_engine_params", "fia_result", "list");
     return out;
 }
 
@@ -1993,7 +1993,7 @@ inline Rcpp::List snap_region_model_to_r(const fia::tools::SnapRegionModel& v) {
     out["eff_edge_thresh"] = v.eff_edge_thresh;
     out["eff_step_thresh"] = v.eff_step_thresh;
     out["region_tol"] = v.region_tol;
-    out.attr("class") = Rcpp::CharacterVector::create("fia_snap_region_model", "list");
+    out.attr("class") = Rcpp::CharacterVector::create("fia_snap_region_model", "fia_result", "list");
     return out;
 }
 
@@ -2046,7 +2046,7 @@ inline Rcpp::List radon_ridge_hit_to_r(const fia::tools::RadonRidgeHit& v) {
     out["uniformity"] = v.uniformity;
     out["max_env_seen"] = v.max_env_seen;
     out["best_iv_seen"] = v.best_iv_seen;
-    out.attr("class") = Rcpp::CharacterVector::create("fia_radon_ridge_hit", "list");
+    out.attr("class") = Rcpp::CharacterVector::create("fia_radon_ridge_hit", "fia_result", "list");
     return out;
 }
 
@@ -2095,7 +2095,7 @@ inline Rcpp::List station_newton_term_to_r(const fia::tools::StationNewtonTerm& 
     out["grad_g"] = v.grad_g;
     out["peak_v"] = v.peak_v;
     out["peak_e"] = v.peak_e;
-    out.attr("class") = Rcpp::CharacterVector::create("fia_station_newton_term", "list");
+    out.attr("class") = Rcpp::CharacterVector::create("fia_station_newton_term", "fia_result", "list");
     return out;
 }
 

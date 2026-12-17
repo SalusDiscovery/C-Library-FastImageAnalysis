@@ -111,7 +111,8 @@
         add_p("polygon", lapply(ord, function(i) c(info$corners_img$x[i], info$corners_img$y[i])), color = col)
       }
     } else if (k == "rois") {
-      return(.extract_overlay_primitives(name, d))
+      rr <- if (is.list(d) && !is.null(d$rois) && !inherits(d, "fia_roi")) d$rois else d
+      return(.extract_overlay_primitives(name, rr))
     } else if (k == "line") {
       add_p("line", list(c(d$p1[1], d$p1[2]), c(d$p2[1], d$p2[2])), color = col)
     } else if (k == "rect") {
@@ -289,7 +290,7 @@
   }
 
   # Steps 1..N
-  wf_steps <- if (!is.null(wf)) wf$steps else list()
+  wf_steps <- if (!is.null(wf)) unclass(wf)$steps else list()
   for (i in seq_along(run)) {
     sid <- names(run)[i]
     st_meta <- if (i <= length(wf_steps)) wf_steps[[i]] else list(expr_text = sid, scalar_params = list())
@@ -326,7 +327,9 @@
   .bar { background: #1e293b; border-bottom: 1px solid #334155; padding: 6px 10px;
          display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; }
   .bar-dim { background: #172033; }
-  .bar-step { background: #1e293b; }
+  .bar-step { background: #1e293b; flex-direction: column; align-items: stretch; gap: 6px; }
+  .step-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .step-call { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 5px; border-top: 1px solid #334155; }
   .bar-tabs { background: #0f172a; border-bottom: 1px solid #334155; padding: 4px 10px; gap: 4px; }
   .btn { background: #334155; color: #f8fafc; border: 1px solid #475569; border-radius: 4px;
          padding: 3px 8px; cursor: pointer; font-size: 12px; }
@@ -337,12 +340,12 @@
   .pill.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
   .chip { background: #0f172a; border: 1px solid #334155; border-radius: 4px; padding: 1px 6px;
           font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: #93c5fd; }
-  .expr { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: #94a3b8; }
+  .expr { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; color: #cbd5e1; }
   select, input[type="number"] { background: #0f172a; color: #e2e8f0; border: 1px solid #475569;
                                  border-radius: 4px; padding: 2px 5px; font-size: 12px; }
   input[type="range"] { accent-color: #38bdf8; }
   .main { flex: 1; display: flex; overflow: hidden; min-height: 0; }
-  .canvas-wrap { flex: 1; position: relative; overflow: hidden; background: #020617; cursor: grab; }
+  .canvas-wrap { flex: 1; position: relative; overflow: hidden; background: #020617; cursor: grab; min-height: 120px; }
   .canvas-wrap:active { cursor: grabbing; }
   #viewCanvas { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
   .hud { position: absolute; left: 8px; bottom: 8px; background: rgba(15,23,42,0.86);
@@ -352,9 +355,9 @@
           overflow-y: auto; display: flex; flex-direction: column; gap: 10px; font-size: 12px; }
   .sec-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8; }
   .row-ctrl { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-  .pane { flex: 1; overflow: auto; padding: 12px; display: none; }
+  .pane { flex: 1; width: 100%; min-height: 0; overflow: auto; padding: 12px; display: none; }
   .pane.active { display: flex; flex-direction: column; gap: 10px; }
-  #pane-images.active { display: flex; flex-direction: row; padding: 0; gap: 0; }
+  #pane-images.active { display: flex; flex-direction: row; padding: 0; gap: 0; overflow: hidden; }
   table.dt { border-collapse: collapse; font-size: 12px; width: 100%; background: #1e293b; }
   table.dt th, table.dt td { border: 1px solid #334155; padding: 4px 7px; text-align: left; white-space: nowrap; }
   table.dt th { background: #0f172a; position: sticky; top: 0; color: #93c5fd; }
@@ -465,6 +468,7 @@ const state = {
   tab: "images",
   imgIdx: 0,
   zoom: 1, panX: 0, panY: 0,
+  needsFit: true,
   vmin: 0, vmax: 255, dataMin: 0, dataMax: 255, gamma: 1.0, cmap: "gray",
   overlayVisible: {},
   decodedCache: {},
@@ -545,30 +549,35 @@ function renderStepBar() {
   if (rec.steps.length <= 1 && rec.steps[0].id === "view") { bar.style.display = "none"; return; }
   bar.style.display = "flex";
   bar.innerHTML = "";
+  const navRow = document.createElement("div"); navRow.className = "step-row";
   const prev = document.createElement("button"); prev.className = "btn"; prev.textContent = "◀";
   const next = document.createElement("button"); next.className = "btn"; next.textContent = "▶";
   prev.onclick = () => { state.stepIdx = (state.stepIdx - 1 + rec.steps.length) % rec.steps.length; state.imgIdx = 0; renderAll(); };
   next.onclick = () => { state.stepIdx = (state.stepIdx + 1) % rec.steps.length; state.imgIdx = 0; renderAll(); };
-  bar.appendChild(prev);
+  navRow.appendChild(prev);
   rec.steps.forEach((st, idx) => {
     const p = document.createElement("button");
     p.className = "pill" + (idx === state.stepIdx ? " active" : "");
     p.textContent = st.index + ": " + st.id;
     p.onclick = () => { state.stepIdx = idx; state.imgIdx = 0; renderAll(); };
-    bar.appendChild(p);
+    navRow.appendChild(p);
   });
-  bar.appendChild(next);
+  navRow.appendChild(next);
+  bar.appendChild(navRow);
+
   const st = currentStep();
+  const callRow = document.createElement("div"); callRow.className = "step-call";
   const expr = document.createElement("span"); expr.className = "expr";
   expr.textContent = st.expr + (st.elapsed_ms ? ("  (" + st.elapsed_ms + " ms)") : "");
-  bar.appendChild(expr);
+  callRow.appendChild(expr);
   if (st.params) {
     for (const [k, v] of Object.entries(st.params)) {
       const ch = document.createElement("span"); ch.className = "chip";
       ch.textContent = k + "=" + JSON.stringify(v);
-      bar.appendChild(ch);
+      callRow.appendChild(ch);
     }
   }
+  bar.appendChild(callRow);
 }
 
 function renderTabs() {
@@ -611,15 +620,26 @@ function drawHistogram(arr, kind) {
   const hc = document.getElementById("histCanvas");
   const ctx = hc.getContext("2d");
   ctx.clearRect(0, 0, hc.width, hc.height);
-  if (kind !== "f32" || arr.length === 0) return;
+  if ((kind !== "f32" && kind !== "rgb8") || arr.length === 0) return;
   const bins = 64, counts = new Uint32Array(bins);
   const dmin = state.dataMin, dspan = Math.max(state.dataMax - dmin, 1e-9);
-  const step = Math.max(1, Math.floor(arr.length / 40000));
   let maxC = 1;
-  for (let i = 0; i < arr.length; i += step) {
-    const b = Math.max(0, Math.min(bins - 1, Math.floor((arr[i] - dmin) / dspan * (bins - 1))));
-    counts[b]++;
-    if (counts[b] > maxC) maxC = counts[b];
+  if (kind === "rgb8") {
+    const nPx = Math.floor(arr.length / 3);
+    const step = Math.max(1, Math.floor(nPx / 40000));
+    for (let i = 0; i < nPx; i += step) {
+      const lum = 0.2126 * arr[i*3] + 0.7152 * arr[i*3+1] + 0.0722 * arr[i*3+2];
+      const b = Math.max(0, Math.min(bins - 1, Math.floor((lum - dmin) / dspan * (bins - 1))));
+      counts[b]++;
+      if (counts[b] > maxC) maxC = counts[b];
+    }
+  } else {
+    const step = Math.max(1, Math.floor(arr.length / 40000));
+    for (let i = 0; i < arr.length; i += step) {
+      const b = Math.max(0, Math.min(bins - 1, Math.floor((arr[i] - dmin) / dspan * (bins - 1))));
+      counts[b]++;
+      if (counts[b] > maxC) maxC = counts[b];
+    }
   }
   ctx.fillStyle = "#38bdf8";
   const bw = hc.width / bins;
@@ -691,8 +711,17 @@ function drawCanvas() {
   const canvas = document.getElementById("viewCanvas");
   const pl = currentStep().payload;
   if (pl.images.length === 0) return;
+  const cw = wrap.clientWidth, ch = wrap.clientHeight;
+  if (cw < 32 || ch < 32) {
+    state.needsFit = true;
+    return;
+  }
+  if (state.needsFit) {
+    fitView();
+    return;
+  }
   const entry = pl.images[state.imgIdx];
-  canvas.width = wrap.clientWidth; canvas.height = wrap.clientHeight;
+  canvas.width = cw; canvas.height = ch;
   const ctx = canvas.getContext("2d");
   ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -702,7 +731,9 @@ function drawCanvas() {
   ctx.scale(state.zoom, state.zoom);
   ctx.drawImage(state.offscreen, 0, 0, entry.orig_width, entry.orig_height);
 
-  // Draw active vector overlays in exact (0, 0) upper-left (x, y) coordinates!
+  // Draw active vector overlays at pixel centers (+0.5, +0.5) in (0, 0) upper-left (x, y) coords!
+  ctx.save();
+  ctx.translate(0.5, 0.5);
   for (const ov of pl.overlays) {
     if (state.overlayVisible[ov.name] === false) continue;
     for (const p of ov.primitives) {
@@ -712,7 +743,9 @@ function drawCanvas() {
       ctx.lineWidth = Math.max(1 / state.zoom, 1.5 / state.zoom);
       if (p.dashed) ctx.setLineDash([6 / state.zoom, 4 / state.zoom]);
       if (p.kind === "rect") {
-        ctx.strokeRect(p.x, p.y, p.width, p.height);
+        const rw = p.width > 1 ? p.width - 1 : p.width;
+        const rh = p.height > 1 ? p.height - 1 : p.height;
+        ctx.strokeRect(p.x, p.y, rw, rh);
       } else if (p.kind === "circle") {
         ctx.beginPath(); ctx.arc(p.x, p.y, p.rx, 0, Math.PI * 2); ctx.stroke();
       } else if (p.kind === "ellipse") {
@@ -730,18 +763,28 @@ function drawCanvas() {
     }
   }
   ctx.restore();
+  ctx.restore();
 }
 
 function fitView() {
   const wrap = document.getElementById("canvasWrap");
   const pl = currentStep().payload;
   if (pl.images.length === 0) return;
+  const cw = wrap.clientWidth, ch = wrap.clientHeight;
+  if (cw < 32 || ch < 32) {
+    state.needsFit = true;
+    return;
+  }
   const entry = pl.images[state.imgIdx];
-  const zw = (wrap.clientWidth - 20) / Math.max(1, entry.orig_width);
-  const zh = (wrap.clientHeight - 20) / Math.max(1, entry.orig_height);
+  const pad = 20;
+  const zw = Math.max(10, cw - pad) / Math.max(1, entry.orig_width);
+  const zh = Math.max(10, ch - pad) / Math.max(1, entry.orig_height);
   state.zoom = Math.max(0.05, Math.min(zw, zh));
-  state.panX = (wrap.clientWidth - entry.orig_width * state.zoom) / 2;
-  state.panY = (wrap.clientHeight - entry.orig_height * state.zoom) / 2;
+  state.panX = (cw - entry.orig_width * state.zoom) / 2;
+  state.panY = (ch - entry.orig_height * state.zoom) / 2;
+  state.needsFit = false;
+  const hud = document.getElementById("hud");
+  if (hud) hud.textContent = `zoom=${(state.zoom*100).toFixed(0)}%  (${entry.orig_width}x${entry.orig_height})`;
   drawCanvas();
 }
 
@@ -767,7 +810,10 @@ function loadActiveImage(resetWindow = true) {
   const ovBox = document.getElementById("overlayList");
   ovBox.innerHTML = "";
   if (pl.overlays.length === 0) {
-    ovBox.innerHTML = "<span style=\"color:#64748b\">No overlays</span>";
+    const emptyMsg = document.createElement("span");
+    emptyMsg.style.color = "#64748b";
+    emptyMsg.textContent = "No overlays";
+    ovBox.appendChild(emptyMsg);
   } else {
     for (const ov of pl.overlays) {
       if (state.overlayVisible[ov.name] === undefined) state.overlayVisible[ov.name] = true;
@@ -790,8 +836,10 @@ function loadActiveImage(resetWindow = true) {
     state.vmin = lo; state.vmax = hi;
     syncSliders();
   }
+  state.needsFit = true;
   updateImageOffscreen();
   fitView();
+  requestAnimationFrame(() => { if (state.needsFit) fitView(); });
 }
 
 function renderActivePane() {
@@ -900,9 +948,31 @@ document.getElementById("gammaSlider").oninput = e => {
 };
 document.getElementById("cmapSel").onchange = e => { state.cmap = e.target.value; updateImageOffscreen(); };
 document.getElementById("btnFit").onclick = fitView;
-document.getElementById("btn1to1").onclick = () => { state.zoom = 1; state.panX = 10; state.panY = 10; drawCanvas(); };
-document.getElementById("btnZoomIn").onclick = () => { state.zoom *= 1.3; drawCanvas(); };
-document.getElementById("btnZoomOut").onclick = () => { state.zoom /= 1.3; drawCanvas(); };
+document.getElementById("btn1to1").onclick = () => {
+  const wrapEl = document.getElementById("canvasWrap");
+  const pl = currentStep().payload;
+  const entry = pl.images[state.imgIdx];
+  state.zoom = 1;
+  state.needsFit = false;
+  if (entry && wrapEl.clientWidth > 0) {
+    state.panX = (wrapEl.clientWidth - entry.orig_width) / 2;
+    state.panY = (wrapEl.clientHeight - entry.orig_height) / 2;
+  } else {
+    state.panX = 10; state.panY = 10;
+  }
+  drawCanvas();
+};
+function zoomByCenter(factor) {
+  const wrapEl = document.getElementById("canvasWrap");
+  const cx = wrapEl.clientWidth / 2, cy = wrapEl.clientHeight / 2;
+  state.panX = cx - (cx - state.panX) * factor;
+  state.panY = cy - (cy - state.panY) * factor;
+  state.zoom *= factor;
+  state.needsFit = false;
+  drawCanvas();
+}
+document.getElementById("btnZoomIn").onclick = () => zoomByCenter(1.3);
+document.getElementById("btnZoomOut").onclick = () => zoomByCenter(1 / 1.3);
 
 const wrap = document.getElementById("canvasWrap");
 let dragging = false, lastX = 0, lastY = 0;
@@ -945,10 +1015,23 @@ wrap.onwheel = e => {
   state.zoom *= factor;
   drawCanvas();
 };
-window.onresize = drawCanvas;
+function handleViewportChange() {
+  if (state.tab !== "images") return;
+  if (wrap.clientWidth >= 32 && wrap.clientHeight >= 32) {
+    if (state.needsFit) fitView();
+    else drawCanvas();
+  }
+}
+window.addEventListener("resize", handleViewportChange);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) requestAnimationFrame(handleViewportChange); });
+if (typeof ResizeObserver !== "undefined") {
+  const ro = new ResizeObserver(() => handleViewportChange());
+  ro.observe(wrap);
+}
 
 buildDimBar();
 renderAll();
+requestAnimationFrame(handleViewportChange);
 </script>
 </body>
 </html>')
@@ -1108,11 +1191,15 @@ fia_inspect <- function(x,
   writeLines(html, tf, useBytes = TRUE)
 
   if (isTRUE(open)) {
-    viewer <- getOption("viewer")
-    if (is.function(viewer)) {
-      viewer(tf)
+    if (requireNamespace("rstudioapi", quietly = TRUE) && rstudioapi::isAvailable()) {
+      rstudioapi::viewer(tf)
     } else {
-      utils::browseURL(tf)
+      viewer <- getOption("viewer")
+      if (is.function(viewer)) {
+        viewer(tf)
+      } else {
+        utils::browseURL(tf)
+      }
     }
   }
   invisible(tf)
