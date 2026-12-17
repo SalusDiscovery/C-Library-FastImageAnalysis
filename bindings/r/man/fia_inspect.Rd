@@ -2,21 +2,27 @@
 % Please edit documentation in R/inspect.R
 \name{fia_inspect}
 \alias{fia_inspect}
-\title{Open an Interactive Non-Blocking HTML5 Canvas Inspector in RStudio Viewer}
+\title{Open an Interactive Non-Blocking HTML5 Canvas Inspector & Live Parameter Tuner}
 \usage{
 fia_inspect(
   x,
+  input = NULL,
   image_col = NULL,
   overlay_col = NULL,
   run_col = NULL,
   dim_cols = NULL,
   max_dim = 1024L,
   max_rows = 50L,
+  live = NULL,
+  viewer = getOption("rfia.viewer", "window"),
   open = interactive()
 )
 }
 \arguments{
-\item{x}{A \code{fia_image}, \code{fia_mask}, \code{fia_labels}, \code{fia_file_ref}, \code{fia_view}, \code{fia_run_result}, or \code{data.table}.}
+\item{x}{A \code{fia_workflow}, \code{fia_run_result}, \code{fia_image}, \code{fia_mask}, \code{fia_labels},
+\code{fia_file_ref}, \code{fia_view}, or \code{data.table}.}
+
+\item{input}{Input image (\code{fia_image} or file path) when \code{x} is a \code{fia_workflow}.}
 
 \item{image_col}{Optional image column name when \code{x} is a \code{data.table}.}
 
@@ -30,19 +36,33 @@ fia_inspect(
 
 \item{max_rows}{Max rows included when inspecting a large \code{data.table} (default \code{50}).}
 
-\item{open}{Logical; if \code{TRUE} opens in RStudio Viewer pane (or default browser).}
+\item{live}{Logical or \code{NULL} (default). When \code{NULL}, automatically enables non-blocking live
+parameter tuning via \code{httpuv} whenever \code{x} is a \code{fia_workflow} or \code{fia_run_result} and \code{httpuv}
+is installed. Pass \code{live = FALSE} to generate a standalone static HTML file.}
+
+\item{viewer}{Where to open the inspector: \code{"window"} (default -- RStudio's non-blocking internal
+pop-up window, never launches Chrome/Firefox), \code{"pane"} (RStudio docked Viewer pane),
+\code{"dialog"} (RStudio internal dialog), or \code{"browser"} (system browser). Controlled globally via
+\code{options(rfia.viewer = ...)}.}
+
+\item{open}{Logical; if \code{TRUE} opens in the selected viewer.}
 }
 \value{
-Invisibly returns the path to the generated standalone HTML viewer file.
+Invisibly returns the live server URL (when \code{live = TRUE}) or the standalone HTML file path.
 }
 \description{
-Works seamlessly across all 3 levels:
+Works seamlessly across all 4 levels:
 \enumerate{
 \item \strong{Single image / \code{fia_view}}: Min/Max sliders, histogram, Gamma, Colormap, crisp zoom/pan,
 live \verb{(x, y, value)} cursor HUD, and toggleable \verb{+ fia_layer_*()} overlays.
-\item \strong{Workflow run (\code{fia_run_result})}: Adds a Step Indexer (\code{0: input} -> step N) with
-scalar parameter chips and Datatype Tabs (\code{Images}, \code{Tables}, \code{JSON / Lists}, \code{ROIs}, \code{Vectors}).
+\item \strong{Live workflow (\code{fia_inspect(wf, img)} or \code{fia_inspect(res)})}: Adds a Step Indexer
+(\code{0: input} -> step N), Datatype Tabs (\code{Images}, \code{Tables}, \code{JSON / Lists}, \code{ROIs}, \code{Vectors}),
+AND \strong{live parameter widgets} for every user-supplied atomic parameter (\code{num}, \code{int}, \code{lgl},
+\code{enum}/\code{chr}, including arithmetic/filter constants)! Edit parameters across \verb{This Step} or
+\verb{All Steps}, then click the highlighted \strong{\code{Run (Shift+Enter)}} button to re-run ONLY affected
+downstream steps without blocking your R console. Grab tuned objects back in R anytime via
+\code{fia_inspect_workflow()} and \code{fia_inspect_result()}.
 \item \strong{N-dimensional \code{data.table}}: Adds top-level dimension dropdown filters + row stepper,
-inspecting either a \code{fia_run_result} column or an image column + adjacent ROI/overlay columns!
+inspecting either a \code{fia_run_result} column or an image column + adjacent ROI/overlay columns.
 }
 }

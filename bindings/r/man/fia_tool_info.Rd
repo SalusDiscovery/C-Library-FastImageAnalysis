@@ -14,5 +14,5 @@ Invisibly returns the catalog entry list for \code{tool}.
 }
 \description{
 Displays the C++ description, typed input parameters with defaults, expanded
-return \verb{$field} names and currency types, and compatible downstream tools.
+\verb{opts<json>} keys/defaults (if any), and return \verb{$field} names and currency types.
 }

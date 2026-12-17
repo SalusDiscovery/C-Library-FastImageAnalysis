@@ -10,7 +10,7 @@ fia_fiducial_model_info(model)
 \item{model}{A \code{fia_fiducial_model} handle from \verb{fia_detect_smart_fiducial_*()}.}
 }
 \value{
-Named list of calibration diagnostics, \code{corners_img} (\code{data.table}), \code{homography}, and \code{inferred_strip_pose}.
+Named list of calibration diagnostics, \code{corners_img} (\code{data.table}), \code{homography} (\verb{matrix(3x3)<num>}), and \code{inferred_strip_pose}.
 }
 \description{
 Extract Metadata, Corners, Pose, and Homography from a \code{fia_fiducial_model}

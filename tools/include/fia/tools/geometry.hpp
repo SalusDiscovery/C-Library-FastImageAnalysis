@@ -24,7 +24,34 @@ struct Homography3x3 {
     static Homography3x3 fromRectToQuad(const std::array<Point2f, 4>& quad_tl_tr_bl_br,
                                         float rect_w = 0.0f,
                                         float rect_h = 0.0f);
+
+    // Build output-image -> raw-image homography mapping output pixel coordinates
+    // [0, out_w-1] x [0, out_h-1] (0,0 upper-left) to raw-image corners [TL, TR, BL, BR].
+    // When out_w <= 0 or out_h <= 0, automatically uses mean opposing pixel edge lengths of the quad.
+    static Homography3x3 fromOutputToQuad(const std::array<Point2f, 4>& quad_tl_tr_bl_br,
+                                          int out_w = 0,
+                                          int out_h = 0);
 };
+
+// Bilinearly warp a single-channel float image using an output-to-source Homography3x3
+// (for each output pixel (x, y) in [0..out_w-1] x [0..out_h-1], samples src at dst_to_src.map(x, y)).
+ImageF32 warpImageHomography(const ImageF32& src,
+                             const Homography3x3& dst_to_src,
+                             int out_w,
+                             int out_h,
+                             float fill_value = 0.0f);
+
+// Nearest-neighbor warp of a binary MaskU8 using an output-to-source Homography3x3.
+MaskU8 warpMaskHomography(const MaskU8& src,
+                          const Homography3x3& dst_to_src,
+                          int out_w,
+                          int out_h);
+
+// Nearest-neighbor warp of an integer LabelImageI32 using an output-to-source Homography3x3.
+LabelImageI32 warpLabelsHomography(const LabelImageI32& src,
+                                   const Homography3x3& dst_to_src,
+                                   int out_w,
+                                   int out_h);
 
 // Bilinearly warp a 4-corner perspective quad [TL, TR, BL, BR] from `src` into an orthographic
 // rectified crop of dimensions (out_w x out_h).

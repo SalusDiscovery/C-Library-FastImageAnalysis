@@ -42,13 +42,16 @@ remotes::install_github(
 library(rfia)
 library(data.table)
 
-# Open the full package guide anytime in RStudio:
+# Open the illustrated PDF tutorial or built-in package guide anytime in RStudio:
+fia_tutorial()   # opens the 10-page illustrated PDF tutorial in your default PDF viewer
 ?rfia
 
-# Browse workflow-ready C++ tools with 5-currency input/output types (use type = "all" for everything)
+# Browse workflow-ready C++ tools in Console or interactive HTML5 Viewer pane
 fia_list_tools()                              # default: type = "workflow"
-fia_list_tools(accepts = "vec:num")           # discover tools accepting 1D signal vectors
-fia_tool_info(fia_extract_line_profile)       # full wiring card: inputs, defaults & $output fields
+fia_view_tools()                              # interactive HTML5 Viewer with search, drill-down & opts<json>
+fia_get_next(fia_extract_line_profile)        # discover downstream tools accepting its outputs / $fields
+fia_tool_info(fia_snap_blob_from_seed)        # full wiring card: top-level knobs, opts<json> keys & outputs
+cfg <- fia_opts(fia_snap_blob_from_seed)      # pre-filled, validated options list (Tab-complete with cfg$!)
 
 # 1. Define composable region features with +
 feats <- fia_features() +
@@ -161,6 +164,7 @@ fia_mem_stats()
 fia_release(img, res, res2)
 ```
 
+- **Illustrated 10-Page PDF Tutorial:** [`bindings/r/inst/doc/rfia_tutorial.pdf`](bindings/r/inst/doc/rfia_tutorial.pdf) (or run `fia_tutorial()` from R!)
 - **Full R Guide & Memory Management Primer:** [`bindings/r/README.md`](bindings/r/README.md) (also available via `?rfia` in RStudio)
 - **Self-Contained Runnable RStudio Test Script:** [`bindings/r/examples/rstudio_quickstart.R`](bindings/r/examples/rstudio_quickstart.R)
 - **Local Developer Refresh:** Open [`bindings/r/rfia.Rproj`](bindings/r/rfia.Rproj) and click **Build → Install**, or run `rfia::fia_update_tools()` from any R console.

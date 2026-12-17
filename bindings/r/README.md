@@ -2,7 +2,7 @@
 
 `rfia` is a zero-copy R interface to `C-Library-FastImageAnalysis` (`fia::tools` + `fia::computers`). Heavy images, binary masks, integer label maps, gradient fields, integral images, homographies, and calibration models live on the **C++17 heap**, while you build branching DAG workflows with `fia_workflow() + fia_step()`, extract parallel region features into `data.table`s, save organized outputs to disk, and inspect results interactively in RStudio.
 
-> **Tip:** All of this guide is also available directly inside R via `?rfia`, and every C++ tool has auto-generated help populated straight from the C++ headers (e.g., `?fia_extract_channel`, `?fia_snap_blob_from_seed`, `?fia_watershed_distance_labels`).
+> **Tip:** Open the **10-page illustrated PDF tutorial** anytime from R via `fia_tutorial()` (or view [`inst/doc/rfia_tutorial.pdf`](inst/doc/rfia_tutorial.pdf) directly on GitHub). All of this guide is also available via `?rfia`, and every C++ tool has auto-generated help straight from the C++ headers (e.g., `?fia_extract_channel`, `?fia_snap_blob_from_seed`, `?fia_watershed_distance_labels`).
 
 ---
 
@@ -12,10 +12,13 @@
 library(rfia)
 library(data.table)
 
-# Browse workflow-ready C++ tools with 5-currency input/output types (use type = "all" for everything)
+# Open the illustrated PDF tutorial, or browse workflow-ready C++ tools in Console / HTML5 Viewer
+fia_tutorial()                                # opens illustrated 10-page PDF tutorial in default PDF viewer
 fia_list_tools()                              # default: type = "workflow"
-fia_list_tools(accepts = "vec:num")           # discover tools accepting 1D signal vectors
-fia_tool_info(fia_extract_line_profile)       # full wiring card: inputs, defaults & $output fields
+fia_view_tools()                              # interactive HTML5 Viewer with search, drill-down & opts<json>
+fia_get_next(fia_extract_line_profile)        # discover downstream tools accepting its outputs / $fields
+fia_tool_info(fia_snap_blob_from_seed)        # full wiring card: top-level knobs, opts<json> keys & outputs
+cfg <- fia_opts(fia_snap_blob_from_seed)      # pre-filled, validated options list (Tab-complete with cfg$!)
 
 # 1. Define composable region features with +
 feats <- fia_features() +
@@ -184,17 +187,42 @@ Every `rfia` and `fia::tools` function uses **one physical coordinate convention
 
 ---
 
-## 4. Viewing & Inspecting in RStudio
+## 4. Interactive Tool Discovery, Autocompletion & Wiring
+
+Because building a workflow with `fia_workflow() + fia_step()` runs **zero image processing** (~1–2 ms), pressing **Cmd+Enter** (or **Ctrl+Enter**) after adding a step immediately puts the entire workflow's step and `$field` type graph into memory to power native RStudio Tab-completion:
+
+- **Browse Tools in Console or HTML5 Viewer:**
+  - `fia_list_tools()` — programmable `data.table` in Console (`type = "workflow"` by default; filter by `header`, `accepts`, `returns`, or `all = TRUE`).
+  - `fia_view_tools()` — non-blocking HTML5 interactive browser in RStudio's **Viewer pane** with live search, category/header/currency filters, drill-down wiring cards, expandable `opts<json>` default tables, clickable **`→ Next tools`** chaining buttons, and 1-click Copy buttons. Pass **`fia_view_tools(wf = wf)`** to display clickable compatible outputs from `wf` next to every parameter of every tool!
+- **Reference Previous Outputs (`wf$<Tab>`):**
+  - `wf$<Tab>` completes `input` and every step defined so far (`input`, `g`, `blur`, `prof`, `als`, ...).
+  - `wf$input$<Tab>` completes channels (`r`, `g`, `b`, `m`).
+  - `wf$prof$<Tab>` / `wf$als$<Tab>` / `wf$corr$left$<Tab>` statically completes every C++ return `$field` (including nested structs!) *before* running `fia_run()`.
+  - Works directly inside `fia_step()` and `fia_run_dt(keep = .(...))` — the leading `wf$` is auto-stripped (`wf$prof$signal` and `prof$signal` execute identically).
+- **Autocomplete Compatible Pre-Existing Outputs for a Parameter (`wf$.<Tab>` & `fia_get_params()`):**
+  - **By currency right on `wf`:** Type `wf$.<Tab>` to see active currency buckets (`.img`, `.mask`, `.labels`, `.roi`, `.vec`, `.dt`, `.mat`, `.pt`, `.json`, `.num`). For example, `wf$.vec$<Tab>` shows ONLY steps containing `vec<num>`, and `wf$.vec$prof$<Tab>` shows ONLY `signal`, `x`, `y` (excluding `band_samples<int>`).
+  - **By exact tool & parameter right on `wf`:** Type `wf$.for$fia_baseline_als$x$<Tab>` (then `$prof$<Tab>`) to autocomplete ONLY pre-existing outputs matching parameter `x`.
+  - **Auto-stripped at runtime:** `wf$.vec$prof$signal`, `wf$.img$blur`, and `wf$.for$fia_baseline_als$x$prof$signal` all strip cleanly to `prof$signal` / `blur` inside `fia_step()` and `fia_run_dt()`.
+  - **Console wiring card:** Call `fia_get_params(wf, fia_baseline_als)` to print compatible `wf` outputs for every parameter plus a copyable `fia_step(...)` line (or bind `p <- fia_get_params(wf, fia_baseline_als)` for `p$<Tab>` and `p$x$<Tab>` — note that RStudio does not execute arbitrary `fn()$` calls on Tab, so bind `p` or use `wf$.for$` directly).
+- **Discover Compatible Downstream Tools (`fia_get_next()` & `wf$.next$`):**
+  - `fia_get_next(fia_extract_line_profile)` (from a tool — inspects structural `$fields` like `$signal`), `fia_get_next(wf$prof$signal)` (from a step/field), `fia_get_next(wf)` (from the last step), or `fia_get_next(wf, view = TRUE)` (opens HTML5 Viewer pre-filtered!).
+  - `wf$.next$<Tab>` (or `wf$prof$signal$.next$<Tab>`) Tab-completes compatible downstream tool names directly on `wf`.
+- **JSON Options Tab-Completion (`fia_opts()`):**
+  - `cfg <- fia_opts(fia_snap_blob_from_seed)` pre-fills all C++ defaults into a validated named list so `cfg$<Tab>` completes every valid key with instant typo checking.
+
+---
+
+## 5. Viewing & Inspecting in RStudio
 
 - **Static Plots pane (`fia_view() + fia_layer_*()`):** Exact `asp = 1`, crisp nearest-neighbor pixels, `(0, 0)` upper-left `(x, y)` axes, `zlim = "auto" | "range" | "0_255" | c(lo, hi)`, `gamma`, `palette`.
-- **Interactive Non-Blocking Viewer (`fia_inspect()`):** HTML5 Canvas app in RStudio's **Viewer pane** (never blocks your R console!) with live **Min / Max sliders**, **histogram**, **Auto 1–99% / Full / 0–255** presets, **Gamma & Colormap**, **zoom/pan**, live **`(x, y, raw_value / label_id)`** HUD, and **overlay toggles** across 3 levels:
+- **Interactive Non-Blocking Viewer & Live Parameter Tuner (`fia_inspect()`):** Opens by default in RStudio's own roomy, non-blocking internal pop-up window (`viewer = "window"` — never opens Chrome/Firefox; use `viewer = "pane"` or `options(rfia.viewer = "pane")` for the docked Viewer pane, or `"dialog"`) with live **Min / Max sliders**, **histogram**, **Auto 1–99% / Full / 0–255** presets, **Gamma & Colormap**, **zoom/pan**, live **`(x, y, raw_value / label_id)`** HUD, and **overlay toggles**:
   1. Single image or composed `fia_view()`
-  2. Workflow run (`fia_run_result`) with Step Indexer (`0: input` → `N`), scalar parameter chips, and Datatype Tabs (`Images`, `Tables`, `JSON / Lists`, `ROIs / Overlays`, `Vectors`)
+  2. **Live workflow tuning (`fia_inspect(wf, img)` or `fia_inspect(res)`):** Step Indexer (`0: input` → `N`), Datatype Tabs (`Images`, `Tables`, `JSON / Lists`, `ROIs / Overlays`, `Vectors`), and interactive widgets for every user-supplied atomic parameter (`num`, `int`, `lgl`, `enum`/`chr`, plus arithmetic/filter constants) with a **`This Step | All Steps`** toggle and a highlighted **`Run (Shift+Enter)`** button that re-runs ONLY affected downstream steps without blocking your R console! Retrieve tuned objects in R anytime via `fia_inspect_workflow()` / `fia_inspect_result()` (or click **Copy Workflow**).
   3. N-dimensional `data.table` (`fia_run_table()`) with auto-built dimension dropdowns + row stepper + adjacent ROI column toggles
 
 ---
 
-## 5. Saving Images & Disk-Backed Directory Organization
+## 6. Saving Images & Disk-Backed Directory Organization
 
 - **`.png`**: lossless 8-bit PNG (RGB/RGBA for multi-channel `fia_image`, 0/255 for `fia_mask`, Glasbey-colorized transparent-background RGBA for `fia_labels` preview).
 - **`.tif` / `.tiff`**: zero-dependency uncompressed baseline TIFF (5–10× faster than PNG, opens natively in ImageJ/Fiji) storing **bit-exact 32-bit IEEE floats** (`fia_image`) and **32-bit signed int ROI IDs** (`fia_labels`).
@@ -222,7 +250,7 @@ results/exp_01/
 
 ---
 
-## 6. Memory Management & Monitoring Primer
+## 7. Memory Management & Monitoring Primer
 
 Because an R External Pointer (`XPtr`) looks like ~56 bytes to R's garbage collector even when owning a multi-megabyte C++ buffer, `rfia` builds in **4 safeguards**:
 

@@ -2,19 +2,21 @@
 % Please edit documentation in R/update_tools.R
 \name{fia_schema}
 \alias{fia_schema}
-\title{Inspect the 5-Currency Schema of Any rfia Object, Result, Tool, or Workflow}
+\title{Inspect the 5-Currency Schema of Any rfia Object, data.table, Result, Tool, or Workflow}
 \usage{
 fia_schema(x)
 }
 \arguments{
-\item{x}{A \code{fia_workflow}, \code{fia_step_ref}, \code{fia_result}, \code{fia_image}, tool function/name, or R list.}
+\item{x}{A \code{fia_workflow}, \code{fia_step_ref}, \code{data.table}, \code{fia_result}, \code{fia_image}, tool function/name, or R list.}
 }
 \description{
 Works uniformly on:
 \itemize{
 \item A \code{fia_workflow}: returns a \code{data.table} of every step, its inferred output currency, and available \verb{$fields}.
 \item A \code{fia_step_ref} (\code{wf$als}): shows its inferred currency and available \verb{$fields}.
-\item A \code{fia_result} (e.g. \code{prof}, \code{als}) or any R/rfia object: returns a \code{data.table} of \verb{$field} names, currency tags, and sizes.
+\item A \code{data.table} / \code{data.frame}: shows every column's atomic type (\code{num}, \code{int}, \code{chr}, \code{lgl})
+AND inspects element \verb{[[1]]} of non-atomic list-columns (\verb{list<fia_image(1ch)>}, \verb{list<data.table>}, \verb{list<fia_roi_set>}).
+\item A \code{fia_result} (e.g. \code{prof}, \code{als}) or plain named list: returns \verb{$field} names, currency tags, and sizes.
 \item A \verb{fia_*} tool name or function: delegates to \code{fia_tool_info()}.
 }
 }

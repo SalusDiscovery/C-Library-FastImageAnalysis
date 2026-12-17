@@ -2,7 +2,7 @@
 % Please edit documentation in R/update_tools.R
 \name{fia_list_tools}
 \alias{fia_list_tools}
-\title{List Available fia::tools With 5-Currency Input/Output Signatures}
+\title{List Available fia::tools With Uniform R-Native 5-Currency Signatures}
 \usage{
 fia_list_tools(
   type = c("workflow", "all", "low_level"),
@@ -13,16 +13,15 @@ fia_list_tools(
 )
 }
 \arguments{
-\item{type}{Filter by tool category: \code{"workflow"} (default, ~112 workflow-ready tools),
-\code{"low_level"} (internal math/snap helpers), or \code{"all"} (every exposed tool).}
+\item{type}{Filter by tool category: \code{"workflow"} (default), \code{"low_level"} (internal math/patch helpers), or \code{"all"}.}
 
-\item{header}{Optional substring filter on source header (e.g. \code{"morphology"}, \code{"signal"}, \code{"roi"}, \code{"io"}).}
+\item{header}{Optional substring filter on source header (e.g. \code{"morphology"}, \code{"signal"}, \code{"geometry"}, \code{"blob_snap"}, \code{"io"}).}
 
 \item{accepts}{Optional filter for tools whose primary input accepts a given currency tag
-(e.g. \code{"vec:num"}, \code{"img:1ch"}, \code{"mask"}, \code{"labels"}, \code{"rois"}), OR pass an actual R object /
-\code{wf$step} reference (e.g. \code{fia_list_tools(accepts = prof$signal)} or \code{fia_list_tools(accepts = wf$prof$signal)}).}
+(e.g. \code{"vec<num>"}, \code{"fia_image"}, \code{"fia_mask"}, \code{"fia_labels"}, \code{"matrix(3x3)"}), OR pass an actual
+R object / \code{wf$step} reference (e.g. \code{fia_list_tools(accepts = wf$prof$signal)}).}
 
-\item{returns}{Optional substring filter on return currency tag (e.g. \code{"mask"}, \code{"labels"}, \code{"vec:num"}, \code{"img"}).}
+\item{returns}{Optional substring filter on return currency tag (e.g. \code{"fia_mask"}, \code{"matrix(3x3)"}, \code{"vec<num>"}).}
 
 \item{all}{Logical shortcut; if \code{TRUE}, overrides \code{type} to \code{"all"} and also includes \code{cpp_name}.}
 }
@@ -30,8 +29,8 @@ fia_list_tools(
 A \code{data.table} of matching tools with \code{r_name}, \code{header}, \code{inputs}, \code{returns}, and \code{type}.
 }
 \description{
-Shows all auto-discovered C++17 \code{fia::tools} and high-level \code{rfia} tools with
-typed input parameters (\verb{name<type=default>}) and expanded return structures
-(\verb{list\{field<type>, ...\}} or \code{dt(col1, col2, ...)}), making it immediately clear
-how outputs from one tool wire into inputs of the next.
+Shows all auto-discovered C++17 \code{fia::tools} and high-level \code{rfia} tools using
+copy-pasteable R-native \verb{name<type>} notation (\verb{fia_image(1ch)}, \verb{c(x,y)<num>},
+\verb{vec<num>}, \verb{matrix(3x3)<num>}, \verb{dt(x<num>, y<num>)}, \verb{opts<json = NULL>},
+\code{json(...)}, \code{list(...)}).
 }

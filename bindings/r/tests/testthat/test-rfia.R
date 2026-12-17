@@ -116,7 +116,7 @@ test_that("Core fia::tools filters, signal ALS/Warrick, edge/blob snap, and LfaC
   grad <- fia_compute_gradient_field_2d(img, sigma = 1.1)
   expect_s3_class(grad$gx, "fia_image")
   blob <- fia_snap_circle(img, center = c(58, 51), radius = 15, outward = TRUE,
-                          cfg = list(polarity = "start_dark"), precomputed_grad = grad)
+                          polarity = "start_dark")
   expect_true(isTRUE(blob$valid))
   expect_equal(blob$circle_radius, 22, tolerance = 1.5)
   expect_true(data.table::is.data.table(blob$contour_img))
@@ -427,4 +427,316 @@ test_that("Real image from test_data loads, splits channels, runs workflow & ins
   expect_true(file.exists(h_real) && file.info(h_real)$size > 10000)
 
   fia_release(img, ds_g, m, lbl)
+})
+
+test_that("Composable Homography (plain 3x3 matrix + fia_apply_homography), dumb snap tools, fia_opts, and R-native schema", {
+  # 1. Native 3x3 numeric matrix Homography (no opaque XPtr; solve(H) works directly!)
+  quad <- data.table::data.table(x = c(40, 180, 28, 192), y = c(32, 46, 184, 170))
+  H <- fia_homography_from_quad(quad, out_w = 101L, out_h = 101L)
+  expect_true(is.matrix(H) && identical(dim(H), c(3L, 3L)))
+  expect_s3_class(H, "fia_homography")
+  expect_equal(attr(H, "out_w"), 101L)
+  expect_equal(attr(H, "out_h"), 101L)
+
+  # Map corners & invert via base R solve(H)
+  tl <- fia_apply_homography(c(0, 0), H)
+  br <- fia_apply_homography(c(100, 100), H)
+  expect_equal(as.numeric(tl), c(40, 32), tolerance = 1e-3)
+  expect_equal(as.numeric(br), c(192, 170), tolerance = 1e-3)
+  H_inv <- solve(H)
+  back_tl <- fia_apply_homography(tl, H_inv)
+  expect_equal(as.numeric(back_tl), c(0, 0), tolerance = 1e-3)
+
+  # Render a perspective-tilted bright circle (R=24 at (54, 47) in rectified 101x101)
+  raw_mat <- matrix(60, nrow = 220, ncol = 220)
+  for (y in 0:219) {
+    for (x in 0:219) {
+      pr <- fia_homography_map(H_inv, c(x, y))
+      d <- 24 - sqrt((pr[1] - 54)^2 + (pr[2] - 47)^2)
+      raw_mat[y + 1L, x + 1L] <- 60 + 150 * 0.5 * (1 + tanh(d))
+    }
+  }
+  raw_img <- as_fia_image(raw_mat)
+  # Composable workflow: H -> fia_apply_homography(img, H) -> dumb fia_snap_blob_from_seed() -> map back!
+  wf_p <- fia_workflow("perspective_snap") +
+    fia_step("H",       fia_homography_from_quad(quad, out_w = 101L, out_h = 101L)) +
+    fia_step("warped",  fia_apply_homography(input, H)) +
+    fia_step("blob",    fia_snap_blob_from_seed(warped, c(50, 50), polarity = "start_light", max_spacing = 10)) +
+    fia_step("raw_pts", fia_apply_homography(blob$contour_img, H))
+  pres <- fia_run(wf_p, raw_img)
+  expect_true(isTRUE(pres$blob$valid))
+  expect_equal(as.numeric(pres$blob$centroid_img), c(54, 47), tolerance = 0.65)
+  expect_true(data.table::is.data.table(pres$raw_pts) && nrow(pres$raw_pts) > 10L)
+
+  # Also verify fia_apply_homography works on multi-channel RGB image, mask, labels & ROI
+  rgb_img <- fia_read_image(fia_example_image("cells"))
+  rgb_w <- fia_apply_homography(rgb_img, H)
+  expect_equal(fia_channels(rgb_w), c("r", "g", "b"))
+  expect_equal(as.integer(dim(rgb_w)["width"]), 101L)
+  m_raw <- fia_threshold_mask(raw_img, 140)
+  m_w <- fia_apply_homography(m_raw, H)
+  expect_s3_class(m_w, "fia_mask")
+  expect_equal(as.integer(dim(m_w)["width"]), 101L)
+  roi_rect <- fia_roi_rect(10, 10, 80, 80)
+  roi_mapped <- fia_apply_homography(roi_rect, H)
+  expect_equal(roi_mapped$kind, "polygon")
+  expect_equal(nrow(roi_mapped$points), 4L)
+
+  # 2. fia_opts() pre-filled validated options list & typo check
+  opt <- fia_opts(fia_snap_blob_from_seed, use_interior_guard = FALSE, max_spacing = 10)
+  expect_s3_class(opt, "fia_opts")
+  expect_false(opt$use_interior_guard)
+  expect_equal(opt$max_spacing, 10)
+  expect_error(fia_opts(fia_snap_blob_from_seed, bad_opt_name = 1), "Unknown option")
+  # Top-level explicit knob overrides opts!
+  b2 <- fia_snap_blob_from_seed(pres$warped, c(50, 50), polarity = "start_light", opts = opt)
+  expect_true(isTRUE(b2$valid))
+
+  # 3. Uniform R-native name<type> grammar + typed dt() + fia_schema(dt) list-column introspection
+  tl <- fia_list_tools()
+  lp_row <- tl[r_name == "fia_extract_line_profile"]
+  expect_true(grepl("c\\(x,y\\)<num>", lp_row$inputs))
+  expect_true(grepl("^json\\(", lp_row$returns))
+  bs_row <- tl[r_name == "fia_snap_blob_from_seed"]
+  expect_true(grepl("opts<json = NULL>", bs_row$inputs, fixed = TRUE))
+  expect_false(grepl("BlobSnapConfig", bs_row$inputs, fixed = TRUE))
+  expect_false(grepl("Homography|precomputed_grad", bs_row$inputs))
+
+  demo_dt <- data.table::data.table(
+    id = "S1",
+    score = 1.5,
+    img = list(raw_img),
+    pts = list(pres$raw_pts)
+  )
+  sc <- fia_schema(demo_dt)
+  expect_equal(sc[column == "id"]$type, "chr")
+  expect_equal(sc[column == "score"]$type, "num")
+  expect_equal(sc[column == "img"]$type, "list<fia_image(1ch)>")
+  expect_equal(sc[column == "pts"]$type, "list<data.table>")
+
+  fia_release(raw_img, pres, rgb_img, rgb_w, m_raw, m_w)
+})
+
+test_that("fia_view_tools(), fia_get_params(), fia_get_next() & live wf$. autocompletion work", {
+  wf <- fia_workflow("wire_demo") +
+    fia_step("g",      input$g) +
+    fia_step("blur",   fia_gaussian_blur_2d(g, sigma_x = 1.0)) +
+    fia_step("mask",   fia_threshold_mask(blur, 100)) +
+    fia_step("labels", fia_label_connected_components(mask)) +
+    fia_step("prof",   fia_extract_line_profile(g, p1 = c(5, 16), p2 = c(55, 16), band_width = 4)) +
+    fia_step("als",    fia_baseline_als(prof$signal, lambda = 1e3, p = 0.01)) +
+    fia_step("corr",   fia_snap_corridor_edges(g, guess_p0 = c(10, 10), guess_p1 = c(50, 10)))
+
+  # 1. Clean wf$<Tab> vs dot-filtered wf$.<Tab> (both "." and R's regex "^\\.")
+  dn_plain <- utils::.DollarNames(wf, "")
+  expect_true(all(c("input", "g", "blur", "mask", "labels", "prof", "als", "corr") %in% dn_plain))
+  expect_false(any(startsWith(dn_plain, ".")))
+
+  dn_dot_lit <- utils::.DollarNames(wf, ".")
+  dn_dot_rx  <- utils::.DollarNames(wf, "^\\.")
+  expect_equal(dn_dot_lit, dn_dot_rx)
+  expect_true(all(c(".for", ".next", ".img", ".mask", ".labels", ".vec") %in% dn_dot_rx))
+
+  # 2. wf$input$ and multi-level nested wf$corr$left$
+  expect_equal(utils::.DollarNames(wf$input, ""), c("r", "g", "b", "m"))
+  dn_left <- utils::.DollarNames(wf$corr$left, "")
+  expect_true(all(c("valid", "offset", "angle_deg", "p0_img", "p1_img", "edge_strength") %in% dn_left))
+
+  # 3. Currency-filtered 2-level completion: wf$.vec$ -> only als/prof -> $prof$ excludes band_samples<int>
+  dn_vec <- utils::.DollarNames(wf$.vec, "")
+  expect_true(all(c("als", "prof") %in% dn_vec))
+  expect_false("blur" %in% dn_vec)
+  expect_false("mask" %in% dn_vec)
+  dn_vec_prof <- utils::.DollarNames(wf$.vec$prof, "")
+  expect_setequal(dn_vec_prof, c("x", "y", "signal"))
+  expect_false("band_samples" %in% dn_vec_prof)
+
+  # 4. Tool+param filtered completion directly on wf$.for$
+  expect_true("fia_baseline_als" %in% utils::.DollarNames(wf$.for, "^fia_base"))
+  dn_for_x <- utils::.DollarNames(wf$.for$fia_baseline_als$x$prof, "")
+  expect_setequal(dn_for_x, c("x", "y", "signal"))
+
+  # 5. fia_get_params() console card + $ completion + config exclusion
+  p_als <- fia_get_params(wf, fia_baseline_als)
+  expect_s3_class(p_als, "fia_param_suggestions")
+  expect_true("x" %in% utils::.DollarNames(p_als, ""))
+  expect_setequal(utils::.DollarNames(p_als$x$prof, ""), c("x", "y", "signal"))
+  p_txt <- paste(capture.output(print(p_als)), collapse = "\n")
+  expect_true(grepl("prof\\$signal", p_txt))
+  expect_true(grepl("fia_step\\(", p_txt))
+
+  p_meas <- fia_get_params(wf, fia_measure_regions)
+  expect_true("labels" %in% utils::.DollarNames(p_meas$labels, ""))
+  expect_true(all(c("blur", "g", "input") %in% utils::.DollarNames(p_meas$img, "")))
+
+  # opts<json> config params must NOT match unrelated json results like prof/als
+  p_snap <- fia_get_params(wf, fia_snap_blob_from_seed)
+  expect_equal(length(utils::.DollarNames(p_snap$opts, "")), 0L)
+
+  # 6. Polymorphic fia_get_next()
+  nxt_prof <- fia_get_next(fia_extract_line_profile)
+  expect_true("fia_baseline_als" %in% nxt_prof$r_name)
+  expect_true("fia_find_peaks_window_auc" %in% nxt_prof$r_name)
+
+  nxt_H <- fia_get_next(fia_homography_from_quad)
+  expect_true("fia_apply_homography" %in% nxt_H$r_name)
+  expect_true("fia_homography_map" %in% nxt_H$r_name)
+
+  nxt_sig <- fia_get_next(wf$prof$signal)
+  expect_true("fia_baseline_als" %in% nxt_sig$r_name)
+
+  wf_lbl <- fia_workflow("lbl_only") +
+    fia_step("g", input$g) +
+    fia_step("m", fia_threshold_mask(g, 100)) +
+    fia_step("l", fia_label_connected_components(m))
+  nxt_wf <- fia_get_next(wf_lbl)
+  expect_true("fia_measure_regions" %in% nxt_wf$r_name)
+  expect_true("fia_measure_regions" %in% utils::.DollarNames(wf_lbl$.next, ""))
+
+  # 7. Runtime prefix stripping: wf$input$g, wf$.img$g, wf$.vec$prof$signal, wf$.for$...$prof$signal
+  wf_tab <- fia_workflow("tab_exec") +
+    fia_step("g",    wf$input$g) +
+    fia_step("blur", fia_gaussian_blur_2d(wf$.img$g, sigma_x = 1.0)) +
+    fia_step("prof", fia_extract_line_profile(wf$.img$blur, p1 = c(5, 16), p2 = c(55, 16), band_width = 4)) +
+    fia_step("als",  fia_baseline_als(wf$.for$fia_baseline_als$x$prof$signal, lambda = 1e3, p = 0.01)) +
+    fia_step("pks",  fia_find_peaks_window_auc(wf$.vec$als$corrected, win_width = 7L))
+
+  img <- fia_read_image(fia_example_image("cells"))
+  r_tab <- fia_run(wf_tab, img)
+  expect_true(inherits(r_tab$g, "fia_image"))
+  expect_true(inherits(r_tab$blur, "fia_image"))
+  expect_true(length(r_tab$als$corrected) > 10L)
+  expect_true(data.table::is.data.table(r_tab$pks))
+
+  # 8. fia_view_tools() HTML5 generation (standalone, header filter, and wf = wf mode)
+  html_path <- fia_view_tools(open = FALSE)
+  expect_true(file.exists(html_path))
+  html_txt <- paste(readLines(html_path, warn = FALSE), collapse = "\n")
+  expect_true(grepl("<!DOCTYPE html>", html_txt, fixed = TRUE))
+  expect_true(grepl("fia_baseline_als", html_txt, fixed = TRUE))
+  expect_true(grepl("BlobSnapConfig", html_txt, fixed = TRUE))
+
+  html_wf <- fia_view_tools(header = "signal", wf = wf, open = FALSE)
+  expect_true(file.exists(html_wf))
+  html_wf_txt <- paste(readLines(html_wf, warn = FALSE), collapse = "\n")
+  expect_true(grepl("wire_demo", html_wf_txt, fixed = TRUE))
+  expect_true(grepl("prof\\$signal", html_wf_txt))
+  expect_true(grepl("signal.hpp", html_wf_txt, fixed = TRUE))
+
+  unlink(c(html_path, html_wf))
+  fia_release(img, r_tab)
+
+  # 9. Bundled illustrated tutorial PDF via fia_tutorial(open = FALSE)
+  pdf_path <- fia_tutorial(open = FALSE)
+  expect_true(file.exists(pdf_path))
+  expect_gt(file.info(pdf_path)$size, 100000)
+  hdr <- rawToChar(readBin(pdf_path, what = "raw", n = 5L))
+  expect_equal(hdr, "%PDF-")
+})
+
+test_that("fia_inspect(wf, img) live parameter extraction, AST mutation, and httpuv server work", {
+  feats <- fia_features() + fia_feat_shape(c("area", "circularity"))
+  wf <- fia_workflow("live_tune") +
+    fia_step("g",       input$g) +
+    fia_step("blur",    fia_gaussian_blur_2d(g, sigma_x = 1.2)) +
+    fia_step("thresh",  fia_compute_otsu_threshold(blur) * 0.90) +
+    fia_step("raw_msk", fia_threshold_mask(blur, thresh)) +
+    fia_step("opened",  fia_morph_open_mask(raw_msk, radius = 2L, shape = "disk")) +
+    fia_step("labels",  fia_label_connected_components(opened)) +
+    fia_step("tbl",     fia_measure_regions(input, labels, features = feats)) +
+    fia_step("keep_id", tbl[area >= 150 & circularity >= 0.65]$label_id) +
+    fia_step("good",    fia_filter_labels(labels, keep_id, relabel = TRUE))
+
+  # 1. AST extraction finds ONLY user-supplied atomic literals (skips g, blur, thresh, feats)
+  tps <- rfia:::.fia_build_workflow_tunables(wf)
+  by_step <- split(tps, vapply(tps, function(x) x$step_id, character(1)))
+  expect_null(by_step[["g"]])
+  expect_null(by_step[["raw_msk"]])
+  expect_null(by_step[["labels"]])
+  expect_null(by_step[["tbl"]])
+
+  expect_equal(length(by_step$blur), 1L)
+  expect_equal(by_step$blur[[1L]]$name, "sigma_x")
+  expect_equal(by_step$blur[[1L]]$kind, "num")
+  expect_equal(by_step$blur[[1L]]$value, 1.2)
+
+  expect_equal(length(by_step$thresh), 1L)
+  expect_equal(by_step$thresh[[1L]]$value, 0.90)
+
+  expect_equal(length(by_step$opened), 2L)
+  expect_equal(by_step$opened[[1L]]$name, "radius")
+  expect_equal(by_step$opened[[1L]]$kind, "int")
+  expect_equal(by_step$opened[[2L]]$name, "shape")
+  expect_equal(by_step$opened[[2L]]$kind, "enum")
+  expect_true(all(c("disk", "box", "cross") %in% unlist(by_step$opened[[2L]]$choices)))
+
+  expect_equal(length(by_step$keep_id), 2L)
+  expect_equal(by_step$keep_id[[1L]]$name, "area >=")
+  expect_equal(by_step$keep_id[[1L]]$value, 150)
+  expect_equal(by_step$keep_id[[2L]]$name, "circularity >=")
+  expect_equal(by_step$keep_id[[2L]]$value, 0.65)
+
+  expect_equal(length(by_step$good), 1L)
+  expect_equal(by_step$good[[1L]]$name, "relabel")
+  expect_equal(by_step$good[[1L]]$kind, "lgl")
+  expect_true(by_step$good[[1L]]$value)
+
+  # 2. Static workflow inspection directly from wf + img
+  img <- fia_read_image(fia_example_image("cells"))
+  expect_error(fia_inspect(wf, open = FALSE), "input")
+  html_static <- fia_inspect(wf, img, live = FALSE, open = FALSE)
+  expect_true(file.exists(html_static))
+  unlink(html_static)
+
+  # 3. Live httpuv server round-trip: batched update, cached upstream reuse, error recovery, reset, zero leaks
+  skip_if_not_installed("httpuv")
+  res0 <- fia_run(wf, img)
+  gc(FALSE)
+  mem_before <- fia_mem_stats()$live_handles
+
+  url <- fia_inspect(res0, live = TRUE, open = FALSE)
+  expect_true(grepl("^http://127\\.0\\.0\\.1:[0-9]+/$", url))
+
+  # Update opened$radius (2 -> 3) and opened$shape ("disk" -> "box"): steps 1..4 MUST stay cached!
+  upd_resp <- rfia:::.fia_live_handle_update(list(
+    list(step_id = "opened", param_id = "p1", value = 3L, kind = "int"),
+    list(step_id = "opened", param_id = "p2", value = "box", kind = "enum")
+  ))
+  expect_true(isTRUE(upd_resp$ok))
+  recomp <- unlist(upd_resp$recomputed_steps)
+  expect_true("opened" %in% recomp)
+  expect_true("good" %in% recomp)
+  expect_false("g" %in% recomp)
+  expect_false("blur" %in% recomp)
+  expect_false("thresh" %in% recomp)
+  expect_true(grepl('radius = 3L, shape = "box"', upd_resp$workflow_code, fixed = TRUE))
+
+  wf_tuned <- fia_inspect_workflow()
+  res_tuned <- fia_inspect_result()
+  expect_s3_class(wf_tuned, "fia_workflow")
+  expect_s3_class(res_tuned, "fia_run_result")
+  expect_true(grepl('shape = "box"', unclass(wf_tuned)$steps[[5L]]$expr_text, fixed = TRUE))
+
+  # Invalid parameter causes clean error without clobbering tuned state
+  bad_resp <- rfia:::.fia_live_handle_update(list(
+    list(step_id = "opened", param_id = "p2", value = "not_a_real_shape", kind = "enum")
+  ))
+  expect_false(isTRUE(bad_resp$ok))
+  expect_true(nzchar(bad_resp$error))
+  expect_true(grepl('shape = "box"', unclass(fia_inspect_workflow())$steps[[5L]]$expr_text, fixed = TRUE))
+
+  # Multiple successive updates + reset must not leak C++ handles
+  for (rad in c(1L, 4L, 2L)) {
+    r_loop <- rfia:::.fia_live_handle_update(list(
+      list(step_id = "opened", param_id = "p1", value = rad, kind = "int")
+    ))
+    expect_true(isTRUE(r_loop$ok))
+  }
+  rst <- rfia:::.fia_live_handle_reset()
+  expect_true(isTRUE(rst$ok))
+  expect_true(grepl('shape = "disk"', rst$workflow_code, fixed = TRUE))
+  expect_lte(fia_mem_stats()$live_handles, mem_before)
+
+  expect_true(fia_inspect_stop(quiet = TRUE))
+  fia_release(img, res0)
 })

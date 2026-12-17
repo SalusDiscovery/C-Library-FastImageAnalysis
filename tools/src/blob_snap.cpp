@@ -1666,12 +1666,45 @@ void evaluateClosedBSpline(const std::vector<Point2f>& control_points,
     }
 }
 
-BlobSnapResult snapBlobFromSeed(const ImageF32& img,
+namespace {
+
+// Make blob snapping invariant to image intensity scale ([0..1] float, [0..255] 8-bit, [0..65535] 16-bit).
+// Zero-copy pass-through for standard [0..255]-scale images.
+const ImageF32& normalizeBlobImgForSnap(const ImageF32& img, ImageF32& owned_scaled) {
+    if (img.empty()) return img;
+    const size_t n = img.data.size();
+    const size_t step = std::max<size_t>(1, n / 20000);
+    float mn = img.data[0];
+    float mx = img.data[0];
+    for (size_t i = 0; i < n; i += step) {
+        const float v = img.data[i];
+        if (std::isfinite(v)) {
+            if (v < mn) mn = v;
+            if (v > mx) mx = v;
+        }
+    }
+    const float dyn = mx - mn;
+    if (dyn > 1e-6f && (dyn <= 2.5f || dyn > 512.0f)) {
+        owned_scaled = ImageF32(img.width, img.height, 0.0f);
+        const float inv = 255.0f / dyn;
+        for (size_t i = 0; i < n; ++i) {
+            owned_scaled.data[i] = (img.data[i] - mn) * inv;
+        }
+        return owned_scaled;
+    }
+    return img;
+}
+
+} // namespace
+
+BlobSnapResult snapBlobFromSeed(const ImageF32& img_in,
                                 Point2f seed,
-                                const BlobSnapConfig& cfg,
-                                const Homography3x3* H,
-                                const GradientField2D* precomputed_grad) {
-    if (img.empty()) return {};
+                                const BlobSnapConfig& cfg) {
+    if (img_in.empty()) return {};
+    ImageF32 scaled_buf;
+    const ImageF32& img = normalizeBlobImgForSnap(img_in, scaled_buf);
+    const Homography3x3* H = nullptr;
+    const GradientField2D* precomputed_grad = nullptr;
     const float roi_rad = std::max(cfg.min_radius + 4.0f, cfg.max_radius);
     const Rect roi = computePaddedCircleROI(img, seed, roi_rad, 8.0f, H);
     GradientField2D owned_field;
@@ -1704,13 +1737,15 @@ BlobSnapResult snapBlobFromSeed(const ImageF32& img,
                                  true, false, sw.hit_max_radius, cfg, ep, model, H);
 }
 
-BlobSnapResult snapBlobFromCircle(const ImageF32& img,
+BlobSnapResult snapBlobFromCircle(const ImageF32& img_in,
                                   Point2f center,
                                   float radius,
-                                  const BlobSnapConfig& cfg,
-                                  const Homography3x3* H,
-                                  const GradientField2D* precomputed_grad) {
-    if (img.empty() || radius <= 1.0f) return {};
+                                  const BlobSnapConfig& cfg) {
+    if (img_in.empty() || radius <= 1.0f) return {};
+    ImageF32 scaled_buf;
+    const ImageF32& img = normalizeBlobImgForSnap(img_in, scaled_buf);
+    const Homography3x3* H = nullptr;
+    const GradientField2D* precomputed_grad = nullptr;
     const bool outward = cfg.outward;
     const float roi_rad = outward ? std::max(radius + 8.0f, cfg.max_radius) : (radius + 4.0f);
     const Rect roi = computePaddedCircleROI(img, center, roi_rad, 8.0f, H);
@@ -1753,12 +1788,14 @@ BlobSnapResult snapBlobFromCircle(const ImageF32& img,
                                  false, sw.recentered, false, cfg, ep, model, H);
 }
 
-BlobSnapResult snapBlobFromContour(const ImageF32& img,
+BlobSnapResult snapBlobFromContour(const ImageF32& img_in,
                                    const std::vector<Point2f>& init_contour,
-                                   const BlobSnapConfig& cfg,
-                                   const Homography3x3* H,
-                                   const GradientField2D* precomputed_grad) {
-    if (img.empty() || init_contour.size() < 3) return {};
+                                   const BlobSnapConfig& cfg) {
+    if (img_in.empty() || init_contour.size() < 3) return {};
+    ImageF32 scaled_buf;
+    const ImageF32& img = normalizeBlobImgForSnap(img_in, scaled_buf);
+    const Homography3x3* H = nullptr;
+    const GradientField2D* precomputed_grad = nullptr;
     float area = 0.0f, perim = 0.0f;
     Point2f centroid = {};
     computePolygonMetrics(init_contour, area, perim, centroid);
@@ -1794,42 +1831,27 @@ BlobSnapResult snapBlobFromContour(const ImageF32& img,
 
 BlobSnapResult snapBlobFromBox(const ImageF32& img,
                                const Rect& roi,
-                               const BlobSnapConfig& cfg,
-                               const Homography3x3* H,
-                               const GradientField2D* precomputed_grad) {
+                               const BlobSnapConfig& cfg) {
     if (img.empty() || roi.empty()) return {};
     const float x0 = static_cast<float>(roi.x);
     const float y0 = static_cast<float>(roi.y);
     const float x1 = static_cast<float>(roi.x + roi.width);
     const float y1 = static_cast<float>(roi.y + roi.height);
     const std::vector<Point2f> box = {{x0, y0}, {x1, y0}, {x1, y1}, {x0, y1}};
-    return snapBlobFromContour(img, box, cfg, H, precomputed_grad);
+    return snapBlobFromContour(img, box, cfg);
 }
 
 BlobSnapResult snapCircle(const ImageF32& img,
                           Point2f center,
                           float radius,
                           bool outward,
-                          BlobSnapConfig cfg,
-                          const Homography3x3* H,
-                          const GradientField2D* precomputed_grad) {
+                          BlobSnapConfig cfg) {
     cfg.shape = BlobShapeConstraint::Circular;
     cfg.outward = outward;
     if (outward && radius <= 1.0f) {
-        return snapBlobFromSeed(img, center, cfg, H, precomputed_grad);
+        return snapBlobFromSeed(img, center, cfg);
     }
-    return snapBlobFromCircle(img, center, radius, cfg, H, precomputed_grad);
-}
-
-BlobSnapResult snapBlobFromSeedInQuad(const ImageF32& img,
-                                      const std::array<Point2f, 4>& quad_tl_tr_bl_br,
-                                      Point2f seed_rect,
-                                      const BlobSnapConfig& cfg,
-                                      float rect_w,
-                                      float rect_h) {
-    const Homography3x3 H = Homography3x3::fromRectToQuad(quad_tl_tr_bl_br, rect_w, rect_h);
-    if (!H.valid) return {};
-    return snapBlobFromSeed(img, seed_rect, cfg, &H);
+    return snapBlobFromCircle(img, center, radius, cfg);
 }
 
 } // namespace tools

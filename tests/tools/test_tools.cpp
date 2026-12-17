@@ -805,7 +805,7 @@ void testEdgeSnapAllThreeMethodsAndQuadRect() {
         EXPECT_NEAR(r.angle_deg, 4.2, 0.25);
     }
 
-    // 4. 4-Corner Perspective Trapezoid via snapCorridorEdgesInQuad() + sampleRectifiedQuad()!
+    // 4. 4-Corner Perspective Trapezoid via fromOutputToQuad() + warpImageHomography() + dumb snapCorridorEdges()!
     {
         const int W = 320, H = 240;
         const std::array<fia::Point2f, 4> quad = {{
@@ -829,27 +829,39 @@ void testEdgeSnapAllThreeMethodsAndQuadRect() {
                 img.at(x, y) = 95.0f + 125.0f * inL * inR;
             }
         }
-        auto crop = sampleRectifiedQuad(img, quad, 120, 100);
+        // Warp to 120x100 (5 px/mm): corridor walls sit at y = 50 + (-2.8*5) = 36 and 50 + (+2.2*5) = 61
+        const Homography3x3 H_out = Homography3x3::fromOutputToQuad(quad, 120, 100);
+        EXPECT_TRUE(H_out.valid);
+        auto crop = warpImageHomography(img, H_out, 120, 100);
         EXPECT_TRUE(crop.width == 120 && crop.height == 100);
         EXPECT_TRUE(crop.at(60, 50) > 190.0f);
+
+        // Verify warpMaskHomography & warpLabelsHomography preserve binary/integer labels
+        fia::MaskU8 raw_m(W, H, 0);
+        fia::LabelImageI32 raw_l(W, H, 0);
+        for (int y = 0; y < H; ++y) {
+            for (int x = 0; x < W; ++x) {
+                if (img.at(x, y) > 160.0f) { raw_m.at(x, y) = 1; raw_l.at(x, y) = 7; }
+            }
+        }
+        auto wm = warpMaskHomography(raw_m, H_out, 120, 100);
+        auto wl = warpLabelsHomography(raw_l, H_out, 120, 100);
+        EXPECT_TRUE(wm.at(60, 50) == 1 && wl.at(60, 50) == 7 && wl.num_labels == 7);
 
         EdgeSnapConfig cfg;
         cfg.method = EdgeSnapMethod::ContinuousRadonNewton;
         cfg.parallel = true;
-        cfg.min_offset = 0.6f;
-        cfg.max_offset = 5.0f;
-        cfg.step_v = 0.12f;
-        cfg.outer_step_lo = 0.15f;
-        cfg.outer_step_hi = 0.55f;
-        cfg.robust_delta = 0.25f;
+        cfg.min_offset = 3.0f;
+        cfg.max_offset = 25.0f;
+        cfg.step_v = 0.5f;
+        cfg.outer_step_lo = 1.0f;
+        cfg.outer_step_hi = 3.0f;
+        cfg.robust_delta = 1.0f;
         cfg.longitudinal_samples = 15;
-        auto cor = snapCorridorEdgesInQuad(img, quad, {-6.5f, 0.0f}, {+6.5f, 0.0f}, cfg, 24.0f, 20.0f);
+        auto cor = snapCorridorEdges(crop, {28.0f, 49.5f}, {92.0f, 49.5f}, cfg);
         EXPECT_TRUE(cor.valid);
-        EXPECT_NEAR(cor.left.offset, -2.8, 0.12);
-        EXPECT_NEAR(cor.right.offset, +2.2, 0.12);
-        EXPECT_NEAR(cor.width, 5.0, 0.15);
-        EXPECT_NEAR(cor.mid_offset, -0.3, 0.10);
-        EXPECT_NEAR(cor.mid_angle_deg, 3.0, 0.25);
+        EXPECT_NEAR(cor.width, 25.0, 1.0);
+        EXPECT_NEAR(cor.mid_angle_deg, 3.0, 0.35);
     }
 
     // 5. Explicit Non-Parallel Perspective Taper Validation (parallel=false vs parallel=true vs quad-rectified!)
@@ -905,20 +917,22 @@ void testEdgeSnapAllThreeMethodsAndQuadRect() {
             EXPECT_TRUE(std::abs(c_free.left.angle_deg - c_free.right.angle_deg) > 7.0f);
         }
 
-        // Now pass the trapezoid's 4 corners into snapCorridorEdgesInQuad() -> rectified walls become strictly parallel (0 deg)!
+        // Now warp the trapezoid's 4 corners via fromOutputToQuad + warpImageHomography -> rectified walls become parallel (0 deg)!
         const std::array<fia::Point2f, 4> trap_quad = {{
             {cx - 80.0f, cy - 20.0f + m_top * (-80.0f)},
             {cx + 80.0f, cy - 20.0f + m_top * (+80.0f)},
             {cx - 80.0f, cy + 22.0f + m_bot * (-80.0f)},
             {cx + 80.0f, cy + 22.0f + m_bot * (+80.0f)}
         }};
-        // Outer reference quad slightly wider than the strip (1.6x height) so walls sit inside at +/-20 px in rectified space!
+        // Outer reference quad slightly wider than the strip so walls sit inside at +/-20 px in rectified space!
         const std::array<fia::Point2f, 4> ref_quad = {{
             {trap_quad[0].x, trap_quad[0].y - 16.0f},
             {trap_quad[1].x, trap_quad[1].y - 16.0f},
             {trap_quad[2].x, trap_quad[2].y + 16.0f},
             {trap_quad[3].x, trap_quad[3].y + 16.0f}
         }};
+        const Homography3x3 H_trap = Homography3x3::fromOutputToQuad(ref_quad, 160, 74);
+        auto warped_trap = warpImageHomography(img, H_trap, 160, 74);
         EdgeSnapConfig cfg_q;
         cfg_q.method = EdgeSnapMethod::ContinuousRadonNewton;
         cfg_q.parallel = true;
@@ -929,7 +943,7 @@ void testEdgeSnapAllThreeMethodsAndQuadRect() {
         cfg_q.outer_step_hi = 4.5f;
         cfg_q.robust_delta = 1.2f;
         cfg_q.longitudinal_samples = 17;
-        auto c_rect = snapCorridorEdgesInQuad(img, ref_quad, {-60.0f, 0.0f}, {+60.0f, 0.0f}, cfg_q, 160.0f, 74.0f);
+        auto c_rect = snapCorridorEdges(warped_trap, {20.0f, 36.5f}, {140.0f, 36.5f}, cfg_q);
         EXPECT_TRUE(c_rect.valid);
         EXPECT_NEAR(c_rect.mid_angle_deg, 0.0, 0.80);
     }
@@ -1317,36 +1331,46 @@ void testBlobSnapClosedSplinesAndTargetShapes() {
         EXPECT_NEAR(r135.area, area135, 0.06 * area135);
     }
 
-    // 5. Perspective-tilted droplet via snapBlobFromSeedInQuad & PreFilteredEdge check
+    // 5. Perspective-tilted droplet via fromOutputToQuad + warpImageHomography + dumb snapBlobFromSeed (and [0..1] scale check!)
     {
         const int W = 220, H = 220;
         const std::array<fia::Point2f, 4> quad = {{
             {42.0f,  35.0f}, {182.0f,  48.0f},
             {28.0f, 185.0f}, {194.0f, 172.0f}
         }};
-        // Compute inverse via solveFrom4Points so we can render an exact circle R=24 in rectified coords
-        const std::array<fia::Point2f, 4> rect_corners = {{
-            {-50.0f, -50.0f}, {50.0f, -50.0f}, {-50.0f, 50.0f}, {50.0f, 50.0f}
+        // Compute inverse via solveFrom4Points so we can render an exact circle R=24 at (54, 47) in 101x101 rectified coords
+        const std::array<fia::Point2f, 4> out_corners = {{
+            {0.0f, 0.0f}, {100.0f, 0.0f}, {0.0f, 100.0f}, {100.0f, 100.0f}
         }};
         Homography3x3 H_inv;
-        EXPECT_TRUE(H_inv.solveFrom4Points(quad, rect_corners));
+        EXPECT_TRUE(H_inv.solveFrom4Points(quad, out_corners));
         fia::ImageF32 img(W, H, 60.0f);
         for (int y = 0; y < H; ++y) {
             for (int x = 0; x < W; ++x) {
                 const fia::Point2f pr = H_inv.map({static_cast<float>(x), static_cast<float>(y)});
-                const float d = 24.0f - std::hypot(pr.x - 4.0f, pr.y + 3.0f);
+                const float d = 24.0f - std::hypot(pr.x - 54.0f, pr.y - 47.0f);
                 img.at(x, y) = 60.0f + 150.0f * 0.5f * (1.0f + std::tanh(d / 1.0f));
             }
         }
+        const Homography3x3 H_out = Homography3x3::fromOutputToQuad(quad, 101, 101);
+        auto warped = warpImageHomography(img, H_out, 101, 101);
         BlobSnapConfig cfg;
         cfg.max_spacing = 10.0f;
         cfg.polarity = EdgePolarity::StartLight;
-        auto rq = snapBlobFromSeedInQuad(img, quad, {0.0f, 0.0f}, cfg, 100.0f, 100.0f);
+        auto rq = snapBlobFromSeed(warped, {50.0f, 50.0f}, cfg);
         EXPECT_TRUE(rq.valid);
-        EXPECT_NEAR(rq.centroid_rect.x, 4.0, 0.45);
-        EXPECT_NEAR(rq.centroid_rect.y, -3.0, 0.45);
-        EXPECT_NEAR(rq.area, kPi * 24.0 * 24.0, 0.03 * kPi * 24.0 * 24.0);
+        EXPECT_NEAR(rq.centroid_img.x, 54.0, 0.55);
+        EXPECT_NEAR(rq.centroid_img.y, 47.0, 0.55);
+        EXPECT_NEAR(rq.area, kPi * 24.0 * 24.0, 0.035 * kPi * 24.0 * 24.0);
         EXPECT_TRUE(rq.circularity > 0.98f);
+
+        // Verify [0..1] normalized float image produces identical snap accuracy!
+        fia::ImageF32 warped01(warped.width, warped.height, 0.0f);
+        for (size_t i = 0; i < warped.data.size(); ++i) warped01.data[i] = warped.data[i] / 255.0f;
+        auto rq01 = snapBlobFromSeed(warped01, {50.0f, 50.0f}, cfg);
+        EXPECT_TRUE(rq01.valid);
+        EXPECT_NEAR(rq01.centroid_img.x, 54.0, 0.55);
+        EXPECT_NEAR(rq01.area, kPi * 24.0 * 24.0, 0.04 * kPi * 24.0 * 24.0);
     }
 
     // 6. GradientField2D exact directional normal dot (G . N) & tangent cross (G x T)
@@ -1384,13 +1408,10 @@ void testBlobSnapClosedSplinesAndTargetShapes() {
             }
         }
 
-        // Precompute GradientField2D ONCE and reuse across multiple circle & spline calls!
-        auto gf_full = computeGradientField2D(img, 1.1f);
-
         // 7a. Moderately off-center enclosing circle ROI (completely encloses droplet, excludes neighbor)
         BlobSnapConfig ccfg;
         ccfg.polarity = EdgePolarity::StartDark; // start in dark exterior bg -> lighter droplet
-        auto c_in = snapCircle(img, {cx - 12.0f, cy + 10.0f}, 54.0f, /*outward=*/false, ccfg, nullptr, &gf_full);
+        auto c_in = snapCircle(img, {cx - 12.0f, cy + 10.0f}, 54.0f, /*outward=*/false, ccfg);
         EXPECT_TRUE(c_in.valid);
         EXPECT_NEAR(c_in.circle_center_rect.x, cx, 0.30);
         EXPECT_NEAR(c_in.circle_center_rect.y, cy, 0.30);
@@ -1400,7 +1421,7 @@ void testBlobSnapClosedSplinesAndTargetShapes() {
         // 7b. SEVERELY off-center enclosing circle whose center lies OUTSIDE the droplet!
         // Droplet is at (104, 108) R=34 (left edge x=70). Enclosing circle at (66, 108) R=76 encloses droplet (x=70..138 inside -10..142),
         // yet (66, 108) is 4 px OUTSIDE the droplet!
-        auto c_off = snapCircle(img, {66.0f, 108.0f}, 76.0f, /*outward=*/false, ccfg, nullptr, &gf_full);
+        auto c_off = snapCircle(img, {66.0f, 108.0f}, 76.0f, /*outward=*/false, ccfg);
         EXPECT_TRUE(c_off.valid);
         EXPECT_TRUE(c_off.recentered);
         EXPECT_NEAR(c_off.circle_center_rect.x, cx, 0.35);

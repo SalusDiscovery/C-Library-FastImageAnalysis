@@ -350,7 +350,7 @@ plot.fia_view <- function(x, ...) {
   r <- .fia_to_raster(x$img, zlim = x$zlim, gamma = x$gamma, palette = x$palette, max_dim = x$max_dim)
   w <- r$width
   h <- r$height
-  op <- graphics::par(mar = c(3.5, 3.5, if (!is.null(x$main)) 2.5 else 1.2, 1.0))
+  op <- graphics::par(mar = c(3.5, 3.5, if (!is.null(x$main)) 2.8 else 1.2, 1.0))
   on.exit(graphics::par(op), add = TRUE)
 
   graphics::plot.new()
@@ -364,7 +364,8 @@ plot.fia_view <- function(x, ...) {
   graphics::axis(1)
   graphics::axis(2)
   graphics::box()
-  graphics::title(main = x$main, xlab = "x (px)", ylab = "y (px)", line = 2.2)
+  if (!is.null(x$main)) graphics::title(main = x$main, line = 1.1)
+  graphics::title(xlab = "x (px)", ylab = "y (px)", line = 2.2)
   invisible(x)
 }
 

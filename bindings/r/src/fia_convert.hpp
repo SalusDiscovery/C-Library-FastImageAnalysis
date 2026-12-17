@@ -377,9 +377,52 @@ inline Rcpp::LogicalVector vec_bool_to_r(const std::vector<bool>& v) {
     return out;
 }
 
-inline const fia::tools::Homography3x3* opt_homography_ptr(SEXP x) {
-    if (Rf_isNull(x)) return nullptr;
-    return &deref_raw_handle<fia::tools::Homography3x3>(x, "fia_homography");
+inline Rcpp::NumericMatrix homography_to_r(const fia::tools::Homography3x3& h,
+                                           int out_w = 0,
+                                           int out_h = 0) {
+    Rcpp::NumericMatrix m(3, 3);
+    for (int r = 0; r < 3; ++r) {
+        for (int c = 0; c < 3; ++c) m(r, c) = h.h[r * 3 + c];
+    }
+    m.attr("class") = Rcpp::CharacterVector::create("fia_homography", "matrix", "array");
+    m.attr("valid") = h.valid;
+    if (out_w > 0) m.attr("out_w") = out_w;
+    if (out_h > 0) m.attr("out_h") = out_h;
+    return m;
+}
+
+inline fia::tools::Homography3x3 homography_from_r(SEXP x) {
+    if (TYPEOF(x) == EXTPTRSXP && Rf_inherits(x, "fia_homography")) {
+        return deref_raw_handle<fia::tools::Homography3x3>(x, "fia_homography");
+    }
+    if (Rf_isMatrix(x)) {
+        Rcpp::NumericMatrix m(x);
+        if (m.nrow() != 3 || m.ncol() != 3) {
+            Rcpp::stop("Homography matrix must be 3x3, got %dx%d", m.nrow(), m.ncol());
+        }
+        fia::tools::Homography3x3 H;
+        for (int r = 0; r < 3; ++r) {
+            for (int c = 0; c < 3; ++c) H.h[r * 3 + c] = m(r, c);
+        }
+        H.valid = true;
+        return H;
+    }
+    Rcpp::stop("Expected a 3x3 numeric matrix (fia_homography)");
+}
+
+struct HomographyBorrow {
+    fia::tools::Homography3x3 owned;
+    bool has_value = false;
+    const fia::tools::Homography3x3* ptr() const { return has_value ? &owned : nullptr; }
+};
+
+inline HomographyBorrow borrow_opt_homography(SEXP x) {
+    HomographyBorrow b;
+    if (!Rf_isNull(x)) {
+        b.owned = homography_from_r(x);
+        b.has_value = true;
+    }
+    return b;
 }
 
 inline const fia::tools::GradientField2D* opt_grad_ptr(SEXP x) {

@@ -7,12 +7,12 @@
 fia_homography_from_4pts(src_pts, dst_pts)
 }
 \arguments{
-\item{src_pts}{4 source points (data.frame/matrix with x, y).}
+\item{src_pts}{4 source points \verb{dt(x<num>, y<num>)[4]} or 4x2 numeric matrix.}
 
-\item{dst_pts}{4 destination points (data.frame/matrix with x, y).}
+\item{dst_pts}{4 destination points \verb{dt(x<num>, y<num>)[4]} or 4x2 numeric matrix.}
 }
 \value{
-A \code{fia_homography} C++ handle.
+A 3x3 numeric matrix (\code{fia_homography}, \verb{matrix(3x3)<num>}).
 }
 \description{
 Solve a 3x3 Projective Homography from 4 Point Correspondences (DLT)

@@ -2,48 +2,6 @@
 #include "generated_convert.hpp"
 
 // [[Rcpp::export]]
-Rcpp::List fia_snap_blob_from_seed(SEXP img, SEXP seed, SEXP cfg = R_NilValue, SEXP H = R_NilValue, SEXP precomputed_grad = R_NilValue) {
-    auto _b_img = fia_r::borrow_image_f32(img, "img");
-    auto _res = fia::tools::snapBlobFromSeed(_b_img.ref(), fia_r::point2f_from_r(seed), fia_r::blob_snap_config_from_r(cfg), fia_r::opt_homography_ptr(H), fia_r::opt_grad_ptr(precomputed_grad));
-    return fia_r::blob_snap_result_to_r(_res);
-}
-
-// [[Rcpp::export]]
-Rcpp::List fia_snap_blob_from_circle(SEXP img, SEXP center, double radius, SEXP cfg = R_NilValue, SEXP H = R_NilValue, SEXP precomputed_grad = R_NilValue) {
-    auto _b_img = fia_r::borrow_image_f32(img, "img");
-    auto _res = fia::tools::snapBlobFromCircle(_b_img.ref(), fia_r::point2f_from_r(center), static_cast<float>(radius), fia_r::blob_snap_config_from_r(cfg), fia_r::opt_homography_ptr(H), fia_r::opt_grad_ptr(precomputed_grad));
-    return fia_r::blob_snap_result_to_r(_res);
-}
-
-// [[Rcpp::export]]
-Rcpp::List fia_snap_blob_from_contour(SEXP img, SEXP init_contour, SEXP cfg = R_NilValue, SEXP H = R_NilValue, SEXP precomputed_grad = R_NilValue) {
-    auto _b_img = fia_r::borrow_image_f32(img, "img");
-    auto _res = fia::tools::snapBlobFromContour(_b_img.ref(), fia_r::points_from_r(init_contour), fia_r::blob_snap_config_from_r(cfg), fia_r::opt_homography_ptr(H), fia_r::opt_grad_ptr(precomputed_grad));
-    return fia_r::blob_snap_result_to_r(_res);
-}
-
-// [[Rcpp::export]]
-Rcpp::List fia_snap_blob_from_box(SEXP img, SEXP roi, SEXP cfg = R_NilValue, SEXP H = R_NilValue, SEXP precomputed_grad = R_NilValue) {
-    auto _b_img = fia_r::borrow_image_f32(img, "img");
-    auto _res = fia::tools::snapBlobFromBox(_b_img.ref(), fia_r::rect_from_r(roi), fia_r::blob_snap_config_from_r(cfg), fia_r::opt_homography_ptr(H), fia_r::opt_grad_ptr(precomputed_grad));
-    return fia_r::blob_snap_result_to_r(_res);
-}
-
-// [[Rcpp::export]]
-Rcpp::List fia_snap_circle(SEXP img, SEXP center, double radius, bool outward = true, SEXP cfg = R_NilValue, SEXP H = R_NilValue, SEXP precomputed_grad = R_NilValue) {
-    auto _b_img = fia_r::borrow_image_f32(img, "img");
-    auto _res = fia::tools::snapCircle(_b_img.ref(), fia_r::point2f_from_r(center), static_cast<float>(radius), outward, fia_r::blob_snap_config_from_r(cfg), fia_r::opt_homography_ptr(H), fia_r::opt_grad_ptr(precomputed_grad));
-    return fia_r::blob_snap_result_to_r(_res);
-}
-
-// [[Rcpp::export]]
-Rcpp::List fia_snap_blob_from_seed_in_quad(SEXP img, SEXP quad_tl_tr_bl_br, SEXP seed_rect, SEXP cfg = R_NilValue, double rect_w = 0.0, double rect_h = 0.0) {
-    auto _b_img = fia_r::borrow_image_f32(img, "img");
-    auto _res = fia::tools::snapBlobFromSeedInQuad(_b_img.ref(), fia_r::quad4_from_r(quad_tl_tr_bl_br), fia_r::point2f_from_r(seed_rect), fia_r::blob_snap_config_from_r(cfg), static_cast<float>(rect_w), static_cast<float>(rect_h));
-    return fia_r::blob_snap_result_to_r(_res);
-}
-
-// [[Rcpp::export]]
 Rcpp::List fia_interpolate_closed_bspline(SEXP curve_points) {
     auto _res = fia::tools::interpolateClosedBSpline(fia_r::points_from_r(curve_points));
     return fia_r::points_to_dt(_res);
@@ -134,20 +92,6 @@ SEXP fia_detect_smart_fiducial_label(SEXP frame, SEXP strip_pose, double px_per_
 }
 
 // [[Rcpp::export]]
-Rcpp::List fia_snap_single_edge(SEXP img, SEXP guess_p0, SEXP guess_p1, int search_dir, SEXP cfg = R_NilValue, SEXP H = R_NilValue) {
-    auto _b_img = fia_r::borrow_image_f32(img, "img");
-    auto _res = fia::tools::snapSingleEdge(_b_img.ref(), fia_r::point2f_from_r(guess_p0), fia_r::point2f_from_r(guess_p1), search_dir, fia_r::edge_snap_config_from_r(cfg), fia_r::opt_homography_ptr(H));
-    return fia_r::single_edge_result_to_r(_res);
-}
-
-// [[Rcpp::export]]
-Rcpp::List fia_snap_corridor_edges(SEXP img, SEXP guess_p0, SEXP guess_p1, SEXP cfg = R_NilValue, SEXP H = R_NilValue) {
-    auto _b_img = fia_r::borrow_image_f32(img, "img");
-    auto _res = fia::tools::snapCorridorEdges(_b_img.ref(), fia_r::point2f_from_r(guess_p0), fia_r::point2f_from_r(guess_p1), fia_r::edge_snap_config_from_r(cfg), fia_r::opt_homography_ptr(H));
-    return fia_r::corridor_edge_result_to_r(_res);
-}
-
-// [[Rcpp::export]]
 Rcpp::List fia_snap_single_edge_in_patch(SEXP patch, double u_span, double v_min, double step_v, double seed_v, int search_dir, SEXP cfg = R_NilValue) {
     auto _b_patch = fia_r::borrow_image_f32(patch, "patch");
     auto _res = fia::tools::snapSingleEdgeInPatch(_b_patch.ref(), static_cast<float>(u_span), static_cast<float>(v_min), static_cast<float>(step_v), static_cast<float>(seed_v), search_dir, fia_r::edge_snap_config_from_r(cfg));
@@ -159,30 +103,6 @@ Rcpp::List fia_snap_corridor_edges_in_patch(SEXP patch, double u_span, double v_
     auto _b_patch = fia_r::borrow_image_f32(patch, "patch");
     auto _res = fia::tools::snapCorridorEdgesInPatch(_b_patch.ref(), static_cast<float>(u_span), static_cast<float>(v_min), static_cast<float>(step_v), static_cast<float>(seed_v), fia_r::edge_snap_config_from_r(cfg));
     return fia_r::corridor_edge_result_to_r(_res);
-}
-
-// [[Rcpp::export]]
-Rcpp::List fia_snap_single_edge_in_quad(SEXP img, SEXP quad_tl_tr_bl_br, SEXP guess_p0_rect, SEXP guess_p1_rect, int search_dir, SEXP cfg = R_NilValue, double rect_w = 0.0, double rect_h = 0.0) {
-    auto _b_img = fia_r::borrow_image_f32(img, "img");
-    auto _res = fia::tools::snapSingleEdgeInQuad(_b_img.ref(), fia_r::quad4_from_r(quad_tl_tr_bl_br), fia_r::point2f_from_r(guess_p0_rect), fia_r::point2f_from_r(guess_p1_rect), search_dir, fia_r::edge_snap_config_from_r(cfg), static_cast<float>(rect_w), static_cast<float>(rect_h));
-    return fia_r::single_edge_result_to_r(_res);
-}
-
-// [[Rcpp::export]]
-Rcpp::List fia_snap_corridor_edges_in_quad(SEXP img, SEXP quad_tl_tr_bl_br, SEXP guess_p0_rect, SEXP guess_p1_rect, SEXP cfg = R_NilValue, double rect_w = 0.0, double rect_h = 0.0) {
-    auto _b_img = fia_r::borrow_image_f32(img, "img");
-    auto _res = fia::tools::snapCorridorEdgesInQuad(_b_img.ref(), fia_r::quad4_from_r(quad_tl_tr_bl_br), fia_r::point2f_from_r(guess_p0_rect), fia_r::point2f_from_r(guess_p1_rect), fia_r::edge_snap_config_from_r(cfg), static_cast<float>(rect_w), static_cast<float>(rect_h));
-    return fia_r::corridor_edge_result_to_r(_res);
-}
-
-// [[Rcpp::export]]
-Rcpp::List fia_snap_four_side_edges_in_quad(SEXP img, SEXP quad_tl_tr_bl_br, SEXP guess_rect, std::string constraint, SEXP cfg_axis1 = R_NilValue, SEXP cfg_axis2 = R_NilValue, double rect_w = 0.0, double rect_h = 0.0) {
-    auto _b_img = fia_r::borrow_image_f32(img, "img");
-    fia::tools::EdgeSnapConfig _opt_cfg_axis2;
-    const fia::tools::EdgeSnapConfig* _ptr_cfg_axis2 = nullptr;
-    if (!Rf_isNull(cfg_axis2)) { _opt_cfg_axis2 = fia_r::edge_snap_config_from_r(cfg_axis2); _ptr_cfg_axis2 = &_opt_cfg_axis2; }
-    auto _res = fia::tools::snapFourSideEdgesInQuad(_b_img.ref(), fia_r::quad4_from_r(quad_tl_tr_bl_br), fia_r::box_guess_from_r(guess_rect), fia_r::four_side_constraint_from_string(constraint), fia_r::edge_snap_config_from_r(cfg_axis1), _ptr_cfg_axis2, static_cast<float>(rect_w), static_cast<float>(rect_h));
-    return fia_r::four_side_edge_result_to_r(_res);
 }
 
 // [[Rcpp::export]]
@@ -255,6 +175,25 @@ SEXP fia_compute_gradient_field_2d(SEXP img, double sigma = 1.1, SEXP roi = R_Ni
     auto _b_img = fia_r::borrow_image_f32(img, "img");
     auto _res = fia::tools::computeGradientField2D(_b_img.ref(), static_cast<float>(sigma), fia_r::rect_from_r(roi));
     return fia_r::wrap_raw_handle<fia::tools::GradientField2D>(std::move(_res), "fia_grad_field");
+}
+
+// [[Rcpp::export]]
+SEXP fia_warp_image_homography(SEXP src, SEXP dst_to_src, int out_w, int out_h, double fill_value = 0.0) {
+    auto _b_src = fia_r::borrow_image_f32(src, "src");
+    auto _res = fia::tools::warpImageHomography(_b_src.ref(), fia_r::homography_from_r(dst_to_src), out_w, out_h, static_cast<float>(fill_value));
+    return fia_r::wrap_fia_image_f32(std::move(_res), "m");
+}
+
+// [[Rcpp::export]]
+SEXP fia_warp_mask_homography(SEXP src, SEXP dst_to_src, int out_w, int out_h) {
+    auto _res = fia::tools::warpMaskHomography(fia_r::deref_raw_handle<fia::MaskU8>(src, "fia_mask"), fia_r::homography_from_r(dst_to_src), out_w, out_h);
+    return fia_r::wrap_fia_mask(std::move(_res));
+}
+
+// [[Rcpp::export]]
+SEXP fia_warp_labels_homography(SEXP src, SEXP dst_to_src, int out_w, int out_h) {
+    auto _res = fia::tools::warpLabelsHomography(fia_r::deref_raw_handle<fia::LabelImageI32>(src, "fia_labels"), fia_r::homography_from_r(dst_to_src), out_w, out_h);
+    return fia_r::wrap_fia_labels(std::move(_res));
 }
 
 // [[Rcpp::export]]
@@ -744,51 +683,59 @@ double fia_snap_eval_linear_1d(SEXP arr, double idx) {
 
 // [[Rcpp::export]]
 double fia_sample_field_normal_grad_rect(SEXP field, SEXP p_rect, SEXP unit_normal_rect, SEXP H = R_NilValue) {
-    auto _res = fia::tools::sampleFieldNormalGradRect(fia_r::deref_raw_handle<fia::tools::GradientField2D>(field, "fia_grad_field"), fia_r::point2f_from_r(p_rect), fia_r::point2f_from_r(unit_normal_rect), fia_r::opt_homography_ptr(H));
+    auto _h_H = fia_r::borrow_opt_homography(H);
+    auto _res = fia::tools::sampleFieldNormalGradRect(fia_r::deref_raw_handle<fia::tools::GradientField2D>(field, "fia_grad_field"), fia_r::point2f_from_r(p_rect), fia_r::point2f_from_r(unit_normal_rect), _h_H.ptr());
     return _res;
 }
 
 // [[Rcpp::export]]
 Rcpp::NumericVector fia_sample_field_grad_rect(SEXP field, SEXP p_rect, SEXP H = R_NilValue) {
-    auto _res = fia::tools::sampleFieldGradRect(fia_r::deref_raw_handle<fia::tools::GradientField2D>(field, "fia_grad_field"), fia_r::point2f_from_r(p_rect), fia_r::opt_homography_ptr(H));
+    auto _h_H = fia_r::borrow_opt_homography(H);
+    auto _res = fia::tools::sampleFieldGradRect(fia_r::deref_raw_handle<fia::tools::GradientField2D>(field, "fia_grad_field"), fia_r::point2f_from_r(p_rect), _h_H.ptr());
     return fia_r::point2f_to_r(_res);
 }
 
 // [[Rcpp::export]]
 double fia_sample_field_smooth_rect(SEXP field, SEXP p_rect, SEXP H = R_NilValue) {
-    auto _res = fia::tools::sampleFieldSmoothRect(fia_r::deref_raw_handle<fia::tools::GradientField2D>(field, "fia_grad_field"), fia_r::point2f_from_r(p_rect), fia_r::opt_homography_ptr(H));
+    auto _h_H = fia_r::borrow_opt_homography(H);
+    auto _res = fia::tools::sampleFieldSmoothRect(fia_r::deref_raw_handle<fia::tools::GradientField2D>(field, "fia_grad_field"), fia_r::point2f_from_r(p_rect), _h_H.ptr());
     return _res;
 }
 
 // [[Rcpp::export]]
 Rcpp::List fia_compute_padded_circle_roi(SEXP img, SEXP center_rect, double radius_rect, double margin_px, SEXP H = R_NilValue) {
     auto _b_img = fia_r::borrow_image_f32(img, "img");
-    auto _res = fia::tools::computePaddedCircleROI(_b_img.ref(), fia_r::point2f_from_r(center_rect), static_cast<float>(radius_rect), static_cast<float>(margin_px), fia_r::opt_homography_ptr(H));
+    auto _h_H = fia_r::borrow_opt_homography(H);
+    auto _res = fia::tools::computePaddedCircleROI(_b_img.ref(), fia_r::point2f_from_r(center_rect), static_cast<float>(radius_rect), static_cast<float>(margin_px), _h_H.ptr());
     return fia_r::rect_to_r(_res);
 }
 
 // [[Rcpp::export]]
 Rcpp::List fia_compute_padded_polygon_roi(SEXP img, SEXP poly_rect, double margin_rect, double margin_px, SEXP H = R_NilValue) {
     auto _b_img = fia_r::borrow_image_f32(img, "img");
-    auto _res = fia::tools::computePaddedPolygonROI(_b_img.ref(), fia_r::points_from_r(poly_rect), static_cast<float>(margin_rect), static_cast<float>(margin_px), fia_r::opt_homography_ptr(H));
+    auto _h_H = fia_r::borrow_opt_homography(H);
+    auto _res = fia::tools::computePaddedPolygonROI(_b_img.ref(), fia_r::points_from_r(poly_rect), static_cast<float>(margin_rect), static_cast<float>(margin_px), _h_H.ptr());
     return fia_r::rect_to_r(_res);
 }
 
 // [[Rcpp::export]]
 Rcpp::List fia_estimate_disk_region_model(SEXP field, SEXP center_rect, double disk_radius, SEXP params, SEXP H = R_NilValue) {
-    auto _res = fia::tools::estimateDiskRegionModel(fia_r::deref_raw_handle<fia::tools::GradientField2D>(field, "fia_grad_field"), fia_r::point2f_from_r(center_rect), static_cast<float>(disk_radius), fia_r::snap_engine_params_from_r(params), fia_r::opt_homography_ptr(H));
+    auto _h_H = fia_r::borrow_opt_homography(H);
+    auto _res = fia::tools::estimateDiskRegionModel(fia_r::deref_raw_handle<fia::tools::GradientField2D>(field, "fia_grad_field"), fia_r::point2f_from_r(center_rect), static_cast<float>(disk_radius), fia_r::snap_engine_params_from_r(params), _h_H.ptr());
     return fia_r::snap_region_model_to_r(_res);
 }
 
 // [[Rcpp::export]]
 Rcpp::List fia_estimate_ring_region_model(SEXP field, SEXP center_rect, double outer_radius, double ring_width, SEXP params, SEXP H = R_NilValue) {
-    auto _res = fia::tools::estimateRingRegionModel(fia_r::deref_raw_handle<fia::tools::GradientField2D>(field, "fia_grad_field"), fia_r::point2f_from_r(center_rect), static_cast<float>(outer_radius), static_cast<float>(ring_width), fia_r::snap_engine_params_from_r(params), fia_r::opt_homography_ptr(H));
+    auto _h_H = fia_r::borrow_opt_homography(H);
+    auto _res = fia::tools::estimateRingRegionModel(fia_r::deref_raw_handle<fia::tools::GradientField2D>(field, "fia_grad_field"), fia_r::point2f_from_r(center_rect), static_cast<float>(outer_radius), static_cast<float>(ring_width), fia_r::snap_engine_params_from_r(params), _h_H.ptr());
     return fia_r::snap_region_model_to_r(_res);
 }
 
 // [[Rcpp::export]]
 Rcpp::List fia_estimate_perimeter_region_model(SEXP field, SEXP poly_rect, SEXP params, SEXP H = R_NilValue) {
-    auto _res = fia::tools::estimatePerimeterRegionModel(fia_r::deref_raw_handle<fia::tools::GradientField2D>(field, "fia_grad_field"), fia_r::points_from_r(poly_rect), fia_r::snap_engine_params_from_r(params), fia_r::opt_homography_ptr(H));
+    auto _h_H = fia_r::borrow_opt_homography(H);
+    auto _res = fia::tools::estimatePerimeterRegionModel(fia_r::deref_raw_handle<fia::tools::GradientField2D>(field, "fia_grad_field"), fia_r::points_from_r(poly_rect), fia_r::snap_engine_params_from_r(params), _h_H.ptr());
     return fia_r::snap_region_model_to_r(_res);
 }
 

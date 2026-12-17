@@ -333,11 +333,48 @@
   .bar-tabs { background: #0f172a; border-bottom: 1px solid #334155; padding: 4px 10px; gap: 4px; }
   .btn { background: #334155; color: #f8fafc; border: 1px solid #475569; border-radius: 4px;
          padding: 3px 8px; cursor: pointer; font-size: 12px; }
-  .btn:hover { background: #475569; }
+  .btn:hover:not(:disabled) { background: #475569; }
+  .btn:disabled { opacity: 0.42; cursor: not-allowed; }
   .btn.active { background: #2563eb; border-color: #3b82f6; }
+  .btn-run { font-weight: 600; transition: all 0.15s ease; }
+  .btn-run.dirty { background: #10b981; color: #052e16; border-color: #34d399;
+                   box-shadow: 0 0 0 2px rgba(16,185,129,0.28); }
+  .btn-run.dirty:hover:not(:disabled) { background: #34d399; color: #022c22; }
   .pill { background: #1e293b; color: #cbd5e1; border: 1px solid #475569; border-radius: 12px;
-          padding: 2px 9px; cursor: pointer; font-size: 11px; }
+          padding: 2px 9px; cursor: pointer; font-size: 11px; position: relative; }
   .pill.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+  .pill.step-dirty::after { content: ""; position: absolute; top: -2px; right: -2px; width: 7px; height: 7px;
+                            border-radius: 50%; background: #f59e0b; border: 1px solid #0f172a; }
+  .bar-live { background: #131c2e; border-bottom: 1px solid #334155; padding: 5px 10px;
+              display: none; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; }
+  .live-status { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; color: #94a3b8; }
+  .live-status.ok { color: #34d399; }
+  .live-status.busy { color: #fbbf24; }
+  .live-status.err { color: #fb7185; font-weight: 600; }
+  .param-side { width: 270px; background: #162033; border-left: 1px solid #334155; padding: 10px;
+                overflow-y: auto; display: none; flex-direction: column; gap: 10px; font-size: 12px; flex-shrink: 0; }
+  .param-side.vis { display: flex; }
+  .seg { display: inline-flex; background: #0f172a; border: 1px solid #334155; border-radius: 5px; overflow: hidden; }
+  .seg button { background: transparent; color: #94a3b8; border: none; padding: 3px 8px; font-size: 11px; cursor: pointer; }
+  .seg button.active { background: #0284c7; color: #fff; font-weight: 600; }
+  .param-grp { display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid #24324a; }
+  .param-grp-hdr { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: #38bdf8;
+                   font-weight: 700; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
+  .param-item { display: flex; flex-direction: column; gap: 4px; background: #0f172a; border: 1px solid #24324a;
+                border-radius: 6px; padding: 6px 8px; }
+  .param-item.pending { border-color: #f59e0b; box-shadow: inset 2px 0 0 #f59e0b; }
+  .param-item.tuned:not(.pending) { border-color: #0284c7; }
+  .param-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .param-lbl { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; color: #e2e8f0;
+               display: flex; align-items: center; gap: 5px; }
+  .pdot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; background: #f59e0b; }
+  .pdot.tuned { background: #38bdf8; }
+  .param-rev { background: transparent; border: none; color: #94a3b8; cursor: pointer; font-size: 12px; padding: 0 3px; }
+  .param-rev:hover { color: #fff; }
+  input[type="text"] { background: #1e293b; color: #e2e8f0; border: 1px solid #475569; border-radius: 4px; padding: 3px 6px; font-size: 12px; width: 100%; }
+  .toast-msg { position: fixed; bottom: 14px; right: 14px; background: #10b981; color: #052e16; font-weight: 700;
+               padding: 6px 12px; border-radius: 6px; font-size: 12px; opacity: 0; pointer-events: none; transition: opacity 0.18s; z-index: 99; }
+  .toast-msg.show { opacity: 1; }
   .chip { background: #0f172a; border: 1px solid #334155; border-radius: 4px; padding: 1px 6px;
           font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; color: #93c5fd; }
   .expr { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; color: #cbd5e1; }
@@ -368,6 +405,13 @@
 </head>
 <body>
 <div id="dimBar" class="bar bar-dim" style="display:none;"></div>
+<div id="liveBar" class="bar-live">
+  <button id="btnRunUpdates" class="btn btn-run" disabled title="Click or press Shift+Enter (or Enter inside a parameter box) to re-run modified steps">&#9654; Run (Shift+Enter)</button>
+  <button id="btnResetParams" class="btn" disabled title="Revert all tuned parameters to original workflow values">Reset</button>
+  <button id="btnCopyWf" class="btn" title="Copy updated fia_workflow() R code to clipboard">Copy Workflow</button>
+  <button id="btnToggleParams" class="btn active" title="Show/hide workflow parameter widgets">Params</button>
+  <span id="liveStatus" class="live-status">&#9679; Ready</span>
+</div>
 <div id="stepBar" class="bar bar-step" style="display:none;"></div>
 <div id="tabBar" class="bar bar-tabs"></div>
 
@@ -422,7 +466,19 @@
   <div id="pane-jsons" class="pane"></div>
   <div id="pane-overlays" class="pane"></div>
   <div id="pane-vectors" class="pane"></div>
+
+  <div id="paramSide" class="param-side">
+    <div class="row-ctrl">
+      <span class="sec-title">Parameters</span>
+      <div class="seg" id="paramScopeSeg">
+        <button data-scope="step" class="active">This Step</button>
+        <button data-scope="all">All Steps</button>
+      </div>
+    </div>
+    <div id="paramList" style="display:flex; flex-direction:column; gap:8px;"></div>
+  </div>
 </div>
+<div id="toastMsg" class="toast-msg">Copied!</div>
 
 <script>
 const DATA = ', data_json, ';
@@ -557,7 +613,8 @@ function renderStepBar() {
   navRow.appendChild(prev);
   rec.steps.forEach((st, idx) => {
     const p = document.createElement("button");
-    p.className = "pill" + (idx === state.stepIdx ? " active" : "");
+    const dirty = isStepPending(st.id);
+    p.className = "pill" + (idx === state.stepIdx ? " active" : "") + (dirty ? " step-dirty" : "");
     p.textContent = st.index + ": " + st.id;
     p.onclick = () => { state.stepIdx = idx; state.imgIdx = 0; renderAll(); };
     navRow.appendChild(p);
@@ -796,7 +853,7 @@ function syncSliders() {
   document.getElementById("maxSlider").value = Math.max(0, Math.min(1000, Math.round((state.vmax - dmin) / dspan * 1000)));
 }
 
-function loadActiveImage(resetWindow = true) {
+function loadActiveImage(resetWindow = true, preserveView = false) {
   const pl = currentStep().payload;
   const subBar = document.getElementById("imgSubBar");
   subBar.innerHTML = "";
@@ -804,7 +861,7 @@ function loadActiveImage(resetWindow = true) {
     const p = document.createElement("button");
     p.className = "pill" + (idx === state.imgIdx ? " active" : "");
     p.textContent = im.name + " (" + im.orig_width + "x" + im.orig_height + ")";
-    p.onclick = () => { state.imgIdx = idx; loadActiveImage(true); };
+    p.onclick = () => { state.imgIdx = idx; loadActiveImage(true, false); };
     subBar.appendChild(p);
   });
   const ovBox = document.getElementById("overlayList");
@@ -835,17 +892,25 @@ function loadActiveImage(resetWindow = true) {
     const [lo, hi] = computeAutoWindow(arr, entry.kind);
     state.vmin = lo; state.vmax = hi;
     syncSliders();
+  } else if (entry.kind === "f32") {
+    state.dataMin = entry.min;
+    state.dataMax = entry.max > entry.min ? entry.max : entry.min + 1;
+    syncSliders();
   }
-  state.needsFit = true;
-  updateImageOffscreen();
-  fitView();
-  requestAnimationFrame(() => { if (state.needsFit) fitView(); });
+  if (preserveView) {
+    updateImageOffscreen();
+  } else {
+    state.needsFit = true;
+    updateImageOffscreen();
+    fitView();
+    requestAnimationFrame(() => { if (state.needsFit) fitView(); });
+  }
 }
 
-function renderActivePane() {
+function renderActivePane(preserveView = false) {
   const pl = currentStep().payload;
   if (state.tab === "images") {
-    loadActiveImage(true);
+    loadActiveImage(!preserveView, preserveView);
   } else if (state.tab === "tables") {
     const el = document.getElementById("pane-tables"); el.innerHTML = "";
     for (const tb of pl.tables) {
@@ -907,12 +972,415 @@ function renderActivePane() {
   }
 }
 
-function renderAll() {
+function renderAll(preserveView = false) {
   const info = document.getElementById("rowInfo");
   if (info) info.textContent = "Row " + (state.rowPos + 1) + " / " + state.filteredRows.length + " (" + currentRecord().label + ")";
   renderStepBar();
   renderTabs();
-  renderActivePane();
+  renderActivePane(preserveView);
+  renderParamPanel();
+}
+
+// ============================================================================
+// Live Workflow Parameter Tuning (`Run (Shift+Enter)` + `This Step | All Steps`)
+// ============================================================================
+const LIVE = DATA.live || { enabled: false, tunables: [] };
+const liveState = {
+  scope: "step",
+  showPanel: !!(LIVE.enabled && LIVE.tunables && LIVE.tunables.length > 0),
+  running: false,
+  workflowCode: LIVE.workflow_code || "",
+  committed: {},
+  draft: {},
+  orig: {}
+};
+
+function paramKey(tp) { return tp.step_id + "::" + tp.id; }
+function valuesEqual(a, b, kind) {
+  if (kind === "lgl") return Boolean(a) === Boolean(b);
+  if (kind === "int" || kind === "num") {
+    const na = Number(a), nb = Number(b);
+    if (!Number.isFinite(na) || !Number.isFinite(nb)) return String(a) === String(b);
+    return Math.abs(na - nb) <= 1e-12 * Math.max(1, Math.abs(na), Math.abs(nb));
+  }
+  return String(a) === String(b);
+}
+function isParamPending(tp) {
+  const k = paramKey(tp);
+  return !valuesEqual(liveState.draft[k], liveState.committed[k], tp.kind);
+}
+function isParamTuned(tp) {
+  const k = paramKey(tp);
+  return !valuesEqual(liveState.committed[k], liveState.orig[k], tp.kind);
+}
+function isStepPending(stepId) {
+  if (!LIVE.enabled || !LIVE.tunables) return false;
+  return LIVE.tunables.some(tp => tp.step_id === stepId && isParamPending(tp));
+}
+function getPendingUpdates() {
+  if (!LIVE.enabled || !LIVE.tunables) return [];
+  const out = [];
+  for (const tp of LIVE.tunables) {
+    if (isParamPending(tp)) {
+      out.push({ step_id: tp.step_id, param_id: tp.id, path: tp.path, kind: tp.kind, value: liveState.draft[paramKey(tp)] });
+    }
+  }
+  return out;
+}
+function hasAnyTunedOrPending() {
+  if (!LIVE.enabled || !LIVE.tunables) return false;
+  return LIVE.tunables.some(tp => isParamPending(tp) || isParamTuned(tp));
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toastMsg");
+  if (!t) return;
+  t.textContent = msg || "Copied!";
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 1400);
+}
+
+function copyTextClip(txt, msg) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => showToast(msg)).catch(() => { fallbackCopyClip(txt); showToast(msg); });
+  } else {
+    fallbackCopyClip(txt); showToast(msg);
+  }
+}
+function fallbackCopyClip(txt) {
+  const ta = document.createElement("textarea");
+  ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); } catch(e) {}
+  document.body.removeChild(ta);
+}
+
+function setLiveStatus(txt, cls) {
+  const el = document.getElementById("liveStatus");
+  if (!el) return;
+  el.textContent = txt;
+  el.className = "live-status" + (cls ? (" " + cls) : "");
+}
+
+function updateLiveButtons() {
+  if (!LIVE.enabled) return;
+  const pending = getPendingUpdates();
+  const btnRun = document.getElementById("btnRunUpdates");
+  const btnReset = document.getElementById("btnResetParams");
+  if (liveState.running) {
+    btnRun.disabled = true;
+    btnRun.classList.remove("dirty");
+    btnRun.textContent = "\\u27F3 Running...";
+  } else if (pending.length > 0) {
+    btnRun.disabled = false;
+    btnRun.classList.add("dirty");
+    btnRun.textContent = pending.length === 1
+      ? "\\u25B6 Run Update (Shift+Enter)"
+      : ("\\u25B6 Run " + pending.length + " Updates (Shift+Enter)");
+  } else {
+    btnRun.disabled = true;
+    btnRun.classList.remove("dirty");
+    btnRun.textContent = "\\u25B6 Run (Shift+Enter)";
+  }
+  btnReset.disabled = liveState.running || !hasAnyTunedOrPending();
+}
+
+function renderParamPanel() {
+  const side = document.getElementById("paramSide");
+  if (!side) return;
+  if (!LIVE.enabled || !LIVE.tunables || LIVE.tunables.length === 0 || !liveState.showPanel) {
+    side.classList.remove("vis");
+    return;
+  }
+  side.classList.add("vis");
+  const listEl = document.getElementById("paramList");
+  listEl.innerHTML = "";
+
+  const curSid = currentStep().id;
+  const items = liveState.scope === "all"
+    ? LIVE.tunables
+    : LIVE.tunables.filter(tp => tp.step_id === curSid);
+
+  if (items.length === 0) {
+    const empty = document.createElement("div");
+    empty.style.color = "#94a3b8";
+    empty.style.fontSize = "11.5px";
+    empty.innerHTML = "No user-supplied atomic parameters on step <code>" + curSid + "</code>.<br/><br/>Switch to <b>All Steps</b> above to tune upstream steps while watching this step update!";
+    listEl.appendChild(empty);
+    updateLiveButtons();
+    return;
+  }
+
+  // Group by step_id
+  const groups = new Map();
+  for (const tp of items) {
+    if (!groups.has(tp.step_id)) groups.set(tp.step_id, []);
+    groups.get(tp.step_id).push(tp);
+  }
+
+  for (const [sid, tps] of groups.entries()) {
+    const grp = document.createElement("div");
+    grp.className = "param-grp";
+    if (liveState.scope === "all") {
+      const hdr = document.createElement("div");
+      hdr.className = "param-grp-hdr";
+      const sIdx = tps[0].step_index;
+      hdr.textContent = sIdx + ": " + sid;
+      hdr.title = "Click to jump to step " + sid;
+      hdr.onclick = () => {
+        const rec = currentRecord();
+        const found = rec.steps.findIndex(s => s.id === sid);
+        if (found >= 0) { state.stepIdx = found; state.imgIdx = 0; renderAll(); }
+      };
+      grp.appendChild(hdr);
+    }
+
+    for (const tp of tps) {
+      const k = paramKey(tp);
+      const val = liveState.draft[k];
+      const pend = isParamPending(tp);
+      const tuned = isParamTuned(tp);
+
+      const card = document.createElement("div");
+      card.className = "param-item" + (pend ? " pending" : (tuned ? " tuned" : ""));
+
+      const head = document.createElement("div");
+      head.className = "param-head";
+      const lbl = document.createElement("span");
+      lbl.className = "param-lbl";
+      if (pend) { const d = document.createElement("span"); d.className = "pdot"; lbl.appendChild(d); }
+      else if (tuned) { const d = document.createElement("span"); d.className = "pdot tuned"; lbl.appendChild(d); }
+      lbl.appendChild(document.createTextNode(tp.name));
+      head.appendChild(lbl);
+
+      if (pend || tuned) {
+        const rev = document.createElement("button");
+        rev.className = "param-rev";
+        rev.title = "Revert to original (" + String(liveState.orig[k]) + ")";
+        rev.textContent = "\\u21BA";
+        rev.onclick = () => {
+          liveState.draft[k] = liveState.orig[k];
+          updateLiveButtons();
+          renderStepBar();
+          renderParamPanel();
+        };
+        head.appendChild(rev);
+      }
+      card.appendChild(head);
+
+      const onDraftChange = (newVal, rerenderCard = false) => {
+        liveState.draft[k] = newVal;
+        card.className = "param-item" + (isParamPending(tp) ? " pending" : (isParamTuned(tp) ? " tuned" : ""));
+        updateLiveButtons();
+        renderStepBar();
+        if (rerenderCard) renderParamPanel();
+      };
+
+      if (tp.kind === "lgl") {
+        const row = document.createElement("label");
+        row.style.display = "flex"; row.style.alignItems = "center"; row.style.gap = "7px"; row.style.cursor = "pointer";
+        const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = Boolean(val);
+        const txt = document.createElement("span"); txt.textContent = cb.checked ? "TRUE" : "FALSE";
+        cb.onchange = () => { txt.textContent = cb.checked ? "TRUE" : "FALSE"; onDraftChange(cb.checked, true); };
+        row.appendChild(cb); row.appendChild(txt);
+        card.appendChild(row);
+      } else if (tp.kind === "enum" && tp.choices && tp.choices.length > 0) {
+        const sel = document.createElement("select");
+        sel.style.width = "100%";
+        for (const ch of tp.choices) {
+          const opt = document.createElement("option");
+          opt.value = ch; opt.textContent = ch;
+          if (String(ch) === String(val)) opt.selected = true;
+          sel.appendChild(opt);
+        }
+        sel.onchange = () => onDraftChange(sel.value, true);
+        card.appendChild(sel);
+      } else if (tp.kind === "num" || tp.kind === "int") {
+        const numIn = document.createElement("input");
+        numIn.type = "number";
+        numIn.step = tp.kind === "int" ? "1" : "any";
+        numIn.value = Number(val);
+        numIn.style.width = "100%";
+
+        let sMin = Number(tp.min), sMax = Number(tp.max), sStep = Number(tp.step || (tp.kind === "int" ? 1 : 0.1));
+        if (Number(val) < sMin) sMin = Number(val);
+        if (Number(val) > sMax) sMax = Number(val);
+
+        const rng = document.createElement("input");
+        rng.type = "range";
+        rng.min = sMin; rng.max = sMax; rng.step = sStep;
+        rng.value = Number(val);
+        rng.style.width = "100%";
+
+        rng.oninput = () => {
+          const v = tp.kind === "int" ? Math.round(parseFloat(rng.value)) : parseFloat(rng.value);
+          numIn.value = v;
+          onDraftChange(v, false);
+        };
+        numIn.oninput = () => {
+          const v = tp.kind === "int" ? parseInt(numIn.value, 10) : parseFloat(numIn.value);
+          if (!Number.isFinite(v)) return;
+          if (v < parseFloat(rng.min)) rng.min = v;
+          if (v > parseFloat(rng.max)) rng.max = v;
+          rng.value = v;
+          onDraftChange(v, false);
+        };
+        numIn.onkeydown = (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            if (getPendingUpdates().length > 0) runPendingUpdates();
+          }
+        };
+        card.appendChild(numIn);
+        card.appendChild(rng);
+      } else {
+        const txtIn = document.createElement("input");
+        txtIn.type = "text";
+        txtIn.value = String(val ?? "");
+        txtIn.oninput = () => onDraftChange(txtIn.value, false);
+        txtIn.onkeydown = (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            if (getPendingUpdates().length > 0) runPendingUpdates();
+          }
+        };
+        card.appendChild(txtIn);
+      }
+      grp.appendChild(card);
+    }
+    listEl.appendChild(grp);
+  }
+  updateLiveButtons();
+}
+
+function applyStepPatches(stepsMap) {
+  const rec = currentRecord();
+  for (const [idxStr, stObj] of Object.entries(stepsMap || {})) {
+    const idx = parseInt(idxStr, 10);
+    const pos = rec.steps.findIndex(s => s.index === idx);
+    if (pos >= 0) {
+      rec.steps[pos] = stObj;
+    }
+  }
+  decodedCache.clear();
+}
+
+async function runPendingUpdates() {
+  if (!LIVE.enabled || liveState.running) return;
+  const updates = getPendingUpdates();
+  if (updates.length === 0) return;
+
+  liveState.running = true;
+  updateLiveButtons();
+  setLiveStatus("\\u27F3 Re-running downstream steps...", "busy");
+
+  try {
+    const resp = await fetch("/api/update", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-FIA-Token": LIVE.token },
+      body: JSON.stringify({ updates })
+    });
+    const res = await resp.json();
+    if (!res.ok) {
+      setLiveStatus("\\u2716 " + (res.error || "Re-run failed"), "err");
+      liveState.running = false;
+      updateLiveButtons();
+      return;
+    }
+    for (const u of updates) {
+      liveState.committed[u.step_id + "::" + u.param_id] = u.value;
+    }
+    if (res.workflow_code) liveState.workflowCode = res.workflow_code;
+    applyStepPatches(res.steps);
+    const nRec = (res.recomputed_steps || []).length;
+    setLiveStatus("\\u2713 Updated " + nRec + " step" + (nRec === 1 ? "" : "s") + " in " + res.elapsed_total_ms + " ms", "ok");
+    liveState.running = false;
+    renderAll(true);
+  } catch (err) {
+    setLiveStatus("\\u2716 Server unreachable (stopped?)", "err");
+    liveState.running = false;
+    updateLiveButtons();
+  }
+}
+
+async function resetAllParams() {
+  if (!LIVE.enabled || liveState.running) return;
+  const anyCommittedDiff = LIVE.tunables.some(tp => isParamTuned(tp));
+  if (!anyCommittedDiff) {
+    for (const tp of LIVE.tunables) {
+      const k = paramKey(tp);
+      liveState.draft[k] = liveState.orig[k];
+    }
+    setLiveStatus("\\u25CF Ready", "");
+    renderAll(true);
+    return;
+  }
+
+  liveState.running = true;
+  updateLiveButtons();
+  setLiveStatus("\\u27F3 Resetting workflow...", "busy");
+  try {
+    const resp = await fetch("/api/reset", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-FIA-Token": LIVE.token },
+      body: "{}"
+    });
+    const res = await resp.json();
+    if (res.ok) {
+      for (const tp of LIVE.tunables) {
+        const k = paramKey(tp);
+        liveState.committed[k] = liveState.orig[k];
+        liveState.draft[k] = liveState.orig[k];
+      }
+      if (res.workflow_code) liveState.workflowCode = res.workflow_code;
+      applyStepPatches(res.steps);
+      setLiveStatus("\\u25CF Reset to original", "ok");
+    } else {
+      setLiveStatus("\\u2716 " + (res.error || "Reset failed"), "err");
+    }
+  } catch (err) {
+    setLiveStatus("\\u2716 Server unreachable", "err");
+  }
+  liveState.running = false;
+  renderAll(true);
+}
+
+function initLiveTuning() {
+  if (!LIVE.enabled) return;
+  document.getElementById("liveBar").style.display = "flex";
+  for (const tp of (LIVE.tunables || [])) {
+    const k = paramKey(tp);
+    liveState.orig[k] = tp.orig_value;
+    liveState.committed[k] = tp.value;
+    liveState.draft[k] = tp.value;
+  }
+  document.getElementById("btnRunUpdates").onclick = runPendingUpdates;
+  document.getElementById("btnResetParams").onclick = resetAllParams;
+  document.getElementById("btnCopyWf").onclick = () => copyTextClip(liveState.workflowCode, "Copied workflow R code!");
+  const btnTog = document.getElementById("btnToggleParams");
+  btnTog.classList.toggle("active", liveState.showPanel);
+  btnTog.onclick = () => {
+    liveState.showPanel = !liveState.showPanel;
+    btnTog.classList.toggle("active", liveState.showPanel);
+    renderParamPanel();
+    requestAnimationFrame(handleViewportChange);
+  };
+  document.querySelectorAll("#paramScopeSeg button").forEach(b => {
+    b.onclick = () => {
+      liveState.scope = b.dataset.scope;
+      document.querySelectorAll("#paramScopeSeg button").forEach(x => x.classList.toggle("active", x.dataset.scope === liveState.scope));
+      renderParamPanel();
+    };
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.shiftKey) {
+      if (getPendingUpdates().length > 0 && !liveState.running) {
+        e.preventDefault();
+        runPendingUpdates();
+      }
+    }
+  });
+  updateLiveButtons();
 }
 
 // Controls & Mouse Interactions
@@ -1029,6 +1497,7 @@ if (typeof ResizeObserver !== "undefined") {
   ro.observe(wrap);
 }
 
+initLiveTuning();
 buildDimBar();
 renderAll();
 requestAnimationFrame(handleViewportChange);
@@ -1037,36 +1506,65 @@ requestAnimationFrame(handleViewportChange);
 </html>')
 }
 
-#' Open an Interactive Non-Blocking HTML5 Canvas Inspector in RStudio Viewer
+#' Open an Interactive Non-Blocking HTML5 Canvas Inspector & Live Parameter Tuner
 #'
-#' Works seamlessly across all 3 levels:
+#' Works seamlessly across all 4 levels:
 #' 1. **Single image / `fia_view`**: Min/Max sliders, histogram, Gamma, Colormap, crisp zoom/pan,
 #'    live `(x, y, value)` cursor HUD, and toggleable `+ fia_layer_*()` overlays.
-#' 2. **Workflow run (`fia_run_result`)**: Adds a Step Indexer (`0: input` -> step N) with
-#'    scalar parameter chips and Datatype Tabs (`Images`, `Tables`, `JSON / Lists`, `ROIs`, `Vectors`).
+#' 2. **Live workflow (`fia_inspect(wf, img)` or `fia_inspect(res)`)**: Adds a Step Indexer
+#'    (`0: input` -> step N), Datatype Tabs (`Images`, `Tables`, `JSON / Lists`, `ROIs`, `Vectors`),
+#'    AND **live parameter widgets** for every user-supplied atomic parameter (`num`, `int`, `lgl`,
+#'    `enum`/`chr`, including arithmetic/filter constants)! Edit parameters across `This Step` or
+#'    `All Steps`, then click the highlighted **`Run (Shift+Enter)`** button to re-run ONLY affected
+#'    downstream steps without blocking your R console. Grab tuned objects back in R anytime via
+#'    `fia_inspect_workflow()` and `fia_inspect_result()`.
 #' 3. **N-dimensional `data.table`**: Adds top-level dimension dropdown filters + row stepper,
-#'    inspecting either a `fia_run_result` column or an image column + adjacent ROI/overlay columns!
+#'    inspecting either a `fia_run_result` column or an image column + adjacent ROI/overlay columns.
 #'
-#' @param x A `fia_image`, `fia_mask`, `fia_labels`, `fia_file_ref`, `fia_view`, `fia_run_result`, or `data.table`.
+#' @param x A `fia_workflow`, `fia_run_result`, `fia_image`, `fia_mask`, `fia_labels`,
+#'   `fia_file_ref`, `fia_view`, or `data.table`.
+#' @param input Input image (`fia_image` or file path) when `x` is a `fia_workflow`.
 #' @param image_col Optional image column name when `x` is a `data.table`.
 #' @param overlay_col Optional ROI/overlay column name(s) when `x` is a `data.table`.
 #' @param run_col Optional workflow-run list-column name when `x` is a `data.table`.
 #' @param dim_cols Optional dimension columns for top-level dropdowns (auto-detected by default).
 #' @param max_dim Max canvas resolution per image (default `1024`).
 #' @param max_rows Max rows included when inspecting a large `data.table` (default `50`).
-#' @param open Logical; if `TRUE` opens in RStudio Viewer pane (or default browser).
-#' @return Invisibly returns the path to the generated standalone HTML viewer file.
+#' @param live Logical or `NULL` (default). When `NULL`, automatically enables non-blocking live
+#'   parameter tuning via `httpuv` whenever `x` is a `fia_workflow` or `fia_run_result` and `httpuv`
+#'   is installed. Pass `live = FALSE` to generate a standalone static HTML file.
+#' @param viewer Where to open the inspector: `"window"` (default -- RStudio's non-blocking internal
+#'   pop-up window, never launches Chrome/Firefox), `"pane"` (RStudio docked Viewer pane),
+#'   `"dialog"` (RStudio internal dialog), or `"browser"` (system browser). Controlled globally via
+#'   `options(rfia.viewer = ...)`.
+#' @param open Logical; if `TRUE` opens in the selected viewer.
+#' @return Invisibly returns the live server URL (when `live = TRUE`) or the standalone HTML file path.
 #' @export
 fia_inspect <- function(x,
+                        input = NULL,
                         image_col = NULL,
                         overlay_col = NULL,
                         run_col = NULL,
                         dim_cols = NULL,
                         max_dim = 1024L,
                         max_rows = 50L,
+                        live = NULL,
+                        viewer = getOption("rfia.viewer", "window"),
                         open = interactive()) {
+  caller_env <- parent.frame()
   records <- list()
   detected_dims <- character(0)
+  live_wf <- NULL
+  live_res <- NULL
+
+  if (inherits(x, "fia_workflow")) {
+    if (is.null(input)) {
+      stop("When inspecting a fia_workflow directly, pass an input image or file path: fia_inspect(wf, img)")
+    }
+    live_wf <- x
+    live_res <- fia_run(x, input, .caller_env = caller_env)
+    x <- live_res
+  }
 
   if (inherits(x, "fia_view")) {
     imgs <- .serialize_image_entry("image", x$img, max_dim = max_dim)
@@ -1084,6 +1582,8 @@ fia_inspect <- function(x,
       ))
     )
   } else if (inherits(x, "fia_run_result")) {
+    live_wf <- live_wf %||% attr(x, "workflow")
+    live_res <- x
     records[[1L]] <- .build_run_record(x, row_label = attr(x, "sample_id") %||% "Run 1", max_dim = max_dim)
   } else if (data.table::is.data.table(x) || is.data.frame(x)) {
     dt <- data.table::as.data.table(x)
@@ -1186,21 +1686,31 @@ fia_inspect <- function(x,
   }
 
   viewer_data <- list(dim_cols = as.list(detected_dims), records = records)
+
+  use_live <- if (is.null(live)) {
+    isTRUE(open) && !is.null(live_wf) && !is.null(live_res) && requireNamespace("httpuv", quietly = TRUE)
+  } else {
+    isTRUE(live)
+  }
+
+  if (use_live) {
+    if (is.null(live_wf) || is.null(live_res)) {
+      stop("`live = TRUE` requires a `fia_workflow` (with `input`) or a `fia_run_result`")
+    }
+    return(.fia_start_live_inspector(
+      wf = live_wf, res = live_res, viewer_data = viewer_data,
+      max_dim = max_dim, caller_env = caller_env, viewer = viewer, open = open
+    ))
+  }
+
   html <- .render_inspect_html(viewer_data)
   tf <- tempfile(pattern = "fia_inspect_", fileext = ".html")
   writeLines(html, tf, useBytes = TRUE)
 
   if (isTRUE(open)) {
-    if (requireNamespace("rstudioapi", quietly = TRUE) && rstudioapi::isAvailable()) {
-      rstudioapi::viewer(tf)
-    } else {
-      viewer <- getOption("viewer")
-      if (is.function(viewer)) {
-        viewer(tf)
-      } else {
-        utils::browseURL(tf)
-      }
-    }
+    .fia_open_viewer(tf, viewer = viewer, title = "rfia Inspector",
+                     width = 1180L, height = 780L, is_url = FALSE,
+                     html_str = html, static_slot = "static_server")
   }
   invisible(tf)
 }

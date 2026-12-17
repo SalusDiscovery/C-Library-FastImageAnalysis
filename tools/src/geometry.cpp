@@ -292,32 +292,57 @@ Homography3x3 Homography3x3::fromRectToQuad(const std::array<Point2f, 4>& quad_t
     return H;
 }
 
-ImageF32 sampleRectifiedQuad(const ImageF32& src,
-                             const std::array<Point2f, 4>& quad_tl_tr_bl_br,
+Homography3x3 Homography3x3::fromOutputToQuad(const std::array<Point2f, 4>& quad_tl_tr_bl_br,
+                                              int out_w,
+                                              int out_h) {
+    Homography3x3 H;
+    const auto& tl = quad_tl_tr_bl_br[0];
+    const auto& tr = quad_tl_tr_bl_br[1];
+    const auto& bl = quad_tl_tr_bl_br[2];
+    const auto& br = quad_tl_tr_bl_br[3];
+    if (out_w <= 0) {
+        const float w_top = std::hypot(tr.x - tl.x, tr.y - tl.y);
+        const float w_bot = std::hypot(br.x - bl.x, br.y - bl.y);
+        out_w = std::max(2, static_cast<int>(std::lround(0.5f * (w_top + w_bot))));
+    }
+    if (out_h <= 0) {
+        const float h_lft = std::hypot(bl.x - tl.x, bl.y - tl.y);
+        const float h_rgt = std::hypot(br.x - tr.x, br.y - tr.y);
+        out_h = std::max(2, static_cast<int>(std::lround(0.5f * (h_lft + h_rgt))));
+    }
+    const float max_x = static_cast<float>(std::max(1, out_w - 1));
+    const float max_y = static_cast<float>(std::max(1, out_h - 1));
+    const std::array<Point2f, 4> out_pts = {{
+        {0.0f, 0.0f}, {max_x, 0.0f}, {0.0f, max_y}, {max_x, max_y}
+    }};
+    H.solveFrom4Points(out_pts, quad_tl_tr_bl_br);
+    return H;
+}
+
+ImageF32 warpImageHomography(const ImageF32& src,
+                             const Homography3x3& dst_to_src,
                              int out_w,
-                             int out_h) {
-    if (src.empty() || out_w <= 0 || out_h <= 0) return {};
-    const Homography3x3 H = Homography3x3::fromRectToQuad(quad_tl_tr_bl_br,
-                                                          static_cast<float>(out_w),
-                                                          static_cast<float>(out_h));
-    if (!H.valid) return {};
-    ImageF32 out(out_w, out_h, 0.0f);
-    const float hw = 0.5f * static_cast<float>(out_w - 1);
-    const float hh = 0.5f * static_cast<float>(out_h - 1);
+                             int out_h,
+                             float fill_value) {
+    if (src.empty() || !dst_to_src.valid || out_w <= 0 || out_h <= 0) return {};
+    ImageF32 out(out_w, out_h, fill_value);
+    const float max_sx = static_cast<float>(src.width - 1);
+    const float max_sy = static_cast<float>(src.height - 1);
     for (int y = 0; y < out_h; ++y) {
         float* row = out.row(y);
-        const float ry = static_cast<float>(y) - hh;
+        const float fy_out = static_cast<float>(y);
         for (int x = 0; x < out_w; ++x) {
-            const float rx = static_cast<float>(x) - hw;
-            const Point2f ip = H.map({rx, ry});
-            const float fx = std::max(0.0f, std::min(static_cast<float>(src.width - 1), ip.x));
-            const float fy = std::max(0.0f, std::min(static_cast<float>(src.height - 1), ip.y));
-            const int x0 = static_cast<int>(std::floor(fx));
-            const int y0 = static_cast<int>(std::floor(fy));
+            const Point2f ip = dst_to_src.map({static_cast<float>(x), fy_out});
+            if (ip.x < 0.0f || ip.y < 0.0f || ip.x > max_sx || ip.y > max_sy) {
+                row[x] = fill_value;
+                continue;
+            }
+            const int x0 = static_cast<int>(std::floor(ip.x));
+            const int y0 = static_cast<int>(std::floor(ip.y));
             const int x1 = std::min(x0 + 1, src.width - 1);
             const int y1 = std::min(y0 + 1, src.height - 1);
-            const float ax = fx - static_cast<float>(x0);
-            const float ay = fy - static_cast<float>(y0);
+            const float ax = ip.x - static_cast<float>(x0);
+            const float ay = ip.y - static_cast<float>(y0);
             const float v00 = src.at(x0, y0);
             const float v10 = src.at(x1, y0);
             const float v01 = src.at(x0, y1);
@@ -327,6 +352,61 @@ ImageF32 sampleRectifiedQuad(const ImageF32& src,
         }
     }
     return out;
+}
+
+MaskU8 warpMaskHomography(const MaskU8& src,
+                          const Homography3x3& dst_to_src,
+                          int out_w,
+                          int out_h) {
+    if (src.empty() || !dst_to_src.valid || out_w <= 0 || out_h <= 0) return {};
+    MaskU8 out(out_w, out_h, 0);
+    for (int y = 0; y < out_h; ++y) {
+        uint8_t* row = out.row(y);
+        const float fy_out = static_cast<float>(y);
+        for (int x = 0; x < out_w; ++x) {
+            const Point2f ip = dst_to_src.map({static_cast<float>(x), fy_out});
+            const int sx = static_cast<int>(std::lround(ip.x));
+            const int sy = static_cast<int>(std::lround(ip.y));
+            if (sx >= 0 && sx < src.width && sy >= 0 && sy < src.height) {
+                row[x] = src.at(sx, sy) ? 1 : 0;
+            }
+        }
+    }
+    return out;
+}
+
+LabelImageI32 warpLabelsHomography(const LabelImageI32& src,
+                                   const Homography3x3& dst_to_src,
+                                   int out_w,
+                                   int out_h) {
+    if (src.empty() || !dst_to_src.valid || out_w <= 0 || out_h <= 0) return {};
+    LabelImageI32 out(out_w, out_h, 0);
+    int32_t max_lbl = 0;
+    for (int y = 0; y < out_h; ++y) {
+        int32_t* row = out.row(y);
+        const float fy_out = static_cast<float>(y);
+        for (int x = 0; x < out_w; ++x) {
+            const Point2f ip = dst_to_src.map({static_cast<float>(x), fy_out});
+            const int sx = static_cast<int>(std::lround(ip.x));
+            const int sy = static_cast<int>(std::lround(ip.y));
+            if (sx >= 0 && sx < src.width && sy >= 0 && sy < src.height) {
+                const int32_t v = src.at(sx, sy);
+                row[x] = v;
+                if (v > max_lbl) max_lbl = v;
+            }
+        }
+    }
+    out.num_labels = max_lbl;
+    return out;
+}
+
+ImageF32 sampleRectifiedQuad(const ImageF32& src,
+                             const std::array<Point2f, 4>& quad_tl_tr_bl_br,
+                             int out_w,
+                             int out_h) {
+    if (src.empty() || out_w <= 0 || out_h <= 0) return {};
+    const Homography3x3 H = Homography3x3::fromOutputToQuad(quad_tl_tr_bl_br, out_w, out_h);
+    return warpImageHomography(src, H, out_w, out_h, 0.0f);
 }
 
 } // namespace tools

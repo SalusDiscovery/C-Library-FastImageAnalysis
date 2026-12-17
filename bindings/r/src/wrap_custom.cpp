@@ -94,48 +94,86 @@ double fia_grad_field_sample_smooth(SEXP grad, double x, double y) {
     return static_cast<double>(g.sampleSmooth(static_cast<float>(x), static_cast<float>(y)));
 }
 
-// --- Homography3x3 ---
+// --- Homography3x3 (Native 3x3 R Numeric Matrix) ---
 
 //' Solve a 3x3 Projective Homography from 4 Point Correspondences (DLT)
-//' @param src_pts 4 source points (data.frame/matrix with x, y).
-//' @param dst_pts 4 destination points (data.frame/matrix with x, y).
-//' @return A `fia_homography` C++ handle.
+//' @param src_pts 4 source points `dt(x<num>, y<num>)[4]` or 4x2 numeric matrix.
+//' @param dst_pts 4 destination points `dt(x<num>, y<num>)[4]` or 4x2 numeric matrix.
+//' @return A 3x3 numeric matrix (`fia_homography`, `matrix(3x3)<num>`).
 // [[Rcpp::export]]
-SEXP fia_homography_from_4pts(SEXP src_pts, SEXP dst_pts) {
+Rcpp::NumericMatrix fia_homography_from_4pts(SEXP src_pts, SEXP dst_pts) {
     fia::tools::Homography3x3 H;
     if (!H.solveFrom4Points(fia_r::quad4_from_r(src_pts), fia_r::quad4_from_r(dst_pts))) {
         Rcpp::stop("Failed to solve Homography3x3 from 4 points (degenerate/collinear)");
     }
-    return fia_r::wrap_raw_handle<fia::tools::Homography3x3>(std::move(H), "fia_homography");
+    return fia_r::homography_to_r(H);
 }
 
-//' Build a Rectified-to-Image Homography from 4 Image Corners `[TL, TR, BL, BR]`
+//' Build an Output-to-Quad Homography Matrix from 4 Image Corners `[TL, TR, BL, BR]`
+//'
+//' Computes the 3x3 projective homography mapping output image pixels
+//' `[0..out_w-1, 0..out_h-1]` (`(0, 0)` upper-left) to the 4 raw-image quad corners
+//' `[TL, TR, BL, BR]`. Pass the resulting 3x3 matrix straight to `fia_apply_homography()`
+//' to warp images/masks/labels into a flat rectified frame or map snapped points/ROIs back!
+//'
+//' @param quad 4 raw-image corners `dt(x<num>, y<num>)[4]` in `[TL, TR, BL, BR]` order.
+//' @param out_w,out_h Output width and height in pixels (`<= 0` auto-infers mean quad edge lengths).
+//' @return A 3x3 numeric matrix (`fia_homography`) with `out_w` and `out_h` attributes.
+// [[Rcpp::export]]
+Rcpp::NumericMatrix fia_homography_from_quad(SEXP quad, int out_w = 0, int out_h = 0) {
+    const auto q = fia_r::quad4_from_r(quad);
+    if (out_w <= 0) {
+        const float wt = std::hypot(q[1].x - q[0].x, q[1].y - q[0].y);
+        const float wb = std::hypot(q[3].x - q[2].x, q[3].y - q[2].y);
+        out_w = std::max(2, static_cast<int>(std::lround(0.5f * (wt + wb))));
+    }
+    if (out_h <= 0) {
+        const float hl = std::hypot(q[2].x - q[0].x, q[2].y - q[0].y);
+        const float hr = std::hypot(q[3].x - q[1].x, q[3].y - q[1].y);
+        out_h = std::max(2, static_cast<int>(std::lround(0.5f * (hl + hr))));
+    }
+    fia::tools::Homography3x3 H = fia::tools::Homography3x3::fromOutputToQuad(q, out_w, out_h);
+    if (!H.valid) Rcpp::stop("Degenerate quad passed to fia_homography_from_quad");
+    return fia_r::homography_to_r(H, out_w, out_h);
+}
+
+//' Build a Centered Rectified-to-Image Homography Matrix from 4 Image Corners `[TL, TR, BL, BR]`
 //' @param quad_tl_tr_bl_br 4 corners in `[TL, TR, BL, BR]` order.
 //' @param rect_w,rect_h Optional physical/rectified rectangle dimensions (`<= 0` auto-infers pixel lengths).
-//' @return A `fia_homography` C++ handle.
+//' @return A 3x3 numeric matrix (`fia_homography`).
 // [[Rcpp::export]]
-SEXP fia_homography_from_rect_to_quad(SEXP quad_tl_tr_bl_br, double rect_w = 0.0, double rect_h = 0.0) {
+Rcpp::NumericMatrix fia_homography_from_rect_to_quad(SEXP quad_tl_tr_bl_br, double rect_w = 0.0, double rect_h = 0.0) {
     fia::tools::Homography3x3 H = fia::tools::Homography3x3::fromRectToQuad(
         fia_r::quad4_from_r(quad_tl_tr_bl_br),
         static_cast<float>(rect_w),
         static_cast<float>(rect_h));
     if (!H.valid) Rcpp::stop("Degenerate quad passed to fia_homography_from_rect_to_quad");
-    return fia_r::wrap_raw_handle<fia::tools::Homography3x3>(std::move(H), "fia_homography");
+    return fia_r::homography_to_r(H);
 }
 
-//' Map a 2D Point `(x, y)` Through a `fia_homography`
-//' @param H A `fia_homography` handle.
-//' @param pt Numeric `c(x, y)` or `list(x, y)`.
-//' @return Named numeric vector `c(x = ..., y = ...)`.
+//' Map One or More 2D Points Through a 3x3 Homography Matrix
+//' @param H A 3x3 numeric matrix (`fia_homography`).
+//' @param pts A single point `c(x, y)` / `list(x=, y=)` OR a `data.table(x, y)` / Nx2 matrix of points.
+//' @return Named `c(x = ..., y = ...)` for a single point, or a `data.table(x, y)` for multiple points.
 // [[Rcpp::export]]
-Rcpp::NumericVector fia_homography_map(SEXP H, SEXP pt) {
-    const auto& h = fia_r::deref_raw_handle<fia::tools::Homography3x3>(H, "fia_homography");
-    return fia_r::point2f_to_r(h.map(fia_r::point2f_from_r(pt)));
+SEXP fia_homography_map(SEXP H, SEXP pts) {
+    const fia::tools::Homography3x3 h = fia_r::homography_from_r(H);
+    const bool is_table_or_mat = Rf_isMatrix(pts) || Rf_inherits(pts, "data.frame") ||
+        (Rf_isNewList(pts) && Rcpp::List(pts).containsElementNamed("x") &&
+         Rf_length(Rcpp::List(pts)["x"]) > 1);
+    if (is_table_or_mat) {
+        auto in_pts = fia_r::points_from_r(pts);
+        std::vector<fia::Point2f> out_pts;
+        out_pts.reserve(in_pts.size());
+        for (const auto& p : in_pts) out_pts.push_back(h.map(p));
+        return fia_r::points_to_dt(out_pts);
+    }
+    return fia_r::point2f_to_r(h.map(fia_r::point2f_from_r(pts)));
 }
 
 // [[Rcpp::export]]
 Rcpp::NumericMatrix fia_homography_matrix(SEXP H) {
-    const auto& h = fia_r::deref_raw_handle<fia::tools::Homography3x3>(H, "fia_homography");
+    const fia::tools::Homography3x3 h = fia_r::homography_from_r(H);
     Rcpp::NumericMatrix m(3, 3);
     for (int r = 0; r < 3; ++r) {
         for (int c = 0; c < 3; ++c) m(r, c) = h.h[r * 3 + c];
@@ -143,22 +181,45 @@ Rcpp::NumericMatrix fia_homography_matrix(SEXP H) {
     return m;
 }
 
+// [[Rcpp::export]]
+SEXP fia_warp_image_homography_cpp(SEXP img, SEXP H, int out_w, int out_h, double fill_value = 0.0) {
+    auto b = fia_r::borrow_image_f32(img, "fia_apply_homography");
+    const fia::tools::Homography3x3 h = fia_r::homography_from_r(H);
+    auto out = fia::tools::warpImageHomography(b.ref(), h, out_w, out_h, static_cast<float>(fill_value));
+    return fia_r::wrap_fia_image_f32(std::move(out), "m");
+}
+
+// [[Rcpp::export]]
+SEXP fia_warp_mask_homography_cpp(SEXP mask, SEXP H, int out_w, int out_h) {
+    const auto& m = fia_r::deref_raw_handle<fia::MaskU8>(mask, "fia_mask");
+    const fia::tools::Homography3x3 h = fia_r::homography_from_r(H);
+    auto out = fia::tools::warpMaskHomography(m, h, out_w, out_h);
+    return fia_r::wrap_fia_mask(std::move(out));
+}
+
+// [[Rcpp::export]]
+SEXP fia_warp_labels_homography_cpp(SEXP labels, SEXP H, int out_w, int out_h) {
+    const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(labels, "fia_labels");
+    const fia::tools::Homography3x3 h = fia_r::homography_from_r(H);
+    auto out = fia::tools::warpLabelsHomography(lbl, h, out_w, out_h);
+    return fia_r::wrap_fia_labels(std::move(out));
+}
+
 // --- SmartFiducialModel Accessors ---
 
 //' Extract Metadata, Corners, Pose, and Homography from a `fia_fiducial_model`
 //' @param model A `fia_fiducial_model` handle from `fia_detect_smart_fiducial_*()`.
-//' @return Named list of calibration diagnostics, `corners_img` (`data.table`), `homography`, and `inferred_strip_pose`.
+//' @return Named list of calibration diagnostics, `corners_img` (`data.table`), `homography` (`matrix(3x3)<num>`), and `inferred_strip_pose`.
 // [[Rcpp::export]]
 Rcpp::List fia_fiducial_model_info(SEXP model) {
     const auto& m = fia_r::deref_raw_handle<fia::tools::SmartFiducialModel>(model, "fia_fiducial_model");
-    fia::tools::Homography3x3 H_copy = m.metric_to_img;
     return Rcpp::List::create(
         Rcpp::Named("valid") = m.valid,
         Rcpp::Named("detected_upstream") = m.detected_upstream,
         Rcpp::Named("fiducials_found") = m.fiducials_found,
         Rcpp::Named("flipped_180") = m.flipped_180,
         Rcpp::Named("corners_img") = fia_r::quad4_to_dt(m.corners_img),
-        Rcpp::Named("homography") = fia_r::wrap_raw_handle<fia::tools::Homography3x3>(std::move(H_copy), "fia_homography"),
+        Rcpp::Named("homography") = fia_r::homography_to_r(m.metric_to_img),
         Rcpp::Named("inferred_strip_pose") = fia_r::pose2d_to_r(m.inferred_strip_pose),
         Rcpp::Named("psf_sigma_mm") = m.psf_sigma_mm,
         Rcpp::Named("shading_asymmetry") = m.shading_asymmetry,
@@ -243,21 +304,12 @@ fia::tools::BoxGuess parseFlexibleBoxGuess(SEXP guess, float span_frac) {
 
 } // namespace
 
-//' Snap Four Sides of a Quad, Parallelogram, or Rectangle onto Image Edges
-//' @param img A 1-channel `fia_image`.
-//' @param guess A `BoxGuess` list, a `Rect` `c(x, y, width, height)`, or a 4-point quad `[TL, TR, BL, BR]`.
-//' @param constraint One of `"free_quad"` (8 DOF), `"parallelogram"` (6 DOF), or `"rectangle"` (5 DOF).
-//' @param cfg_axis1,cfg_axis2 Optional `EdgeSnapConfig` lists (or JSON strings); see `?fia_snap_single_edge`.
-//' @param H Optional `fia_homography` handle for rectified-space snapping.
-//' @param span_frac Inset fraction for centerline spans when deriving a `BoxGuess` from Rect/Quad (default 0.72).
-//' @return Named list (`fia_four_side_edge_result`) with `corners_img`, `center_img`, `top`/`bottom`/`left`/`right` walls, etc.
 // [[Rcpp::export]]
-Rcpp::List fia_snap_four_side_edges(SEXP img, SEXP guess,
-                                    std::string constraint = "free_quad",
-                                    SEXP cfg_axis1 = R_NilValue,
-                                    SEXP cfg_axis2 = R_NilValue,
-                                    SEXP H = R_NilValue,
-                                    double span_frac = 0.72) {
+Rcpp::List fia_snap_four_side_edges_cpp(SEXP img, SEXP guess,
+                                        std::string constraint = "free_quad",
+                                        SEXP cfg_axis1 = R_NilValue,
+                                        SEXP cfg_axis2 = R_NilValue,
+                                        double span_frac = 0.72) {
     auto b = fia_r::borrow_image_f32(img, "fia_snap_four_side_edges");
     fia::tools::BoxGuess bg = parseFlexibleBoxGuess(guess, static_cast<float>(span_frac));
     fia::tools::EdgeSnapConfig c1 = fia_r::edge_snap_config_from_r(cfg_axis1);
@@ -269,32 +321,57 @@ Rcpp::List fia_snap_four_side_edges(SEXP img, SEXP guess,
     }
     auto res = fia::tools::snapFourSideEdges(
         b.ref(), bg, fia_r::four_side_constraint_from_string(constraint),
-        c1, c2_ptr, fia_r::opt_homography_ptr(H));
+        c1, c2_ptr);
     return fia_r::four_side_edge_result_to_r(res);
 }
 
-//' Convenience Wrapper for 8-DOF Free-Quad Snapping (see `?fia_snap_four_side_edges`)
-//' @inheritParams fia_snap_four_side_edges
 // [[Rcpp::export]]
-Rcpp::List fia_snap_quad_edges(SEXP img, SEXP guess, SEXP cfg_axis1 = R_NilValue,
-                               SEXP cfg_axis2 = R_NilValue, SEXP H = R_NilValue, double span_frac = 0.72) {
-    return fia_snap_four_side_edges(img, guess, "free_quad", cfg_axis1, cfg_axis2, H, span_frac);
+Rcpp::List fia_snap_blob_from_seed_cpp(SEXP img, SEXP seed, SEXP cfg = R_NilValue) {
+    auto b = fia_r::borrow_image_f32(img, "fia_snap_blob_from_seed");
+    auto res = fia::tools::snapBlobFromSeed(b.ref(), fia_r::point2f_from_r(seed), fia_r::blob_snap_config_from_r(cfg));
+    return fia_r::blob_snap_result_to_r(res);
 }
 
-//' Convenience Wrapper for 6-DOF Parallelogram Snapping (see `?fia_snap_four_side_edges`)
-//' @inheritParams fia_snap_four_side_edges
 // [[Rcpp::export]]
-Rcpp::List fia_snap_parallelogram_edges(SEXP img, SEXP guess, SEXP cfg_axis1 = R_NilValue,
-                                        SEXP cfg_axis2 = R_NilValue, SEXP H = R_NilValue, double span_frac = 0.72) {
-    return fia_snap_four_side_edges(img, guess, "parallelogram", cfg_axis1, cfg_axis2, H, span_frac);
+Rcpp::List fia_snap_blob_from_circle_cpp(SEXP img, SEXP center, double radius, SEXP cfg = R_NilValue) {
+    auto b = fia_r::borrow_image_f32(img, "fia_snap_blob_from_circle");
+    auto res = fia::tools::snapBlobFromCircle(b.ref(), fia_r::point2f_from_r(center), static_cast<float>(radius), fia_r::blob_snap_config_from_r(cfg));
+    return fia_r::blob_snap_result_to_r(res);
 }
 
-//' Convenience Wrapper for 5-DOF Rectangle Snapping (see `?fia_snap_four_side_edges`)
-//' @inheritParams fia_snap_four_side_edges
 // [[Rcpp::export]]
-Rcpp::List fia_snap_rectangle_edges(SEXP img, SEXP guess, SEXP cfg_axis1 = R_NilValue,
-                                    SEXP cfg_axis2 = R_NilValue, SEXP H = R_NilValue, double span_frac = 0.72) {
-    return fia_snap_four_side_edges(img, guess, "rectangle", cfg_axis1, cfg_axis2, H, span_frac);
+Rcpp::List fia_snap_blob_from_contour_cpp(SEXP img, SEXP init_contour, SEXP cfg = R_NilValue) {
+    auto b = fia_r::borrow_image_f32(img, "fia_snap_blob_from_contour");
+    auto res = fia::tools::snapBlobFromContour(b.ref(), fia_r::points_from_r(init_contour), fia_r::blob_snap_config_from_r(cfg));
+    return fia_r::blob_snap_result_to_r(res);
+}
+
+// [[Rcpp::export]]
+Rcpp::List fia_snap_blob_from_box_cpp(SEXP img, SEXP roi, SEXP cfg = R_NilValue) {
+    auto b = fia_r::borrow_image_f32(img, "fia_snap_blob_from_box");
+    auto res = fia::tools::snapBlobFromBox(b.ref(), fia_r::rect_from_r(roi), fia_r::blob_snap_config_from_r(cfg));
+    return fia_r::blob_snap_result_to_r(res);
+}
+
+// [[Rcpp::export]]
+Rcpp::List fia_snap_circle_cpp(SEXP img, SEXP center, double radius, bool outward = true, SEXP cfg = R_NilValue) {
+    auto b = fia_r::borrow_image_f32(img, "fia_snap_circle");
+    auto res = fia::tools::snapCircle(b.ref(), fia_r::point2f_from_r(center), static_cast<float>(radius), outward, fia_r::blob_snap_config_from_r(cfg));
+    return fia_r::blob_snap_result_to_r(res);
+}
+
+// [[Rcpp::export]]
+Rcpp::List fia_snap_single_edge_cpp(SEXP img, SEXP guess_p0, SEXP guess_p1, int search_dir = 1, SEXP cfg = R_NilValue) {
+    auto b = fia_r::borrow_image_f32(img, "fia_snap_single_edge");
+    auto res = fia::tools::snapSingleEdge(b.ref(), fia_r::point2f_from_r(guess_p0), fia_r::point2f_from_r(guess_p1), search_dir, fia_r::edge_snap_config_from_r(cfg));
+    return fia_r::single_edge_result_to_r(res);
+}
+
+// [[Rcpp::export]]
+Rcpp::List fia_snap_corridor_edges_cpp(SEXP img, SEXP guess_p0, SEXP guess_p1, SEXP cfg = R_NilValue) {
+    auto b = fia_r::borrow_image_f32(img, "fia_snap_corridor_edges");
+    auto res = fia::tools::snapCorridorEdges(b.ref(), fia_r::point2f_from_r(guess_p0), fia_r::point2f_from_r(guess_p1), fia_r::edge_snap_config_from_r(cfg));
+    return fia_r::corridor_edge_result_to_r(res);
 }
 
 // --- evaluateClosedBSpline (returns points, normals, curvature) ---

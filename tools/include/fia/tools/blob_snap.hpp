@@ -122,12 +122,9 @@ struct BlobSnapResult {
 };
 
 // Snap a closed B-spline (or circle when cfg.shape == Circular) outward from an interior seed point.
-// Optional `precomputed_grad` lets callers compute GradientField2D once and reuse it across many blobs!
 BlobSnapResult snapBlobFromSeed(const ImageF32& img,
                                 Point2f seed,
-                                const BlobSnapConfig& cfg = {},
-                                const Homography3x3* H = nullptr,
-                                const GradientField2D* precomputed_grad = nullptr);
+                                const BlobSnapConfig& cfg = {});
 
 // Snap a closed B-spline (or circle when cfg.shape == Circular) starting from a circle ROI (center, radius).
 // - cfg.outward == false (inward cinch): cinches inward from the enclosing circle onto the outermost boundary.
@@ -135,42 +132,24 @@ BlobSnapResult snapBlobFromSeed(const ImageF32& img,
 BlobSnapResult snapBlobFromCircle(const ImageF32& img,
                                   Point2f center,
                                   float radius,
-                                  const BlobSnapConfig& cfg = {},
-                                  const Homography3x3* H = nullptr,
-                                  const GradientField2D* precomputed_grad = nullptr);
+                                  const BlobSnapConfig& cfg = {});
 
 // Snap a closed B-spline (or circle) starting from an initial closed contour (supports both outward=true and outward=false).
 BlobSnapResult snapBlobFromContour(const ImageF32& img,
                                    const std::vector<Point2f>& init_contour,
-                                   const BlobSnapConfig& cfg = {},
-                                   const Homography3x3* H = nullptr,
-                                   const GradientField2D* precomputed_grad = nullptr);
+                                   const BlobSnapConfig& cfg = {});
 
 // Convenience wrapper: initialize from an axis-aligned bounding box (e.g. thresholded ROI).
 BlobSnapResult snapBlobFromBox(const ImageF32& img,
                                const Rect& roi,
-                               const BlobSnapConfig& cfg = {},
-                               const Homography3x3* H = nullptr,
-                               const GradientField2D* precomputed_grad = nullptr);
+                               const BlobSnapConfig& cfg = {});
 
 // Convenience wrapper for 3-DOF Circular snapping (outward=true expands from interior center; outward=false cinches inward from enclosing circle ROI).
 BlobSnapResult snapCircle(const ImageF32& img,
                           Point2f center,
                           float radius,
                           bool outward = true,
-                          BlobSnapConfig cfg = {},
-                          const Homography3x3* H = nullptr,
-                          const GradientField2D* precomputed_grad = nullptr);
-
-// Convenience 4-corner polygon wrapper: pass 4 raw-image corners [TL, TR, BL, BR] defining an
-// ideal rectified plane (rect_w x rect_h, or auto-inferred pixel edge lengths if <= 0), snap the
-// blob in rectified space, and project control points & contour back into raw image pixels.
-BlobSnapResult snapBlobFromSeedInQuad(const ImageF32& img,
-                                      const std::array<Point2f, 4>& quad_tl_tr_bl_br,
-                                      Point2f seed_rect,
-                                      const BlobSnapConfig& cfg = {},
-                                      float rect_w = 0.0f,
-                                      float rect_h = 0.0f);
+                          BlobSnapConfig cfg = {});
 
 // Evaluate a closed periodic uniform cubic B-spline at `samples_per_span` stations per control span.
 // Optionally returns outward unit normals (for positive-area winding) and signed curvature kappa(s).

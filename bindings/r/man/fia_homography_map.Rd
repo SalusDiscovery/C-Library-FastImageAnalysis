@@ -2,18 +2,18 @@
 % Please edit documentation in R/RcppExports.R
 \name{fia_homography_map}
 \alias{fia_homography_map}
-\title{Map a 2D Point \verb{(x, y)} Through a \code{fia_homography}}
+\title{Map One or More 2D Points Through a 3x3 Homography Matrix}
 \usage{
-fia_homography_map(H, pt)
+fia_homography_map(H, pts)
 }
 \arguments{
-\item{H}{A \code{fia_homography} handle.}
+\item{H}{A 3x3 numeric matrix (\code{fia_homography}).}
 
-\item{pt}{Numeric \code{c(x, y)} or \code{list(x, y)}.}
+\item{pts}{A single point \code{c(x, y)} / \code{list(x=, y=)} OR a \code{data.table(x, y)} / Nx2 matrix of points.}
 }
 \value{
-Named numeric vector \code{c(x = ..., y = ...)}.
+Named \code{c(x = ..., y = ...)} for a single point, or a \code{data.table(x, y)} for multiple points.
 }
 \description{
-Map a 2D Point \verb{(x, y)} Through a \code{fia_homography}
+Map One or More 2D Points Through a 3x3 Homography Matrix
 }

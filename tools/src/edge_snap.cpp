@@ -1543,14 +1543,44 @@ CorridorEdgeResult snapCorridorEdgesInPatch(const ImageF32& patch,
     return cor;
 }
 
-SingleEdgeResult snapSingleEdge(const ImageF32& img,
+namespace {
+
+const ImageF32& normalizeEdgeImgForSnap(const ImageF32& img, ImageF32& owned_scaled) {
+    if (img.empty()) return img;
+    const size_t n = img.data.size();
+    const size_t step = std::max<size_t>(1, n / 20000);
+    float mn = img.data[0];
+    float mx = img.data[0];
+    for (size_t i = 0; i < n; i += step) {
+        const float v = img.data[i];
+        if (std::isfinite(v)) {
+            if (v < mn) mn = v;
+            if (v > mx) mx = v;
+        }
+    }
+    const float dyn = mx - mn;
+    if (dyn > 1e-6f && (dyn <= 2.5f || dyn > 512.0f)) {
+        owned_scaled = ImageF32(img.width, img.height, 0.0f);
+        const float inv = 255.0f / dyn;
+        for (size_t i = 0; i < n; ++i) {
+            owned_scaled.data[i] = (img.data[i] - mn) * inv;
+        }
+        return owned_scaled;
+    }
+    return img;
+}
+
+} // namespace
+
+SingleEdgeResult snapSingleEdge(const ImageF32& img_in,
                                 Point2f guess_p0,
                                 Point2f guess_p1,
                                 int search_dir,
-                                const EdgeSnapConfig& cfg,
-                                const Homography3x3* H) {
+                                const EdgeSnapConfig& cfg) {
     SearchFrame sf;
-    if (img.empty() || !buildSearchFrame(guess_p0, guess_p1, H, sf)) return {};
+    if (img_in.empty() || !buildSearchFrame(guess_p0, guess_p1, nullptr, sf)) return {};
+    ImageF32 scaled_buf;
+    const ImageF32& img = normalizeEdgeImgForSnap(img_in, scaled_buf);
     float v_min = 0.0f, step_v = 1.0f;
     auto patch = sampleStripPatch(img, sf, cfg, v_min, step_v);
     const auto ps = prepareStripFromPatch(patch, sf.L, v_min, step_v, 0.0f, cfg);
@@ -1559,13 +1589,14 @@ SingleEdgeResult snapSingleEdge(const ImageF32& img,
     return r;
 }
 
-CorridorEdgeResult snapCorridorEdges(const ImageF32& img,
+CorridorEdgeResult snapCorridorEdges(const ImageF32& img_in,
                                      Point2f guess_p0,
                                      Point2f guess_p1,
-                                     const EdgeSnapConfig& cfg,
-                                     const Homography3x3* H) {
+                                     const EdgeSnapConfig& cfg) {
     SearchFrame sf;
-    if (img.empty() || !buildSearchFrame(guess_p0, guess_p1, H, sf)) return {};
+    if (img_in.empty() || !buildSearchFrame(guess_p0, guess_p1, nullptr, sf)) return {};
+    ImageF32 scaled_buf;
+    const ImageF32& img = normalizeEdgeImgForSnap(img_in, scaled_buf);
     float v_min = 0.0f, step_v = 1.0f;
     auto patch = sampleStripPatch(img, sf, cfg, v_min, step_v);
     const auto ps = prepareStripFromPatch(patch, sf.L, v_min, step_v, 0.0f, cfg);
@@ -1580,31 +1611,6 @@ CorridorEdgeResult snapCorridorEdges(const ImageF32& img,
         cor.mid_p1_img = sf.imgPt(cor.mid_p1_rect);
     }
     return cor;
-}
-
-SingleEdgeResult snapSingleEdgeInQuad(const ImageF32& img,
-                                      const std::array<Point2f, 4>& quad_tl_tr_bl_br,
-                                      Point2f guess_p0_rect,
-                                      Point2f guess_p1_rect,
-                                      int search_dir,
-                                      const EdgeSnapConfig& cfg,
-                                      float rect_w,
-                                      float rect_h) {
-    const Homography3x3 H = Homography3x3::fromRectToQuad(quad_tl_tr_bl_br, rect_w, rect_h);
-    if (!H.valid) return {};
-    return snapSingleEdge(img, guess_p0_rect, guess_p1_rect, search_dir, cfg, &H);
-}
-
-CorridorEdgeResult snapCorridorEdgesInQuad(const ImageF32& img,
-                                           const std::array<Point2f, 4>& quad_tl_tr_bl_br,
-                                           Point2f guess_p0_rect,
-                                           Point2f guess_p1_rect,
-                                           const EdgeSnapConfig& cfg,
-                                           float rect_w,
-                                           float rect_h) {
-    const Homography3x3 H = Homography3x3::fromRectToQuad(quad_tl_tr_bl_br, rect_w, rect_h);
-    if (!H.valid) return {};
-    return snapCorridorEdges(img, guess_p0_rect, guess_p1_rect, cfg, &H);
 }
 
 namespace {
@@ -1873,16 +1879,17 @@ void finalizeFourSideCorners(const SearchFrame& sf1, const SearchFrame& sf2,
 
 } // namespace
 
-FourSideEdgeResult snapFourSideEdges(const ImageF32& img,
+FourSideEdgeResult snapFourSideEdges(const ImageF32& img_in,
                                      const BoxGuess& guess,
                                      FourSideConstraint constraint,
                                      const EdgeSnapConfig& cfg_axis1,
-                                     const EdgeSnapConfig* cfg_axis2,
-                                     const Homography3x3* H) {
+                                     const EdgeSnapConfig* cfg_axis2) {
     FourSideEdgeResult out;
     out.constraint = constraint;
-    if (img.empty() || guess.span_1 < 1e-3f || guess.span_2 < 1e-3f) return out;
+    if (img_in.empty() || guess.span_1 < 1e-3f || guess.span_2 < 1e-3f) return out;
 
+    ImageF32 scaled_buf;
+    const ImageF32& img = normalizeEdgeImgForSnap(img_in, scaled_buf);
     const EdgeSnapConfig& cfg2 = (cfg_axis2 != nullptr) ? *cfg_axis2 : cfg_axis1;
 
     // Axis 1 centerline (through interior seed `guess.center` at `guess.angle_deg`)
@@ -1901,7 +1908,7 @@ FourSideEdgeResult snapFourSideEdges(const ImageF32& img,
     const Point2f a2_p1 = {guess.center.x + h2 * c2, guess.center.y + h2 * s2};
 
     SearchFrame sf1, sf2;
-    if (!buildSearchFrame(a1_p0, a1_p1, H, sf1) || !buildSearchFrame(a2_p0, a2_p1, H, sf2)) return out;
+    if (!buildSearchFrame(a1_p0, a1_p1, nullptr, sf1) || !buildSearchFrame(a2_p0, a2_p1, nullptr, sf2)) return out;
 
     float v_min1 = 0.0f, step_v1 = 1.0f, v_min2 = 0.0f, step_v2 = 1.0f;
     auto patch1 = sampleStripPatch(img, sf1, cfg_axis1, v_min1, step_v1);
@@ -2009,25 +2016,22 @@ FourSideEdgeResult snapFourSideEdges(const ImageF32& img,
 FourSideEdgeResult snapQuadEdges(const ImageF32& img,
                                  const BoxGuess& guess,
                                  const EdgeSnapConfig& cfg_axis1,
-                                 const EdgeSnapConfig* cfg_axis2,
-                                 const Homography3x3* H) {
-    return snapFourSideEdges(img, guess, FourSideConstraint::FreeQuad, cfg_axis1, cfg_axis2, H);
+                                 const EdgeSnapConfig* cfg_axis2) {
+    return snapFourSideEdges(img, guess, FourSideConstraint::FreeQuad, cfg_axis1, cfg_axis2);
 }
 
 FourSideEdgeResult snapParallelogramEdges(const ImageF32& img,
                                           const BoxGuess& guess,
                                           const EdgeSnapConfig& cfg_axis1,
-                                          const EdgeSnapConfig* cfg_axis2,
-                                          const Homography3x3* H) {
-    return snapFourSideEdges(img, guess, FourSideConstraint::Parallelogram, cfg_axis1, cfg_axis2, H);
+                                          const EdgeSnapConfig* cfg_axis2) {
+    return snapFourSideEdges(img, guess, FourSideConstraint::Parallelogram, cfg_axis1, cfg_axis2);
 }
 
 FourSideEdgeResult snapRectangleEdges(const ImageF32& img,
                                       const BoxGuess& guess,
                                       const EdgeSnapConfig& cfg_axis1,
-                                      const EdgeSnapConfig* cfg_axis2,
-                                      const Homography3x3* H) {
-    return snapFourSideEdges(img, guess, FourSideConstraint::Rectangle, cfg_axis1, cfg_axis2, H);
+                                      const EdgeSnapConfig* cfg_axis2) {
+    return snapFourSideEdges(img, guess, FourSideConstraint::Rectangle, cfg_axis1, cfg_axis2);
 }
 
 BoxGuess BoxGuess::fromRect(const Rect& roi, float span_frac) {
@@ -2091,9 +2095,8 @@ FourSideEdgeResult snapFourSideEdges(const ImageF32& img,
                                      FourSideConstraint constraint,
                                      const EdgeSnapConfig& cfg_axis1,
                                      const EdgeSnapConfig* cfg_axis2,
-                                     const Homography3x3* H,
                                      float span_frac) {
-    return snapFourSideEdges(img, BoxGuess::fromRect(roi_guess, span_frac), constraint, cfg_axis1, cfg_axis2, H);
+    return snapFourSideEdges(img, BoxGuess::fromRect(roi_guess, span_frac), constraint, cfg_axis1, cfg_axis2);
 }
 
 FourSideEdgeResult snapFourSideEdges(const ImageF32& img,
@@ -2101,76 +2104,56 @@ FourSideEdgeResult snapFourSideEdges(const ImageF32& img,
                                      FourSideConstraint constraint,
                                      const EdgeSnapConfig& cfg_axis1,
                                      const EdgeSnapConfig* cfg_axis2,
-                                     const Homography3x3* H,
                                      float span_frac) {
-    return snapFourSideEdges(img, BoxGuess::fromQuad(quad_guess_tl_tr_bl_br, span_frac), constraint, cfg_axis1, cfg_axis2, H);
+    return snapFourSideEdges(img, BoxGuess::fromQuad(quad_guess_tl_tr_bl_br, span_frac), constraint, cfg_axis1, cfg_axis2);
 }
 
 FourSideEdgeResult snapQuadEdges(const ImageF32& img,
                                  const Rect& roi_guess,
                                  const EdgeSnapConfig& cfg_axis1,
                                  const EdgeSnapConfig* cfg_axis2,
-                                 const Homography3x3* H,
                                  float span_frac) {
-    return snapFourSideEdges(img, BoxGuess::fromRect(roi_guess, span_frac), FourSideConstraint::FreeQuad, cfg_axis1, cfg_axis2, H);
+    return snapFourSideEdges(img, BoxGuess::fromRect(roi_guess, span_frac), FourSideConstraint::FreeQuad, cfg_axis1, cfg_axis2);
 }
 
 FourSideEdgeResult snapQuadEdges(const ImageF32& img,
                                  const std::array<Point2f, 4>& quad_guess_tl_tr_bl_br,
                                  const EdgeSnapConfig& cfg_axis1,
                                  const EdgeSnapConfig* cfg_axis2,
-                                 const Homography3x3* H,
                                  float span_frac) {
-    return snapFourSideEdges(img, BoxGuess::fromQuad(quad_guess_tl_tr_bl_br, span_frac), FourSideConstraint::FreeQuad, cfg_axis1, cfg_axis2, H);
+    return snapFourSideEdges(img, BoxGuess::fromQuad(quad_guess_tl_tr_bl_br, span_frac), FourSideConstraint::FreeQuad, cfg_axis1, cfg_axis2);
 }
 
 FourSideEdgeResult snapParallelogramEdges(const ImageF32& img,
                                           const Rect& roi_guess,
                                           const EdgeSnapConfig& cfg_axis1,
                                           const EdgeSnapConfig* cfg_axis2,
-                                          const Homography3x3* H,
                                           float span_frac) {
-    return snapFourSideEdges(img, BoxGuess::fromRect(roi_guess, span_frac), FourSideConstraint::Parallelogram, cfg_axis1, cfg_axis2, H);
+    return snapFourSideEdges(img, BoxGuess::fromRect(roi_guess, span_frac), FourSideConstraint::Parallelogram, cfg_axis1, cfg_axis2);
 }
 
 FourSideEdgeResult snapParallelogramEdges(const ImageF32& img,
                                           const std::array<Point2f, 4>& quad_guess_tl_tr_bl_br,
                                           const EdgeSnapConfig& cfg_axis1,
                                           const EdgeSnapConfig* cfg_axis2,
-                                          const Homography3x3* H,
                                           float span_frac) {
-    return snapFourSideEdges(img, BoxGuess::fromQuad(quad_guess_tl_tr_bl_br, span_frac), FourSideConstraint::Parallelogram, cfg_axis1, cfg_axis2, H);
+    return snapFourSideEdges(img, BoxGuess::fromQuad(quad_guess_tl_tr_bl_br, span_frac), FourSideConstraint::Parallelogram, cfg_axis1, cfg_axis2);
 }
 
 FourSideEdgeResult snapRectangleEdges(const ImageF32& img,
                                       const Rect& roi_guess,
                                       const EdgeSnapConfig& cfg_axis1,
                                       const EdgeSnapConfig* cfg_axis2,
-                                      const Homography3x3* H,
                                       float span_frac) {
-    return snapFourSideEdges(img, BoxGuess::fromRect(roi_guess, span_frac), FourSideConstraint::Rectangle, cfg_axis1, cfg_axis2, H);
+    return snapFourSideEdges(img, BoxGuess::fromRect(roi_guess, span_frac), FourSideConstraint::Rectangle, cfg_axis1, cfg_axis2);
 }
 
 FourSideEdgeResult snapRectangleEdges(const ImageF32& img,
                                       const std::array<Point2f, 4>& quad_guess_tl_tr_bl_br,
                                       const EdgeSnapConfig& cfg_axis1,
                                       const EdgeSnapConfig* cfg_axis2,
-                                      const Homography3x3* H,
                                       float span_frac) {
-    return snapFourSideEdges(img, BoxGuess::fromQuad(quad_guess_tl_tr_bl_br, span_frac), FourSideConstraint::Rectangle, cfg_axis1, cfg_axis2, H);
-}
-
-FourSideEdgeResult snapFourSideEdgesInQuad(const ImageF32& img,
-                                           const std::array<Point2f, 4>& quad_tl_tr_bl_br,
-                                           const BoxGuess& guess_rect,
-                                           FourSideConstraint constraint,
-                                           const EdgeSnapConfig& cfg_axis1,
-                                           const EdgeSnapConfig* cfg_axis2,
-                                           float rect_w,
-                                           float rect_h) {
-    const Homography3x3 H = Homography3x3::fromRectToQuad(quad_tl_tr_bl_br, rect_w, rect_h);
-    if (!H.valid) return {};
-    return snapFourSideEdges(img, guess_rect, constraint, cfg_axis1, cfg_axis2, &H);
+    return snapFourSideEdges(img, BoxGuess::fromQuad(quad_guess_tl_tr_bl_br, span_frac), FourSideConstraint::Rectangle, cfg_axis1, cfg_axis2);
 }
 
 } // namespace tools

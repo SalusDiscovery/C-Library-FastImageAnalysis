@@ -18,8 +18,12 @@ into \code{data.table}s, save organized outputs to disk, and inspect results int
 library(rfia)
 library(data.table)
 
-# Browse all 124+ auto-discovered C++ tools and arguments
-fia_list_tools()
+# Open the illustrated PDF tutorial, or browse all 140 tools in Console / HTML5 Viewer
+fia_tutorial()                                # opens illustrated PDF tutorial in default PDF viewer
+fia_list_tools()                              # default: type = "workflow"
+fia_view_tools()                              # interactive HTML5 Viewer with search & drill-down
+fia_tool_info(fia_snap_blob_from_seed)        # wiring card: knobs, opts<json> keys & $fields
+cfg <- fia_opts(fia_snap_blob_from_seed)      # pre-filled options list (Tab-complete with cfg$)
 
 # 1. Define composable region features with +
 feats <- fia_features() +
@@ -30,8 +34,9 @@ feats <- fia_features() +
   fia_feat_custom("iqr", function(px) diff(quantile(px, c(0.25, 0.75))))
 
 # 2. Build a branching DAG workflow using fia_workflow() + fia_step()
-#    Any step can reference `input`, any earlier step by name, any sub-output
-#    via `$`, or pure R calculations between C++ steps!
+#    Tip: Executing wf <- ... (Cmd+Enter) takes ~1 ms and enables live RStudio
+#    Tab-completion: wf$ (steps), wf$prof$ ($fields), wf$.vec$ (by currency),
+#    wf$.for$fia_baseline_als$x$ (by tool param), and wf$.next$ (next tools)!
 wf <- fia_workflow("object_pipeline") +
   fia_step("g",       input$g) +
   fia_step("blur",    fia_gaussian_blur_2d(g, sigma_x = 1.2)) +
@@ -144,6 +149,45 @@ Use \code{\link{fia_replace}()}, \code{\link{fia_insert_after}()}, and
 self-contained script in \code{bindings/r/examples/rstudio_quickstart.R}.
 }
 
+\subsection{Interactive Tool Discovery, Autocompletion & Wiring}{
+Because building a workflow with \code{fia_workflow() + fia_step()} runs zero
+image processing (~1-2 ms), pressing \strong{Cmd+Enter} (or \strong{Ctrl+Enter})
+in RStudio after adding a step immediately puts the entire workflow's step and
+\code{$field} type graph into memory to power native RStudio Tab-completion:
+
+\itemize{
+  \item \strong{Browsing Tools (Console vs. HTML5 Viewer):}
+    \itemize{
+      \item \code{\link{fia_list_tools}()} -- compact \code{data.table} in the R console (defaults to \code{type = "workflow"}; filter by \code{header}, \code{accepts}, \code{returns}, or \code{all = TRUE}).
+      \item \code{\link{fia_view_tools}()} -- non-blocking HTML5 interactive browser in RStudio's \strong{Viewer pane} with live search, category/header/currency filters, drill-down wiring cards, expandable \code{opts<json>} default tables, clickable \code{-> Next tools} chaining buttons, and 1-click Copy buttons. Pass \code{fia_view_tools(wf = wf)} to see clickable compatible outputs from \code{wf} next to every parameter of every tool!
+      \item \code{\link{fia_tool_info}(fia_snap_blob_from_seed)} -- console wiring card for a single tool.
+      \item \code{\link{fia_tutorial}()} -- opens the bundled 10-page illustrated PDF tutorial (with clickable Table of Contents and screenshots) in your system default PDF viewer.
+    }
+  \item \strong{Referencing Previous Step Outputs via \code{wf$<Tab>}:}
+    \itemize{
+      \item \code{wf$<Tab>} -- completes \code{input} and every step name defined so far (clean, zero clutter).
+      \item \code{wf$input$<Tab>} -- completes input channels (\code{r}, \code{g}, \code{b}, \code{m}).
+      \item \code{wf$prof$<Tab>} / \code{wf$als$<Tab>} / \code{wf$corr$left$<Tab>} -- statically completes every C++ return \code{$field} (including nested structs!) \emph{before} running \code{fia_run()}.
+      \item \strong{Works directly inside \code{fia_step()} and \code{fia_run_dt(keep = .(...))}:} \code{fia_run()} automatically strips the leading \code{wf$}, so \code{wf$prof$signal} and \code{prof$signal} (or \code{wf$input$g} and \code{input$g}) execute identically.
+    }
+  \item \strong{Suggesting Compatible Pre-Existing Outputs for a Parameter (\code{wf$.<Tab>} & \code{fia_get_params()}):}
+    \itemize{
+      \item \strong{By currency right on \code{wf}:} Type \code{wf$.<Tab>} to reveal active currency buckets (\code{.img}, \code{.mask}, \code{.labels}, \code{.roi}, \code{.vec}, \code{.dt}, \code{.mat}, \code{.pt}, \code{.json}, \code{.num}). For example, \code{wf$.vec$<Tab>} lists ONLY steps containing a \code{vec<num>}, and \code{wf$.vec$prof$<Tab>} lists ONLY \code{signal}, \code{x}, \code{y} (hiding \code{band_samples<int>}).
+      \item \strong{By exact tool & parameter right on \code{wf}:} Type \code{wf$.for$fia_baseline_als$x$<Tab>} (then \code{$prof$<Tab>}) to autocomplete ONLY pre-existing outputs in \code{wf} whose currency matches parameter \code{x}.
+      \item \strong{Auto-stripped at runtime:} \code{wf$.vec$prof$signal}, \code{wf$.img$blur}, and \code{wf$.for$fia_baseline_als$x$prof$signal} are all cleanly stripped to \code{prof$signal} / \code{blur} inside \code{fia_step()} and \code{fia_run_dt()}.
+      \item \strong{Console wiring card:} Call \code{\link{fia_get_params}(wf, fia_baseline_als)} to print every parameter alongside compatible \code{wf} outputs and a copyable \code{fia_step(...)} line. Bind to a variable (\code{p <- fia_get_params(wf, fia_baseline_als)}) to also Tab-complete \code{p$<Tab>} and \code{p$x$<Tab>} in RStudio (note: R/RStudio intentionally does not execute arbitrary \code{fn()$} calls on Tab, so bind \code{p} or use \code{wf$.for$} directly).
+    }
+  \item \strong{Discovering Compatible Downstream Tools (\code{fia_get_next()} & \code{wf$.next$}):}
+    \itemize{
+      \item \code{\link{fia_get_next}(fia_extract_line_profile)} -- tools accepting its output or structural \code{$fields} (\code{$signal <vec<num>>}).
+      \item \code{fia_get_next(wf$prof$signal)} or \code{fia_get_next(wf)} (last step of \code{wf}) or \code{fia_get_next(wf, view = TRUE)} (opens HTML5 Viewer pre-filtered!).
+      \item \code{wf$.next$<Tab>} (or \code{wf$prof$signal$.next$<Tab>}) -- Tab-completes compatible downstream tool names directly on \code{wf}.
+    }
+  \item \strong{JSON Options Tab-Completion (\code{fia_opts()}):}
+    \code{cfg <- \link{fia_opts}(fia_snap_blob_from_seed)} pre-fills all C++ defaults into a validated named list so \code{cfg$<Tab>} completes every valid option key with immediate typo checking.
+}
+}
+
 \subsection{Coordinate System & 5 Primary Data Currencies}{
 All \code{rfia} and \code{fia::tools} functions use one physical coordinate system:
 \strong{origin (0, 0) at the upper-left pixel}, \strong{+x right} (\code{0..width-1}),
@@ -167,12 +211,16 @@ images are never rotated 90 degrees.
     polylines, polygons, rects, circles, and ellipses (convertible both ways with
     masks/labels via \code{\link{fia_rois_to_labels}()} and
     \code{\link{fia_labels_to_rois}()}).
-  \item \strong{Tables & 1D Vectors (\code{data.table}, \code{numeric}):} Every
+  \item \strong{Tables, Small Matrices & 1D Vectors (\code{data.table}, \code{matrix(3x3)<num>}, \code{vec<num>}):} Every
     multi-row output (\code{\link{fia_measure_regions}()}, peaks, maxima, ridges,
-    contours) returns a \code{data.table} directly.
-  \item \strong{Structured Metadata & Configs (\code{list} <-> JSON):} Every C++
-    config struct accepts either a named R \code{list} or a JSON string/file via
-    \code{\link{fia_to_json}()} / \code{\link{fia_from_json}()}.
+    contours) returns a typed \code{data.table} (\code{dt(x<num>, y<num>)});
+    homographies are plain 3x3 numeric matrices (\code{\link{fia_homography_from_quad}()},
+    \code{\link{fia_apply_homography}()}, base R \code{solve(H)}).
+  \item \strong{JSON Maps & General Lists (\code{json} vs. \code{list}):} Pure
+    key-value maps of atomic/vector pairs show as \code{json} (accepting named R
+    \code{list}, JSON strings via \code{\link{fia_to_json}()}/\code{\link{fia_from_json}()},
+    or \code{\link{fia_opts}()}); heterogeneous multi-object returns holding images
+    or tables show as \code{list(...)}.
 }
 }
 
@@ -187,15 +235,24 @@ images are never rotated 90 degrees.
     (\code{fia_layer_labels}, \code{fia_layer_mask}, \code{fia_layer_rois},
     \code{fia_layer_blob}, \code{fia_layer_quad}, \code{fia_layer_edge},
     \code{fia_layer_corridor}, \code{fia_layer_fiducial}, \code{fia_layer_regions}).
-  \item \strong{Interactive Non-Blocking Viewer (\code{\link{fia_inspect}()}):}
-    Self-contained HTML5 Canvas app in RStudio's Viewer pane (never blocks your R
-    console!) with live Min/Max sliders, intensity histogram, Auto 1-99\% / Full /
+  \item \strong{Interactive Non-Blocking Viewer & Live Parameter Tuner (\code{\link{fia_inspect}()}):}
+    Opens by default in RStudio's own roomy, non-blocking internal pop-up window
+    (\code{viewer = "window"}, never launches Chrome/Firefox; pass \code{viewer = "pane"}
+    or \code{options(rfia.viewer = "pane")} for the docked Viewer pane, or \code{"dialog"}).
+    Provides live Min/Max sliders, intensity histogram, Auto 1-99\% / Full /
     0-255 presets, Gamma, Colormap, crisp zoom/pan, live \code{(x, y, raw_value)}
-    HUD, and overlay toggles. Handles 3 levels seamlessly:
+    HUD, and overlay toggles across 4 levels:
     (1) single image or \code{fia_view},
-    (2) \code{fia_run_result} with Step Indexer (\code{0: input} -> step N),
-    scalar parameter chips, and Datatype Tabs (\code{Images}, \code{Tables},
-    \code{JSON / Lists}, \code{ROIs / Overlays}, \code{Vectors}),
+    (2) \strong{live workflow tuning (\code{fia_inspect(wf, img)} or \code{fia_inspect(res)})}
+    with Step Indexer (\code{0: input} -> step N), Datatype Tabs (\code{Images},
+    \code{Tables}, \code{JSON / Lists}, \code{ROIs / Overlays}, \code{Vectors}),
+    AND interactive widgets for every user-supplied atomic parameter (\code{num},
+    \code{int}, \code{lgl}, \code{enum}/\code{chr}, plus arithmetic/filter constants)
+    with a \code{This Step | All Steps} toggle and highlighted \strong{Run (Shift+Enter)}
+    button that re-runs ONLY affected downstream steps while keeping your R console free!
+    Retrieve tuned objects back in R via \code{\link{fia_inspect_workflow}()} /
+    \code{\link{fia_inspect_result}()} (or click \strong{Copy Workflow}), and stop
+    background servers anytime with \code{\link{fia_inspect_stop}()},
     and (3) n-dimensional \code{data.table} with auto-generated dimension filters
     and adjacent ROI/overlay column toggles.
 }

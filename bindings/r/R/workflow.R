@@ -35,6 +35,273 @@ fia_workflow <- function(name = "workflow") {
   out
 }
 
+# Compute clean slider range & step size for a numeric/integer literal
+.compute_slider_bounds <- function(val, kind) {
+  v <- as.numeric(val)
+  if (!is.finite(v)) v <- 0
+  if (identical(kind, "int")) {
+    iv <- as.integer(round(v))
+    if (iv == 0L) return(list(min = 0L, max = 20L, step = 1L))
+    if (iv > 0L)  return(list(min = 0L, max = max(20L, as.integer(ceiling(iv * 4))), step = 1L))
+    span <- max(20L, as.integer(ceiling(abs(iv) * 3)))
+    return(list(min = -span, max = span, step = 1L))
+  }
+  # Floating-point num
+  if (v == 0) return(list(min = -10, max = 10, step = 0.1))
+  av <- abs(v)
+  # Pick a clean 1-2-5 step size (~1/40 of range)
+  nice_step <- function(span) {
+    raw <- span / 80
+    pow10 <- 10 ^ floor(log10(raw))
+    m <- raw / pow10
+    s <- if (m <= 1.5) 1 else if (m <= 3.5) 2 else if (m <= 7.5) 5 else 10
+    s * pow10
+  }
+  if (v > 0) {
+    hi <- if (av <= 1.0 && av >= 0.05) max(2.0, signif(av * 2.5, 2)) else signif(av * 4.0, 2)
+    return(list(min = 0, max = hi, step = nice_step(hi)))
+  }
+  hi <- signif(av * 3.0, 2)
+  list(min = -hi, max = hi, step = nice_step(2 * hi))
+}
+
+.is_atomic_literal_node <- function(node) {
+  if ((is.numeric(node) || is.logical(node) || is.character(node)) && length(node) == 1L && !is.na(node)) {
+    return(TRUE)
+  }
+  # Unary minus on numeric literal (e.g. -5.2)
+  if (is.call(node) && length(node) == 2L && identical(node[[1L]], as.symbol("-")) &&
+      is.numeric(node[[2L]]) && length(node[[2L]]) == 1L && !is.na(node[[2L]])) {
+    return(TRUE)
+  }
+  FALSE
+}
+
+.literal_node_value <- function(node) {
+  if (is.call(node) && length(node) == 2L && identical(node[[1L]], as.symbol("-"))) {
+    return(-node[[2L]])
+  }
+  node
+}
+
+# Extract every user-supplied atomic literal (num, int, lgl, enum, chr) with exact AST index path.
+# Skips upstream step symbols (`g`, `blur`, `thresh`), `$` refs (`prof$signal`), and `c(...)` vectors.
+.extract_tunable_params <- function(expr, step_id = "") {
+  results <- list()
+  counter <- 0L
+
+  add_param <- function(label, val, path, p_type = NULL) {
+    # Skip file paths in character literals
+    if (is.character(val) && (grepl("[/\\\\]", val) || grepl("\\.(png|tif|tiff|jpg|jpeg|json|csv)$", val, ignore.case = TRUE))) {
+      return()
+    }
+    choices <- NULL
+    kind <- if (is.logical(val)) {
+      "lgl"
+    } else if (is.character(val)) {
+      if (!is.null(p_type) && startsWith(p_type, "\"")) {
+        raw_ch <- strsplit(p_type, "|", fixed = TRUE)[[1L]]
+        raw_ch <- gsub('^\\s*"|"\\s*$', "", raw_ch)
+        raw_ch <- raw_ch[nzchar(raw_ch) & raw_ch != "..."]
+        if (length(raw_ch) > 0L) {
+          choices <- unique(c(raw_ch, val))
+          "enum"
+        } else "chr"
+      } else {
+        "chr"
+      }
+    } else if (is.integer(val) || identical(p_type, "int")) {
+      val <- as.integer(round(as.numeric(val)))
+      "int"
+    } else {
+      val <- as.numeric(val)
+      "num"
+    }
+
+    counter <<- counter + 1L
+    bounds <- if (kind %in% c("num", "int")) .compute_slider_bounds(val, kind) else list(min = NULL, max = NULL, step = NULL)
+    results[[length(results) + 1L]] <<- list(
+      id = paste0("p", counter),
+      step_id = step_id,
+      name = label,
+      kind = kind,
+      value = val,
+      orig_value = val,
+      path = as.integer(path),
+      min = bounds$min,
+      max = bounds$max,
+      step = bounds$step,
+      choices = if (!is.null(choices)) as.list(choices) else list()
+    )
+  }
+
+  walk <- function(node, path) {
+    if (!is.call(node)) return()
+    fn_expr <- node[[1L]]
+    fn_nm <- if (is.symbol(fn_expr)) as.character(fn_expr) else deparse1(fn_expr)
+    fn_bare <- sub("^rfia::", "", fn_nm)
+
+    # Skip c(...) vectors and `$` field-access RHS symbols
+    if (fn_bare %in% c("c", ":", "seq", "seq_len", "seq_along", "function")) return()
+    if (fn_bare == "$") {
+      # Walk LHS in case of `tbl[area >= 150]$label_id`
+      if (length(node) >= 2L) walk(node[[2L]], c(path, 2L))
+      return()
+    }
+    if (fn_bare %in% c("(", "{", "|>", "&", "&&", "|", "||", "!")) {
+      for (i in seq.int(2L, length(node))) walk(node[[i]], c(path, i))
+      return()
+    }
+    if (fn_bare %in% c("[", "[[")) {
+      for (i in seq.int(2L, length(node))) walk(node[[i]], c(path, i))
+      return()
+    }
+
+    # Binary comparison or arithmetic ops (e.g., `area >= 150`, `fia_compute_otsu_threshold(blur) * 0.90`)
+    if (fn_bare %in% c("*", "/", "+", "-", "^", ">=", "<=", ">", "<", "==", "!=") && length(node) == 3L) {
+      lhs <- node[[2L]]; rhs <- node[[3L]]
+      lhs_lit <- .is_atomic_literal_node(lhs)
+      rhs_lit <- .is_atomic_literal_node(rhs)
+      if (rhs_lit && !lhs_lit) {
+        lhs_txt <- deparse1(lhs)
+        lbl <- if (fn_bare %in% c(">=", "<=", ">", "<", "==", "!=")) {
+          paste(lhs_txt, fn_bare)
+        } else if (nchar(lhs_txt) <= 14L) {
+          paste(lhs_txt, fn_bare)
+        } else {
+          paste(fn_bare, "factor")
+        }
+        walk(lhs, c(path, 2L))
+        add_param(lbl, .literal_node_value(rhs), c(path, 3L))
+        return()
+      }
+      if (lhs_lit && !rhs_lit) {
+        rhs_txt <- deparse1(rhs)
+        lbl <- if (nchar(rhs_txt) <= 14L) paste(fn_bare, rhs_txt) else paste("lhs", fn_bare)
+        add_param(lbl, .literal_node_value(lhs), c(path, 2L))
+        walk(rhs, c(path, 3L))
+        return()
+      }
+      if (!lhs_lit) walk(lhs, c(path, 2L))
+      if (!rhs_lit) walk(rhs, c(path, 3L))
+      return()
+    }
+
+    # Regular function call (resolve catalog param names & types when calling a fia_* tool)
+    t_entry <- tryCatch(.fia_tool_entry(fn_bare), error = function(e) NULL)
+    cat_params <- if (!is.null(t_entry)) (t_entry$params_detailed %||% list()) else list()
+    cat_by_name <- list()
+    for (cp in cat_params) cat_by_name[[cp$name]] <- cp
+
+    n_call <- length(node)
+    if (n_call < 2L) return()
+    arg_nms <- names(node)
+    if (is.null(arg_nms)) arg_nms <- rep("", n_call)
+
+    # Track which catalog params are already explicitly named so positional matching skips them
+    named_set <- arg_nms[nzchar(arg_nms)]
+    pos_pool <- Filter(function(cp) !(cp$name %in% named_set), cat_params)
+    pos_cursor <- 0L
+
+    for (i in seq.int(2L, n_call)) {
+      a <- node[[i]]
+      anm <- arg_nms[i]
+      p_info <- NULL
+      if (nzchar(anm)) {
+        p_info <- cat_by_name[[anm]]
+      } else {
+        pos_cursor <- pos_cursor + 1L
+        if (pos_cursor <= length(pos_pool)) {
+          p_info <- pos_pool[[pos_cursor]]
+          anm <- p_info$name
+        } else {
+          anm <- paste0("arg", i - 1L)
+        }
+      }
+
+      if (.is_atomic_literal_node(a)) {
+        add_param(anm, .literal_node_value(a), c(path, i), p_type = if (!is.null(p_info)) p_info$type else NULL)
+      } else if (is.call(a)) {
+        walk(a, c(path, i))
+      }
+    }
+  }
+
+  walk(expr, integer(0))
+  results
+}
+
+# Apply a list of {step_id, path, value, kind} AST mutations to a fia_workflow cleanly
+.apply_workflow_param_updates <- function(wf, updates) {
+  wf_raw <- unclass(wf)
+  steps <- wf_raw$steps
+  id_map <- setNames(seq_along(steps), vapply(steps, function(s) s$id, character(1)))
+
+  for (u in updates) {
+    sid <- as.character(u$step_id %||% "")
+    idx <- id_map[[sid]]
+    if (is.null(idx) || is.na(idx)) next
+    st <- steps[[idx]]
+
+    # Find matching tunable param spec by id or path
+    path_vec <- as.integer(unlist(u$path %||% integer(0)))
+    kind <- as.character(u$kind %||% "")
+    if (length(path_vec) == 0L && !is.null(u$param_id)) {
+      tp_list <- .extract_tunable_params(st$expr, step_id = sid)
+      for (tp in tp_list) {
+        if (identical(tp$id, u$param_id)) {
+          path_vec <- tp$path
+          if (!nzchar(kind)) kind <- tp$kind
+          break
+        }
+      }
+    }
+    if (length(path_vec) == 0L) next
+
+    new_val <- u$value
+    coerced <- if (kind == "int") {
+      as.integer(round(as.numeric(new_val)))
+    } else if (kind == "num") {
+      as.numeric(new_val)
+    } else if (kind == "lgl") {
+      isTRUE(as.logical(new_val))
+    } else {
+      as.character(new_val)
+    }
+    if (length(coerced) != 1L || is.na(coerced)) {
+      stop("Invalid value for ", sid, ": ", as.character(new_val))
+    }
+
+    new_expr <- st$expr
+    new_expr[[path_vec]] <- coerced
+    st$expr <- new_expr
+    st$expr_text <- paste(deparse(new_expr, width.cutoff = 100L), collapse = " ")
+    st$deps <- setdiff(all.vars(new_expr), ".")
+    st$scalar_params <- .extract_scalar_params(new_expr)
+    steps[[idx]] <- st
+  }
+
+  wf_raw$steps <- steps
+  structure(wf_raw, class = "fia_workflow")
+}
+
+# Format a fia_workflow into clean, copy-pasteable R code
+.format_workflow_code <- function(wf) {
+  raw <- unclass(wf)
+  lines <- sprintf('wf <- fia_workflow("%s")', raw$name %||% "workflow")
+  n <- length(raw$steps)
+  if (n == 0L) return(lines)
+  lines[1L] <- paste0(lines[1L], " +")
+  max_id <- max(nchar(vapply(raw$steps, function(s) s$id, character(1))), 4L)
+  for (i in seq_len(n)) {
+    st <- raw$steps[[i]]
+    pad <- paste(rep(" ", max(1L, max_id - nchar(st$id) + 1L)), collapse = "")
+    suffix <- if (i < n) " +" else ""
+    lines <- c(lines, sprintf('  fia_step("%s",%s%s)%s', st$id, pad, st$expr_text, suffix))
+  }
+  paste(lines, collapse = "\n")
+}
+
 .infer_step_schema <- function(expr) {
   if (is.null(expr)) return(list(return_tag = "unknown", return_fields = list()))
   # Unwrap pipe `lhs |> rhs(...)` to inspect the final call
@@ -49,7 +316,7 @@ fia_workflow <- function(name = "workflow") {
   if (is.call(expr) && identical(expr[[1L]], as.symbol("$")) && length(expr) == 3L) {
     rhs <- as.character(expr[[3L]])
     if (rhs %in% c("r", "g", "b", "a", "m")) {
-      return(list(return_tag = "img:1ch", return_fields = list()))
+      return(list(return_tag = "fia_image(1ch)", return_fields = list()))
     }
     return(list(return_tag = "unknown", return_fields = list()))
   }
@@ -89,16 +356,51 @@ fia_workflow <- function(name = "workflow") {
   list(return_tag = "unknown", return_fields = list())
 }
 
-# Strip optional `wf$` prefix from expressions so `wf$prof$signal` and `prof$signal` are identical
+# Helper: unwrap a left-associative `$` chain `a$b$c` into list(root = symbol, parts = c("b", "c"))
+.unwrap_dollar_chain <- function(expr) {
+  parts <- character(0)
+  cur <- expr
+  while (is.call(cur) && identical(cur[[1L]], as.symbol("$")) && length(cur) == 3L) {
+    parts <- c(as.character(cur[[3L]]), parts)
+    cur <- cur[[2L]]
+  }
+  if (!is.symbol(cur) || length(parts) == 0L) return(NULL)
+  list(root = as.character(cur), parts = parts)
+}
+
+.rebuild_dollar_chain <- function(parts) {
+  out <- as.symbol(parts[1L])
+  if (length(parts) > 1L) {
+    for (p in parts[-1L]) {
+      out <- call("$", out, as.symbol(p))
+    }
+  }
+  out
+}
+
+# Strip optional `wf$`, `wf$.<currency>$`, and `wf$.for$<tool>$<param>$` prefixes so
+# any RStudio Tab-completed reference (`wf$prof$signal`, `wf$.vec$prof$signal`,
+# `wf$.for$fia_baseline_als$x$prof$signal`, `wf$input$g`) executes identically to bare `prof$signal` / `input$g`!
 .strip_wf_prefix <- function(expr, step_ids, eval_env) {
   if (is.call(expr)) {
-    if (identical(expr[[1L]], as.symbol("$")) && length(expr) == 3L && is.symbol(expr[[2L]])) {
-      lhs_nm <- as.character(expr[[2L]])
-      rhs_nm <- as.character(expr[[3L]])
-      if (rhs_nm %in% step_ids) {
-        lhs_val <- tryCatch(get(lhs_nm, envir = eval_env), error = function(e) NULL)
-        if (inherits(lhs_val, "fia_workflow")) {
-          return(as.symbol(rhs_nm))
+    chain <- .unwrap_dollar_chain(expr)
+    if (!is.null(chain)) {
+      root_val <- tryCatch(get(chain$root, envir = eval_env), error = function(e) NULL)
+      if (inherits(root_val, "fia_workflow")) {
+        parts <- chain$parts
+        p1 <- parts[1L]
+        buckets <- names(.fia_currency_buckets())
+        if (identical(p1, ".for") && length(parts) >= 4L) {
+          return(.rebuild_dollar_chain(parts[4L:length(parts)]))
+        }
+        if (identical(p1, ".next") && length(parts) >= 4L) {
+          return(.rebuild_dollar_chain(parts[4L:length(parts)]))
+        }
+        if ((p1 %in% buckets) && length(parts) >= 2L) {
+          return(.rebuild_dollar_chain(parts[2L:length(parts)]))
+        }
+        if (p1 %in% c("input", step_ids)) {
+          return(.rebuild_dollar_chain(parts))
         }
       }
     }
@@ -113,7 +415,8 @@ fia_workflow <- function(name = "workflow") {
 #'
 #' Inside `expr`, refer to the workflow's input as `input` (or named inputs like `img1`, `img2`),
 #' any earlier step by its bare name (`green`, `mask`, `fid`), any sub-output via `$` (`fid$corners_img`,
-#' `prof$signal`, `als$corrected` — or `wf$prof$signal` using RStudio `$` tab-completion!), or the
+#' `prof$signal`, `als$corrected` -- or `wf$prof$signal`, `wf$.vec$prof$signal`,
+#' `wf$.for$fia_baseline_als$x$prof$signal` using RStudio `$` tab-completion!), or the
 #' immediately preceding step via `.`.
 #'
 #' @param id Unique character name for this step (e.g., `"green"`, `"mask"`, `"tbl"`).
@@ -226,29 +529,135 @@ fia_drop <- function(id) {
       ))
     }
   }
+  if (identical(name, "input")) {
+    return(structure(
+      list(
+        step = "input",
+        path = character(0),
+        type = "fia_image",
+        fields = list(
+          list(name = "r", type = "fia_image(1ch)", doc = "Red channel (color PNG)"),
+          list(name = "g", type = "fia_image(1ch)", doc = "Green channel (color PNG)"),
+          list(name = "b", type = "fia_image(1ch)", doc = "Blue channel (color PNG)"),
+          list(name = "m", type = "fia_image(1ch)", doc = "Mono channel (grayscale image)")
+        )
+      ),
+      class = "fia_step_ref"
+    ))
+  }
+  if (identical(name, ".for")) {
+    return(structure(list(wf = x), class = "fia_tool_matcher"))
+  }
+  if (identical(name, ".next")) {
+    return(structure(list(wf = x, target = x), class = "fia_next_matcher"))
+  }
+  buckets <- .fia_currency_buckets()
+  if (name %in% names(buckets)) {
+    b <- buckets[[name]]
+    outs <- .fia_collect_wf_outputs(x)
+    matches <- Filter(function(o) .fia_type_compatible(o$type, b$target), outs)
+    return(.fia_build_filtered_steps(matches = matches, label = paste0("wf$", name), target_type = b$target))
+  }
   raw[[name]]
+}
+
+.is_dot_pattern <- function(pattern) {
+  is.character(pattern) && length(pattern) == 1L && grepl("^\\^?\\\\?\\.", pattern)
 }
 
 #' @export
 .DollarNames.fia_workflow <- function(x, pattern = "") {
+  if (.is_dot_pattern(pattern)) {
+    buckets <- .fia_currency_buckets()
+    outs <- tryCatch(.fia_collect_wf_outputs(x), error = function(e) list())
+    active <- character(0)
+    for (bnm in names(buckets)) {
+      tgt <- buckets[[bnm]]$target
+      if (any(vapply(outs, function(o) .fia_type_compatible(o$type, tgt), logical(1)))) {
+        active <- c(active, bnm)
+      }
+    }
+    cands <- c(".for", ".next", active)
+    return(grep(pattern, cands, value = TRUE))
+  }
   step_ids <- vapply(unclass(x)$steps, function(s) s$id, character(1))
-  grep(pattern, step_ids, value = TRUE)
+  cands <- unique(c("input", step_ids))
+  grep(pattern, cands, value = TRUE)
+}
+
+#' @export
+`$.fia_tool_matcher` <- function(x, name) {
+  fia_get_params(unclass(x)$wf, name)
+}
+
+#' @export
+.DollarNames.fia_tool_matcher <- function(x, pattern = "") {
+  cat_obj <- tryCatch(.fia_load_catalog(), error = function(e) NULL)
+  if (is.null(cat_obj)) return(character(0))
+  tools_list <- cat_obj$all_tools %||% cat_obj$autogen_tools
+  nms <- vapply(tools_list, function(t) as.character(t$r_name %||% ""), character(1))
+  grep(pattern, nms, value = TRUE)
+}
+
+#' @export
+print.fia_tool_matcher <- function(x, ...) {
+  wf_nm <- unclass(unclass(x)$wf)$name %||% "workflow"
+  cat(sprintf("<fia_tool_matcher for '%s'>\n", wf_nm))
+  cat("  Tab-complete: wf$.for$<tool>$<param>$<Tab> to see ONLY compatible workflow outputs!\n")
+  invisible(x)
+}
+
+#' @export
+`$.fia_next_matcher` <- function(x, name) {
+  u <- unclass(x)
+  if (inherits(u$wf, "fia_workflow")) {
+    return(fia_get_params(u$wf, name))
+  }
+  fia_tool_info(name)
+}
+
+#' @export
+.DollarNames.fia_next_matcher <- function(x, pattern = "") {
+  u <- unclass(x)
+  dt <- tryCatch(fia_get_next(u$target), error = function(e) NULL)
+  if (is.null(dt) || nrow(dt) == 0L) return(character(0))
+  grep(pattern, dt$r_name, value = TRUE)
+}
+
+#' @export
+print.fia_next_matcher <- function(x, ...) {
+  print(fia_get_next(unclass(x)$target))
+  invisible(x)
 }
 
 #' @export
 `$.fia_step_ref` <- function(x, name) {
+  if (identical(name, ".next")) {
+    return(structure(list(wf = NULL, target = x), class = "fia_next_matcher"))
+  }
   u <- unclass(x)
   fields <- u$fields %||% list()
   fmatch <- NULL
   for (f in fields) {
     if (identical(f$name, name)) { fmatch <- f; break }
   }
+  sub_fields <- list()
+  if (!is.null(fmatch)) {
+    ct <- fmatch$cpp_type %||% ""
+    if (nzchar(ct)) {
+      cat_obj <- tryCatch(.fia_load_catalog(), error = function(e) NULL)
+      schemas <- if (!is.null(cat_obj)) (cat_obj$struct_schemas %||% list()) else list()
+      if (ct %in% names(schemas)) {
+        sub_fields <- schemas[[ct]]$fields %||% list()
+      }
+    }
+  }
   structure(
     list(
       step = u$step,
       path = c(u$path, name),
       type = if (!is.null(fmatch)) fmatch$type else "unknown",
-      fields = list()
+      fields = sub_fields
     ),
     class = "fia_step_ref"
   )
@@ -256,6 +665,9 @@ fia_drop <- function(id) {
 
 #' @export
 .DollarNames.fia_step_ref <- function(x, pattern = "") {
+  if (.is_dot_pattern(pattern)) {
+    return(grep(pattern, ".next", value = TRUE))
+  }
   fields <- unclass(x)$fields %||% list()
   if (length(fields) == 0L) return(character(0))
   nms <- vapply(fields, function(f) as.character(f$name), character(1))

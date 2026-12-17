@@ -136,23 +136,19 @@ struct CorridorEdgeResult {
 };
 
 // Snap a single straight line outward in `search_dir` (+1 = right-hand normal, -1 = left-hand normal)
-// from an initial guess segment (guess_p0 -> guess_p1).
-// If `H` is non-null and valid, `guess_p0/p1` and all distances in `cfg` live in rectified/world space
-// and `H->map()` projects every sample into raw source image pixels (no intermediate full-image warp).
+// from an initial guess segment (guess_p0 -> guess_p1) in image pixel space.
 SingleEdgeResult snapSingleEdge(const ImageF32& img,
                                 Point2f guess_p0,
                                 Point2f guess_p1,
                                 int search_dir,
-                                const EdgeSnapConfig& cfg = {},
-                                const Homography3x3* H = nullptr);
+                                const EdgeSnapConfig& cfg = {});
 
 // Snap two opposing corridor walls outward (-1 and +1) from a centerline guess segment (guess_p0 -> guess_p1).
 // When `cfg.parallel == true`, co-optimizes a shared slope `m` with free independent offsets `(a_L, a_R)`.
 CorridorEdgeResult snapCorridorEdges(const ImageF32& img,
                                      Point2f guess_p0,
                                      Point2f guess_p1,
-                                     const EdgeSnapConfig& cfg = {},
-                                     const Homography3x3* H = nullptr);
+                                     const EdgeSnapConfig& cfg = {});
 
 // Pre-sampled patch overloads: `patch` has width = longitudinal stations (spanning [-0.5*u_span, +0.5*u_span])
 // and height = transverse scan rows (row y corresponds to v = v_min + y * step_v).
@@ -170,27 +166,6 @@ CorridorEdgeResult snapCorridorEdgesInPatch(const ImageF32& patch,
                                             float step_v,
                                             float seed_v,
                                             const EdgeSnapConfig& cfg = {});
-
-// Convenience 4-corner polygon overloads: pass 4 raw-image corners [TL, TR, BL, BR] representing
-// an ideal rectangle/parallelogram (e.g., 4 fiducial centers or card corners). Automatically builds
-// Homography3x3::fromRectToQuad() using `rect_w x rect_h` (or auto-inferred pixel edge lengths if <= 0),
-// searches in the rectified frame, and projects snapped endpoints back into raw image pixels.
-SingleEdgeResult snapSingleEdgeInQuad(const ImageF32& img,
-                                      const std::array<Point2f, 4>& quad_tl_tr_bl_br,
-                                      Point2f guess_p0_rect,
-                                      Point2f guess_p1_rect,
-                                      int search_dir,
-                                      const EdgeSnapConfig& cfg = {},
-                                      float rect_w = 0.0f,
-                                      float rect_h = 0.0f);
-
-CorridorEdgeResult snapCorridorEdgesInQuad(const ImageF32& img,
-                                           const std::array<Point2f, 4>& quad_tl_tr_bl_br,
-                                           Point2f guess_p0_rect,
-                                           Point2f guess_p1_rect,
-                                           const EdgeSnapConfig& cfg = {},
-                                           float rect_w = 0.0f,
-                                           float rect_h = 0.0f);
 
 // ============================================================================
 // Four-Sided Shape Snapping: Free Quad (8 DOF), Parallelogram (6 DOF), Rectangle (5 DOF)
@@ -255,27 +230,23 @@ FourSideEdgeResult snapFourSideEdges(const ImageF32& img,
                                      const BoxGuess& guess,
                                      FourSideConstraint constraint,
                                      const EdgeSnapConfig& cfg_axis1 = {},
-                                     const EdgeSnapConfig* cfg_axis2 = nullptr,
-                                     const Homography3x3* H = nullptr);
+                                     const EdgeSnapConfig* cfg_axis2 = nullptr);
 
 // Convenience named wrappers for the 3 constraint levels:
 FourSideEdgeResult snapQuadEdges(const ImageF32& img,
                                  const BoxGuess& guess,
                                  const EdgeSnapConfig& cfg_axis1 = {},
-                                 const EdgeSnapConfig* cfg_axis2 = nullptr,
-                                 const Homography3x3* H = nullptr);
+                                 const EdgeSnapConfig* cfg_axis2 = nullptr);
 
 FourSideEdgeResult snapParallelogramEdges(const ImageF32& img,
                                           const BoxGuess& guess,
                                           const EdgeSnapConfig& cfg_axis1 = {},
-                                          const EdgeSnapConfig* cfg_axis2 = nullptr,
-                                          const Homography3x3* H = nullptr);
+                                          const EdgeSnapConfig* cfg_axis2 = nullptr);
 
 FourSideEdgeResult snapRectangleEdges(const ImageF32& img,
                                       const BoxGuess& guess,
                                       const EdgeSnapConfig& cfg_axis1 = {},
-                                      const EdgeSnapConfig* cfg_axis2 = nullptr,
-                                      const Homography3x3* H = nullptr);
+                                      const EdgeSnapConfig* cfg_axis2 = nullptr);
 
 // Bounding-box (Rect) and 4-point polygon ([TL, TR, BL, BR]) guess overloads:
 // automatically derive the two crossing centerlines via BoxGuess::fromRect() / BoxGuess::fromQuad().
@@ -284,7 +255,6 @@ FourSideEdgeResult snapFourSideEdges(const ImageF32& img,
                                      FourSideConstraint constraint,
                                      const EdgeSnapConfig& cfg_axis1 = {},
                                      const EdgeSnapConfig* cfg_axis2 = nullptr,
-                                     const Homography3x3* H = nullptr,
                                      float span_frac = 0.72f);
 
 FourSideEdgeResult snapFourSideEdges(const ImageF32& img,
@@ -292,60 +262,43 @@ FourSideEdgeResult snapFourSideEdges(const ImageF32& img,
                                      FourSideConstraint constraint,
                                      const EdgeSnapConfig& cfg_axis1 = {},
                                      const EdgeSnapConfig* cfg_axis2 = nullptr,
-                                     const Homography3x3* H = nullptr,
                                      float span_frac = 0.72f);
 
 FourSideEdgeResult snapQuadEdges(const ImageF32& img,
                                  const Rect& roi_guess,
                                  const EdgeSnapConfig& cfg_axis1 = {},
                                  const EdgeSnapConfig* cfg_axis2 = nullptr,
-                                 const Homography3x3* H = nullptr,
                                  float span_frac = 0.72f);
 
 FourSideEdgeResult snapQuadEdges(const ImageF32& img,
                                  const std::array<Point2f, 4>& quad_guess_tl_tr_bl_br,
                                  const EdgeSnapConfig& cfg_axis1 = {},
                                  const EdgeSnapConfig* cfg_axis2 = nullptr,
-                                 const Homography3x3* H = nullptr,
                                  float span_frac = 0.72f);
 
 FourSideEdgeResult snapParallelogramEdges(const ImageF32& img,
                                           const Rect& roi_guess,
                                           const EdgeSnapConfig& cfg_axis1 = {},
                                           const EdgeSnapConfig* cfg_axis2 = nullptr,
-                                          const Homography3x3* H = nullptr,
                                           float span_frac = 0.72f);
 
 FourSideEdgeResult snapParallelogramEdges(const ImageF32& img,
                                           const std::array<Point2f, 4>& quad_guess_tl_tr_bl_br,
                                           const EdgeSnapConfig& cfg_axis1 = {},
                                           const EdgeSnapConfig* cfg_axis2 = nullptr,
-                                          const Homography3x3* H = nullptr,
                                           float span_frac = 0.72f);
 
 FourSideEdgeResult snapRectangleEdges(const ImageF32& img,
                                       const Rect& roi_guess,
                                       const EdgeSnapConfig& cfg_axis1 = {},
                                       const EdgeSnapConfig* cfg_axis2 = nullptr,
-                                      const Homography3x3* H = nullptr,
                                       float span_frac = 0.72f);
 
 FourSideEdgeResult snapRectangleEdges(const ImageF32& img,
                                       const std::array<Point2f, 4>& quad_guess_tl_tr_bl_br,
                                       const EdgeSnapConfig& cfg_axis1 = {},
                                       const EdgeSnapConfig* cfg_axis2 = nullptr,
-                                      const Homography3x3* H = nullptr,
                                       float span_frac = 0.72f);
-
-// Convenience 4-corner polygon-rectified wrapper (e.g., pass 4 fiducial centers [TL, TR, BL, BR]).
-FourSideEdgeResult snapFourSideEdgesInQuad(const ImageF32& img,
-                                           const std::array<Point2f, 4>& quad_tl_tr_bl_br,
-                                           const BoxGuess& guess_rect,
-                                           FourSideConstraint constraint,
-                                           const EdgeSnapConfig& cfg_axis1 = {},
-                                           const EdgeSnapConfig* cfg_axis2 = nullptr,
-                                           float rect_w = 0.0f,
-                                           float rect_h = 0.0f);
 
 } // namespace tools
 } // namespace fia

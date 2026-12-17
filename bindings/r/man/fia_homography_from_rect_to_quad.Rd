@@ -2,7 +2,7 @@
 % Please edit documentation in R/RcppExports.R
 \name{fia_homography_from_rect_to_quad}
 \alias{fia_homography_from_rect_to_quad}
-\title{Build a Rectified-to-Image Homography from 4 Image Corners \verb{[TL, TR, BL, BR]}}
+\title{Build a Centered Rectified-to-Image Homography Matrix from 4 Image Corners \verb{[TL, TR, BL, BR]}}
 \usage{
 fia_homography_from_rect_to_quad(quad_tl_tr_bl_br, rect_w = 0, rect_h = 0)
 }
@@ -12,8 +12,8 @@ fia_homography_from_rect_to_quad(quad_tl_tr_bl_br, rect_w = 0, rect_h = 0)
 \item{rect_w, rect_h}{Optional physical/rectified rectangle dimensions (\verb{<= 0} auto-infers pixel lengths).}
 }
 \value{
-A \code{fia_homography} C++ handle.
+A 3x3 numeric matrix (\code{fia_homography}).
 }
 \description{
-Build a Rectified-to-Image Homography from 4 Image Corners \verb{[TL, TR, BL, BR]}
+Build a Centered Rectified-to-Image Homography Matrix from 4 Image Corners \verb{[TL, TR, BL, BR]}
 }

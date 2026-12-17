@@ -211,6 +211,122 @@ as.matrix.fia_homography <- function(x, ...) {
   fia_homography_matrix(x)
 }
 
+#' @export
+print.fia_homography <- function(x, ...) {
+  ow <- attr(x, "out_w")
+  oh <- attr(x, "out_h")
+  dim_txt <- if (!is.null(ow) && !is.null(oh)) sprintf(" (out: %dx%d)", ow, oh) else ""
+  cat(sprintf("<fia_homography: matrix(3x3)<num>>%s\n", dim_txt))
+  m <- unclass(x)
+  attributes(m) <- list(dim = c(3L, 3L))
+  print(m, ...)
+  invisible(x)
+}
+
+.map_single_roi_homography <- function(r, H) {
+  out <- r
+  k <- r$kind %||% "polygon"
+  if (k == "point") {
+    p <- fia_homography_map(H, c(r$x, r$y))
+    out$x <- unname(p[1]); out$y <- unname(p[2])
+    return(out)
+  }
+  if (k %in% c("line", "polyline", "polygon") && !is.null(r$points) && nrow(r$points) > 0L) {
+    out$points <- fia_homography_map(H, r$points)
+    return(out)
+  }
+  if (k == "rect") {
+    pts <- data.table::data.table(
+      x = c(r$x, r$x + r$width, r$x + r$width, r$x),
+      y = c(r$y, r$y, r$y + r$height, r$y + r$height)
+    )
+    out$kind <- "polygon"
+    out$points <- fia_homography_map(H, pts)
+    return(out)
+  }
+  if (k %in% c("circle", "ellipse")) {
+    th <- seq(0, 2 * pi, length.out = 65L)[-65L]
+    rad <- (r$angle_deg %||% 0) * pi / 180
+    ca <- cos(rad); sa <- sin(rad)
+    rx <- r$rx; ry <- if (k == "ellipse") (r$ry %||% rx) else rx
+    u <- rx * cos(th); v <- ry * sin(th)
+    pts <- data.table::data.table(x = r$x + u * ca - v * sa, y = r$y + u * sa + v * ca)
+    out$kind <- "polygon"
+    out$points <- fia_homography_map(H, pts)
+    return(out)
+  }
+  out
+}
+
+#' Apply a 3x3 Projective Homography Matrix to an Image, Mask, Labels, Points, or ROIs
+#'
+#' Polymorphic homography transform supporting all `rfia` geometric currencies:
+#' - `fia_image` (1-channel or multi-channel RGB): bilinearly warps every channel in C++.
+#' - `fia_mask` / `fia_labels`: nearest-neighbor C++ warp preserving binary/integer IDs.
+#' - Single point `c(x, y)<num>` or `list(x=, y=)`: maps point through `H`.
+#' - Point table `dt(x<num>, y<num>)` or Nx2 numeric matrix: maps all rows in C++.
+#' - `fia_roi` / `fia_roi_set`: projectively maps ROI vertices (converting rect/circle/ellipse to polygon).
+#'
+#' When `H` comes from `fia_homography_from_quad(quad, out_w, out_h)`, `H` maps
+#' output-image pixels to raw-image pixels: pass `fia_apply_homography(img, H)` to warp
+#' into the rectified image (`out_w`/`out_h` auto-inherited from `H`!), then pass
+#' `fia_apply_homography(blob$contour_img, H)` to project rectified results straight back
+#' into raw image coordinates! Use `solve(H)` for the inverse mapping.
+#'
+#' @param x A `fia_image`, `fia_mask`, `fia_labels`, `c(x, y)<num>`, `dt(x<num>, y<num>)`, `fia_roi`, or `fia_roi_set`.
+#' @param H A 3x3 numeric matrix (`fia_homography`, `matrix(3x3)<num>`).
+#' @param out_w,out_h Optional output dimensions when warping images/masks/labels
+#'   (defaults to `attr(H, "out_w")`/`attr(H, "out_h")`, or `x`'s dimensions).
+#' @param fill_value Out-of-bounds fill value when warping `fia_image` (default `0`).
+#' @export
+fia_apply_homography <- function(x, H, out_w = NULL, out_h = NULL, fill_value = 0) {
+  if (inherits(x, "fia_file_ref")) x <- fia_load(x)
+
+  if (inherits(x, "fia_image")) {
+    d <- dim(x)
+    ow <- as.integer(out_w %||% attr(H, "out_w") %||% d["width"])
+    oh <- as.integer(out_h %||% attr(H, "out_h") %||% d["height"])
+    nms <- names(x)
+    if (length(x) == 1L) {
+      w1 <- fia_warp_image_homography_cpp(x, H, ow, oh, fill_value)
+      names(w1) <- nms[1L]
+      return(w1)
+    }
+    chs <- vector("list", length(x))
+    for (i in seq_along(x)) {
+      chs[[i]] <- fia_warp_image_homography_cpp(x[i], H, ow, oh, fill_value)
+    }
+    names(chs) <- nms
+    return(fia_combine(chs))
+  }
+
+  if (inherits(x, "fia_mask")) {
+    d <- dim(x)
+    ow <- as.integer(out_w %||% attr(H, "out_w") %||% d["width"])
+    oh <- as.integer(out_h %||% attr(H, "out_h") %||% d["height"])
+    return(fia_warp_mask_homography_cpp(x, H, ow, oh))
+  }
+
+  if (inherits(x, "fia_labels")) {
+    d <- dim(x)
+    ow <- as.integer(out_w %||% attr(H, "out_w") %||% d["width"])
+    oh <- as.integer(out_h %||% attr(H, "out_h") %||% d["height"])
+    return(fia_warp_labels_homography_cpp(x, H, ow, oh))
+  }
+
+  if (inherits(x, "fia_roi")) {
+    return(.map_single_roi_homography(x, H))
+  }
+
+  if (inherits(x, "fia_roi_set")) {
+    out <- lapply(x, .map_single_roi_homography, H = H)
+    class(out) <- c("fia_roi_set", "list")
+    return(out)
+  }
+
+  fia_homography_map(H, x)
+}
+
 # ============================================================================
 # Orientation-Safe R / EBImage / png / jpeg / USBCamera Conversion
 # Unified convention: (0, 0) upper-left, +x right (width), +y down (height)

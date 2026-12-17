@@ -40,11 +40,18 @@ HANDLED_OPAQUE = {
 HANDLED_PRIMITIVES = {"Point2f", "Rect", "Pose2D", "Roi"}
 SKIP_STRUCTS = {"MonotonePchip1D", "RootPolyCCM", "VisualScoreCard"}
 
-# Functions handled with richer custom dispatch/wrappers in wrap_custom.cpp
+# Functions handled with richer custom dispatch/wrappers in wrap_custom.cpp + R/snap_tools.R
 CUSTOM_HANDLED_FUNCS = {
     "downsampleToMaxDim",
     "transformOverlayPatchToImage",
     "adjustIntensity",
+    "snapBlobFromSeed",
+    "snapBlobFromCircle",
+    "snapBlobFromContour",
+    "snapBlobFromBox",
+    "snapCircle",
+    "snapSingleEdge",
+    "snapCorridorEdges",
     "snapFourSideEdges",
     "snapQuadEdges",
     "snapParallelogramEdges",
@@ -54,9 +61,6 @@ CUSTOM_HANDLED_FUNCS = {
     "snapEvalCatmullRom1D",
     "scanCyclicLocalRadonRidge",
     "buildStationNewtonTerms",
-    # Wrap measureRegions / extractMaskedPixels / etc. with custom R helpers in wrap_custom.cpp too?
-    # No — let autogen wrap measureRegions/etc. as fia_measure_regions_cpp or keep clean names!
-    # We'll give measureRegions a custom R front-end in R/features_and_rois.R that calls fia_measure_regions_raw!
     "measureRegions",
     "measureMaskRegion",
     "measureWholeImage",
@@ -900,7 +904,8 @@ def map_param(p: dict, enums: dict, structs: dict):
         if not t.startswith("const "):
             return None
         if bt == "Homography3x3":
-            return (f"SEXP {name} = R_NilValue", [], f"fia_r::opt_homography_ptr({name})")
+            prep = [f"    auto _h_{name} = fia_r::borrow_opt_homography({name});"]
+            return (f"SEXP {name} = R_NilValue", prep, f"_h_{name}.ptr()")
         if bt == "GradientField2D":
             return (f"SEXP {name} = R_NilValue", [], f"fia_r::opt_grad_ptr({name})")
         if bt == "MaskU8":
@@ -942,7 +947,7 @@ def map_param(p: dict, enums: dict, structs: dict):
     if bt == "GradientField2D":
         return (f"SEXP {name}", [], f'fia_r::deref_raw_handle<fia::tools::GradientField2D>({name}, "fia_grad_field")')
     if bt == "Homography3x3":
-        return (f"SEXP {name}", [], f'fia_r::deref_raw_handle<fia::tools::Homography3x3>({name}, "fia_homography")')
+        return (f"SEXP {name}", [], f"fia_r::homography_from_r({name})")
     if bt == "bool":
         return (f"bool {name}{def_suffix}", [], name)
     if bt in ("int", "int32_t"):
@@ -991,7 +996,7 @@ def map_return(ret_t: str, enums: dict, structs: dict):
     if ret_t == "SmartFiducialModel":
         return ("SEXP", 'fia_r::wrap_raw_handle<fia::tools::SmartFiducialModel>(std::move({RES}), "fia_fiducial_model")')
     if ret_t == "Homography3x3":
-        return ("SEXP", 'fia_r::wrap_raw_handle<fia::tools::Homography3x3>(std::move({RES}), "fia_homography")')
+        return ("Rcpp::NumericMatrix", "fia_r::homography_to_r({RES})")
     if ret_t in ("bool", "int", "float", "double", "std::string"):
         rcpp_t = "double" if ret_t == "float" else ret_t
         return (rcpp_t, "{RES}")
@@ -1031,56 +1036,114 @@ LOW_LEVEL_FUNCS = {
     "imageToPatch",
     "interpolateClosedBSpline",
     "sampleBilinear",
+    "computeGradientField2D",
+    "snapSingleEdgeInPatch",
+    "snapCorridorEdgesInPatch",
+    "warpImageHomography",
+    "warpMaskHomography",
+    "warpLabelsHomography",
+    "sampleRectifiedQuad",
 }
 
 
+def struct_is_pure_json(fields: list, enums: dict, structs: dict, depth: int = 0) -> bool:
+    """True when all fields are JSON-serializable atomics/vectors/points/rects (no dt/image/mask/labels)."""
+    if depth > 4:
+        return False
+    for ft, _ in fields:
+        if not field_convertible_to_r(ft, enums, structs):
+            continue
+        if is_scalar_type(ft) or ft in enums:
+            continue
+        if ft in ("Point2f", "Rect", "Pose2D", "std::vector<float>", "std::vector<int>", "std::vector<bool>", "std::array<float,6>"):
+            continue
+        if ft in structs and struct_is_pure_json(structs[ft], enums, structs, depth + 1):
+            continue
+        return False
+    return True
+
+
+def parse_cpp_field_default(ft: str, raw_def: str, enums: dict):
+    """Parse a C++ member initializer string into a native JSON/R default value."""
+    if not raw_def:
+        return None
+    s = raw_def.strip()
+    if s in ("{}", ""):
+        return None
+    if ft == "bool":
+        if s == "true":
+            return True
+        if s == "false":
+            return False
+    if ft in ("int", "int32_t", "uint8_t"):
+        try:
+            return int(s)
+        except ValueError:
+            return None
+    if ft in ("float", "double"):
+        try:
+            return float(s.rstrip("fF"))
+        except ValueError:
+            return None
+    if ft == "std::string":
+        if len(s) >= 2 and s[0] == '"' and s[-1] == '"':
+            return s[1:-1]
+        return ""
+    if ft in enums:
+        return camel_to_snake(s.split("::")[-1])
+    return None
+
+
 def cpp_type_to_currency_tag(cpp_type: str, enums: dict, structs: dict, expand_struct: bool = False) -> str:
-    """Map a C++ type string to a concise, human-readable rfia 5-currency tag."""
+    """Map a C++ type string to uniform R-native copy-pasteable syntax (no C++ struct names)."""
     bt = base_type(cpp_type)
     if bt in ("ImageView", "ImageF32", "ImageU8"):
-        return "img:1ch"
+        return "fia_image(1ch)"
     if bt == "MaskU8":
-        return "mask"
+        return "fia_mask"
     if bt == "LabelImageI32":
-        return "labels"
+        return "fia_labels"
     if bt == "GradientField2D":
-        return "grad_field"
+        return "fia_grad_field"
     if bt == "Homography3x3":
-        return "homography"
+        return "matrix(3x3)<num>"
     if bt == "SmartFiducialModel":
-        return "fiducial_model"
+        return "fia_fiducial_model"
     if bt == "Roi":
-        return "roi"
+        return "fia_roi"
     if bt == "std::vector<Roi>":
-        return "rois"
+        return "fia_roi_set"
     if bt in ("float", "double"):
         return "num"
     if bt in ("int", "int32_t", "uint8_t"):
         return "int"
     if bt == "bool":
-        return "bool"
+        return "lgl"
     if bt == "std::string":
-        return "str"
+        return "chr"
     if bt in enums:
-        vals = [camel_to_snake(v) for v in enums[bt]]
-        joined = "|".join(vals[:5]) + ("|..." if len(vals) > 5 else "")
-        return f"enum:{joined}"
+        vals = [f'"{camel_to_snake(v)}"' for v in enums[bt]]
+        return "|".join(vals[:5]) + ("|..." if len(vals) > 5 else "")
     if bt == "Point2f":
-        return "pt(x,y)"
+        return "c(x,y)<num>"
     if bt == "Rect":
-        return "rect(x,y,w,h)"
+        return "c(x,y,w,h)<int>"
     if bt == "Pose2D":
-        return "pose(x,y,ang)"
+        return "json(valid<lgl>, cx<num>, cy<num>, angle_deg<num>, px_per_mm<num>)"
     if bt == "std::vector<float>":
-        return "vec:num"
+        return "vec<num>"
     if bt in ("std::vector<int>", "std::vector<uint8_t>"):
-        return "vec:int"
+        return "vec<int>"
     if bt == "std::vector<bool>":
-        return "vec:bool"
+        return "vec<lgl>"
     if bt == "std::vector<Point2f>":
-        return "dt(x,y)"
+        return "dt(x<num>, y<num>)"
     if bt == "std::array<Point2f,4>":
-        return "quad4"
+        return "dt(x<num>, y<num>)[4]"
+    if bt == "std::array<float,6>":
+        return "vec<num>[6]"
+    if bt == "std::array<std::array<float,3>,3>":
+        return "matrix(3x3)<num>"
     if bt in structs:
         if expand_struct:
             parts = []
@@ -1089,8 +1152,10 @@ def cpp_type_to_currency_tag(cpp_type: str, enums: dict, structs: dict, expand_s
                     continue
                 ftag = cpp_type_to_currency_tag(ft, enums, structs, expand_struct=False)
                 parts.append(f"{fn}<{ftag}>")
-            return "list{" + ", ".join(parts) + "}"
-        return f"opts:{bt}"
+            wrapper = "json" if struct_is_pure_json(structs[bt], enums, structs) else "list"
+            shown = ", ".join(parts[:8]) + (", ..." if len(parts) > 8 else "")
+            return f"{wrapper}({shown})"
+        return "json"
     m_vec = re.match(r"^std::vector<(\w+)>$", bt)
     if m_vec and m_vec.group(1) in structs:
         inner = m_vec.group(1)
@@ -1098,28 +1163,31 @@ def cpp_type_to_currency_tag(cpp_type: str, enums: dict, structs: dict, expand_s
             cols = []
             for ft, fn in structs[inner]:
                 if ft == "Rect":
-                    cols.extend([f"{fn}_x", f"{fn}_y", f"{fn}_width", f"{fn}_height"])
+                    for sub in ("x", "y", "width", "height"):
+                        cols.append(f"{fn}_{sub}<int>")
                 else:
-                    cols.append(fn)
-            shown = ", ".join(cols[:6]) + (", ..." if len(cols) > 6 else "")
+                    ftag = cpp_type_to_currency_tag(ft, enums, structs, expand_struct=False)
+                    cols.append(f"{fn}<{ftag}>")
+            shown = ", ".join(cols[:5]) + (", ..." if len(cols) > 5 else "")
             return f"dt({shown})"
-        return f"list[{inner}]"
+        return "list<json>"
     return bt
 
 
 def get_return_fields(ret_t: str, enums: dict, structs: dict, all_field_docs: dict) -> list:
-    """Return list of {name, type, cpp_type, doc} for struct returns or tabular dt returns."""
+    """Return list of {name, type, cpp_type, default, doc} for struct returns or tabular dt returns."""
     bt = base_type(ret_t)
     if bt in structs:
         out = []
         for ft, fn in structs[bt]:
             if not field_convertible_to_r(ft, enums, structs):
                 continue
-            _, fdoc = all_field_docs.get((bt, fn), ("", ""))
+            raw_def, fdoc = all_field_docs.get((bt, fn), ("", ""))
             out.append({
                 "name": fn,
                 "type": cpp_type_to_currency_tag(ft, enums, structs, expand_struct=False),
                 "cpp_type": ft,
+                "default": parse_cpp_field_default(ft, raw_def, enums),
                 "doc": fdoc,
             })
         return out
@@ -1128,15 +1196,16 @@ def get_return_fields(ret_t: str, enums: dict, structs: dict, all_field_docs: di
         inner = m_vec.group(1)
         out = []
         for ft, fn in structs[inner]:
-            _, fdoc = all_field_docs.get((inner, fn), ("", ""))
+            raw_def, fdoc = all_field_docs.get((inner, fn), ("", ""))
             if ft == "Rect":
                 for sub in ("x", "y", "width", "height"):
-                    out.append({"name": f"{fn}_{sub}", "type": "int", "cpp_type": "int", "doc": fdoc})
+                    out.append({"name": f"{fn}_{sub}", "type": "int", "cpp_type": "int", "default": 0, "doc": fdoc})
             else:
                 out.append({
                     "name": fn,
                     "type": cpp_type_to_currency_tag(ft, enums, structs, expand_struct=False),
                     "cpp_type": ft,
+                    "default": parse_cpp_field_default(ft, raw_def, enums),
                     "doc": fdoc,
                 })
         return out
@@ -1149,17 +1218,21 @@ def format_param_default_display(ptype: str, dval, enums: dict, structs: dict):
     r_def = format_r_default(ptype, dval, enums, structs)
     if r_def == "R_NilValue":
         return "NULL"
+    if r_def == "true":
+        return "TRUE"
+    if r_def == "false":
+        return "FALSE"
     if r_def is not None:
         return r_def
     return dval
 
 
-def build_custom_tools_catalog() -> list:
-    """Curated catalog entries for custom R / wrap_io / wrap_custom workflow tools."""
+def build_custom_tools_catalog(enums: dict, structs: dict, all_field_docs: dict) -> list:
+    """Curated catalog entries for custom R / wrap_io / wrap_custom / snap_tools workflow tools."""
     def entry(r_name, header, doc, params_detailed, return_tag, return_fields=None, tool_type="workflow", cpp_name=""):
         sig_parts = []
         for p in params_detailed:
-            opt = f"={p['default']}" if p.get("default") is not None else ("?" if not p.get("required", True) else "")
+            opt = f" = {p['default']}" if p.get("default") is not None else ("?" if not p.get("required", True) else "")
             sig_parts.append(f"{p['name']}<{p['type']}{opt}>")
         primary_in = params_detailed[0]["type"] if params_detailed else ""
         return {
@@ -1177,42 +1250,90 @@ def build_custom_tools_catalog() -> list:
             "params_detailed": params_detailed,
         }
 
+    pol_tag = '"start_any"|"start_light"|"start_dark"'
+    blob_ret_tag = cpp_type_to_currency_tag("BlobSnapResult", enums, structs, expand_struct=True)
+    blob_ret_fields = get_return_fields("BlobSnapResult", enums, structs, all_field_docs)
+    single_edge_tag = cpp_type_to_currency_tag("SingleEdgeResult", enums, structs, expand_struct=True)
+    single_edge_fields = get_return_fields("SingleEdgeResult", enums, structs, all_field_docs)
+    corr_edge_tag = cpp_type_to_currency_tag("CorridorEdgeResult", enums, structs, expand_struct=True)
+    corr_edge_fields = get_return_fields("CorridorEdgeResult", enums, structs, all_field_docs)
+    four_edge_tag = cpp_type_to_currency_tag("FourSideEdgeResult", enums, structs, expand_struct=True)
+    four_edge_fields = get_return_fields("FourSideEdgeResult", enums, structs, all_field_docs)
+
     return [
         entry(
             "fia_read_image", "io",
             "Read a PNG, JPEG, or 32-bit float TIFF directly into C++ memory (color images auto-split into r, g, b channels).",
-            [{"name": "path", "type": "str", "default": None, "required": True},
-             {"name": "as_gray", "type": "bool", "default": "FALSE", "required": False}],
-            "img",
-            [{"name": "r", "type": "img:1ch", "doc": "Red channel (color images)"},
-             {"name": "g", "type": "img:1ch", "doc": "Green channel (color images)"},
-             {"name": "b", "type": "img:1ch", "doc": "Blue channel (color images)"},
-             {"name": "m", "type": "img:1ch", "doc": "Mono channel (grayscale images)"}],
+            [{"name": "path", "type": "chr", "default": None, "required": True},
+             {"name": "as_gray", "type": "lgl", "default": "FALSE", "required": False}],
+            "fia_image",
+            [{"name": "r", "type": "fia_image(1ch)", "doc": "Red channel (color images)"},
+             {"name": "g", "type": "fia_image(1ch)", "doc": "Green channel (color images)"},
+             {"name": "b", "type": "fia_image(1ch)", "doc": "Blue channel (color images)"},
+             {"name": "m", "type": "fia_image(1ch)", "doc": "Mono channel (grayscale images)"}],
             cpp_name="wrap_io::fia_read_image",
         ),
         entry(
             "fia_write_image", "io",
             "Write a fia_image, fia_mask, or fia_labels directly from C++ memory to lossless PNG or exact 32-bit TIFF.",
-            [{"name": "x", "type": "img|mask|labels", "default": None, "required": True},
-             {"name": "path", "type": "str", "default": None, "required": True},
-             {"name": "format", "type": "enum:auto|png|tif", "default": "\"auto\"", "required": False}],
-            "str",
+            [{"name": "x", "type": "fia_image|fia_mask|fia_labels", "default": None, "required": True},
+             {"name": "path", "type": "chr", "default": None, "required": True},
+             {"name": "format", "type": '"auto"|"png"|"tif"', "default": '"auto"', "required": False}],
+            "chr",
             cpp_name="wrap_io::fia_write_image",
         ),
         entry(
             "fia_combine", "io",
             "Combine multiple single-channel fia_image objects into one named multi-channel fia_image (e.g. r, g, b).",
-            [{"name": "...", "type": "img:1ch", "default": None, "required": True}],
-            "img",
+            [{"name": "...", "type": "fia_image(1ch)", "default": None, "required": True}],
+            "fia_image",
         ),
+        # --- Homography & Warping (Native 3x3 Numeric Matrix) ---
+        entry(
+            "fia_homography_from_4pts", "geometry.hpp",
+            "Solve a 3x3 projective homography matrix mapping 4 source points to 4 destination points (DLT).",
+            [{"name": "src_pts", "type": "dt(x<num>, y<num>)[4]", "default": None, "required": True},
+             {"name": "dst_pts", "type": "dt(x<num>, y<num>)[4]", "default": None, "required": True}],
+            "matrix(3x3)<num>",
+            cpp_name="fia::tools::Homography3x3::solveFrom4Points",
+        ),
+        entry(
+            "fia_homography_from_quad", "geometry.hpp",
+            "Build a 3x3 output-to-quad homography matrix mapping [0..out_w-1, 0..out_h-1] to raw quad [TL, TR, BL, BR].",
+            [{"name": "quad", "type": "dt(x<num>, y<num>)[4]", "default": None, "required": True},
+             {"name": "out_w", "type": "int", "default": "0", "required": False},
+             {"name": "out_h", "type": "int", "default": "0", "required": False}],
+            "matrix(3x3)<num>",
+            cpp_name="fia::tools::Homography3x3::fromOutputToQuad",
+        ),
+        entry(
+            "fia_apply_homography", "geometry.hpp",
+            "Apply a 3x3 homography matrix to warp a fia_image (1ch/RGB), fia_mask, or fia_labels, or map points/ROIs.",
+            [{"name": "x", "type": "fia_image|fia_mask|fia_labels|c(x,y)<num>|dt(x<num>, y<num>)|fia_roi", "default": None, "required": True},
+             {"name": "H", "type": "matrix(3x3)<num>", "default": None, "required": True},
+             {"name": "out_w", "type": "int", "default": "NULL", "required": False},
+             {"name": "out_h", "type": "int", "default": "NULL", "required": False},
+             {"name": "fill_value", "type": "num", "default": "0", "required": False}],
+            "<same currency as x>",
+            cpp_name="fia::tools::warpImageHomography",
+        ),
+        entry(
+            "fia_homography_map", "geometry.hpp",
+            "Map one point c(x,y)<num> or a table dt(x<num>, y<num>) through a 3x3 homography matrix.",
+            [{"name": "H", "type": "matrix(3x3)<num>", "default": None, "required": True},
+             {"name": "pts", "type": "c(x,y)<num>|dt(x<num>, y<num>)", "default": None, "required": True}],
+            "c(x,y)<num>|dt(x<num>, y<num>)",
+            cpp_name="fia::tools::Homography3x3::map",
+        ),
+        # --- ROI & Region Measurement ---
         entry(
             "fia_measure_regions", "roi.hpp",
             "Measure shape, intensity, moment, and custom R features per labeled region (multi-threaded in C++).",
-            [{"name": "img", "type": "img", "default": None, "required": True},
-             {"name": "labels", "type": "labels|mask|rois", "default": None, "required": True},
+            [{"name": "img", "type": "fia_image", "default": None, "required": True},
+             {"name": "labels", "type": "fia_labels|fia_mask|fia_roi_set", "default": None, "required": True},
              {"name": "features", "type": "fia_features", "default": "NULL", "required": False},
              {"name": "threads", "type": "int", "default": "0", "required": False}],
-            "dt(label_id, area, perimeter, centroid_x, centroid_y, ...)",
+            "dt(label_id<int>, area<int>, perimeter<num>, centroid_x<num>, centroid_y<num>, ...)",
             [{"name": "label_id", "type": "int", "doc": "Region ID"},
              {"name": "area", "type": "int", "doc": "Pixel count"},
              {"name": "perimeter", "type": "num", "doc": "Boundary perimeter"},
@@ -1225,59 +1346,197 @@ def build_custom_tools_catalog() -> list:
         entry(
             "fia_region_mean", "roi.hpp",
             "Compute mean intensity inside a mask/ROI (or whole image when region is NULL).",
-            [{"name": "img", "type": "img:1ch", "default": None, "required": True},
-             {"name": "region", "type": "mask|roi|NULL", "default": "NULL", "required": False}],
+            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True},
+             {"name": "region", "type": "fia_mask|fia_roi|NULL", "default": "NULL", "required": False}],
             "num",
             cpp_name="fia::tools::computeRegionMean",
         ),
         entry(
             "fia_region_sum", "roi.hpp",
             "Compute sum of intensities inside a mask/ROI (or whole image when region is NULL).",
-            [{"name": "img", "type": "img:1ch", "default": None, "required": True},
-             {"name": "region", "type": "mask|roi|NULL", "default": "NULL", "required": False}],
+            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True},
+             {"name": "region", "type": "fia_mask|fia_roi|NULL", "default": "NULL", "required": False}],
             "num",
             cpp_name="fia::tools::computeRegionSum",
         ),
         entry(
             "fia_region_median", "roi.hpp",
             "Compute median intensity inside a mask/ROI (or whole image when region is NULL).",
-            [{"name": "img", "type": "img:1ch", "default": None, "required": True},
-             {"name": "region", "type": "mask|roi|NULL", "default": "NULL", "required": False}],
+            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True},
+             {"name": "region", "type": "fia_mask|fia_roi|NULL", "default": "NULL", "required": False}],
             "num",
             cpp_name="fia::tools::computeRegionMedian",
         ),
+        # --- Color / Intensity ---
         entry(
             "fia_downsample_to_max_dim", "color.hpp",
             "Downsample an image via area averaging so max(width, height) <= max_dim.",
-            [{"name": "img", "type": "img:1ch", "default": None, "required": True},
+            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True},
              {"name": "max_dim", "type": "int", "default": "1024", "required": False}],
-            "list{image<img:1ch>, scale<num>}",
-            [{"name": "image", "type": "img:1ch", "doc": "Downsampled image"},
+            "list(image<fia_image(1ch)>, scale<num>)",
+            [{"name": "image", "type": "fia_image(1ch)", "doc": "Downsampled image"},
              {"name": "scale", "type": "num", "doc": "Scale factor applied"}],
             cpp_name="fia::tools::downsampleToMaxDim",
         ),
         entry(
             "fia_adjust_intensity", "color.hpp",
-            "Apply linear gain/offset and gamma intensity adjustment to a single-channel image.",
-            [{"name": "img", "type": "img:1ch", "default": None, "required": True},
-             {"name": "gain", "type": "num", "default": "1", "required": False},
-             {"name": "offset", "type": "num", "default": "0", "required": False},
-             {"name": "gamma", "type": "num", "default": "1", "required": False}],
-            "img:1ch",
+            "Linearly remap a 1D numeric signal from [old_min, old_max] to [new_min, new_max].",
+            [{"name": "x", "type": "vec<num>", "default": None, "required": True},
+             {"name": "old_min", "type": "num|vec<num>", "default": None, "required": True},
+             {"name": "old_max", "type": "num", "default": None, "required": True},
+             {"name": "new_min", "type": "num", "default": "0", "required": False},
+             {"name": "new_max", "type": "num", "default": "255", "required": False},
+             {"name": "clip", "type": "lgl", "default": "TRUE", "required": False}],
+            "vec<num>",
             cpp_name="fia::tools::adjustIntensity",
+        ),
+        # --- Clean Image-Space Blob & Circle Snapping (Promoted Real Knobs + opts<json>) ---
+        entry(
+            "fia_snap_blob_from_seed", "blob_snap.hpp",
+            "Snap a smooth closed blob boundary outward from an interior seed point (scale-invariant).",
+            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True},
+             {"name": "seed", "type": "c(x,y)<num>", "default": None, "required": True},
+             {"name": "polarity", "type": pol_tag, "default": '"start_any"', "required": False},
+             {"name": "max_radius", "type": "num", "default": "150", "required": False},
+             {"name": "max_spacing", "type": "num", "default": "12", "required": False},
+             {"name": "grad_sigma", "type": "num", "default": "1.1", "required": False},
+             {"name": "opts", "type": "json", "default": "NULL", "required": False, "config_struct": "BlobSnapConfig"}],
+            blob_ret_tag, blob_ret_fields,
+            cpp_name="fia::tools::snapBlobFromSeed",
+        ),
+        entry(
+            "fia_snap_blob_from_circle", "blob_snap.hpp",
+            "Snap a smooth closed blob boundary outward or inward starting from a circle ROI.",
+            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True},
+             {"name": "center", "type": "c(x,y)<num>", "default": None, "required": True},
+             {"name": "radius", "type": "num", "default": None, "required": True},
+             {"name": "outward", "type": "lgl", "default": "TRUE", "required": False},
+             {"name": "polarity", "type": pol_tag, "default": '"start_any"', "required": False},
+             {"name": "max_spacing", "type": "num", "default": "12", "required": False},
+             {"name": "grad_sigma", "type": "num", "default": "1.1", "required": False},
+             {"name": "opts", "type": "json", "default": "NULL", "required": False, "config_struct": "BlobSnapConfig"}],
+            blob_ret_tag, blob_ret_fields,
+            cpp_name="fia::tools::snapBlobFromCircle",
+        ),
+        entry(
+            "fia_snap_blob_from_contour", "blob_snap.hpp",
+            "Snap a smooth closed blob boundary outward or inward starting from an initial closed contour.",
+            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True},
+             {"name": "init_contour", "type": "dt(x<num>, y<num>)", "default": None, "required": True},
+             {"name": "outward", "type": "lgl", "default": "TRUE", "required": False},
+             {"name": "polarity", "type": pol_tag, "default": '"start_any"', "required": False},
+             {"name": "max_spacing", "type": "num", "default": "12", "required": False},
+             {"name": "grad_sigma", "type": "num", "default": "1.1", "required": False},
+             {"name": "opts", "type": "json", "default": "NULL", "required": False, "config_struct": "BlobSnapConfig"}],
+            blob_ret_tag, blob_ret_fields,
+            cpp_name="fia::tools::snapBlobFromContour",
+        ),
+        entry(
+            "fia_snap_blob_from_box", "blob_snap.hpp",
+            "Snap a smooth closed blob boundary outward or inward starting from a bounding box ROI.",
+            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True},
+             {"name": "roi", "type": "c(x,y,w,h)<int>", "default": None, "required": True},
+             {"name": "outward", "type": "lgl", "default": "TRUE", "required": False},
+             {"name": "polarity", "type": pol_tag, "default": '"start_any"', "required": False},
+             {"name": "max_spacing", "type": "num", "default": "12", "required": False},
+             {"name": "grad_sigma", "type": "num", "default": "1.1", "required": False},
+             {"name": "opts", "type": "json", "default": "NULL", "required": False, "config_struct": "BlobSnapConfig"}],
+            blob_ret_tag, blob_ret_fields,
+            cpp_name="fia::tools::snapBlobFromBox",
+        ),
+        entry(
+            "fia_snap_circle", "blob_snap.hpp",
+            "Snap an exact 3-DOF circle (cx, cy, R) outward from center or inward from an enclosing circle.",
+            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True},
+             {"name": "center", "type": "c(x,y)<num>", "default": None, "required": True},
+             {"name": "radius", "type": "num", "default": "0", "required": False},
+             {"name": "outward", "type": "lgl", "default": "TRUE", "required": False},
+             {"name": "polarity", "type": pol_tag, "default": '"start_any"', "required": False},
+             {"name": "max_radius", "type": "num", "default": "150", "required": False},
+             {"name": "grad_sigma", "type": "num", "default": "1.1", "required": False},
+             {"name": "opts", "type": "json", "default": "NULL", "required": False, "config_struct": "BlobSnapConfig"}],
+            blob_ret_tag, blob_ret_fields,
+            cpp_name="fia::tools::snapCircle",
+        ),
+        # --- Clean Image-Space Edge & Four-Side Snapping (Promoted Real Knobs + opts<json>) ---
+        entry(
+            "fia_snap_single_edge", "edge_snap.hpp",
+            "Snap a single straight line outward onto an image edge from a guess segment.",
+            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True},
+             {"name": "guess_p0", "type": "c(x,y)<num>", "default": None, "required": True},
+             {"name": "guess_p1", "type": "c(x,y)<num>", "default": None, "required": True},
+             {"name": "search_dir", "type": "int", "default": "1", "required": False},
+             {"name": "polarity", "type": pol_tag, "default": '"start_any"', "required": False},
+             {"name": "max_offset", "type": "num", "default": "25", "required": False},
+             {"name": "max_angle_deg", "type": "num", "default": "10", "required": False},
+             {"name": "nearest_edge", "type": "lgl", "default": "TRUE", "required": False},
+             {"name": "opts", "type": "json", "default": "NULL", "required": False, "config_struct": "EdgeSnapConfig"}],
+            single_edge_tag, single_edge_fields,
+            cpp_name="fia::tools::snapSingleEdge",
+        ),
+        entry(
+            "fia_snap_corridor_edges", "edge_snap.hpp",
+            "Snap two opposing corridor walls outward from a centerline guess segment.",
+            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True},
+             {"name": "guess_p0", "type": "c(x,y)<num>", "default": None, "required": True},
+             {"name": "guess_p1", "type": "c(x,y)<num>", "default": None, "required": True},
+             {"name": "polarity", "type": pol_tag, "default": '"start_any"', "required": False},
+             {"name": "max_offset", "type": "num", "default": "25", "required": False},
+             {"name": "max_angle_deg", "type": "num", "default": "10", "required": False},
+             {"name": "parallel", "type": "lgl", "default": "FALSE", "required": False},
+             {"name": "nearest_edge", "type": "lgl", "default": "TRUE", "required": False},
+             {"name": "opts", "type": "json", "default": "NULL", "required": False, "config_struct": "EdgeSnapConfig"}],
+            corr_edge_tag, corr_edge_fields,
+            cpp_name="fia::tools::snapCorridorEdges",
         ),
         entry(
             "fia_snap_four_side_edges", "edge_snap.hpp",
-            "Snap all 4 sides of a quadrilateral/rectangle/parallelogram to image edges.",
-            [{"name": "img", "type": "img:1ch", "default": None, "required": True},
-             {"name": "init_quad", "type": "quad4", "default": None, "required": True},
-             {"name": "cfg", "type": "opts:EdgeSnapConfig", "default": "NULL", "required": False},
-             {"name": "constraint", "type": "enum:free|parallelogram|rectangle", "default": "\"free\"", "required": False}],
-            "list{valid<bool>, corners_img<dt(x,y)>, score<num>, ...}",
-            [{"name": "valid", "type": "bool", "doc": "Whether snap converged"},
-             {"name": "corners_img", "type": "dt(x,y)", "doc": "4 snapped image corners"},
-             {"name": "score", "type": "num", "doc": "Combined edge quality score"}],
+            "Snap all 4 sides of a quadrilateral, parallelogram, or rectangle onto image edges.",
+            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True},
+             {"name": "guess", "type": "c(x,y,w,h)<int>|dt(x<num>, y<num>)[4]|json", "default": None, "required": True},
+             {"name": "constraint", "type": '"free_quad"|"parallelogram"|"rectangle"', "default": '"free_quad"', "required": False},
+             {"name": "polarity", "type": pol_tag, "default": '"start_any"', "required": False},
+             {"name": "max_offset", "type": "num", "default": "25", "required": False},
+             {"name": "max_angle_deg", "type": "num", "default": "10", "required": False},
+             {"name": "opts", "type": "json", "default": "NULL", "required": False, "config_struct": "EdgeSnapConfig"}],
+            four_edge_tag, four_edge_fields,
             cpp_name="fia::tools::snapFourSideEdges",
+        ),
+        entry(
+            "fia_snap_quad_edges", "edge_snap.hpp",
+            "Snap an 8-DOF free quadrilateral onto image edges.",
+            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True},
+             {"name": "guess", "type": "c(x,y,w,h)<int>|dt(x<num>, y<num>)[4]|json", "default": None, "required": True},
+             {"name": "polarity", "type": pol_tag, "default": '"start_any"', "required": False},
+             {"name": "max_offset", "type": "num", "default": "25", "required": False},
+             {"name": "max_angle_deg", "type": "num", "default": "10", "required": False},
+             {"name": "opts", "type": "json", "default": "NULL", "required": False, "config_struct": "EdgeSnapConfig"}],
+            four_edge_tag, four_edge_fields,
+            cpp_name="fia::tools::snapQuadEdges",
+        ),
+        entry(
+            "fia_snap_parallelogram_edges", "edge_snap.hpp",
+            "Snap a 6-DOF parallelogram onto image edges.",
+            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True},
+             {"name": "guess", "type": "c(x,y,w,h)<int>|dt(x<num>, y<num>)[4]|json", "default": None, "required": True},
+             {"name": "polarity", "type": pol_tag, "default": '"start_any"', "required": False},
+             {"name": "max_offset", "type": "num", "default": "25", "required": False},
+             {"name": "max_angle_deg", "type": "num", "default": "10", "required": False},
+             {"name": "opts", "type": "json", "default": "NULL", "required": False, "config_struct": "EdgeSnapConfig"}],
+            four_edge_tag, four_edge_fields,
+            cpp_name="fia::tools::snapParallelogramEdges",
+        ),
+        entry(
+            "fia_snap_rectangle_edges", "edge_snap.hpp",
+            "Snap a 5-DOF rectangle onto image edges.",
+            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True},
+             {"name": "guess", "type": "c(x,y,w,h)<int>|dt(x<num>, y<num>)[4]|json", "default": None, "required": True},
+             {"name": "polarity", "type": pol_tag, "default": '"start_any"', "required": False},
+             {"name": "max_offset", "type": "num", "default": "25", "required": False},
+             {"name": "max_angle_deg", "type": "num", "default": "10", "required": False},
+             {"name": "opts", "type": "json", "default": "NULL", "required": False, "config_struct": "EdgeSnapConfig"}],
+            four_edge_tag, four_edge_fields,
+            cpp_name="fia::tools::snapRectangleEdges",
         ),
     ]
 
@@ -1345,14 +1604,18 @@ def generate_autogen_cpp(headers_used, enums, structs, funcs, all_func_docs, all
             ptag = cpp_type_to_currency_tag(p["type"], enums, structs, expand_struct=False)
             pdef = format_param_default_display(p["type"], p["default"], enums, structs)
             req = p["default"] is None and not p["type"].endswith("*")
-            params_detailed.append({
+            bt_p = base_type(p["type"])
+            p_info = {
                 "name": p["name"],
                 "type": ptag,
                 "cpp_type": p["type"],
                 "default": pdef,
                 "required": req,
-            })
-            opt = f"={pdef}" if pdef is not None else ("?" if not req else "")
+            }
+            if bt_p in structs:
+                p_info["config_struct"] = bt_p
+            params_detailed.append(p_info)
+            opt = f" = {pdef}" if pdef is not None else ("?" if not req else "")
             sig_parts.append(f"{p['name']}<{ptag}{opt}>")
 
         ret_tag = cpp_type_to_currency_tag(f["ret"], enums, structs, expand_struct=True)
@@ -1419,7 +1682,7 @@ def main():
             "fields": get_return_fields(sname, enums, structs, all_field_docs),
         }
 
-    custom_tools = build_custom_tools_catalog()
+    custom_tools = build_custom_tools_catalog(enums, structs, all_field_docs)
     all_tools = wrapped + custom_tools
 
     catalog = {
