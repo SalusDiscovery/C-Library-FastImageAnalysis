@@ -16,7 +16,7 @@ fia_detect_upper_outliers_esd(vals, confidence = 0.99, max_outliers = 0, min_rel
   \item{min_rel_scale}{Numeric scalar. Default: 0.15.}
 }
 \value{
-Named \code{list} (class \code{fia_esd_outlier_result}) with fields: \code{is_outlier, outlier_count}.
+A \code{data.table} with columns \code{is_outlier}. Metadata via \code{fia_meta()}: \code{outlier_count}.
 }
 \details{
 Wraps C++17 \code{fia::tools::detectUpperOutliersESD()} defined in \code{tools/include/fia/tools/signal.hpp}.

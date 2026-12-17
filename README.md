@@ -116,15 +116,14 @@ exp_dt <- data.table(
   img_path  = c(fia_example_image("cells"), fia_example_image("cells"))
 )
 
-# (a) Unquoted keep = .(...) inside data.table (unnamed `als` auto-unpacks into als.baseline, als.corrected, ...!)
-#     Columns: sample_id, condition, z_depth, g (list<fia_image>), prof.signal (list<num>),
-#              als.baseline (list<num>), als.corrected (list<num>), als.smoothed, als.weights, als.iterations (int)
+# (a) Unquoted keep = .(...) inside data.table (data.table steps like `als` stay 1 list<data.table> col; JSON maps auto-unpack!)
+#     Columns: sample_id, condition, z_depth, g (list<fia_image>), prof.signal (list<num>), als (list<data.table>)
 dt_unpacked <- exp_dt[, fia_run_dt(wf, img_path, keep = .(g, prof$signal, als)),
                       by = .(sample_id, condition, z_depth)]
 
-# (b) Explicitly named items stay packaged as 1 column (`alsObject = als`) — works with unquoted or quoted!
-#     Columns: sample_id, condition, z_depth, g (list<fia_image>), myprof (list<num>), alsObject (list<fia_result>)
-dt_packaged <- exp_dt[, fia_run_dt(wf, img_path, keep = .(g = g, myprof = prof$signal, alsObject = als)),
+# (b) Explicitly named items rename columns (or keep JSON maps packaged as 1 column) — works with unquoted or quoted!
+#     Columns: sample_id, condition, z_depth, g (list<fia_image>), myprof (list<num>), alsTable (list<data.table>)
+dt_packaged <- exp_dt[, fia_run_dt(wf, img_path, keep = .(g = g, myprof = prof$signal, alsTable = als)),
                       by = .(sample_id, condition, z_depth)]
 
 # (c) In-place multi-column := assignment with unquoted step names (unkept C++ RAM freed immediately!)

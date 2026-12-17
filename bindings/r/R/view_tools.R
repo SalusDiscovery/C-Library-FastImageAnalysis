@@ -794,10 +794,12 @@ function renderDetail() {
 
   const isDt = (tool.return_tag || "").startsWith("dt(");
   const fieldRows = (tool.return_fields || []).map(f => {
-    const nc = countNextTools(f.type);
-    const isScalar = ["num","int","lgl","chr"].includes(f.type) || (f.type && f.type.charCodeAt(0) === 34);
+    const colVecMap = { num: "vec<num>", int: "vec<int>", lgl: "vec<lgl>", chr: "vec<chr>" };
+    const nextCurr = (isDt && colVecMap[f.type]) ? colVecMap[f.type] : f.type;
+    const nc = countNextTools(nextCurr);
+    const isScalar = !isDt && (["num","int","lgl","chr"].includes(f.type) || (f.type && f.type.charCodeAt(0) === 34));
     const nextBtn = (!isScalar && nc > 0)
-      ? `<button class="btn sm primary" data-next-curr="${esc(f.type)}" data-next-lbl="${esc(tool.r_name + "() $" + f.name)}">&rarr; Next (${nc})</button>`
+      ? `<button class="btn sm primary" data-next-curr="${esc(nextCurr)}" data-next-lbl="${esc(tool.r_name + "() $" + f.name)}">&rarr; Next (${nc})</button>`
       : "";
     const subHtml = (f.sub_fields && f.sub_fields.length)
       ? `<div class="sub-list">` + f.sub_fields.map(sf =>

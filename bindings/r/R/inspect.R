@@ -208,6 +208,22 @@
         cols = names(sub),
         rows = lapply(seq_len(nrow(sub)), function(r) unname(as.list(sub[r, , drop = FALSE])))
       )
+      # Also populate Vectors tab for long columnar tables (e.g. LineProfileResult, BaselineALSResult)
+      if (nr > 8L) {
+        for (cn in names(val)) {
+          col <- val[[cn]]
+          if (is.numeric(col) && is.null(dim(col))) {
+            vv <- as.numeric(col)
+            if (length(vv) > 512L) vv <- vv[round(seq(1, length(vv), length.out = 512L))]
+            vectors[[length(vectors) + 1L]] <<- list(name = paste0(nm, "$", cn), values = vv, orig_len = nr)
+          }
+        }
+      }
+      # Surface any table-level metadata (e.g. band_samples, iterations via fia_meta())
+      meta <- fia_meta(val)
+      if (length(meta) > 0L) {
+        jsons[[length(jsons) + 1L]] <<- list(name = paste0("fia_meta(", nm, ")"), value = meta)
+      }
       return()
     }
     if (inherits(val, "fia_roi") || inherits(val, "fia_roi_set")) {
@@ -471,8 +487,8 @@
     <div class="row-ctrl">
       <span class="sec-title">Parameters</span>
       <div class="seg" id="paramScopeSeg">
-        <button data-scope="step" class="active">This Step</button>
-        <button data-scope="all">All Steps</button>
+        <button data-scope="step">This Step</button>
+        <button data-scope="all" class="active">All Steps</button>
       </div>
     </div>
     <div id="paramList" style="display:flex; flex-direction:column; gap:8px;"></div>
@@ -986,7 +1002,7 @@ function renderAll(preserveView = false) {
 // ============================================================================
 const LIVE = DATA.live || { enabled: false, tunables: [] };
 const liveState = {
-  scope: "step",
+  scope: "all",
   showPanel: !!(LIVE.enabled && LIVE.tunables && LIVE.tunables.length > 0),
   running: false,
   workflowCode: LIVE.workflow_code || "",
@@ -1262,7 +1278,7 @@ function applyStepPatches(stepsMap) {
       rec.steps[pos] = stObj;
     }
   }
-  decodedCache.clear();
+  state.decodedCache = {};
 }
 
 async function runPendingUpdates() {
@@ -1274,13 +1290,22 @@ async function runPendingUpdates() {
   updateLiveButtons();
   setLiveStatus("\\u27F3 Re-running downstream steps...", "busy");
 
+  let res;
   try {
     const resp = await fetch("/api/update", {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-FIA-Token": LIVE.token },
       body: JSON.stringify({ updates })
     });
-    const res = await resp.json();
+    res = await resp.json();
+  } catch (err) {
+    setLiveStatus("\\u2716 Server unreachable (stopped?)", "err");
+    liveState.running = false;
+    updateLiveButtons();
+    return;
+  }
+
+  try {
     if (!res.ok) {
       setLiveStatus("\\u2716 " + (res.error || "Re-run failed"), "err");
       liveState.running = false;
@@ -1297,7 +1322,7 @@ async function runPendingUpdates() {
     liveState.running = false;
     renderAll(true);
   } catch (err) {
-    setLiveStatus("\\u2716 Server unreachable (stopped?)", "err");
+    setLiveStatus("\\u2716 Render error: " + (err && err.message ? err.message : String(err)), "err");
     liveState.running = false;
     updateLiveButtons();
   }
@@ -1319,13 +1344,21 @@ async function resetAllParams() {
   liveState.running = true;
   updateLiveButtons();
   setLiveStatus("\\u27F3 Resetting workflow...", "busy");
+  let res;
   try {
     const resp = await fetch("/api/reset", {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-FIA-Token": LIVE.token },
       body: "{}"
     });
-    const res = await resp.json();
+    res = await resp.json();
+  } catch (err) {
+    setLiveStatus("\\u2716 Server unreachable", "err");
+    liveState.running = false;
+    updateLiveButtons();
+    return;
+  }
+  try {
     if (res.ok) {
       for (const tp of LIVE.tunables) {
         const k = paramKey(tp);
@@ -1339,7 +1372,7 @@ async function resetAllParams() {
       setLiveStatus("\\u2716 " + (res.error || "Reset failed"), "err");
     }
   } catch (err) {
-    setLiveStatus("\\u2716 Server unreachable", "err");
+    setLiveStatus("\\u2716 Render error: " + (err && err.message ? err.message : String(err)), "err");
   }
   liveState.running = false;
   renderAll(true);

@@ -83,15 +83,14 @@ exp_dt <- data.table(
   img_path  = c(fia_example_image("cells"), fia_example_image("cells"))
 )
 
-# (a) Unquoted keep = .(...) inside data.table (unnamed `als` auto-unpacks into als.baseline, als.corrected, ...!)
-#     Columns: sample_id, condition, z_depth, g (list<fia_image>), prof.signal (list<num>),
-#              als.baseline (list<num>), als.corrected (list<num>), als.smoothed, als.weights, als.iterations (int)
+# (a) Unquoted keep = .(...) inside data.table (data.table steps like `als` stay 1 list<data.table> col; JSON maps auto-unpack!)
+#     Columns: sample_id, condition, z_depth, g (list<fia_image>), prof.signal (list<num>), als (list<data.table>)
 dt_unpacked <- exp_dt[, fia_run_dt(wf, img_path, keep = .(g, prof$signal, als)),
                       by = .(sample_id, condition, z_depth)]
 
-# (b) Explicitly named items stay packaged as 1 column (`alsObject = als`) — works with unquoted or quoted!
-#     Columns: sample_id, condition, z_depth, g (list<fia_image>), myprof (list<num>), alsObject (list<fia_result>)
-dt_packaged <- exp_dt[, fia_run_dt(wf, img_path, keep = .(g = g, myprof = prof$signal, alsObject = als)),
+# (b) Explicitly named items rename columns (or keep JSON maps packaged as 1 column) — works with unquoted or quoted!
+#     Columns: sample_id, condition, z_depth, g (list<fia_image>), myprof (list<num>), alsTable (list<data.table>)
+dt_packaged <- exp_dt[, fia_run_dt(wf, img_path, keep = .(g = g, myprof = prof$signal, alsTable = als)),
                       by = .(sample_id, condition, z_depth)]
 
 # (c) In-place multi-column := assignment with unquoted step names (unkept C++ RAM freed immediately!)
@@ -182,7 +181,7 @@ Every `rfia` and `fia::tools` function uses **one physical coordinate convention
 1. **Images (`fia_image`):** Named list of 1+ single-channel C++ handles (`"m"` for mono, `c("r","g","b")` for color PNGs split directly on read, or custom stacks via `fia_combine(dapi = ..., gfp = ...)`). Metadata lives in `fia_meta(img)` so `names(img)` contains strictly channels. 1-channel `fia_image`s pass directly into C++ tools without `$m`.
 2. **Masks & Label Images (`fia_mask`, `fia_labels`):** C++-resident binary `0`/`1` masks (`MaskU8`) and integer Label Images (`LabelImageI32`, `0 = background`, `1..N = ROI IDs`).
 3. **Vector ROIs (`fia_roi`, `fia_roi_set`):** Points, lines, polylines, polygons, rects, circles, ellipses (interchangeable with masks/labels via `fia_rois_to_labels()` and `fia_labels_to_rois()`).
-4. **Tables & 1D Vectors (`data.table` & `numeric`):** Every multi-row output (`fia_measure_regions()`, peaks, maxima, ridges, contours) is a `data.table`.
+4. **Tables, Small Matrices & 1D Vectors (`data.table`, `matrix(3x3)<num>`, `vec<num>`):** Every multi-row output (`fia_measure_regions()`, line profiles, ALS baselines, peaks, maxima, ridges, contours) is a typed `data.table` (C++ columnar structs inherit `fia::ColumnarTable`, with table metadata like `band_samples` / `iterations` in `fia_meta(dt)`). Homographies are plain `3×3` matrices.
 5. **Structured Metadata / Configs (`list` ↔ JSON):** Every config struct accepts either a named R `list(...)` or a JSON string/file (`fia_to_json()` / `fia_from_json()`).
 
 ---

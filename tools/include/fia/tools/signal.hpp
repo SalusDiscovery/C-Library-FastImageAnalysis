@@ -12,7 +12,7 @@ enum class ProfileAgg : uint8_t {
     Quantile = 1
 };
 
-struct LineProfileResult {
+struct LineProfileResult : ColumnarTable {
     std::vector<float> x;       // Coordinate along profile (0..N-1 or pixel X for horizontal scan)
     std::vector<float> y;       // Image Y coordinate of each sample point
     std::vector<float> signal;  // Aggregated intensity across perpendicular band
@@ -62,7 +62,7 @@ std::vector<float> suppressNoise2(const std::vector<float>& x,
                                   float noise_level = 1.0f,
                                   float suppression_factor = 1.0f);
 
-struct BaselineALSResult {
+struct BaselineALSResult : ColumnarTable {
     std::vector<float> baseline;   // Estimated smooth asymmetric baseline (z)
     std::vector<float> corrected;  // x_input - baseline
     std::vector<float> smoothed;   // Pre-smoothed input (if presmooth_w > 0, else copy of x)
@@ -150,7 +150,7 @@ struct WeightedBGOptions {
 // Outlier-downweighted scalar background estimator (matches .Rprofile::getWeightedBG).
 float getWeightedBG(const std::vector<float>& x, WeightedBGOptions opts = {});
 
-struct WeightedMeanSubResult {
+struct WeightedMeanSubResult : ColumnarTable {
     std::vector<float> corrected; // x - bg
     std::vector<float> baseline;  // Asymmetric weighted Gaussian background
 };
@@ -261,7 +261,7 @@ float studentTQuantile(float p_upper, int df);
 // One-sided upper Grubbs / ESD critical value G_crit(n, alpha) for sample size n >= 3.
 float grubbsUpperCriticalValue(int n, float alpha);
 
-struct EsdOutlierResult {
+struct EsdOutlierResult : ColumnarTable {
     std::vector<bool> is_outlier; // True for each flagged upper outlier
     int outlier_count = 0;        // Number of flagged upper outliers (0..max_outliers)
 };

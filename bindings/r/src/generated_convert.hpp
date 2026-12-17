@@ -1478,13 +1478,15 @@ inline fia::tools::LineProfileResult line_profile_result_from_r(SEXP x) {
 }
 
 inline Rcpp::List line_profile_result_to_r(const fia::tools::LineProfileResult& v) {
-    Rcpp::List out;
-    out["x"] = vec_f32_to_r(v.x);
-    out["y"] = vec_f32_to_r(v.y);
-    out["signal"] = vec_f32_to_r(v.signal);
-    out["band_samples"] = v.band_samples;
-    out.attr("class") = Rcpp::CharacterVector::create("fia_line_profile_result", "fia_result", "list");
-    return out;
+    Rcpp::List cols;
+    cols["x"] = vec_f32_to_r(v.x);
+    cols["y"] = vec_f32_to_r(v.y);
+    cols["signal"] = vec_f32_to_r(v.signal);
+    Rcpp::List dt = as_data_table(cols);
+    Rcpp::List meta;
+    meta["band_samples"] = v.band_samples;
+    dt.attr("meta") = meta;
+    return dt;
 }
 
 inline fia::tools::BaselineALSResult baseline_als_result_from_r(SEXP x) {
@@ -1502,14 +1504,16 @@ inline fia::tools::BaselineALSResult baseline_als_result_from_r(SEXP x) {
 }
 
 inline Rcpp::List baseline_als_result_to_r(const fia::tools::BaselineALSResult& v) {
-    Rcpp::List out;
-    out["baseline"] = vec_f32_to_r(v.baseline);
-    out["corrected"] = vec_f32_to_r(v.corrected);
-    out["smoothed"] = vec_f32_to_r(v.smoothed);
-    out["weights"] = vec_f32_to_r(v.weights);
-    out["iterations"] = v.iterations;
-    out.attr("class") = Rcpp::CharacterVector::create("fia_baseline_als_result", "fia_result", "list");
-    return out;
+    Rcpp::List cols;
+    cols["baseline"] = vec_f32_to_r(v.baseline);
+    cols["corrected"] = vec_f32_to_r(v.corrected);
+    cols["smoothed"] = vec_f32_to_r(v.smoothed);
+    cols["weights"] = vec_f32_to_r(v.weights);
+    Rcpp::List dt = as_data_table(cols);
+    Rcpp::List meta;
+    meta["iterations"] = v.iterations;
+    dt.attr("meta") = meta;
+    return dt;
 }
 
 inline fia::tools::SubpixelPeak1D subpixel_peak_1d_from_r(SEXP x) {
@@ -1652,11 +1656,11 @@ inline fia::tools::WeightedMeanSubResult weighted_mean_sub_result_from_r(SEXP x)
 }
 
 inline Rcpp::List weighted_mean_sub_result_to_r(const fia::tools::WeightedMeanSubResult& v) {
-    Rcpp::List out;
-    out["corrected"] = vec_f32_to_r(v.corrected);
-    out["baseline"] = vec_f32_to_r(v.baseline);
-    out.attr("class") = Rcpp::CharacterVector::create("fia_weighted_mean_sub_result", "fia_result", "list");
-    return out;
+    Rcpp::List cols;
+    cols["corrected"] = vec_f32_to_r(v.corrected);
+    cols["baseline"] = vec_f32_to_r(v.baseline);
+    Rcpp::List dt = as_data_table(cols);
+    return dt;
 }
 
 inline fia::tools::Peak1D peak_1d_from_r(SEXP x) {
@@ -1849,11 +1853,13 @@ inline fia::tools::EsdOutlierResult esd_outlier_result_from_r(SEXP x) {
 }
 
 inline Rcpp::List esd_outlier_result_to_r(const fia::tools::EsdOutlierResult& v) {
-    Rcpp::List out;
-    out["is_outlier"] = vec_bool_to_r(v.is_outlier);
-    out["outlier_count"] = v.outlier_count;
-    out.attr("class") = Rcpp::CharacterVector::create("fia_esd_outlier_result", "fia_result", "list");
-    return out;
+    Rcpp::List cols;
+    cols["is_outlier"] = vec_bool_to_r(v.is_outlier);
+    Rcpp::List dt = as_data_table(cols);
+    Rcpp::List meta;
+    meta["outlier_count"] = v.outlier_count;
+    dt.attr("meta") = meta;
+    return dt;
 }
 
 inline fia::tools::SnapEngineParams snap_engine_params_from_r(SEXP x) {

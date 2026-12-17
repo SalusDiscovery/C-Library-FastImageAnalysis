@@ -652,11 +652,15 @@ print.fia_next_matcher <- function(x, ...) {
       }
     }
   }
+  parent_is_dt <- startsWith(as.character(u$type %||% ""), "dt(")
+  resolved_type <- if (!is.null(fmatch)) {
+    if (parent_is_dt) .fia_col_to_vec_type(fmatch$type) else fmatch$type
+  } else "unknown"
   structure(
     list(
       step = u$step,
       path = c(u$path, name),
-      type = if (!is.null(fmatch)) fmatch$type else "unknown",
+      type = resolved_type,
       fields = sub_fields
     ),
     class = "fia_step_ref"

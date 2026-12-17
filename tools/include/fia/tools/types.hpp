@@ -188,4 +188,10 @@ struct LabelImageI32 {
     int32_t at(int x, int y) const { return data[static_cast<size_t>(y) * width + x]; }
 };
 
+// Zero-overhead marker tag for column-oriented (Struct-of-Arrays) tables.
+// Every std::vector<T> member represents a parallel column of identical length N,
+// and any scalar members represent table-level metadata (attached to fia_meta(dt) in R).
+// Mirrors R's data.table 1:1 while preserving zero-copy std::vector<T>& chaining in C++.
+struct ColumnarTable {};
+
 } // namespace fia

@@ -196,8 +196,8 @@ def extract_doc_comments_from_header(raw: str):
             pending_comments = []
             continue
 
-        # Top-level struct/class start
-        m_st = re.match(r"^(struct|class)\s+(\w+)\s*\{", s)
+        # Top-level struct/class start (supports optional `: ColumnarTable` base tag)
+        m_st = re.match(r"^(struct|class)\s+(\w+)(?:\s*:\s*[^\{]+)?\s*\{", s)
         if m_st:
             cur_struct = m_st.group(2)
             code_part = line.split("//", 1)[0]
@@ -311,7 +311,8 @@ def describe_param_r(p: dict, enums: dict, structs: dict) -> str:
     return f"Input parameter of C++ type \\code{{{rd_escape(t)}}}."
 
 
-def describe_return_r(ret_t: str, enums: dict, structs: dict) -> str:
+def describe_return_r(ret_t: str, enums: dict, structs: dict, columnar_structs: set = None) -> str:
+    columnar_structs = columnar_structs or set()
     if ret_t == "ImageF32":
         return "A 1-channel \\code{fia_image} (float32 stored on the C++ heap)."
     if ret_t == "MaskU8":
@@ -343,6 +344,11 @@ def describe_return_r(ret_t: str, enums: dict, structs: dict) -> str:
     if ret_t == "std::vector<Roi>":
         return "A \\code{fia_roi_set} of vector ROIs."
     if ret_t in structs:
+        if ret_t in columnar_structs:
+            col_names = [fn for ft, fn in structs[ret_t] if ft.startswith("std::vector<")]
+            meta_names = [fn for ft, fn in structs[ret_t] if not ft.startswith("std::vector<")]
+            meta_txt = f" Metadata via \\code{{fia_meta()}}: \\code{{{rd_escape(', '.join(meta_names))}}}." if meta_names else ""
+            return f"A \\code{{data.table}} with columns \\code{{{rd_escape(', '.join(col_names))}}}.{meta_txt}"
         fnames = ", ".join([fn for _, fn in structs[ret_t]])
         return f"Named \\code{{list}} (class \\code{{fia_{camel_to_snake(ret_t)}}}) with fields: \\code{{{rd_escape(fnames)}}}."
     m_vec = re.match(r"^std::vector<(\w+)>$", ret_t)
@@ -355,7 +361,8 @@ def describe_return_r(ret_t: str, enums: dict, structs: dict) -> str:
     return f"Converted R representation of C++ \\code{{{rd_escape(ret_t)}}}."
 
 
-def write_autogen_rd_files(wrapped, funcs_by_rname, enums, structs, all_func_docs, all_struct_docs, all_field_docs):
+def write_autogen_rd_files(wrapped, funcs_by_rname, enums, structs, all_func_docs, all_struct_docs, all_field_docs, columnar_structs=None):
+    columnar_structs = columnar_structs or set()
     OUT_MAN.mkdir(parents=True, exist_ok=True)
     # Clean stale autogen_*.Rd files
     for old in OUT_MAN.glob("autogen_*.Rd"):
@@ -400,7 +407,7 @@ def write_autogen_rd_files(wrapped, funcs_by_rname, enums, structs, all_func_doc
                 rd.append(f"  \\item{{{p['name']}}}{{{describe_param_r(p, enums, structs)}}}")
             rd.append("}")
         rd.append("\\value{")
-        rd.append(describe_return_r(f["ret"], enums, structs))
+        rd.append(describe_return_r(f["ret"], enums, structs, columnar_structs))
         rd.append("}")
 
         # Details: C++ origin + any Config struct option reference straight from C++ header!
@@ -447,6 +454,7 @@ def write_autogen_rd_files(wrapped, funcs_by_rname, enums, structs, all_func_doc
 def parse_headers():
     enums = {}    # name -> list of enumerator names
     structs = {}  # name -> list of (type, field_name)
+    columnar_structs = set()  # structs inheriting from fia::ColumnarTable
     funcs = []    # list of dict(header, ret, name, params)
     headers_used = []
     all_func_docs = {}
@@ -493,11 +501,12 @@ def parse_headers():
                 i = end + 1
                 continue
 
-            # struct / class Name { ... };
-            m_struct = re.match(r"(struct|class)\s+(\w+)\s*\{", body[i:])
+            # struct / class Name [: ColumnarTable] { ... };
+            m_struct = re.match(r"(struct|class)\s+(\w+)(?:\s*:\s*(?:public\s+)?([\w:]+))?\s*\{", body[i:])
             if m_struct:
                 kind = m_struct.group(1)
                 sname = m_struct.group(2)
+                base_cls = m_struct.group(3) or ""
                 start = i + m_struct.end()
                 depth = 1
                 j = start
@@ -512,6 +521,8 @@ def parse_headers():
                 if kind == "struct" and sname not in HANDLED_OPAQUE and sname not in HANDLED_PRIMITIVES and sname not in SKIP_STRUCTS:
                     fields = parse_struct_fields(sbody)
                     structs[sname] = fields
+                    if base_cls.split("::")[-1] == "ColumnarTable":
+                        columnar_structs.add(sname)
                 continue
 
             # Free function declaration ending with `;` (skip inline `{ ... }` bodies)
@@ -583,7 +594,7 @@ def parse_headers():
                 "params": params,
             })
 
-    return headers_used, enums, structs, funcs, all_func_docs, all_struct_docs, all_field_docs
+    return headers_used, enums, structs, columnar_structs, funcs, all_func_docs, all_struct_docs, all_field_docs
 
 
 def parse_struct_fields(sbody: str) -> list:
@@ -682,7 +693,8 @@ def struct_is_tabular(fields: list, enums: dict) -> bool:
     return True
 
 
-def generate_convert_hpp(headers_used, enums, structs):
+def generate_convert_hpp(headers_used, enums, structs, columnar_structs=None):
+    columnar_structs = columnar_structs or set()
     lines = []
     lines.append("#pragma once")
     lines.append("// AUTO-GENERATED by tools/autogen_rfia.py — DO NOT EDIT MANUALLY.")
@@ -785,36 +797,63 @@ def generate_convert_hpp(headers_used, enums, structs):
 
         # to_r
         lines.append(f"inline Rcpp::List {s_low}_to_r(const fia::tools::{sname}& v) {{")
-        lines.append("    Rcpp::List out;")
-        for ft, fn in fields:
-            if not field_convertible_to_r(ft, enums, structs):
-                continue
-            if is_scalar_type(ft):
-                lines.append(f'    out["{fn}"] = v.{fn};')
-            elif ft in enums:
-                lines.append(f'    out["{fn}"] = std::string({camel_to_snake(ft)}_to_string(v.{fn}));')
-            elif ft == "Point2f":
-                lines.append(f'    out["{fn}"] = point2f_to_r(v.{fn});')
-            elif ft == "Rect":
-                lines.append(f'    out["{fn}"] = rect_to_r(v.{fn});')
-            elif ft == "Pose2D":
-                lines.append(f'    out["{fn}"] = pose2d_to_r(v.{fn});')
-            elif ft == "std::vector<float>":
-                lines.append(f'    out["{fn}"] = vec_f32_to_r(v.{fn});')
-            elif ft == "std::vector<int>":
-                lines.append(f'    out["{fn}"] = Rcpp::IntegerVector(v.{fn}.begin(), v.{fn}.end());')
-            elif ft == "std::vector<bool>":
-                lines.append(f'    out["{fn}"] = vec_bool_to_r(v.{fn});')
-            elif ft == "std::vector<Point2f>":
-                lines.append(f'    out["{fn}"] = points_to_dt(v.{fn});')
-            elif ft == "std::array<Point2f,4>":
-                lines.append(f'    out["{fn}"] = quad4_to_dt(v.{fn});')
-            elif ft in structs:
-                lines.append(f'    out["{fn}"] = {camel_to_snake(ft)}_to_r(v.{fn});')
-        lines.append(f'    out.attr("class") = Rcpp::CharacterVector::create("fia_{s_low}", "fia_result", "list");')
-        lines.append("    return out;")
-        lines.append("}")
-        lines.append("")
+        if sname in columnar_structs:
+            lines.append("    Rcpp::List cols;")
+            meta_lines = []
+            for ft, fn in fields:
+                if ft == "std::vector<float>":
+                    lines.append(f'    cols["{fn}"] = vec_f32_to_r(v.{fn});')
+                elif ft == "std::vector<double>":
+                    lines.append(f'    cols["{fn}"] = Rcpp::NumericVector(v.{fn}.begin(), v.{fn}.end());')
+                elif ft in ("std::vector<int>", "std::vector<int32_t>", "std::vector<uint8_t>"):
+                    lines.append(f'    cols["{fn}"] = Rcpp::IntegerVector(v.{fn}.begin(), v.{fn}.end());')
+                elif ft == "std::vector<bool>":
+                    lines.append(f'    cols["{fn}"] = vec_bool_to_r(v.{fn});')
+                elif ft == "std::vector<std::string>":
+                    lines.append(f'    cols["{fn}"] = Rcpp::CharacterVector(v.{fn}.begin(), v.{fn}.end());')
+                elif is_scalar_type(ft):
+                    meta_lines.append(f'    meta["{fn}"] = v.{fn};')
+                elif ft in enums:
+                    meta_lines.append(f'    meta["{fn}"] = std::string({camel_to_snake(ft)}_to_string(v.{fn}));')
+            lines.append("    Rcpp::List dt = as_data_table(cols);")
+            if meta_lines:
+                lines.append("    Rcpp::List meta;")
+                lines.extend(meta_lines)
+                lines.append('    dt.attr("meta") = meta;')
+            lines.append("    return dt;")
+            lines.append("}")
+            lines.append("")
+        else:
+            lines.append("    Rcpp::List out;")
+            for ft, fn in fields:
+                if not field_convertible_to_r(ft, enums, structs):
+                    continue
+                if is_scalar_type(ft):
+                    lines.append(f'    out["{fn}"] = v.{fn};')
+                elif ft in enums:
+                    lines.append(f'    out["{fn}"] = std::string({camel_to_snake(ft)}_to_string(v.{fn}));')
+                elif ft == "Point2f":
+                    lines.append(f'    out["{fn}"] = point2f_to_r(v.{fn});')
+                elif ft == "Rect":
+                    lines.append(f'    out["{fn}"] = rect_to_r(v.{fn});')
+                elif ft == "Pose2D":
+                    lines.append(f'    out["{fn}"] = pose2d_to_r(v.{fn});')
+                elif ft == "std::vector<float>":
+                    lines.append(f'    out["{fn}"] = vec_f32_to_r(v.{fn});')
+                elif ft == "std::vector<int>":
+                    lines.append(f'    out["{fn}"] = Rcpp::IntegerVector(v.{fn}.begin(), v.{fn}.end());')
+                elif ft == "std::vector<bool>":
+                    lines.append(f'    out["{fn}"] = vec_bool_to_r(v.{fn});')
+                elif ft == "std::vector<Point2f>":
+                    lines.append(f'    out["{fn}"] = points_to_dt(v.{fn});')
+                elif ft == "std::array<Point2f,4>":
+                    lines.append(f'    out["{fn}"] = quad4_to_dt(v.{fn});')
+                elif ft in structs:
+                    lines.append(f'    out["{fn}"] = {camel_to_snake(ft)}_to_r(v.{fn});')
+            lines.append(f'    out.attr("class") = Rcpp::CharacterVector::create("fia_{s_low}", "fia_result", "list");')
+            lines.append("    return out;")
+            lines.append("}")
+            lines.append("")
 
         # Vector -> data.table converter for tabular structs!
         if struct_is_tabular(fields, enums):
@@ -1094,8 +1133,21 @@ def parse_cpp_field_default(ft: str, raw_def: str, enums: dict):
     return None
 
 
-def cpp_type_to_currency_tag(cpp_type: str, enums: dict, structs: dict, expand_struct: bool = False) -> str:
+def vec_col_elem_tag(ft: str) -> str:
+    if ft in ("std::vector<float>", "std::vector<double>"):
+        return "num"
+    if ft in ("std::vector<int>", "std::vector<int32_t>", "std::vector<uint8_t>"):
+        return "int"
+    if ft == "std::vector<bool>":
+        return "lgl"
+    if ft == "std::vector<std::string>":
+        return "chr"
+    return "num"
+
+
+def cpp_type_to_currency_tag(cpp_type: str, enums: dict, structs: dict, expand_struct: bool = False, columnar_structs: set = None) -> str:
     """Map a C++ type string to uniform R-native copy-pasteable syntax (no C++ struct names)."""
+    columnar_structs = columnar_structs or set()
     bt = base_type(cpp_type)
     if bt in ("ImageView", "ImageF32", "ImageU8"):
         return "fia_image(1ch)"
@@ -1145,12 +1197,16 @@ def cpp_type_to_currency_tag(cpp_type: str, enums: dict, structs: dict, expand_s
     if bt == "std::array<std::array<float,3>,3>":
         return "matrix(3x3)<num>"
     if bt in structs:
+        if bt in columnar_structs:
+            cols = [f"{fn}<{vec_col_elem_tag(ft)}>" for ft, fn in structs[bt] if ft.startswith("std::vector<")]
+            shown = ", ".join(cols[:5]) + (", ..." if len(cols) > 5 else "")
+            return f"dt({shown})"
         if expand_struct:
             parts = []
             for ft, fn in structs[bt]:
                 if not field_convertible_to_r(ft, enums, structs):
                     continue
-                ftag = cpp_type_to_currency_tag(ft, enums, structs, expand_struct=False)
+                ftag = cpp_type_to_currency_tag(ft, enums, structs, expand_struct=False, columnar_structs=columnar_structs)
                 parts.append(f"{fn}<{ftag}>")
             wrapper = "json" if struct_is_pure_json(structs[bt], enums, structs) else "list"
             shown = ", ".join(parts[:8]) + (", ..." if len(parts) > 8 else "")
@@ -1174,10 +1230,25 @@ def cpp_type_to_currency_tag(cpp_type: str, enums: dict, structs: dict, expand_s
     return bt
 
 
-def get_return_fields(ret_t: str, enums: dict, structs: dict, all_field_docs: dict) -> list:
+def get_return_fields(ret_t: str, enums: dict, structs: dict, all_field_docs: dict, columnar_structs: set = None) -> list:
     """Return list of {name, type, cpp_type, default, doc} for struct returns or tabular dt returns."""
+    columnar_structs = columnar_structs or set()
     bt = base_type(ret_t)
     if bt in structs:
+        if bt in columnar_structs:
+            out = []
+            for ft, fn in structs[bt]:
+                if not ft.startswith("std::vector<"):
+                    continue
+                raw_def, fdoc = all_field_docs.get((bt, fn), ("", ""))
+                out.append({
+                    "name": fn,
+                    "type": vec_col_elem_tag(ft),
+                    "cpp_type": ft,
+                    "default": None,
+                    "doc": fdoc,
+                })
+            return out
         out = []
         for ft, fn in structs[bt]:
             if not field_convertible_to_r(ft, enums, structs):
@@ -1185,7 +1256,7 @@ def get_return_fields(ret_t: str, enums: dict, structs: dict, all_field_docs: di
             raw_def, fdoc = all_field_docs.get((bt, fn), ("", ""))
             out.append({
                 "name": fn,
-                "type": cpp_type_to_currency_tag(ft, enums, structs, expand_struct=False),
+                "type": cpp_type_to_currency_tag(ft, enums, structs, expand_struct=False, columnar_structs=columnar_structs),
                 "cpp_type": ft,
                 "default": parse_cpp_field_default(ft, raw_def, enums),
                 "doc": fdoc,
@@ -1541,7 +1612,27 @@ def build_custom_tools_catalog(enums: dict, structs: dict, all_field_docs: dict)
     ]
 
 
-def generate_autogen_cpp(headers_used, enums, structs, funcs, all_func_docs, all_field_docs):
+def get_columnar_meta_fields(ret_t: str, enums: dict, structs: dict, all_field_docs: dict, columnar_structs: set) -> list:
+    bt = base_type(ret_t)
+    if bt not in columnar_structs or bt not in structs:
+        return []
+    out = []
+    for ft, fn in structs[bt]:
+        if ft.startswith("std::vector<"):
+            continue
+        raw_def, fdoc = all_field_docs.get((bt, fn), ("", ""))
+        out.append({
+            "name": fn,
+            "type": cpp_type_to_currency_tag(ft, enums, structs, expand_struct=False, columnar_structs=columnar_structs),
+            "cpp_type": ft,
+            "default": parse_cpp_field_default(ft, raw_def, enums),
+            "doc": fdoc,
+        })
+    return out
+
+
+def generate_autogen_cpp(headers_used, enums, structs, funcs, all_func_docs, all_field_docs, columnar_structs=None):
+    columnar_structs = columnar_structs or set()
     # Count occurrences of each C++ function name to detect overloads
     counts = {}
     for f in funcs:
@@ -1618,8 +1709,9 @@ def generate_autogen_cpp(headers_used, enums, structs, funcs, all_func_docs, all
             opt = f" = {pdef}" if pdef is not None else ("?" if not req else "")
             sig_parts.append(f"{p['name']}<{ptag}{opt}>")
 
-        ret_tag = cpp_type_to_currency_tag(f["ret"], enums, structs, expand_struct=True)
-        ret_fields = get_return_fields(f["ret"], enums, structs, all_field_docs)
+        ret_tag = cpp_type_to_currency_tag(f["ret"], enums, structs, expand_struct=True, columnar_structs=columnar_structs)
+        ret_fields = get_return_fields(f["ret"], enums, structs, all_field_docs, columnar_structs=columnar_structs)
+        ret_meta = get_columnar_meta_fields(f["ret"], enums, structs, all_field_docs, columnar_structs=columnar_structs)
         tool_type = "low_level" if (f["header"] in LOW_LEVEL_HEADERS or fname in LOW_LEVEL_FUNCS) else "workflow"
         raw_doc = all_func_docs.get(fname, "").strip()
         short_doc = raw_doc.splitlines()[0].strip() if raw_doc else ""
@@ -1633,6 +1725,7 @@ def generate_autogen_cpp(headers_used, enums, structs, funcs, all_func_docs, all
             "return_type": f["ret"],
             "return_tag": ret_tag,
             "return_fields": ret_fields,
+            "return_meta_fields": ret_meta,
             "primary_input_type": params_detailed[0]["type"] if params_detailed else "",
             "inputs_sig": ", ".join(sig_parts),
             "params": [p["name"] for p in f["params"]],
@@ -1656,9 +1749,9 @@ def newest_cpp_mtime() -> float:
 
 
 def main():
-    headers_used, enums, structs, funcs, all_func_docs, all_struct_docs, all_field_docs = parse_headers()
-    conv_code = generate_convert_hpp(headers_used, enums, structs)
-    auto_code, wrapped, skipped = generate_autogen_cpp(headers_used, enums, structs, funcs, all_func_docs, all_field_docs)
+    headers_used, enums, structs, columnar_structs, funcs, all_func_docs, all_struct_docs, all_field_docs = parse_headers()
+    conv_code = generate_convert_hpp(headers_used, enums, structs, columnar_structs=columnar_structs)
+    auto_code, wrapped, skipped = generate_autogen_cpp(headers_used, enums, structs, funcs, all_func_docs, all_field_docs, columnar_structs=columnar_structs)
 
     funcs_by_rname = {}
     for f in funcs:
@@ -1670,7 +1763,7 @@ def main():
     OUT_AUTOGEN.write_text(auto_code, encoding="utf-8")
     OUT_INST.mkdir(parents=True, exist_ok=True)
 
-    write_autogen_rd_files(wrapped, funcs_by_rname, enums, structs, all_func_docs, all_struct_docs, all_field_docs)
+    write_autogen_rd_files(wrapped, funcs_by_rname, enums, structs, all_func_docs, all_struct_docs, all_field_docs, columnar_structs=columnar_structs)
 
     struct_schemas = {}
     for sname in sorted(structs.keys()):
@@ -1678,8 +1771,10 @@ def main():
         struct_schemas[sname] = {
             "r_class": f"fia_{s_low}",
             "doc": all_struct_docs.get(sname, ""),
-            "tabular": struct_is_tabular(structs[sname], enums),
-            "fields": get_return_fields(sname, enums, structs, all_field_docs),
+            "tabular": struct_is_tabular(structs[sname], enums) or (sname in columnar_structs),
+            "columnar": sname in columnar_structs,
+            "fields": get_return_fields(sname, enums, structs, all_field_docs, columnar_structs=columnar_structs),
+            "meta_fields": get_columnar_meta_fields(sname, enums, structs, all_field_docs, columnar_structs=columnar_structs),
         }
 
     custom_tools = build_custom_tools_catalog(enums, structs, all_field_docs)

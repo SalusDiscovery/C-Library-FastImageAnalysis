@@ -398,6 +398,12 @@ fia_tool_info <- function(tool) {
       cat(sprintf("%s%-18s <%s>%s\n", prefix, f$name, f$type, fdoc))
     }
   }
+  if (length(t$return_meta_fields) > 0L) {
+    for (mf in t$return_meta_fields) {
+      mdoc <- if (!is.null(mf$doc) && nzchar(mf$doc)) paste0("  # ", mf$doc) else ""
+      cat(sprintf("  meta %-17s <%s>  (via fia_meta())%s\n", paste0("$", mf$name), mf$type, mdoc))
+    }
+  }
   if (length(cfg_structs) > 0L) {
     cat_obj <- .fia_load_catalog()
     for (cs in cfg_structs) {
@@ -592,6 +598,15 @@ fia_schema <- function(x) {
   })
 }
 
+.fia_col_to_vec_type <- function(tp) {
+  switch(as.character(tp %||% ""),
+         "num" = "vec<num>",
+         "int" = "vec<int>",
+         "lgl" = "vec<lgl>",
+         "chr" = "vec<chr>",
+         as.character(tp %||% "unknown"))
+}
+
 # Flatten every output & $sub-output currently available in a fia_workflow or fia_run_result
 # Ordered most-recent step first so the newest relevant match is suggested first.
 .fia_collect_wf_outputs <- function(wf) {
@@ -639,11 +654,14 @@ fia_schema <- function(x) {
   if (length(steps) > 0L) {
     for (idx in rev(seq_along(steps))) {
       st <- steps[[idx]]
-      add_item(st$id, idx, st$return_tag %||% "unknown")
+      st_rt <- as.character(st$return_tag %||% "unknown")
+      st_is_dt <- startsWith(st_rt, "dt(")
+      add_item(st$id, idx, st_rt)
       fields <- st$return_fields %||% list()
       if (length(fields) > 0L) {
         for (f in fields) {
-          add_item(c(st$id, f$name), idx, f$type %||% "unknown", f$doc %||% "")
+          ft <- if (st_is_dt) .fia_col_to_vec_type(f$type) else (f$type %||% "unknown")
+          add_item(c(st$id, f$name), idx, ft, f$doc %||% "")
           # 2nd-level nested struct fields (e.g. corr$left$p0_img)
           ct <- f$cpp_type %||% ""
           if (nzchar(ct) && ct %in% names(schemas)) {
@@ -904,12 +922,14 @@ fia_get_next <- function(x,
   if (!is.null(tool_nm)) {
     t_entry <- .fia_tool_entry(tool_nm)
     rt <- as.character(t_entry$return_tag %||% t_entry$return_type %||% "")
+    is_dt <- startsWith(rt, "dt(")
     rfields <- t_entry$return_fields %||% list()
     if (length(rfields) == 0L || !(startsWith(rt, "json(") || startsWith(rt, "list("))) {
       add_out("output", rt)
     }
     for (f in rfields) {
-      add_out(paste0("$", f$name), f$type)
+      ft <- if (is_dt) .fia_col_to_vec_type(f$type) else f$type
+      add_out(paste0("$", f$name), ft)
       ct <- f$cpp_type %||% ""
       if (nzchar(ct) && ct %in% names(schemas)) {
         for (sf in schemas[[ct]]$fields %||% list()) {
@@ -921,12 +941,14 @@ fia_get_next <- function(x,
     u <- unclass(x)
     base_lbl <- paste(c(u$step, u$path), collapse = "$")
     ut <- as.character(u$type %||% "")
+    is_dt <- startsWith(ut, "dt(")
     ufields <- u$fields %||% list()
     if (length(ufields) == 0L || !(startsWith(ut, "json(") || startsWith(ut, "list("))) {
       add_out(base_lbl, ut)
     }
     for (f in ufields) {
-      add_out(paste0(base_lbl, "$", f$name), f$type)
+      ft <- if (is_dt) .fia_col_to_vec_type(f$type) else f$type
+      add_out(paste0(base_lbl, "$", f$name), ft)
       ct <- f$cpp_type %||% ""
       if (nzchar(ct) && ct %in% names(schemas)) {
         for (sf in schemas[[ct]]$fields %||% list()) {
@@ -942,14 +964,19 @@ fia_get_next <- function(x,
     } else {
       st <- steps[[length(steps)]]
       st_rt <- as.character(st$return_tag %||% "unknown")
+      st_is_dt <- startsWith(st_rt, "dt(")
       st_fields <- st$return_fields %||% list()
       if (length(st_fields) == 0L || !(startsWith(st_rt, "json(") || startsWith(st_rt, "list("))) {
         add_out(st$id, st_rt)
       }
       for (f in st_fields) {
-        add_out(paste0(st$id, "$", f$name), f$type)
+        ft <- if (st_is_dt) .fia_col_to_vec_type(f$type) else f$type
+        add_out(paste0(st$id, "$", f$name), ft)
       }
     }
+  } else if (data.table::is.data.table(x) || is.data.frame(x)) {
+    add_out("output", .fia_infer_value_tag(x))
+    for (cn in names(x)) add_out(paste0("$", cn), .fia_col_to_vec_type(.fia_infer_col_tag(x[[cn]])))
   } else if (inherits(x, "fia_result") || (is.list(x) && !is.object(x) && !is.null(names(x)))) {
     add_out("output", .fia_infer_value_tag(x))
     raw <- unclass(x)

@@ -123,36 +123,39 @@
     "BaselineALSResult": {
       "r_class": "fia_baseline_als_result",
       "doc": "",
-      "tabular": false,
+      "tabular": true,
+      "columnar": true,
       "fields": [
         {
           "name": "baseline",
-          "type": "vec<num>",
+          "type": "num",
           "cpp_type": "std::vector<float>",
           "default": null,
           "doc": "Estimated smooth asymmetric baseline (z)"
         },
         {
           "name": "corrected",
-          "type": "vec<num>",
+          "type": "num",
           "cpp_type": "std::vector<float>",
           "default": null,
           "doc": "x_input - baseline"
         },
         {
           "name": "smoothed",
-          "type": "vec<num>",
+          "type": "num",
           "cpp_type": "std::vector<float>",
           "default": null,
           "doc": "Pre-smoothed input (if presmooth_w > 0, else copy of x)"
         },
         {
           "name": "weights",
-          "type": "vec<num>",
+          "type": "num",
           "cpp_type": "std::vector<float>",
           "default": null,
           "doc": "Final ALS weights"
-        },
+        }
+      ],
+      "meta_fields": [
         {
           "name": "iterations",
           "type": "int",
@@ -166,6 +169,7 @@
       "r_class": "fia_blob_snap_config",
       "doc": "",
       "tabular": true,
+      "columnar": false,
       "fields": [
         {
           "name": "outward",
@@ -447,12 +451,14 @@
           "default": true,
           "doc": "Down-weight stations whose edge strength deviates from contour median"
         }
-      ]
+      ],
+      "meta_fields": []
     },
     "BlobSnapResult": {
       "r_class": "fia_blob_snap_result",
       "doc": "",
       "tabular": false,
+      "columnar": false,
       "fields": [
         {
           "name": "valid",
@@ -650,12 +656,14 @@
           "default": false,
           "doc": ""
         }
-      ]
+      ],
+      "meta_fields": []
     },
     "BoxGuess": {
       "r_class": "fia_box_guess",
       "doc": "Interior seed point + two crossing guessed centerlines defining a 4-sided search region. - `center`    : seed & pivot point inside the interior of the 4-sided shape (need not be exact center!) - `angle_deg` : initial orientation of Axis 1 (length axis, Left -> Right) in search space - `span_1`    : longitudinal sampling extent along Axis 1 (searches perpendicular +/- for Top & Bottom walls) - `span_2`    : longitudinal sampling extent along Axis 2 (searches perpendicular +/- for Left & Right walls) - `skew_deg`  : optional non-90 deg shear of Axis 2 relative to Axis 1 + 90 deg (for parallelogram guesses)",
       "tabular": false,
+      "columnar": false,
       "fields": [
         {
           "name": "center",
@@ -692,12 +700,14 @@
           "default": 0.0,
           "doc": ""
         }
-      ]
+      ],
+      "meta_fields": []
     },
     "CorridorEdgeResult": {
       "r_class": "fia_corridor_edge_result",
       "doc": "",
       "tabular": false,
+      "columnar": false,
       "fields": [
         {
           "name": "valid",
@@ -783,12 +793,14 @@
           "default": null,
           "doc": "Midline end in raw source image pixels"
         }
-      ]
+      ],
+      "meta_fields": []
     },
     "EdgeSnapConfig": {
       "r_class": "fia_edge_snap_config",
       "doc": "",
       "tabular": false,
+      "columnar": false,
       "fields": [
         {
           "name": "method",
@@ -1063,20 +1075,24 @@
           "default": 0.1,
           "doc": "Max |mR - mL| when parallel == false before single-wall fallback"
         }
-      ]
+      ],
+      "meta_fields": []
     },
     "EsdOutlierResult": {
       "r_class": "fia_esd_outlier_result",
       "doc": "",
-      "tabular": false,
+      "tabular": true,
+      "columnar": true,
       "fields": [
         {
           "name": "is_outlier",
-          "type": "vec<lgl>",
+          "type": "lgl",
           "cpp_type": "std::vector<bool>",
           "default": null,
           "doc": "True for each flagged upper outlier"
-        },
+        }
+      ],
+      "meta_fields": [
         {
           "name": "outlier_count",
           "type": "int",
@@ -1090,6 +1106,7 @@
       "r_class": "fia_four_side_edge_result",
       "doc": "",
       "tabular": false,
+      "columnar": false,
       "fields": [
         {
           "name": "valid",
@@ -1189,12 +1206,14 @@
           "default": 0.0,
           "doc": "Refined orientation of Axis 2 in search space (deg; = axis1 + 90 for Rectangle)"
         }
-      ]
+      ],
+      "meta_fields": []
     },
     "LabelScalarRow": {
       "r_class": "fia_label_scalar_row",
       "doc": "Fast per-label summary vectors (ordered matching sorted unique label_ids > 0).",
       "tabular": true,
+      "columnar": false,
       "fields": [
         {
           "name": "label_id",
@@ -1210,12 +1229,14 @@
           "default": 0.0,
           "doc": ""
         }
-      ]
+      ],
+      "meta_fields": []
     },
     "LineFitResult": {
       "r_class": "fia_line_fit_result",
       "doc": "",
       "tabular": true,
+      "columnar": false,
       "fields": [
         {
           "name": "valid",
@@ -1252,34 +1273,38 @@
           "default": 0,
           "doc": ""
         }
-      ]
+      ],
+      "meta_fields": []
     },
     "LineProfileResult": {
       "r_class": "fia_line_profile_result",
       "doc": "",
-      "tabular": false,
+      "tabular": true,
+      "columnar": true,
       "fields": [
         {
           "name": "x",
-          "type": "vec<num>",
+          "type": "num",
           "cpp_type": "std::vector<float>",
           "default": null,
           "doc": "Coordinate along profile (0..N-1 or pixel X for horizontal scan)"
         },
         {
           "name": "y",
-          "type": "vec<num>",
+          "type": "num",
           "cpp_type": "std::vector<float>",
           "default": null,
           "doc": "Image Y coordinate of each sample point"
         },
         {
           "name": "signal",
-          "type": "vec<num>",
+          "type": "num",
           "cpp_type": "std::vector<float>",
           "default": null,
           "doc": "Aggregated intensity across perpendicular band"
-        },
+        }
+      ],
+      "meta_fields": [
         {
           "name": "band_samples",
           "type": "int",
@@ -1293,6 +1318,7 @@
       "r_class": "fia_med_mad_result",
       "doc": "",
       "tabular": true,
+      "columnar": false,
       "fields": [
         {
           "name": "median",
@@ -1308,12 +1334,14 @@
           "default": 0.0,
           "doc": "1.4826 * median(|x - median|) (Gaussian-consistent sigma)"
         }
-      ]
+      ],
+      "meta_fields": []
     },
     "Peak1D": {
       "r_class": "fia_peak_1d",
       "doc": "",
       "tabular": true,
+      "columnar": false,
       "fields": [
         {
           "name": "index",
@@ -1336,12 +1364,14 @@
           "default": 0.0,
           "doc": ""
         }
-      ]
+      ],
+      "meta_fields": []
     },
     "Peak2D": {
       "r_class": "fia_peak_2d",
       "doc": "",
       "tabular": true,
+      "columnar": false,
       "fields": [
         {
           "name": "x",
@@ -1364,12 +1394,14 @@
           "default": 0.0,
           "doc": ""
         }
-      ]
+      ],
+      "meta_fields": []
     },
     "PeakAUCResult": {
       "r_class": "fia_peak_auc_result",
       "doc": "",
       "tabular": true,
+      "columnar": false,
       "fields": [
         {
           "name": "peak_index",
@@ -1420,12 +1452,14 @@
           "default": 0.0,
           "doc": ""
         }
-      ]
+      ],
+      "meta_fields": []
     },
     "RadonRidgeHit": {
       "r_class": "fia_radon_ridge_hit",
       "doc": "Result of a Local Saturated Radon first-consensus-ridge scan (outward OR inward).",
       "tabular": true,
+      "columnar": false,
       "fields": [
         {
           "name": "found",
@@ -1469,12 +1503,14 @@
           "default": 0,
           "doc": ""
         }
-      ]
+      ],
+      "meta_fields": []
     },
     "RegionFeatureRow": {
       "r_class": "fia_region_feature_row",
       "doc": "Per-region shape, intensity, quantile, and weighted-moment measurements.",
       "tabular": true,
+      "columnar": false,
       "fields": [
         {
           "name": "label_id",
@@ -1721,12 +1757,14 @@
           "default": 0.0,
           "doc": ""
         }
-      ]
+      ],
+      "meta_fields": []
     },
     "RegionMeasureConfig": {
       "r_class": "fia_region_measure_config",
       "doc": "Configuration for region feature extraction.",
       "tabular": true,
+      "columnar": false,
       "fields": [
         {
           "name": "compute_shape",
@@ -1763,12 +1801,14 @@
           "default": 0,
           "doc": "0 = auto (up to 4 threads when num_labels >= 64); 1 = strictly single-threaded"
         }
-      ]
+      ],
+      "meta_fields": []
     },
     "RegionStats": {
       "r_class": "fia_region_stats",
       "doc": "",
       "tabular": true,
+      "columnar": false,
       "fields": [
         {
           "name": "valid",
@@ -1854,12 +1894,14 @@
           "default": 0.0,
           "doc": ""
         }
-      ]
+      ],
+      "meta_fields": []
     },
     "RidgeCandidate": {
       "r_class": "fia_ridge_candidate",
       "doc": "",
       "tabular": true,
+      "columnar": false,
       "fields": [
         {
           "name": "x",
@@ -1903,12 +1945,14 @@
           "default": 0.0,
           "doc": ""
         }
-      ]
+      ],
+      "meta_fields": []
     },
     "SingleEdgeResult": {
       "r_class": "fia_single_edge_result",
       "doc": "",
       "tabular": false,
+      "columnar": false,
       "fields": [
         {
           "name": "valid",
@@ -2015,12 +2059,14 @@
           "default": null,
           "doc": "Snapped end point in raw source image pixels"
         }
-      ]
+      ],
+      "meta_fields": []
     },
     "SmartFiducialConfig": {
       "r_class": "fia_smart_fiducial_config",
       "doc": "Physical geometry & lot metrology metadata for the 2-Ink 4-Corner Smart Fiducial label (matches research/lfa_colorimetry/printable/lfa_smart_fiducial_sheet_1to1.svg). Geometry is referenced directly to the LFA strip axes: - rect_l_mm   : center-to-center distance along strip LENGTH (flow axis, Left <-> Right) - rect_w_mm   : center-to-center distance across strip WIDTH  (transverse, Top <-> Bottom) - square_mm   : outer side length of ONE 2x2 fiducial square (contains 4 sub-squares of square_mm / 2) - offset_l_mm : optional shift of fiducial rectangle center along strip LENGTH (+ = toward Control) - offset_w_mm : optional shift of fiducial rectangle center across strip WIDTH",
       "tabular": false,
+      "columnar": false,
       "fields": [
         {
           "name": "rect_l_mm",
@@ -2169,12 +2215,14 @@
           "default": 1.12,
           "doc": "Calibrated blank membrane R_bg > 1.12 (for W90=0.90) -> strip glare warning"
         }
-      ]
+      ],
+      "meta_fields": []
     },
     "SnapEngineParams": {
       "r_class": "fia_snap_engine_params",
       "doc": "Common edge, noise-floor, and robust-weighting configuration shared across snapping tools.",
       "tabular": true,
+      "columnar": false,
       "fields": [
         {
           "name": "input_mode",
@@ -2295,12 +2343,14 @@
           "default": true,
           "doc": ""
         }
-      ]
+      ],
+      "meta_fields": []
     },
     "SnapRegionModel": {
       "r_class": "fia_snap_region_model",
       "doc": "Adaptive interior (outward) or exterior (inward) baseline intensity & gradient noise model.",
       "tabular": true,
+      "columnar": false,
       "fields": [
         {
           "name": "median_val",
@@ -2344,12 +2394,14 @@
           "default": 20.0,
           "doc": ""
         }
-      ]
+      ],
+      "meta_fields": []
     },
     "StationNewtonTerm": {
       "r_class": "fia_station_newton_term",
       "doc": "Per-station hybrid Continuous Newton / Gauss-Newton normal-equation term.",
       "tabular": true,
+      "columnar": false,
       "fields": [
         {
           "name": "weight_c",
@@ -2379,12 +2431,14 @@
           "default": 0.0,
           "doc": "Saturated ridge peak strength"
         }
-      ]
+      ],
+      "meta_fields": []
     },
     "SubpixelPeak1D": {
       "r_class": "fia_subpixel_peak_1d",
       "doc": "",
       "tabular": true,
+      "columnar": false,
       "fields": [
         {
           "name": "valid",
@@ -2414,12 +2468,14 @@
           "default": 0.0,
           "doc": "Parabolic interpolated peak amplitude"
         }
-      ]
+      ],
+      "meta_fields": []
     },
     "WeightedBGOptions": {
       "r_class": "fia_weighted_bg_options",
       "doc": "",
       "tabular": true,
+      "columnar": false,
       "fields": [
         {
           "name": "use_median_center",
@@ -2456,33 +2512,37 @@
           "default": 1.0,
           "doc": ""
         }
-      ]
+      ],
+      "meta_fields": []
     },
     "WeightedMeanSubResult": {
       "r_class": "fia_weighted_mean_sub_result",
       "doc": "",
-      "tabular": false,
+      "tabular": true,
+      "columnar": true,
       "fields": [
         {
           "name": "corrected",
-          "type": "vec<num>",
+          "type": "num",
           "cpp_type": "std::vector<float>",
           "default": null,
           "doc": "x - bg"
         },
         {
           "name": "baseline",
-          "type": "vec<num>",
+          "type": "num",
           "cpp_type": "std::vector<float>",
           "default": null,
           "doc": "Asymmetric weighted Gaussian background"
         }
-      ]
+      ],
+      "meta_fields": []
     },
     "WindowPeakAUC": {
       "r_class": "fia_window_peak_auc",
       "doc": "",
       "tabular": true,
+      "columnar": false,
       "fields": [
         {
           "name": "valid",
@@ -2568,7 +2628,8 @@
           "default": 0.0,
           "doc": "Trapezoidal AUC above endpoint chord L(x)"
         }
-      ]
+      ],
+      "meta_fields": []
     }
   },
   "autogen_tools": [
@@ -2581,6 +2642,7 @@
       "return_type": "std::vector<Point2f>",
       "return_tag": "dt(x<num>, y<num>)",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "dt(x<num>, y<num>)",
       "inputs_sig": "curve_points<dt(x<num>, y<num>)>",
       "params": [
@@ -2605,6 +2667,7 @@
       "return_type": "ImageF32",
       "return_tag": "fia_image(1ch)",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "src<fia_image(1ch)>, mode<\"red\"|\"green\"|\"blue\"|\"luma\"|\"green_over_red\"|... = \"green\">, roi<c(x,y,w,h)<int> = NULL>, rotate_cw_deg<int = 0>",
       "params": [
@@ -2653,6 +2716,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, x<num>, y<num>, clamp_border<lgl = TRUE>, border_val<num = 0.0>",
       "params": [
@@ -2709,6 +2773,7 @@
       "return_type": "ImageF32",
       "return_tag": "fia_image(1ch)",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "src<fia_image(1ch)>, center<c(x,y)<num>>, angle_deg<num>, out_w<int>, out_h<int>, src_step_x<num = 1.0>, src_step_y<num = 1.0>, clamp_border<lgl = TRUE>, border_val<num = 0.0>",
       "params": [
@@ -2797,6 +2862,7 @@
       "return_type": "ImageF32",
       "return_tag": "fia_image(1ch)",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "src<fia_image(1ch)>, factor<int>",
       "params": [
@@ -2829,6 +2895,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, roi<c(x,y,w,h)<int> = NULL>",
       "params": [
@@ -2861,6 +2928,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, thresh<num = 252.0>, roi<c(x,y,w,h)<int> = NULL>",
       "params": [
@@ -2901,6 +2969,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "num",
       "inputs_sig": "y_01<num>",
       "params": [
@@ -2925,6 +2994,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "num",
       "inputs_sig": "y_255<num>",
       "params": [
@@ -2949,6 +3019,7 @@
       "return_type": "SmartFiducialModel",
       "return_tag": "fia_fiducial_model",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "frame<fia_image(1ch)>, seed_corners<dt(x<num>, y<num>)[4]>, cfg<json = NULL>, search_frac<num = 0.30>",
       "params": [
@@ -2998,6 +3069,7 @@
       "return_type": "SmartFiducialModel",
       "return_tag": "fia_fiducial_model",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "frame<fia_image(1ch)>, cfg<json = NULL>, guide_corners_hint<dt(x<num>, y<num>)[4] = NULL>, guide_square_px_hint<num = 0.0>",
       "params": [
@@ -3047,6 +3119,7 @@
       "return_type": "std::string",
       "return_tag": "chr",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "luma_profile<vec<num>>",
       "params": [
@@ -3071,6 +3144,7 @@
       "return_type": "SmartFiducialModel",
       "return_tag": "fia_fiducial_model",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "frame<fia_image(1ch)>, strip_pose<json(valid<lgl>, cx<num>, cy<num>, angle_deg<num>, px_per_mm<num>)>, px_per_mm<num>, cfg<json = NULL>",
       "params": [
@@ -3226,6 +3300,7 @@
           "doc": "Snapped end point in raw source image pixels"
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "patch<fia_image(1ch)>, u_span<num>, v_min<num>, step_v<num>, seed_v<num>, search_dir<int>, cfg<json = NULL>",
       "params": [
@@ -3384,6 +3459,7 @@
           "doc": "Midline end in raw source image pixels"
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "patch<fia_image(1ch)>, u_span<num>, v_min<num>, step_v<num>, seed_v<num>, cfg<json = NULL>",
       "params": [
@@ -3449,6 +3525,7 @@
       "return_type": "ImageF32",
       "return_tag": "fia_image(1ch)",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, kernel_w<int>, kernel_h<int>",
       "params": [
@@ -3489,6 +3566,7 @@
       "return_type": "ImageF32",
       "return_tag": "fia_image(1ch)",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, stripe_width<int>, stripe_height<int>, dark_stripe<lgl = TRUE>",
       "params": [
@@ -3537,6 +3615,7 @@
       "return_type": "ImageF32",
       "return_tag": "fia_image(1ch)",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, sigma_x<num>, sigma_y<num = -1.0>, radius_x<int = 0>, radius_y<int = 0>",
       "params": [
@@ -3593,6 +3672,7 @@
       "return_type": "ImageF32",
       "return_tag": "fia_image(1ch)",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, sigma_x<num>, sigma_y<num = -1.0>",
       "params": [
@@ -3655,6 +3735,7 @@
           "doc": ""
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, min_spacing<int>, min_value<num = 0.0>, border_margin<int = 0>",
       "params": [
@@ -3703,6 +3784,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, min_val<num = 0.0>, max_val<num = 255.0>, bins<int = 256>",
       "params": [
@@ -3836,6 +3918,7 @@
           "doc": ""
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, seed_x<int>, seed_y<int>, threshold<num>, eight_connected<lgl = TRUE>",
       "params": [
@@ -3998,6 +4081,7 @@
           "doc": ""
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, threshold<num>, min_area<int = 10>, eight_connected<lgl = TRUE>, invert<lgl = FALSE>",
       "params": [
@@ -4097,6 +4181,7 @@
           "doc": ""
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, sigmas<vec<num>>, min_response<num = 6.0>, max_candidates<int = 64>, flank_brightness_img<fia_image(1ch) = NULL>, min_flank_brightness<num = 0.0>",
       "params": [
@@ -4161,6 +4246,7 @@
       "return_type": "GradientField2D",
       "return_tag": "fia_grad_field",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, sigma<num = 1.1>, roi<c(x,y,w,h)<int> = NULL>",
       "params": [
@@ -4201,6 +4287,7 @@
       "return_type": "ImageF32",
       "return_tag": "fia_image(1ch)",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "src<fia_image(1ch)>, dst_to_src<matrix(3x3)<num>>, out_w<int>, out_h<int>, fill_value<num = 0.0>",
       "params": [
@@ -4257,6 +4344,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "src<fia_mask>, dst_to_src<matrix(3x3)<num>>, out_w<int>, out_h<int>",
       "params": [
@@ -4305,6 +4393,7 @@
       "return_type": "LabelImageI32",
       "return_tag": "fia_labels",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_labels",
       "inputs_sig": "src<fia_labels>, dst_to_src<matrix(3x3)<num>>, out_w<int>, out_h<int>",
       "params": [
@@ -4353,6 +4442,7 @@
       "return_type": "ImageF32",
       "return_tag": "fia_image(1ch)",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "src<fia_image(1ch)>, quad_tl_tr_bl_br<dt(x<num>, y<num>)[4]>, out_w<int>, out_h<int>",
       "params": [
@@ -4401,6 +4491,7 @@
       "return_type": "Point2f",
       "return_tag": "c(x,y)<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "c(x,y)<num>",
       "inputs_sig": "p_patch<c(x,y)<num>>, center<c(x,y)<num>>, angle_deg<num>, patch_w<int>, patch_h<int>, src_step_x<num = 1.0>, src_step_y<num = 1.0>",
       "params": [
@@ -4473,6 +4564,7 @@
       "return_type": "Point2f",
       "return_tag": "c(x,y)<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "c(x,y)<num>",
       "inputs_sig": "p_img<c(x,y)<num>>, center<c(x,y)<num>>, angle_deg<num>, patch_w<int>, patch_h<int>, src_step_x<num = 1.0>, src_step_y<num = 1.0>",
       "params": [
@@ -4581,6 +4673,7 @@
           "doc": ""
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "dt(x<num>, y<num>)",
       "inputs_sig": "pts<dt(x<num>, y<num>)>, mad_thresh<num = 2.5>",
       "params": [
@@ -4613,6 +4706,7 @@
       "return_type": "std::vector<float>",
       "return_tag": "vec<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "src<vec<num>>, target_len<int>",
       "params": [
@@ -4645,6 +4739,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, thresh<num>, invert<lgl = FALSE>",
       "params": [
@@ -4685,6 +4780,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, lo<num>, hi<num>, invert<lgl = FALSE>",
       "params": [
@@ -4733,6 +4829,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, invert<lgl = FALSE>, min_val<num = 0.0>, max_val<num = 255.0>, bins<int = 256>",
       "params": [
@@ -4789,6 +4886,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, window_radius<int = 15>, offset<num = 0.0>, gaussian<lgl = FALSE>, invert<lgl = FALSE>",
       "params": [
@@ -4845,6 +4943,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, low_thresh<num>, high_thresh<num>, eight_connected<lgl = TRUE>",
       "params": [
@@ -4893,6 +4992,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "mask<fia_mask>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
       "params": [
@@ -4933,6 +5033,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "mask<fia_mask>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
       "params": [
@@ -4973,6 +5074,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "mask<fia_mask>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
       "params": [
@@ -5013,6 +5115,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "mask<fia_mask>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
       "params": [
@@ -5053,6 +5156,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "mask<fia_mask>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
       "params": [
@@ -5093,6 +5197,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "mask<fia_mask>, radius<int = 3>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
       "params": [
@@ -5133,6 +5238,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "mask<fia_mask>, radius<int = 3>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
       "params": [
@@ -5173,6 +5279,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "mask<fia_mask>",
       "params": [
@@ -5197,6 +5304,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "mask<fia_mask>, eight_connected<lgl = TRUE>",
       "params": [
@@ -5229,6 +5337,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "mask<fia_mask>, min_area<int = 20>, eight_connected<lgl = TRUE>",
       "params": [
@@ -5269,6 +5378,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "mask<fia_mask>, max_hole_area<int = 20>",
       "params": [
@@ -5301,6 +5411,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "a<fia_mask>, b<fia_mask>",
       "params": [
@@ -5333,6 +5444,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "a<fia_mask>, b<fia_mask>",
       "params": [
@@ -5365,6 +5477,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "a<fia_mask>, b<fia_mask>",
       "params": [
@@ -5397,6 +5510,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "mask<fia_mask>",
       "params": [
@@ -5421,6 +5535,7 @@
       "return_type": "ImageF32",
       "return_tag": "fia_image(1ch)",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "mask<fia_mask>",
       "params": [
@@ -5445,6 +5560,7 @@
       "return_type": "LabelImageI32",
       "return_tag": "fia_labels",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "mask<fia_mask>, min_peak_distance<int = 5>, min_peak_height<num = 2.0>, eight_connected<lgl = TRUE>",
       "params": [
@@ -5493,6 +5609,7 @@
       "return_type": "LabelImageI32",
       "return_tag": "fia_labels",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "mask<fia_mask>, seeds<fia_labels>, elevation<fia_image(1ch) = NULL>, invert_elevation<lgl = TRUE>, eight_connected<lgl = TRUE>",
       "params": [
@@ -5549,6 +5666,7 @@
       "return_type": "LabelImageI32",
       "return_tag": "fia_labels",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "mask<fia_mask>, eight_connected<lgl = TRUE>, min_area<int = 1>",
       "params": [
@@ -5589,6 +5707,7 @@
       "return_type": "LabelImageI32",
       "return_tag": "fia_labels",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_labels",
       "inputs_sig": "labels<fia_labels>, keep_ids<vec<int>>, relabel<lgl = FALSE>",
       "params": [
@@ -5629,6 +5748,7 @@
       "return_type": "LabelImageI32",
       "return_tag": "fia_labels",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_labels",
       "inputs_sig": "labels<fia_labels>",
       "params": [
@@ -5653,6 +5773,7 @@
       "return_type": "LabelImageI32",
       "return_tag": "fia_labels",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_labels",
       "inputs_sig": "labels<fia_labels>, radius<int = 1>, restrict_mask<fia_mask = NULL>",
       "params": [
@@ -5693,6 +5814,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_labels",
       "inputs_sig": "labels<fia_labels>, label_id<int = 0>",
       "params": [
@@ -5725,6 +5847,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_roi",
       "inputs_sig": "roi<fia_roi>, width<int>, height<int>",
       "params": [
@@ -5765,6 +5888,7 @@
       "return_type": "LabelImageI32",
       "return_tag": "fia_labels",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_roi_set",
       "inputs_sig": "rois<fia_roi_set>, width<int>, height<int>",
       "params": [
@@ -5805,6 +5929,7 @@
       "return_type": "std::vector<Roi>",
       "return_tag": "fia_roi_set",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_labels",
       "inputs_sig": "labels<fia_labels>, simplify<lgl = TRUE>",
       "params": [
@@ -5837,6 +5962,7 @@
       "return_type": "std::vector<float>",
       "return_tag": "vec<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, labels<fia_labels>, label_id<int = 0>",
       "params": [
@@ -5877,6 +6003,7 @@
       "return_type": "std::vector<float>",
       "return_tag": "vec<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, mask<fia_mask>",
       "params": [
@@ -5907,29 +6034,31 @@
       "type": "workflow",
       "doc": "Extract a 1D intensity profile from p1 to p2 aggregating across perpendicular `band_width`. Uses a fast column-wise path for horizontal scans and exact bilinear perpendicular sampling for arbitrary angles (fixing the angled-profile bug in ROIs.py:77).",
       "return_type": "LineProfileResult",
-      "return_tag": "json(x<vec<num>>, y<vec<num>>, signal<vec<num>>, band_samples<int>)",
+      "return_tag": "dt(x<num>, y<num>, signal<num>)",
       "return_fields": [
         {
           "name": "x",
-          "type": "vec<num>",
+          "type": "num",
           "cpp_type": "std::vector<float>",
           "default": null,
           "doc": "Coordinate along profile (0..N-1 or pixel X for horizontal scan)"
         },
         {
           "name": "y",
-          "type": "vec<num>",
+          "type": "num",
           "cpp_type": "std::vector<float>",
           "default": null,
           "doc": "Image Y coordinate of each sample point"
         },
         {
           "name": "signal",
-          "type": "vec<num>",
+          "type": "num",
           "cpp_type": "std::vector<float>",
           "default": null,
           "doc": "Aggregated intensity across perpendicular band"
-        },
+        }
+      ],
+      "return_meta_fields": [
         {
           "name": "band_samples",
           "type": "int",
@@ -6010,6 +6139,7 @@
       "return_type": "std::vector<float>",
       "return_tag": "vec<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, w<num>",
       "params": [
@@ -6042,6 +6172,7 @@
       "return_type": "std::vector<float>",
       "return_tag": "vec<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, window_size<int>",
       "params": [
@@ -6074,6 +6205,7 @@
       "return_type": "std::vector<float>",
       "return_tag": "vec<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, median_window<int = 1>, noise_level<num = 1.0>, suppression_factor<num = 1.0>",
       "params": [
@@ -6122,6 +6254,7 @@
       "return_type": "std::vector<float>",
       "return_tag": "vec<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, median_window<int = 1>, noise_level<num = 1.0>, suppression_factor<num = 1.0>",
       "params": [
@@ -6168,36 +6301,38 @@
       "type": "workflow",
       "doc": "Exact O(N) Asymmetric Least Squares (Eilers & Boelens) baseline estimation using a dedicated SPD Pentadiagonal Cholesky (LDL^T) solver for (W + lambda * D^T D) z = W x. Note: `lambda` is linear (matching Python jbase.baselineALS). For R baseline::baseline.als compatibility where R takes log10(lambda), pass `std::pow(10.0, r_lambda)`.",
       "return_type": "BaselineALSResult",
-      "return_tag": "json(baseline<vec<num>>, corrected<vec<num>>, smoothed<vec<num>>, weights<vec<num>>, iterations<int>)",
+      "return_tag": "dt(baseline<num>, corrected<num>, smoothed<num>, weights<num>)",
       "return_fields": [
         {
           "name": "baseline",
-          "type": "vec<num>",
+          "type": "num",
           "cpp_type": "std::vector<float>",
           "default": null,
           "doc": "Estimated smooth asymmetric baseline (z)"
         },
         {
           "name": "corrected",
-          "type": "vec<num>",
+          "type": "num",
           "cpp_type": "std::vector<float>",
           "default": null,
           "doc": "x_input - baseline"
         },
         {
           "name": "smoothed",
-          "type": "vec<num>",
+          "type": "num",
           "cpp_type": "std::vector<float>",
           "default": null,
           "doc": "Pre-smoothed input (if presmooth_w > 0, else copy of x)"
         },
         {
           "name": "weights",
-          "type": "vec<num>",
+          "type": "num",
           "cpp_type": "std::vector<float>",
           "default": null,
           "doc": "Final ALS weights"
-        },
+        }
+      ],
+      "return_meta_fields": [
         {
           "name": "iterations",
           "type": "int",
@@ -6299,6 +6434,7 @@
           "doc": "Parabolic interpolated peak amplitude"
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "y<vec<num>>, peak_idx<int>",
       "params": [
@@ -6360,6 +6496,7 @@
           "doc": "Parabolic interpolated peak amplitude"
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "y<vec<num>>, idx_start<int>, idx_end<int>",
       "params": [
@@ -6400,6 +6537,7 @@
       "return_type": "double",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, y<vec<num>>, idx_start<int>, idx_end<int>",
       "params": [
@@ -6448,6 +6586,7 @@
       "return_type": "std::vector<float>",
       "return_tag": "vec<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>",
       "params": [
@@ -6472,6 +6611,7 @@
       "return_type": "std::vector<float>",
       "return_tag": "vec<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>",
       "params": [
@@ -6511,6 +6651,7 @@
           "doc": "1.4826 * median(|x - median|) (Gaussian-consistent sigma)"
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>",
       "params": [
@@ -6535,6 +6676,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, q_lo<num = 0.5>, q_hi<num = 1.0>",
       "params": [
@@ -6575,6 +6717,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, q_lo<num = 0.5>, q_hi<num = 1.0>",
       "params": [
@@ -6615,6 +6758,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, weights<vec<num>>, q<num = 0.5>",
       "params": [
@@ -6655,6 +6799,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, n_mad<int = 5>, n_range<int = 7>",
       "params": [
@@ -6695,6 +6840,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, opts<json = NULL>",
       "params": [
@@ -6726,23 +6872,24 @@
       "type": "workflow",
       "doc": "Single-pass asymmetric weighted-Gaussian background subtraction (matches .Rprofile::weightedMeanSubtraction). If custom_weights is empty, computes weights = 1 / pow^(x - smooth) automatically.",
       "return_type": "WeightedMeanSubResult",
-      "return_tag": "json(corrected<vec<num>>, baseline<vec<num>>)",
+      "return_tag": "dt(corrected<num>, baseline<num>)",
       "return_fields": [
         {
           "name": "corrected",
-          "type": "vec<num>",
+          "type": "num",
           "cpp_type": "std::vector<float>",
           "default": null,
           "doc": "x - bg"
         },
         {
           "name": "baseline",
-          "type": "vec<num>",
+          "type": "num",
           "cpp_type": "std::vector<float>",
           "default": null,
           "doc": "Asymmetric weighted Gaussian background"
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, width<num>, pow_base<num = 2.0>, reflect<lgl = TRUE>, custom_weights<vec<num> = NULL>",
       "params": [
@@ -6799,6 +6946,7 @@
       "return_type": "std::vector<float>",
       "return_tag": "vec<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, window_size<int>, align<\"center\"|\"left\"|\"right\" = \"center\">",
       "params": [
@@ -6839,6 +6987,7 @@
       "return_type": "std::vector<float>",
       "return_tag": "vec<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, window_size<int>, align<\"center\"|\"left\"|\"right\" = \"center\">",
       "params": [
@@ -6879,6 +7028,7 @@
       "return_type": "std::vector<float>",
       "return_tag": "vec<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, window_size<int>, align<\"center\"|\"left\"|\"right\" = \"center\">",
       "params": [
@@ -6919,6 +7069,7 @@
       "return_type": "std::vector<float>",
       "return_tag": "vec<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, window_size<int>, align<\"center\"|\"left\"|\"right\" = \"center\">",
       "params": [
@@ -6959,6 +7110,7 @@
       "return_type": "std::vector<float>",
       "return_tag": "vec<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, window_size<int>, align<\"center\"|\"left\"|\"right\" = \"center\">",
       "params": [
@@ -6999,6 +7151,7 @@
       "return_type": "std::vector<float>",
       "return_tag": "vec<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "y<vec<num>>, x<vec<num> = NULL>",
       "params": [
@@ -7031,6 +7184,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "y<vec<num>>, idx_start<int>, idx_end<int>",
       "params": [
@@ -7071,6 +7225,7 @@
       "return_type": "std::vector<float>",
       "return_tag": "vec<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "y<vec<num>>, window_size<int = 8>",
       "params": [
@@ -7125,6 +7280,7 @@
           "doc": ""
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, y<vec<num>>, neigh_lim<int = 5>, min_h<num = 0.1>, min_h_rel<lgl = TRUE>, valleys<lgl = FALSE>",
       "params": [
@@ -7239,6 +7395,7 @@
           "doc": ""
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, y<vec<num>>, peak_neigh_lim<int = 5>, valley_neigh_lim<int = 5>, min_h<num = 0.1>, min_h_rel<lgl = TRUE>, interpolate_bounds<lgl = TRUE>",
       "params": [
@@ -7396,6 +7553,7 @@
           "doc": "Trapezoidal AUC above endpoint chord L(x)"
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "y<vec<num>>, win_start<int>, win_width<int>, subtract_chord<lgl = FALSE>, y_precision<num = 1e-4>",
       "params": [
@@ -7537,6 +7695,7 @@
           "doc": "Trapezoidal AUC above endpoint chord L(x)"
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "y<vec<num>>, win_width<int = 15>, subtract_chord<lgl = FALSE>, y_precision<num = 1e-4>",
       "params": [
@@ -7585,6 +7744,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "num",
       "inputs_sig": "p_upper<num>, df<int>",
       "params": [
@@ -7617,6 +7777,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "int",
       "inputs_sig": "n<int>, alpha<num>",
       "params": [
@@ -7647,15 +7808,17 @@
       "type": "workflow",
       "doc": "Iterative one-sided upper Rosner Generalized ESD test on non-negative discrepancy values `vals`. `confidence` is 1 - alpha (e.g., 0.95 or 0.99); <= 0 disables culling cleanly. `min_rel_scale` floors the sample SD at min_rel_scale * median(vals) to avoid false culling on ultra-clean low-variance benches.",
       "return_type": "EsdOutlierResult",
-      "return_tag": "json(is_outlier<vec<lgl>>, outlier_count<int>)",
+      "return_tag": "dt(is_outlier<lgl>)",
       "return_fields": [
         {
           "name": "is_outlier",
-          "type": "vec<lgl>",
+          "type": "lgl",
           "cpp_type": "std::vector<bool>",
           "default": null,
           "doc": "True for each flagged upper outlier"
-        },
+        }
+      ],
+      "return_meta_fields": [
         {
           "name": "outlier_count",
           "type": "int",
@@ -7712,6 +7875,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, y<vec<num>>, thresh<num>, undetected_val<num = -1.0>",
       "params": [
@@ -7760,6 +7924,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, y<vec<num>>, thresh<num>, min_consecutive<int = 1>, undetected_val<num = -1.0>",
       "params": [
@@ -7816,6 +7981,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, y<vec<num>>, thresh<num>, undetected_val<num = -1.0>",
       "params": [
@@ -7864,6 +8030,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "v<vec<num>>",
       "params": [
@@ -7888,6 +8055,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "num",
       "inputs_sig": "x<num>, e_sat<num>",
       "params": [
@@ -7920,6 +8088,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "num",
       "inputs_sig": "signed_migration_grad<num>, polarity<\"start_any\"|\"start_light\"|\"start_dark\">",
       "params": [
@@ -7952,6 +8121,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "num",
       "inputs_sig": "r<num>, mode<\"huber\"|\"cauchy\"|\"generalized_power\"|\"tukey_biweight\">, delta<num>, power_p<num>",
       "params": [
@@ -8000,6 +8170,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "arr<vec<num>>, idx<num>",
       "params": [
@@ -8032,6 +8203,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_grad_field",
       "inputs_sig": "field<fia_grad_field>, p_rect<c(x,y)<num>>, unit_normal_rect<c(x,y)<num>>, H<matrix(3x3)<num> = NULL>",
       "params": [
@@ -8080,6 +8252,7 @@
       "return_type": "Point2f",
       "return_tag": "c(x,y)<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_grad_field",
       "inputs_sig": "field<fia_grad_field>, p_rect<c(x,y)<num>>, H<matrix(3x3)<num> = NULL>",
       "params": [
@@ -8120,6 +8293,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_grad_field",
       "inputs_sig": "field<fia_grad_field>, p_rect<c(x,y)<num>>, H<matrix(3x3)<num> = NULL>",
       "params": [
@@ -8160,6 +8334,7 @@
       "return_type": "Rect",
       "return_tag": "c(x,y,w,h)<int>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, center_rect<c(x,y)<num>>, radius_rect<num>, margin_px<num>, H<matrix(3x3)<num> = NULL>",
       "params": [
@@ -8216,6 +8391,7 @@
       "return_type": "Rect",
       "return_tag": "c(x,y,w,h)<int>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, poly_rect<dt(x<num>, y<num>)>, margin_rect<num>, margin_px<num>, H<matrix(3x3)<num> = NULL>",
       "params": [
@@ -8315,6 +8491,7 @@
           "doc": ""
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "fia_grad_field",
       "inputs_sig": "field<fia_grad_field>, center_rect<c(x,y)<num>>, disk_radius<num>, params<json>, H<matrix(3x3)<num> = NULL>",
       "params": [
@@ -8415,6 +8592,7 @@
           "doc": ""
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "fia_grad_field",
       "inputs_sig": "field<fia_grad_field>, center_rect<c(x,y)<num>>, outer_radius<num>, ring_width<num>, params<json>, H<matrix(3x3)<num> = NULL>",
       "params": [
@@ -8523,6 +8701,7 @@
           "doc": ""
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "fia_grad_field",
       "inputs_sig": "field<fia_grad_field>, poly_rect<dt(x<num>, y<num>)>, params<json>, H<matrix(3x3)<num> = NULL>",
       "params": [
@@ -8572,6 +8751,7 @@
       "return_type": "std::vector<uint8_t>",
       "return_tag": "vec<int>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "smooth_prof<vec<num>>, step_v<num>, params<json>, model<json>, outward<lgl = TRUE>",
       "params": [
@@ -11481,6 +11661,7 @@
       "return_type": "std::vector<Point2f>",
       "return_tag": "dt(x<num>, y<num>)",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "dt(x<num>, y<num>)",
       "inputs_sig": "curve_points<dt(x<num>, y<num>)>",
       "params": [
@@ -11505,6 +11686,7 @@
       "return_type": "ImageF32",
       "return_tag": "fia_image(1ch)",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "src<fia_image(1ch)>, mode<\"red\"|\"green\"|\"blue\"|\"luma\"|\"green_over_red\"|... = \"green\">, roi<c(x,y,w,h)<int> = NULL>, rotate_cw_deg<int = 0>",
       "params": [
@@ -11553,6 +11735,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, x<num>, y<num>, clamp_border<lgl = TRUE>, border_val<num = 0.0>",
       "params": [
@@ -11609,6 +11792,7 @@
       "return_type": "ImageF32",
       "return_tag": "fia_image(1ch)",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "src<fia_image(1ch)>, center<c(x,y)<num>>, angle_deg<num>, out_w<int>, out_h<int>, src_step_x<num = 1.0>, src_step_y<num = 1.0>, clamp_border<lgl = TRUE>, border_val<num = 0.0>",
       "params": [
@@ -11697,6 +11881,7 @@
       "return_type": "ImageF32",
       "return_tag": "fia_image(1ch)",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "src<fia_image(1ch)>, factor<int>",
       "params": [
@@ -11729,6 +11914,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, roi<c(x,y,w,h)<int> = NULL>",
       "params": [
@@ -11761,6 +11947,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, thresh<num = 252.0>, roi<c(x,y,w,h)<int> = NULL>",
       "params": [
@@ -11801,6 +11988,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "num",
       "inputs_sig": "y_01<num>",
       "params": [
@@ -11825,6 +12013,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "num",
       "inputs_sig": "y_255<num>",
       "params": [
@@ -11849,6 +12038,7 @@
       "return_type": "SmartFiducialModel",
       "return_tag": "fia_fiducial_model",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "frame<fia_image(1ch)>, seed_corners<dt(x<num>, y<num>)[4]>, cfg<json = NULL>, search_frac<num = 0.30>",
       "params": [
@@ -11898,6 +12088,7 @@
       "return_type": "SmartFiducialModel",
       "return_tag": "fia_fiducial_model",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "frame<fia_image(1ch)>, cfg<json = NULL>, guide_corners_hint<dt(x<num>, y<num>)[4] = NULL>, guide_square_px_hint<num = 0.0>",
       "params": [
@@ -11947,6 +12138,7 @@
       "return_type": "std::string",
       "return_tag": "chr",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "luma_profile<vec<num>>",
       "params": [
@@ -11971,6 +12163,7 @@
       "return_type": "SmartFiducialModel",
       "return_tag": "fia_fiducial_model",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "frame<fia_image(1ch)>, strip_pose<json(valid<lgl>, cx<num>, cy<num>, angle_deg<num>, px_per_mm<num>)>, px_per_mm<num>, cfg<json = NULL>",
       "params": [
@@ -12126,6 +12319,7 @@
           "doc": "Snapped end point in raw source image pixels"
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "patch<fia_image(1ch)>, u_span<num>, v_min<num>, step_v<num>, seed_v<num>, search_dir<int>, cfg<json = NULL>",
       "params": [
@@ -12284,6 +12478,7 @@
           "doc": "Midline end in raw source image pixels"
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "patch<fia_image(1ch)>, u_span<num>, v_min<num>, step_v<num>, seed_v<num>, cfg<json = NULL>",
       "params": [
@@ -12349,6 +12544,7 @@
       "return_type": "ImageF32",
       "return_tag": "fia_image(1ch)",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, kernel_w<int>, kernel_h<int>",
       "params": [
@@ -12389,6 +12585,7 @@
       "return_type": "ImageF32",
       "return_tag": "fia_image(1ch)",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, stripe_width<int>, stripe_height<int>, dark_stripe<lgl = TRUE>",
       "params": [
@@ -12437,6 +12634,7 @@
       "return_type": "ImageF32",
       "return_tag": "fia_image(1ch)",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, sigma_x<num>, sigma_y<num = -1.0>, radius_x<int = 0>, radius_y<int = 0>",
       "params": [
@@ -12493,6 +12691,7 @@
       "return_type": "ImageF32",
       "return_tag": "fia_image(1ch)",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, sigma_x<num>, sigma_y<num = -1.0>",
       "params": [
@@ -12555,6 +12754,7 @@
           "doc": ""
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, min_spacing<int>, min_value<num = 0.0>, border_margin<int = 0>",
       "params": [
@@ -12603,6 +12803,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, min_val<num = 0.0>, max_val<num = 255.0>, bins<int = 256>",
       "params": [
@@ -12736,6 +12937,7 @@
           "doc": ""
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, seed_x<int>, seed_y<int>, threshold<num>, eight_connected<lgl = TRUE>",
       "params": [
@@ -12898,6 +13100,7 @@
           "doc": ""
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, threshold<num>, min_area<int = 10>, eight_connected<lgl = TRUE>, invert<lgl = FALSE>",
       "params": [
@@ -12997,6 +13200,7 @@
           "doc": ""
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, sigmas<vec<num>>, min_response<num = 6.0>, max_candidates<int = 64>, flank_brightness_img<fia_image(1ch) = NULL>, min_flank_brightness<num = 0.0>",
       "params": [
@@ -13061,6 +13265,7 @@
       "return_type": "GradientField2D",
       "return_tag": "fia_grad_field",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, sigma<num = 1.1>, roi<c(x,y,w,h)<int> = NULL>",
       "params": [
@@ -13101,6 +13306,7 @@
       "return_type": "ImageF32",
       "return_tag": "fia_image(1ch)",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "src<fia_image(1ch)>, dst_to_src<matrix(3x3)<num>>, out_w<int>, out_h<int>, fill_value<num = 0.0>",
       "params": [
@@ -13157,6 +13363,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "src<fia_mask>, dst_to_src<matrix(3x3)<num>>, out_w<int>, out_h<int>",
       "params": [
@@ -13205,6 +13412,7 @@
       "return_type": "LabelImageI32",
       "return_tag": "fia_labels",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_labels",
       "inputs_sig": "src<fia_labels>, dst_to_src<matrix(3x3)<num>>, out_w<int>, out_h<int>",
       "params": [
@@ -13253,6 +13461,7 @@
       "return_type": "ImageF32",
       "return_tag": "fia_image(1ch)",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "src<fia_image(1ch)>, quad_tl_tr_bl_br<dt(x<num>, y<num>)[4]>, out_w<int>, out_h<int>",
       "params": [
@@ -13301,6 +13510,7 @@
       "return_type": "Point2f",
       "return_tag": "c(x,y)<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "c(x,y)<num>",
       "inputs_sig": "p_patch<c(x,y)<num>>, center<c(x,y)<num>>, angle_deg<num>, patch_w<int>, patch_h<int>, src_step_x<num = 1.0>, src_step_y<num = 1.0>",
       "params": [
@@ -13373,6 +13583,7 @@
       "return_type": "Point2f",
       "return_tag": "c(x,y)<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "c(x,y)<num>",
       "inputs_sig": "p_img<c(x,y)<num>>, center<c(x,y)<num>>, angle_deg<num>, patch_w<int>, patch_h<int>, src_step_x<num = 1.0>, src_step_y<num = 1.0>",
       "params": [
@@ -13481,6 +13692,7 @@
           "doc": ""
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "dt(x<num>, y<num>)",
       "inputs_sig": "pts<dt(x<num>, y<num>)>, mad_thresh<num = 2.5>",
       "params": [
@@ -13513,6 +13725,7 @@
       "return_type": "std::vector<float>",
       "return_tag": "vec<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "src<vec<num>>, target_len<int>",
       "params": [
@@ -13545,6 +13758,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, thresh<num>, invert<lgl = FALSE>",
       "params": [
@@ -13585,6 +13799,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, lo<num>, hi<num>, invert<lgl = FALSE>",
       "params": [
@@ -13633,6 +13848,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, invert<lgl = FALSE>, min_val<num = 0.0>, max_val<num = 255.0>, bins<int = 256>",
       "params": [
@@ -13689,6 +13905,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, window_radius<int = 15>, offset<num = 0.0>, gaussian<lgl = FALSE>, invert<lgl = FALSE>",
       "params": [
@@ -13745,6 +13962,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, low_thresh<num>, high_thresh<num>, eight_connected<lgl = TRUE>",
       "params": [
@@ -13793,6 +14011,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "mask<fia_mask>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
       "params": [
@@ -13833,6 +14052,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "mask<fia_mask>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
       "params": [
@@ -13873,6 +14093,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "mask<fia_mask>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
       "params": [
@@ -13913,6 +14134,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "mask<fia_mask>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
       "params": [
@@ -13953,6 +14175,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "mask<fia_mask>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
       "params": [
@@ -13993,6 +14216,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "mask<fia_mask>, radius<int = 3>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
       "params": [
@@ -14033,6 +14257,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "mask<fia_mask>, radius<int = 3>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
       "params": [
@@ -14073,6 +14298,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "mask<fia_mask>",
       "params": [
@@ -14097,6 +14323,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "mask<fia_mask>, eight_connected<lgl = TRUE>",
       "params": [
@@ -14129,6 +14356,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "mask<fia_mask>, min_area<int = 20>, eight_connected<lgl = TRUE>",
       "params": [
@@ -14169,6 +14397,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "mask<fia_mask>, max_hole_area<int = 20>",
       "params": [
@@ -14201,6 +14430,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "a<fia_mask>, b<fia_mask>",
       "params": [
@@ -14233,6 +14463,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "a<fia_mask>, b<fia_mask>",
       "params": [
@@ -14265,6 +14496,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "a<fia_mask>, b<fia_mask>",
       "params": [
@@ -14297,6 +14529,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "mask<fia_mask>",
       "params": [
@@ -14321,6 +14554,7 @@
       "return_type": "ImageF32",
       "return_tag": "fia_image(1ch)",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "mask<fia_mask>",
       "params": [
@@ -14345,6 +14579,7 @@
       "return_type": "LabelImageI32",
       "return_tag": "fia_labels",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "mask<fia_mask>, min_peak_distance<int = 5>, min_peak_height<num = 2.0>, eight_connected<lgl = TRUE>",
       "params": [
@@ -14393,6 +14628,7 @@
       "return_type": "LabelImageI32",
       "return_tag": "fia_labels",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "mask<fia_mask>, seeds<fia_labels>, elevation<fia_image(1ch) = NULL>, invert_elevation<lgl = TRUE>, eight_connected<lgl = TRUE>",
       "params": [
@@ -14449,6 +14685,7 @@
       "return_type": "LabelImageI32",
       "return_tag": "fia_labels",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_mask",
       "inputs_sig": "mask<fia_mask>, eight_connected<lgl = TRUE>, min_area<int = 1>",
       "params": [
@@ -14489,6 +14726,7 @@
       "return_type": "LabelImageI32",
       "return_tag": "fia_labels",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_labels",
       "inputs_sig": "labels<fia_labels>, keep_ids<vec<int>>, relabel<lgl = FALSE>",
       "params": [
@@ -14529,6 +14767,7 @@
       "return_type": "LabelImageI32",
       "return_tag": "fia_labels",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_labels",
       "inputs_sig": "labels<fia_labels>",
       "params": [
@@ -14553,6 +14792,7 @@
       "return_type": "LabelImageI32",
       "return_tag": "fia_labels",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_labels",
       "inputs_sig": "labels<fia_labels>, radius<int = 1>, restrict_mask<fia_mask = NULL>",
       "params": [
@@ -14593,6 +14833,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_labels",
       "inputs_sig": "labels<fia_labels>, label_id<int = 0>",
       "params": [
@@ -14625,6 +14866,7 @@
       "return_type": "MaskU8",
       "return_tag": "fia_mask",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_roi",
       "inputs_sig": "roi<fia_roi>, width<int>, height<int>",
       "params": [
@@ -14665,6 +14907,7 @@
       "return_type": "LabelImageI32",
       "return_tag": "fia_labels",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_roi_set",
       "inputs_sig": "rois<fia_roi_set>, width<int>, height<int>",
       "params": [
@@ -14705,6 +14948,7 @@
       "return_type": "std::vector<Roi>",
       "return_tag": "fia_roi_set",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_labels",
       "inputs_sig": "labels<fia_labels>, simplify<lgl = TRUE>",
       "params": [
@@ -14737,6 +14981,7 @@
       "return_type": "std::vector<float>",
       "return_tag": "vec<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, labels<fia_labels>, label_id<int = 0>",
       "params": [
@@ -14777,6 +15022,7 @@
       "return_type": "std::vector<float>",
       "return_tag": "vec<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, mask<fia_mask>",
       "params": [
@@ -14807,29 +15053,31 @@
       "type": "workflow",
       "doc": "Extract a 1D intensity profile from p1 to p2 aggregating across perpendicular `band_width`. Uses a fast column-wise path for horizontal scans and exact bilinear perpendicular sampling for arbitrary angles (fixing the angled-profile bug in ROIs.py:77).",
       "return_type": "LineProfileResult",
-      "return_tag": "json(x<vec<num>>, y<vec<num>>, signal<vec<num>>, band_samples<int>)",
+      "return_tag": "dt(x<num>, y<num>, signal<num>)",
       "return_fields": [
         {
           "name": "x",
-          "type": "vec<num>",
+          "type": "num",
           "cpp_type": "std::vector<float>",
           "default": null,
           "doc": "Coordinate along profile (0..N-1 or pixel X for horizontal scan)"
         },
         {
           "name": "y",
-          "type": "vec<num>",
+          "type": "num",
           "cpp_type": "std::vector<float>",
           "default": null,
           "doc": "Image Y coordinate of each sample point"
         },
         {
           "name": "signal",
-          "type": "vec<num>",
+          "type": "num",
           "cpp_type": "std::vector<float>",
           "default": null,
           "doc": "Aggregated intensity across perpendicular band"
-        },
+        }
+      ],
+      "return_meta_fields": [
         {
           "name": "band_samples",
           "type": "int",
@@ -14910,6 +15158,7 @@
       "return_type": "std::vector<float>",
       "return_tag": "vec<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, w<num>",
       "params": [
@@ -14942,6 +15191,7 @@
       "return_type": "std::vector<float>",
       "return_tag": "vec<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, window_size<int>",
       "params": [
@@ -14974,6 +15224,7 @@
       "return_type": "std::vector<float>",
       "return_tag": "vec<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, median_window<int = 1>, noise_level<num = 1.0>, suppression_factor<num = 1.0>",
       "params": [
@@ -15022,6 +15273,7 @@
       "return_type": "std::vector<float>",
       "return_tag": "vec<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, median_window<int = 1>, noise_level<num = 1.0>, suppression_factor<num = 1.0>",
       "params": [
@@ -15068,36 +15320,38 @@
       "type": "workflow",
       "doc": "Exact O(N) Asymmetric Least Squares (Eilers & Boelens) baseline estimation using a dedicated SPD Pentadiagonal Cholesky (LDL^T) solver for (W + lambda * D^T D) z = W x. Note: `lambda` is linear (matching Python jbase.baselineALS). For R baseline::baseline.als compatibility where R takes log10(lambda), pass `std::pow(10.0, r_lambda)`.",
       "return_type": "BaselineALSResult",
-      "return_tag": "json(baseline<vec<num>>, corrected<vec<num>>, smoothed<vec<num>>, weights<vec<num>>, iterations<int>)",
+      "return_tag": "dt(baseline<num>, corrected<num>, smoothed<num>, weights<num>)",
       "return_fields": [
         {
           "name": "baseline",
-          "type": "vec<num>",
+          "type": "num",
           "cpp_type": "std::vector<float>",
           "default": null,
           "doc": "Estimated smooth asymmetric baseline (z)"
         },
         {
           "name": "corrected",
-          "type": "vec<num>",
+          "type": "num",
           "cpp_type": "std::vector<float>",
           "default": null,
           "doc": "x_input - baseline"
         },
         {
           "name": "smoothed",
-          "type": "vec<num>",
+          "type": "num",
           "cpp_type": "std::vector<float>",
           "default": null,
           "doc": "Pre-smoothed input (if presmooth_w > 0, else copy of x)"
         },
         {
           "name": "weights",
-          "type": "vec<num>",
+          "type": "num",
           "cpp_type": "std::vector<float>",
           "default": null,
           "doc": "Final ALS weights"
-        },
+        }
+      ],
+      "return_meta_fields": [
         {
           "name": "iterations",
           "type": "int",
@@ -15199,6 +15453,7 @@
           "doc": "Parabolic interpolated peak amplitude"
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "y<vec<num>>, peak_idx<int>",
       "params": [
@@ -15260,6 +15515,7 @@
           "doc": "Parabolic interpolated peak amplitude"
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "y<vec<num>>, idx_start<int>, idx_end<int>",
       "params": [
@@ -15300,6 +15556,7 @@
       "return_type": "double",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, y<vec<num>>, idx_start<int>, idx_end<int>",
       "params": [
@@ -15348,6 +15605,7 @@
       "return_type": "std::vector<float>",
       "return_tag": "vec<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>",
       "params": [
@@ -15372,6 +15630,7 @@
       "return_type": "std::vector<float>",
       "return_tag": "vec<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>",
       "params": [
@@ -15411,6 +15670,7 @@
           "doc": "1.4826 * median(|x - median|) (Gaussian-consistent sigma)"
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>",
       "params": [
@@ -15435,6 +15695,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, q_lo<num = 0.5>, q_hi<num = 1.0>",
       "params": [
@@ -15475,6 +15736,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, q_lo<num = 0.5>, q_hi<num = 1.0>",
       "params": [
@@ -15515,6 +15777,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, weights<vec<num>>, q<num = 0.5>",
       "params": [
@@ -15555,6 +15818,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, n_mad<int = 5>, n_range<int = 7>",
       "params": [
@@ -15595,6 +15859,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, opts<json = NULL>",
       "params": [
@@ -15626,23 +15891,24 @@
       "type": "workflow",
       "doc": "Single-pass asymmetric weighted-Gaussian background subtraction (matches .Rprofile::weightedMeanSubtraction). If custom_weights is empty, computes weights = 1 / pow^(x - smooth) automatically.",
       "return_type": "WeightedMeanSubResult",
-      "return_tag": "json(corrected<vec<num>>, baseline<vec<num>>)",
+      "return_tag": "dt(corrected<num>, baseline<num>)",
       "return_fields": [
         {
           "name": "corrected",
-          "type": "vec<num>",
+          "type": "num",
           "cpp_type": "std::vector<float>",
           "default": null,
           "doc": "x - bg"
         },
         {
           "name": "baseline",
-          "type": "vec<num>",
+          "type": "num",
           "cpp_type": "std::vector<float>",
           "default": null,
           "doc": "Asymmetric weighted Gaussian background"
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, width<num>, pow_base<num = 2.0>, reflect<lgl = TRUE>, custom_weights<vec<num> = NULL>",
       "params": [
@@ -15699,6 +15965,7 @@
       "return_type": "std::vector<float>",
       "return_tag": "vec<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, window_size<int>, align<\"center\"|\"left\"|\"right\" = \"center\">",
       "params": [
@@ -15739,6 +16006,7 @@
       "return_type": "std::vector<float>",
       "return_tag": "vec<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, window_size<int>, align<\"center\"|\"left\"|\"right\" = \"center\">",
       "params": [
@@ -15779,6 +16047,7 @@
       "return_type": "std::vector<float>",
       "return_tag": "vec<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, window_size<int>, align<\"center\"|\"left\"|\"right\" = \"center\">",
       "params": [
@@ -15819,6 +16088,7 @@
       "return_type": "std::vector<float>",
       "return_tag": "vec<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, window_size<int>, align<\"center\"|\"left\"|\"right\" = \"center\">",
       "params": [
@@ -15859,6 +16129,7 @@
       "return_type": "std::vector<float>",
       "return_tag": "vec<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, window_size<int>, align<\"center\"|\"left\"|\"right\" = \"center\">",
       "params": [
@@ -15899,6 +16170,7 @@
       "return_type": "std::vector<float>",
       "return_tag": "vec<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "y<vec<num>>, x<vec<num> = NULL>",
       "params": [
@@ -15931,6 +16203,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "y<vec<num>>, idx_start<int>, idx_end<int>",
       "params": [
@@ -15971,6 +16244,7 @@
       "return_type": "std::vector<float>",
       "return_tag": "vec<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "y<vec<num>>, window_size<int = 8>",
       "params": [
@@ -16025,6 +16299,7 @@
           "doc": ""
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, y<vec<num>>, neigh_lim<int = 5>, min_h<num = 0.1>, min_h_rel<lgl = TRUE>, valleys<lgl = FALSE>",
       "params": [
@@ -16139,6 +16414,7 @@
           "doc": ""
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, y<vec<num>>, peak_neigh_lim<int = 5>, valley_neigh_lim<int = 5>, min_h<num = 0.1>, min_h_rel<lgl = TRUE>, interpolate_bounds<lgl = TRUE>",
       "params": [
@@ -16296,6 +16572,7 @@
           "doc": "Trapezoidal AUC above endpoint chord L(x)"
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "y<vec<num>>, win_start<int>, win_width<int>, subtract_chord<lgl = FALSE>, y_precision<num = 1e-4>",
       "params": [
@@ -16437,6 +16714,7 @@
           "doc": "Trapezoidal AUC above endpoint chord L(x)"
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "y<vec<num>>, win_width<int = 15>, subtract_chord<lgl = FALSE>, y_precision<num = 1e-4>",
       "params": [
@@ -16485,6 +16763,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "num",
       "inputs_sig": "p_upper<num>, df<int>",
       "params": [
@@ -16517,6 +16796,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "int",
       "inputs_sig": "n<int>, alpha<num>",
       "params": [
@@ -16547,15 +16827,17 @@
       "type": "workflow",
       "doc": "Iterative one-sided upper Rosner Generalized ESD test on non-negative discrepancy values `vals`. `confidence` is 1 - alpha (e.g., 0.95 or 0.99); <= 0 disables culling cleanly. `min_rel_scale` floors the sample SD at min_rel_scale * median(vals) to avoid false culling on ultra-clean low-variance benches.",
       "return_type": "EsdOutlierResult",
-      "return_tag": "json(is_outlier<vec<lgl>>, outlier_count<int>)",
+      "return_tag": "dt(is_outlier<lgl>)",
       "return_fields": [
         {
           "name": "is_outlier",
-          "type": "vec<lgl>",
+          "type": "lgl",
           "cpp_type": "std::vector<bool>",
           "default": null,
           "doc": "True for each flagged upper outlier"
-        },
+        }
+      ],
+      "return_meta_fields": [
         {
           "name": "outlier_count",
           "type": "int",
@@ -16612,6 +16894,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, y<vec<num>>, thresh<num>, undetected_val<num = -1.0>",
       "params": [
@@ -16660,6 +16943,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, y<vec<num>>, thresh<num>, min_consecutive<int = 1>, undetected_val<num = -1.0>",
       "params": [
@@ -16716,6 +17000,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "x<vec<num>>, y<vec<num>>, thresh<num>, undetected_val<num = -1.0>",
       "params": [
@@ -16764,6 +17049,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "v<vec<num>>",
       "params": [
@@ -16788,6 +17074,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "num",
       "inputs_sig": "x<num>, e_sat<num>",
       "params": [
@@ -16820,6 +17107,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "num",
       "inputs_sig": "signed_migration_grad<num>, polarity<\"start_any\"|\"start_light\"|\"start_dark\">",
       "params": [
@@ -16852,6 +17140,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "num",
       "inputs_sig": "r<num>, mode<\"huber\"|\"cauchy\"|\"generalized_power\"|\"tukey_biweight\">, delta<num>, power_p<num>",
       "params": [
@@ -16900,6 +17189,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "arr<vec<num>>, idx<num>",
       "params": [
@@ -16932,6 +17222,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_grad_field",
       "inputs_sig": "field<fia_grad_field>, p_rect<c(x,y)<num>>, unit_normal_rect<c(x,y)<num>>, H<matrix(3x3)<num> = NULL>",
       "params": [
@@ -16980,6 +17271,7 @@
       "return_type": "Point2f",
       "return_tag": "c(x,y)<num>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_grad_field",
       "inputs_sig": "field<fia_grad_field>, p_rect<c(x,y)<num>>, H<matrix(3x3)<num> = NULL>",
       "params": [
@@ -17020,6 +17312,7 @@
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_grad_field",
       "inputs_sig": "field<fia_grad_field>, p_rect<c(x,y)<num>>, H<matrix(3x3)<num> = NULL>",
       "params": [
@@ -17060,6 +17353,7 @@
       "return_type": "Rect",
       "return_tag": "c(x,y,w,h)<int>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, center_rect<c(x,y)<num>>, radius_rect<num>, margin_px<num>, H<matrix(3x3)<num> = NULL>",
       "params": [
@@ -17116,6 +17410,7 @@
       "return_type": "Rect",
       "return_tag": "c(x,y,w,h)<int>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
       "inputs_sig": "img<fia_image(1ch)>, poly_rect<dt(x<num>, y<num>)>, margin_rect<num>, margin_px<num>, H<matrix(3x3)<num> = NULL>",
       "params": [
@@ -17215,6 +17510,7 @@
           "doc": ""
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "fia_grad_field",
       "inputs_sig": "field<fia_grad_field>, center_rect<c(x,y)<num>>, disk_radius<num>, params<json>, H<matrix(3x3)<num> = NULL>",
       "params": [
@@ -17315,6 +17611,7 @@
           "doc": ""
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "fia_grad_field",
       "inputs_sig": "field<fia_grad_field>, center_rect<c(x,y)<num>>, outer_radius<num>, ring_width<num>, params<json>, H<matrix(3x3)<num> = NULL>",
       "params": [
@@ -17423,6 +17720,7 @@
           "doc": ""
         }
       ],
+      "return_meta_fields": [],
       "primary_input_type": "fia_grad_field",
       "inputs_sig": "field<fia_grad_field>, poly_rect<dt(x<num>, y<num>)>, params<json>, H<matrix(3x3)<num> = NULL>",
       "params": [
@@ -17472,6 +17770,7 @@
       "return_type": "std::vector<uint8_t>",
       "return_tag": "vec<int>",
       "return_fields": [],
+      "return_meta_fields": [],
       "primary_input_type": "vec<num>",
       "inputs_sig": "smooth_prof<vec<num>>, step_v<num>, params<json>, model<json>, outward<lgl = TRUE>",
       "params": [

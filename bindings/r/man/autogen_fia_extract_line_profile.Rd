@@ -19,7 +19,7 @@ fia_extract_line_profile(img, p1, p2, band_width = 1.0, agg = "mean", quantile =
   \item{num_samples}{Integer scalar. Default: 0.}
 }
 \value{
-Named \code{list} (class \code{fia_line_profile_result}) with fields: \code{x, y, signal, band_samples}.
+A \code{data.table} with columns \code{x, y, signal}. Metadata via \code{fia_meta()}: \code{band_samples}.
 }
 \details{
 Wraps C++17 \code{fia::tools::extractLineProfile()} defined in \code{tools/include/fia/tools/signal.hpp}.

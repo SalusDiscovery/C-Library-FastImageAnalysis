@@ -92,15 +92,14 @@ exp_dt <- data.table(
   img_path  = c(fia_example_image("cells"), fia_example_image("cells"))
 )
 
-# (a) Unquoted keep = .(...) inside data.table (unnamed `als` auto-unpacks into als.baseline, als.corrected, ...!)
-#     Columns: sample_id, condition, z_depth, g (list<fia_image>), prof.signal (list<num>),
-#              als.baseline (list<num>), als.corrected (list<num>), als.smoothed, als.weights, als.iterations (int)
+# (a) Unquoted keep = .(...) inside data.table (data.table steps like `als` stay 1 list<data.table> col; JSON maps auto-unpack!)
+#     Columns: sample_id, condition, z_depth, g (list<fia_image>), prof.signal (list<num>), als (list<data.table>)
 dt_unpacked <- exp_dt[, fia_run_dt(wf, img_path, keep = .(g, prof$signal, als)),
                       by = .(sample_id, condition, z_depth)]
 
-# (b) Explicitly named items stay packaged as 1 column (`alsObject = als`) -- works unquoted or quoted!
-#     Columns: sample_id, condition, z_depth, g (list<fia_image>), myprof (list<num>), alsObject (list<fia_result>)
-dt_packaged <- exp_dt[, fia_run_dt(wf, img_path, keep = .(g = g, myprof = prof$signal, alsObject = als)),
+# (b) Explicitly named items rename columns (or keep JSON maps packaged as 1 column) -- works unquoted or quoted!
+#     Columns: sample_id, condition, z_depth, g (list<fia_image>), myprof (list<num>), alsTable (list<data.table>)
+dt_packaged <- exp_dt[, fia_run_dt(wf, img_path, keep = .(g = g, myprof = prof$signal, alsTable = als)),
                       by = .(sample_id, condition, z_depth)]
 
 # (c) In-place multi-column := assignment with unquoted step names (unkept C++ RAM freed immediately!)
@@ -212,8 +211,9 @@ images are never rotated 90 degrees.
     masks/labels via \code{\link{fia_rois_to_labels}()} and
     \code{\link{fia_labels_to_rois}()}).
   \item \strong{Tables, Small Matrices & 1D Vectors (\code{data.table}, \code{matrix(3x3)<num>}, \code{vec<num>}):} Every
-    multi-row output (\code{\link{fia_measure_regions}()}, peaks, maxima, ridges,
-    contours) returns a typed \code{data.table} (\code{dt(x<num>, y<num>)});
+    multi-row output (\code{\link{fia_measure_regions}()}, line profiles, ALS baselines,
+    peaks, maxima, ridges, contours) returns a typed \code{data.table} (\code{dt(x<num>, y<num>, signal<num>)};
+    C++ columnar structs inherit \code{fia::ColumnarTable} with table metadata in \code{\link{fia_meta}()});
     homographies are plain 3x3 numeric matrices (\code{\link{fia_homography_from_quad}()},
     \code{\link{fia_apply_homography}()}, base R \code{solve(H)}).
   \item \strong{JSON Maps & General Lists (\code{json} vs. \code{list}):} Pure

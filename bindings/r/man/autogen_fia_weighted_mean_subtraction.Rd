@@ -17,7 +17,7 @@ fia_weighted_mean_subtraction(x, width, pow_base = 2.0, reflect = TRUE, custom_w
   \item{custom_weights}{Numeric 1D vector (optional; default NULL).}
 }
 \value{
-Named \code{list} (class \code{fia_weighted_mean_sub_result}) with fields: \code{corrected, baseline}.
+A \code{data.table} with columns \code{corrected, baseline}.
 }
 \details{
 Wraps C++17 \code{fia::tools::weightedMeanSubtraction()} defined in \code{tools/include/fia/tools/signal.hpp}.

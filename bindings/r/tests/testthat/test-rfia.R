@@ -294,21 +294,24 @@ test_that("DAG fia_workflow(): cross-step refs, R math, cached prev_run, disk st
   expect_true("fia_find_peaks_window_auc" %in% t_vec$r_name)
   expect_s3_class(fia_schema(wf_sub), "data.table")
 
-  # Case A: Unquoted keep = .(blur, prof$signal, als) -> unnamed `als` auto-unpacks!
-  dt_unpacked <- exp_dt[, fia_run_dt(wf_sub, img_path, keep = .(blur, prof$signal, als)),
+  # Case A: Unquoted keep = .(blur, prof$signal, als, stats) -> `als` stays 1 data.table col; `stats` JSON map auto-unpacks!
+  dt_unpacked <- exp_dt[, fia_run_dt(wf_sub, img_path, keep = .(blur, prof$signal, als, stats)),
                         by = .(sample_id, condition, z_depth)]
-  expect_true(all(c("blur", "prof.signal", "als.baseline", "als.corrected", "als.iterations") %in% names(dt_unpacked)))
+  expect_true(all(c("blur", "prof.signal", "als", "stats.mean", "stats.n_obj", "stats.qc.pass", "stats.qc.tag") %in% names(dt_unpacked)))
   expect_s3_class(dt_unpacked$blur[[1]], "fia_image")
   expect_true(is.numeric(dt_unpacked$prof.signal[[1]]) && length(dt_unpacked$prof.signal[[1]]) > 10L)
-  expect_true(is.integer(dt_unpacked$als.iterations))
+  expect_s3_class(dt_unpacked$als[[1]], "data.table")
+  expect_true(all(c("baseline", "corrected", "smoothed", "weights") %in% names(dt_unpacked$als[[1]])))
+  expect_true(is.integer(fia_meta(dt_unpacked$als[[1]])$iterations))
   fia_release(dt_unpacked$blur)
 
-  # Case B: Named unquoted keep = .(blur = blur, myprof = prof$signal, alsObject = als) -> `alsObject` stays packaged!
-  dt_pkg <- exp_dt[, fia_run_dt(wf_sub, img_path, keep = .(blur = blur, myprof = prof$signal, alsObject = als)),
+  # Case B: Named unquoted keep = .(blur = blur, myprof = prof$signal, alsTable = als, statsObj = stats) -> `statsObj` stays packaged!
+  dt_pkg <- exp_dt[, fia_run_dt(wf_sub, img_path, keep = .(blur = blur, myprof = prof$signal, alsTable = als, statsObj = stats)),
                    by = .(sample_id, condition, z_depth)]
-  expect_equal(names(dt_pkg), c("sample_id", "condition", "z_depth", "blur", "myprof", "alsObject"))
-  expect_s3_class(dt_pkg$alsObject[[1]], "fia_result")
-  expect_true("corrected" %in% names(dt_pkg$alsObject[[1]]))
+  expect_equal(names(dt_pkg), c("sample_id", "condition", "z_depth", "blur", "myprof", "alsTable", "statsObj"))
+  expect_s3_class(dt_pkg$alsTable[[1]], "data.table")
+  expect_true("corrected" %in% names(dt_pkg$alsTable[[1]]))
+  expect_true(is.list(dt_pkg$statsObj[[1]]) && isTRUE(dt_pkg$statsObj[[1]]$qc$pass))
   fia_release(dt_pkg$blur)
 
   # Case C: Quoted strings inside .() + I() packaging + wf$ prefix + arbitrary R expression!
@@ -492,11 +495,38 @@ test_that("Composable Homography (plain 3x3 matrix + fia_apply_homography), dumb
   b2 <- fia_snap_blob_from_seed(pres$warped, c(50, 50), polarity = "start_light", opts = opt)
   expect_true(isTRUE(b2$valid))
 
-  # 3. Uniform R-native name<type> grammar + typed dt() + fia_schema(dt) list-column introspection
+  # 3. Uniform R-native name<type> grammar + ColumnarTable -> data.table + fia_schema(dt) list-column introspection
   tl <- fia_list_tools()
   lp_row <- tl[r_name == "fia_extract_line_profile"]
   expect_true(grepl("c\\(x,y\\)<num>", lp_row$inputs))
-  expect_true(grepl("^json\\(", lp_row$returns))
+  expect_equal(lp_row$returns, "dt(x<num>, y<num>, signal<num>)")
+  als_row <- tl[r_name == "fia_baseline_als"]
+  expect_equal(als_row$returns, "dt(baseline<num>, corrected<num>, smoothed<num>, weights<num>)")
+  wms_row <- tl[r_name == "fia_weighted_mean_subtraction"]
+  expect_equal(wms_row$returns, "dt(corrected<num>, baseline<num>)")
+  esd_row <- tl[r_name == "fia_detect_upper_outliers_esd"]
+  expect_equal(esd_row$returns, "dt(is_outlier<lgl>)")
+
+  # Verify runtime data.table + fia_meta() on all 4 ColumnarTable signal tools
+  prof_dt <- fia_extract_line_profile(pres$warped, p1 = c(5, 50), p2 = c(95, 50), band_width = 5)
+  expect_s3_class(prof_dt, "data.table")
+  expect_equal(names(prof_dt), c("x", "y", "signal"))
+  expect_true(fia_meta(prof_dt)$band_samples >= 1L)
+
+  als_dt <- fia_baseline_als(prof_dt$signal, lambda = 1e3, p = 0.01)
+  expect_s3_class(als_dt, "data.table")
+  expect_equal(names(als_dt), c("baseline", "corrected", "smoothed", "weights"))
+  expect_true(fia_meta(als_dt)$iterations >= 1L)
+
+  wms_dt <- fia_weighted_mean_subtraction(prof_dt$signal, width = 9)
+  expect_s3_class(wms_dt, "data.table")
+  expect_equal(names(wms_dt), c("corrected", "baseline"))
+
+  esd_dt <- fia_detect_upper_outliers_esd(c(rep(1.0, 20), 50.0))
+  expect_s3_class(esd_dt, "data.table")
+  expect_equal(names(esd_dt), "is_outlier")
+  expect_equal(fia_meta(esd_dt)$outlier_count, 1L)
+
   bs_row <- tl[r_name == "fia_snap_blob_from_seed"]
   expect_true(grepl("opts<json = NULL>", bs_row$inputs, fixed = TRUE))
   expect_false(grepl("BlobSnapConfig", bs_row$inputs, fixed = TRUE))
@@ -542,7 +572,8 @@ test_that("fia_view_tools(), fia_get_params(), fia_get_next() & live wf$. autoco
   dn_left <- utils::.DollarNames(wf$corr$left, "")
   expect_true(all(c("valid", "offset", "angle_deg", "p0_img", "p1_img", "edge_strength") %in% dn_left))
 
-  # 3. Currency-filtered 2-level completion: wf$.vec$ -> only als/prof -> $prof$ excludes band_samples<int>
+  # 3. Currency-filtered 2-level completion: wf$.dt$ includes prof/als, wf$.vec$ -> only als/prof -> $prof$ has x, y, signal
+  expect_true(all(c("als", "prof") %in% utils::.DollarNames(wf$.dt, "")))
   dn_vec <- utils::.DollarNames(wf$.vec, "")
   expect_true(all(c("als", "prof") %in% dn_vec))
   expect_false("blur" %in% dn_vec)

@@ -18,7 +18,7 @@ fia_baseline_als(x, lambda, p = 0.002, max_iter = 30, presmooth_w = 0.0, postsmo
   \item{postsmooth_w}{Numeric scalar. Default: 0.0.}
 }
 \value{
-Named \code{list} (class \code{fia_baseline_als_result}) with fields: \code{baseline, corrected, smoothed, weights, iterations}.
+A \code{data.table} with columns \code{baseline, corrected, smoothed, weights}. Metadata via \code{fia_meta()}: \code{iterations}.
 }
 \details{
 Wraps C++17 \code{fia::tools::baselineALS()} defined in \code{tools/include/fia/tools/signal.hpp}.
