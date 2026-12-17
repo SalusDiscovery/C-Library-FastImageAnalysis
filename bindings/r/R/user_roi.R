@@ -338,7 +338,7 @@ function isSnapTool(t) { return typeof t === "string" && t.startsWith("snap."); 
 
 const SNAP_DEFS = Object.assign({
   channel: (CFG.channels && CFG.channels[0]) || "m",
-  polarity: "start_any", outward: true, max_radius: 150, max_spacing: 12, grad_sigma: 1.1,
+  polarity: "start_any", outward: true, max_radius: 150, handle_spacing: 12, grad_sigma: 1.1,
   search_dir: 1, max_offset: 25, max_angle_deg: 10, parallel: false, nearest_edge: true,
   constraint: "free_quad", span_frac: 0.72, blob_init: "seed", opts: {}
 }, CFG.snap_defaults || {});
@@ -1119,7 +1119,7 @@ function renderSnapPanel() {
     if (st.snapParams.blob_init !== "seed") addCheck("Outward (unchecked = inward)", "outward");
     addSelect("Polarity", "polarity", [["start_any","start_any"],["start_light","start_light"],["start_dark","start_dark"]]);
     if (st.snapParams.blob_init === "seed") addNum("Max Radius", "max_radius", 10, 500, 5);
-    addNum("Max Spacing", "max_spacing", 3, 40, 1);
+    addNum("Handle Spacing", "handle_spacing", 3, 40, 1);
     addNum("Grad Sigma", "grad_sigma", 0.4, 5.0, 0.1);
   } else if (activeSnapTool === "snap.circle") {
     addCheck("Outward (unchecked = inward)", "outward");
@@ -1840,7 +1840,7 @@ initEditor();
 #' @param snap_channel Optional default channel name for snapping on multi-channel images
 #'   (e.g., `"g"`, `"r"`, `"b"`, `"luma"`). Defaults to `"g"` for RGB or the sole channel for mono.
 #' @param ... Optional named snap parameter defaults pre-populated in the Snap UI (e.g.,
-#'   `polarity = "start_light"`, `outward = TRUE`, `max_radius = 80`, `max_spacing = 10`,
+#'   `polarity = "start_light"`, `outward = TRUE`, `max_radius = 80`, `handle_spacing = 10`,
 #'   `grad_sigma = 1.4`, `search_dir = 1L`, `max_offset = 30`, `max_angle_deg = 12`,
 #'   `parallel = TRUE`, `nearest_edge = TRUE`, `constraint = "rectangle"`, `span_frac = 0.72`,
 #'   `opts = fia_opts(fia_snap_circle)`).

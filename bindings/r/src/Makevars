@@ -10,15 +10,18 @@ FIA_LFA_OBJS   = $(patsubst $(FIA_ROOT)/computers/lfa/src/%.cpp,fia_obj_lfa_%.o,
 
 LOCAL_SRCS = $(wildcard *.cpp)
 LOCAL_OBJS = $(LOCAL_SRCS:.cpp=.o)
+FIA_HDRS = $(wildcard $(FIA_ROOT)/tools/include/fia/tools/*.hpp) $(wildcard $(FIA_ROOT)/computers/lfa/include/fia/lfa/*.hpp) $(wildcard *.hpp)
 
 OBJECTS = $(LOCAL_OBJS) $(FIA_TOOLS_OBJS) $(FIA_LFA_OBJS)
 
 all: $(SHLIB)
 
-fia_obj_tools_%.o: $(FIA_ROOT)/tools/src/%.cpp
+$(LOCAL_OBJS): $(FIA_HDRS)
+
+fia_obj_tools_%.o: $(FIA_ROOT)/tools/src/%.cpp $(FIA_HDRS)
 	$(CXX) $(ALL_CPPFLAGS) $(ALL_CXXFLAGS) -c $< -o $@
 
-fia_obj_lfa_%.o: $(FIA_ROOT)/computers/lfa/src/%.cpp
+fia_obj_lfa_%.o: $(FIA_ROOT)/computers/lfa/src/%.cpp $(FIA_HDRS)
 	$(CXX) $(ALL_CPPFLAGS) $(ALL_CXXFLAGS) -c $< -o $@
 
 clean:

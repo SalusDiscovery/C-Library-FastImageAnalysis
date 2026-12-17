@@ -71,7 +71,7 @@ window), \code{"dialog"} (auto-closing RStudio modal dialog), \code{"pane"}, or 
 (e.g., \code{"g"}, \code{"r"}, \code{"b"}, \code{"luma"}). Defaults to \code{"g"} for RGB or the sole channel for mono.}
 
 \item{...}{Optional named snap parameter defaults pre-populated in the Snap UI (e.g.,
-\code{polarity = "start_light"}, \code{outward = TRUE}, \code{max_radius = 80}, \code{max_spacing = 10},
+\code{polarity = "start_light"}, \code{outward = TRUE}, \code{max_radius = 80}, \code{handle_spacing = 10},
 \code{grad_sigma = 1.4}, \code{search_dir = 1L}, \code{max_offset = 30}, \code{max_angle_deg = 12},
 \code{parallel = TRUE}, \code{nearest_edge = TRUE}, \code{constraint = "rectangle"}, \code{span_frac = 0.72},
 \code{opts = fia_opts(fia_snap_circle)}).}

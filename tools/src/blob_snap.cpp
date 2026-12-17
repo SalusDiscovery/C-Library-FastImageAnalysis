@@ -472,7 +472,7 @@ std::vector<Point2f> redistributeBSpline(const std::vector<Point2f>& P,
     const float total_len = dense[static_cast<size_t>(N - 1)].s + close_seg;
     if (total_len < 1e-3f) return P;
 
-    const float h_max = std::max(2.0f, cfg.max_spacing);
+    const float h_max = std::max(2.0f, cfg.handle_spacing);
     const int K_min = std::max(4, cfg.min_control_points);
     const int K_max = std::max(K_min, cfg.max_control_points);
     const int K_new = clampi(static_cast<int>(std::ceil(total_len / h_max)), K_min, K_max);
@@ -567,7 +567,7 @@ std::vector<Point2f> fitInitialBSplineFromPolygon(std::vector<Point2f> poly,
     const float total_len = cum[static_cast<size_t>(N)];
     if (total_len < 1e-3f) return {};
 
-    const float h_max = std::max(2.0f, cfg.max_spacing);
+    const float h_max = std::max(2.0f, cfg.handle_spacing);
     const int K_min = std::max(4, cfg.min_control_points);
     const int K_max = std::max(K_min, cfg.max_control_points);
     const int K = clampi(static_cast<int>(std::ceil(total_len / h_max)), K_min, K_max);
@@ -1090,7 +1090,7 @@ BlobSnapResult runCircularSnapCore(const GradientField2D& field,
     res.circle_rmse = (inlier_cnt > 0) ? static_cast<float>(std::sqrt(sum_r2 / static_cast<double>(inlier_cnt))) : 0.0f;
 
     const float perim = 2.0f * kPi * cm.r;
-    const int K = clampi(static_cast<int>(std::ceil(perim / std::max(2.0f, cfg.max_spacing))),
+    const int K = clampi(static_cast<int>(std::ceil(perim / std::max(2.0f, cfg.handle_spacing))),
                          std::max(6, cfg.min_control_points), std::max(8, cfg.max_control_points));
     std::vector<Point2f> Q(static_cast<size_t>(K));
     for (int k = 0; k < K; ++k) {
@@ -1282,7 +1282,7 @@ BlobSnapResult runFreeSplineSnapCore(const GradientField2D& field,
     res.hit_max_radius = stage1_hit_max_radius;
 
     Point2f anchor = evalBSplineSpan(P, 0, 0.0f).pos;
-    const float h_max = std::max(2.0f, cfg.max_spacing);
+    const float h_max = std::max(2.0f, cfg.handle_spacing);
     const int sub = std::max(2, cfg.samples_per_span);
 
     // ========================================================================
@@ -1721,7 +1721,7 @@ BlobSnapResult snapBlobFromSeed(const ImageF32& img_in,
     PolarSweepResult sw;
     if (cfg.init_mode == BlobInitMode::SeedCircle) {
         const int K0 = std::max(8, cfg.min_control_points);
-        const float r0 = std::max(cfg.min_radius + 1.5f, 0.5f * cfg.max_spacing);
+        const float r0 = std::max(cfg.min_radius + 1.5f, 0.5f * cfg.handle_spacing);
         sw.poly.resize(static_cast<size_t>(K0));
         for (int k = 0; k < K0; ++k) {
             const float th = (2.0f * kPi * static_cast<float>(k)) / static_cast<float>(K0);
@@ -1765,7 +1765,7 @@ BlobSnapResult snapBlobFromCircle(const ImageF32& img_in,
     }
 
     if (outward) {
-        const int K0 = clampi(static_cast<int>(std::ceil(2.0f * kPi * radius / std::max(2.0f, cfg.max_spacing))),
+        const int K0 = clampi(static_cast<int>(std::ceil(2.0f * kPi * radius / std::max(2.0f, cfg.handle_spacing))),
                               std::max(8, cfg.min_control_points), std::max(8, cfg.max_control_points));
         std::vector<Point2f> init_poly(static_cast<size_t>(K0));
         for (int k = 0; k < K0; ++k) {

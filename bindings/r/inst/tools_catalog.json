@@ -186,11 +186,11 @@
           "doc": ""
         },
         {
-          "name": "max_spacing",
+          "name": "handle_spacing",
           "type": "num",
           "cpp_type": "float",
           "default": 12.0,
-          "doc": "Max arc-length spacing h_max between handles (search-space units: px or rectified mm)"
+          "doc": "Target arc-length spacing between spline handles (smaller = sharper corners, larger = stiffer/smoother)"
         },
         {
           "name": "min_control_points",
@@ -9538,13 +9538,13 @@
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, seed<c(x,y)<num>>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = \"start_any\">, max_radius<num = 150>, max_spacing<num = 12>, grad_sigma<num = 1.1>, opts<json = NULL>",
+      "inputs_sig": "img<fia_image(1ch)>, seed<c(x,y)<num>>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = \"start_any\">, max_radius<num = 150>, handle_spacing<num = 12>, grad_sigma<num = 1.1>, opts<json = NULL>",
       "params": [
         "img",
         "seed",
         "polarity",
         "max_radius",
-        "max_spacing",
+        "handle_spacing",
         "grad_sigma",
         "opts"
       ],
@@ -9574,7 +9574,7 @@
           "required": false
         },
         {
-          "name": "max_spacing",
+          "name": "handle_spacing",
           "type": "num",
           "default": "12",
           "required": false
@@ -9801,14 +9801,14 @@
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, center<c(x,y)<num>>, radius<num>, outward<lgl = TRUE>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = \"start_any\">, max_spacing<num = 12>, grad_sigma<num = 1.1>, opts<json = NULL>",
+      "inputs_sig": "img<fia_image(1ch)>, center<c(x,y)<num>>, radius<num>, outward<lgl = TRUE>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = \"start_any\">, handle_spacing<num = 12>, grad_sigma<num = 1.1>, opts<json = NULL>",
       "params": [
         "img",
         "center",
         "radius",
         "outward",
         "polarity",
-        "max_spacing",
+        "handle_spacing",
         "grad_sigma",
         "opts"
       ],
@@ -9844,7 +9844,7 @@
           "required": false
         },
         {
-          "name": "max_spacing",
+          "name": "handle_spacing",
           "type": "num",
           "default": "12",
           "required": false
@@ -10071,13 +10071,13 @@
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, init_contour<dt(x<num>, y<num>)>, outward<lgl = TRUE>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = \"start_any\">, max_spacing<num = 12>, grad_sigma<num = 1.1>, opts<json = NULL>",
+      "inputs_sig": "img<fia_image(1ch)>, init_contour<dt(x<num>, y<num>)>, outward<lgl = TRUE>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = \"start_any\">, handle_spacing<num = 12>, grad_sigma<num = 1.1>, opts<json = NULL>",
       "params": [
         "img",
         "init_contour",
         "outward",
         "polarity",
-        "max_spacing",
+        "handle_spacing",
         "grad_sigma",
         "opts"
       ],
@@ -10107,7 +10107,7 @@
           "required": false
         },
         {
-          "name": "max_spacing",
+          "name": "handle_spacing",
           "type": "num",
           "default": "12",
           "required": false
@@ -10334,13 +10334,13 @@
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, roi<c(x,y,w,h)<int>>, outward<lgl = TRUE>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = \"start_any\">, max_spacing<num = 12>, grad_sigma<num = 1.1>, opts<json = NULL>",
+      "inputs_sig": "img<fia_image(1ch)>, roi<c(x,y,w,h)<int>>, outward<lgl = TRUE>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = \"start_any\">, handle_spacing<num = 12>, grad_sigma<num = 1.1>, opts<json = NULL>",
       "params": [
         "img",
         "roi",
         "outward",
         "polarity",
-        "max_spacing",
+        "handle_spacing",
         "grad_sigma",
         "opts"
       ],
@@ -10370,7 +10370,7 @@
           "required": false
         },
         {
-          "name": "max_spacing",
+          "name": "handle_spacing",
           "type": "num",
           "default": "12",
           "required": false
@@ -11832,6 +11832,150 @@
           "type": "chr",
           "default": null,
           "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_image_table",
+      "cpp_name": "rfia::fia_image_table",
+      "header": "types.hpp",
+      "type": "workflow",
+      "doc": "Organize one or more folders of images into a filtered, grouped, and sorted data.table using expressive shorthand.",
+      "return_type": "dt(folder<chr>, filename<chr>, ..., sample_id<chr>, path<chr>)",
+      "return_tag": "dt(folder<chr>, filename<chr>, ..., sample_id<chr>, path<chr>)",
+      "return_fields": [],
+      "primary_input_type": "chr|vec<chr>",
+      "inputs_sig": "dir<chr|vec<chr> = \".\">, grp<list = list()>, filters<vec<chr> = c(\"png\",\"tif\",\"tiff\")>, include<chr = NULL>, exclude<chr = NULL>, replace<list = NULL>, delete<chr|vec<chr> = NULL>, recursive<lgl = TRUE>",
+      "params": [
+        "dir",
+        "grp",
+        "filters",
+        "include",
+        "exclude",
+        "replace",
+        "delete",
+        "recursive"
+      ],
+      "params_detailed": [
+        {
+          "name": "dir",
+          "type": "chr|vec<chr>",
+          "default": "\".\"",
+          "required": false
+        },
+        {
+          "name": "grp",
+          "type": "list",
+          "default": "list()",
+          "required": false
+        },
+        {
+          "name": "filters",
+          "type": "vec<chr>",
+          "default": "c(\"png\",\"tif\",\"tiff\")",
+          "required": false
+        },
+        {
+          "name": "include",
+          "type": "chr",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "exclude",
+          "type": "chr",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "replace",
+          "type": "list",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "delete",
+          "type": "chr|vec<chr>",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "recursive",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_get_user_files",
+      "cpp_name": "rfia::fia_get_user_files",
+      "header": "types.hpp",
+      "type": "workflow",
+      "doc": "Interactively browse folders, tune grouping/filter rules live, and cache a sorted image data.table (skips UI unless force = TRUE).",
+      "return_type": "dt(folder<chr>, filename<chr>, ..., sample_id<chr>, path<chr>)",
+      "return_tag": "dt(folder<chr>, filename<chr>, ..., sample_id<chr>, path<chr>)",
+      "return_fields": [],
+      "primary_input_type": "chr",
+      "inputs_sig": "name<chr = \"files\">, dir<chr = \".\">, grp<list = list()>, filters<vec<chr> = c(\"png\",\"tif\",\"tiff\")>, replace<list = NULL>, delete<chr|vec<chr> = NULL>, force<lgl = FALSE>, save<lgl = TRUE>",
+      "params": [
+        "name",
+        "dir",
+        "grp",
+        "filters",
+        "replace",
+        "delete",
+        "force",
+        "save"
+      ],
+      "params_detailed": [
+        {
+          "name": "name",
+          "type": "chr",
+          "default": "\"files\"",
+          "required": false
+        },
+        {
+          "name": "dir",
+          "type": "chr",
+          "default": "\".\"",
+          "required": false
+        },
+        {
+          "name": "grp",
+          "type": "list",
+          "default": "list()",
+          "required": false
+        },
+        {
+          "name": "filters",
+          "type": "vec<chr>",
+          "default": "c(\"png\",\"tif\",\"tiff\")",
+          "required": false
+        },
+        {
+          "name": "replace",
+          "type": "list",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "delete",
+          "type": "chr|vec<chr>",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "force",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false
+        },
+        {
+          "name": "save",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false
         }
       ]
     }
@@ -18740,13 +18884,13 @@
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, seed<c(x,y)<num>>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = \"start_any\">, max_radius<num = 150>, max_spacing<num = 12>, grad_sigma<num = 1.1>, opts<json = NULL>",
+      "inputs_sig": "img<fia_image(1ch)>, seed<c(x,y)<num>>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = \"start_any\">, max_radius<num = 150>, handle_spacing<num = 12>, grad_sigma<num = 1.1>, opts<json = NULL>",
       "params": [
         "img",
         "seed",
         "polarity",
         "max_radius",
-        "max_spacing",
+        "handle_spacing",
         "grad_sigma",
         "opts"
       ],
@@ -18776,7 +18920,7 @@
           "required": false
         },
         {
-          "name": "max_spacing",
+          "name": "handle_spacing",
           "type": "num",
           "default": "12",
           "required": false
@@ -19003,14 +19147,14 @@
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, center<c(x,y)<num>>, radius<num>, outward<lgl = TRUE>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = \"start_any\">, max_spacing<num = 12>, grad_sigma<num = 1.1>, opts<json = NULL>",
+      "inputs_sig": "img<fia_image(1ch)>, center<c(x,y)<num>>, radius<num>, outward<lgl = TRUE>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = \"start_any\">, handle_spacing<num = 12>, grad_sigma<num = 1.1>, opts<json = NULL>",
       "params": [
         "img",
         "center",
         "radius",
         "outward",
         "polarity",
-        "max_spacing",
+        "handle_spacing",
         "grad_sigma",
         "opts"
       ],
@@ -19046,7 +19190,7 @@
           "required": false
         },
         {
-          "name": "max_spacing",
+          "name": "handle_spacing",
           "type": "num",
           "default": "12",
           "required": false
@@ -19273,13 +19417,13 @@
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, init_contour<dt(x<num>, y<num>)>, outward<lgl = TRUE>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = \"start_any\">, max_spacing<num = 12>, grad_sigma<num = 1.1>, opts<json = NULL>",
+      "inputs_sig": "img<fia_image(1ch)>, init_contour<dt(x<num>, y<num>)>, outward<lgl = TRUE>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = \"start_any\">, handle_spacing<num = 12>, grad_sigma<num = 1.1>, opts<json = NULL>",
       "params": [
         "img",
         "init_contour",
         "outward",
         "polarity",
-        "max_spacing",
+        "handle_spacing",
         "grad_sigma",
         "opts"
       ],
@@ -19309,7 +19453,7 @@
           "required": false
         },
         {
-          "name": "max_spacing",
+          "name": "handle_spacing",
           "type": "num",
           "default": "12",
           "required": false
@@ -19536,13 +19680,13 @@
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, roi<c(x,y,w,h)<int>>, outward<lgl = TRUE>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = \"start_any\">, max_spacing<num = 12>, grad_sigma<num = 1.1>, opts<json = NULL>",
+      "inputs_sig": "img<fia_image(1ch)>, roi<c(x,y,w,h)<int>>, outward<lgl = TRUE>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = \"start_any\">, handle_spacing<num = 12>, grad_sigma<num = 1.1>, opts<json = NULL>",
       "params": [
         "img",
         "roi",
         "outward",
         "polarity",
-        "max_spacing",
+        "handle_spacing",
         "grad_sigma",
         "opts"
       ],
@@ -19572,7 +19716,7 @@
           "required": false
         },
         {
-          "name": "max_spacing",
+          "name": "handle_spacing",
           "type": "num",
           "default": "12",
           "required": false
@@ -21034,6 +21178,150 @@
           "type": "chr",
           "default": null,
           "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_image_table",
+      "cpp_name": "rfia::fia_image_table",
+      "header": "types.hpp",
+      "type": "workflow",
+      "doc": "Organize one or more folders of images into a filtered, grouped, and sorted data.table using expressive shorthand.",
+      "return_type": "dt(folder<chr>, filename<chr>, ..., sample_id<chr>, path<chr>)",
+      "return_tag": "dt(folder<chr>, filename<chr>, ..., sample_id<chr>, path<chr>)",
+      "return_fields": [],
+      "primary_input_type": "chr|vec<chr>",
+      "inputs_sig": "dir<chr|vec<chr> = \".\">, grp<list = list()>, filters<vec<chr> = c(\"png\",\"tif\",\"tiff\")>, include<chr = NULL>, exclude<chr = NULL>, replace<list = NULL>, delete<chr|vec<chr> = NULL>, recursive<lgl = TRUE>",
+      "params": [
+        "dir",
+        "grp",
+        "filters",
+        "include",
+        "exclude",
+        "replace",
+        "delete",
+        "recursive"
+      ],
+      "params_detailed": [
+        {
+          "name": "dir",
+          "type": "chr|vec<chr>",
+          "default": "\".\"",
+          "required": false
+        },
+        {
+          "name": "grp",
+          "type": "list",
+          "default": "list()",
+          "required": false
+        },
+        {
+          "name": "filters",
+          "type": "vec<chr>",
+          "default": "c(\"png\",\"tif\",\"tiff\")",
+          "required": false
+        },
+        {
+          "name": "include",
+          "type": "chr",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "exclude",
+          "type": "chr",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "replace",
+          "type": "list",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "delete",
+          "type": "chr|vec<chr>",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "recursive",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_get_user_files",
+      "cpp_name": "rfia::fia_get_user_files",
+      "header": "types.hpp",
+      "type": "workflow",
+      "doc": "Interactively browse folders, tune grouping/filter rules live, and cache a sorted image data.table (skips UI unless force = TRUE).",
+      "return_type": "dt(folder<chr>, filename<chr>, ..., sample_id<chr>, path<chr>)",
+      "return_tag": "dt(folder<chr>, filename<chr>, ..., sample_id<chr>, path<chr>)",
+      "return_fields": [],
+      "primary_input_type": "chr",
+      "inputs_sig": "name<chr = \"files\">, dir<chr = \".\">, grp<list = list()>, filters<vec<chr> = c(\"png\",\"tif\",\"tiff\")>, replace<list = NULL>, delete<chr|vec<chr> = NULL>, force<lgl = FALSE>, save<lgl = TRUE>",
+      "params": [
+        "name",
+        "dir",
+        "grp",
+        "filters",
+        "replace",
+        "delete",
+        "force",
+        "save"
+      ],
+      "params_detailed": [
+        {
+          "name": "name",
+          "type": "chr",
+          "default": "\"files\"",
+          "required": false
+        },
+        {
+          "name": "dir",
+          "type": "chr",
+          "default": "\".\"",
+          "required": false
+        },
+        {
+          "name": "grp",
+          "type": "list",
+          "default": "list()",
+          "required": false
+        },
+        {
+          "name": "filters",
+          "type": "vec<chr>",
+          "default": "c(\"png\",\"tif\",\"tiff\")",
+          "required": false
+        },
+        {
+          "name": "replace",
+          "type": "list",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "delete",
+          "type": "chr|vec<chr>",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "force",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false
+        },
+        {
+          "name": "save",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false
         }
       ]
     }

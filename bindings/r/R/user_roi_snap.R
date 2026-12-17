@@ -33,7 +33,7 @@
 
 .parse_snap_defaults <- function(dot_args, snap_channel = NULL) {
   valid_keys <- c(
-    "polarity", "outward", "max_radius", "max_spacing", "grad_sigma",
+    "polarity", "outward", "max_radius", "handle_spacing", "grad_sigma",
     "search_dir", "max_offset", "max_angle_deg", "parallel", "nearest_edge",
     "constraint", "span_frac", "blob_init", "opts"
   )
@@ -41,7 +41,7 @@
     polarity = "start_any",
     outward = TRUE,
     max_radius = 150,
-    max_spacing = 12,
+    handle_spacing = 12,
     grad_sigma = 1.1,
     search_dir = 1L,
     max_offset = 25,
@@ -176,7 +176,7 @@
     out
   }
   list(
-    blob = build_one("fia_snap_blob_from_seed", c("outward", "shape", "polarity", "max_radius", "max_spacing", "grad_sigma")),
+    blob = build_one("fia_snap_blob_from_seed", c("outward", "shape", "polarity", "max_radius", "handle_spacing", "grad_sigma")),
     edge = build_one("fia_snap_single_edge", c("polarity", "max_offset", "max_angle_deg", "parallel", "nearest_edge"))
   )
 }
@@ -220,7 +220,7 @@
     args <- c(args, sprintf("seed = c(%s, %s)", .fmt_num(guess$x, 1L), .fmt_num(guess$y, 1L)))
     add_if_diff("polarity", params$polarity, "start_any")
     add_if_diff("max_radius", params$max_radius, 150)
-    add_if_diff("max_spacing", params$max_spacing, 12)
+    add_if_diff("handle_spacing", params$handle_spacing, 12)
     add_if_diff("grad_sigma", params$grad_sigma, 1.1)
   } else if (mode == "blob_circle") {
     fn <- "fia_snap_blob_from_circle"
@@ -228,7 +228,7 @@
               sprintf("radius = %s", .fmt_num(guess$rx, 1L)))
     add_if_diff("outward", params$outward, TRUE)
     add_if_diff("polarity", params$polarity, "start_any")
-    add_if_diff("max_spacing", params$max_spacing, 12)
+    add_if_diff("handle_spacing", params$handle_spacing, 12)
     add_if_diff("grad_sigma", params$grad_sigma, 1.1)
   } else if (mode == "blob_box") {
     fn <- "fia_snap_blob_from_box"
@@ -237,7 +237,7 @@
                             max(2L, as.integer(round(guess$width))), max(2L, as.integer(round(guess$height)))))
     add_if_diff("outward", params$outward, TRUE)
     add_if_diff("polarity", params$polarity, "start_any")
-    add_if_diff("max_spacing", params$max_spacing, 12)
+    add_if_diff("handle_spacing", params$handle_spacing, 12)
     add_if_diff("grad_sigma", params$grad_sigma, 1.1)
   } else if (mode == "blob_contour") {
     fn <- "fia_snap_blob_from_contour"
@@ -246,7 +246,7 @@
     args <- c(args, sprintf("init_contour = data.table(x = c(%s), y = c(%s))", xs, ys))
     add_if_diff("outward", params$outward, TRUE)
     add_if_diff("polarity", params$polarity, "start_any")
-    add_if_diff("max_spacing", params$max_spacing, 12)
+    add_if_diff("handle_spacing", params$handle_spacing, 12)
     add_if_diff("grad_sigma", params$grad_sigma, 1.1)
   } else if (mode == "circle") {
     fn <- "fia_snap_circle"
@@ -328,7 +328,7 @@
   pol <- .normalize_snap_polarity(params$polarity %||% "start_any")
   outward <- isTRUE(if (is.null(params$outward)) TRUE else as.logical(params$outward))
   max_radius <- as.numeric(params$max_radius %||% 150)
-  max_spacing <- as.numeric(params$max_spacing %||% 12)
+  handle_spacing <- as.numeric(params$handle_spacing %||% 12)
   grad_sigma <- as.numeric(params$grad_sigma %||% 1.1)
   search_dir <- if (as.numeric(params$search_dir %||% 1) < 0) -1L else 1L
   max_offset <- as.numeric(params$max_offset %||% 25)
@@ -340,7 +340,7 @@
 
   norm_params <- list(
     polarity = pol, outward = outward, max_radius = max_radius,
-    max_spacing = max_spacing, grad_sigma = grad_sigma,
+    handle_spacing = handle_spacing, grad_sigma = grad_sigma,
     search_dir = search_dir, max_offset = max_offset,
     max_angle_deg = max_angle_deg, parallel = parallel,
     nearest_edge = nearest_edge, constraint = constraint, span_frac = span_frac
@@ -359,7 +359,7 @@
   if (mode == "blob_seed") {
     res <- fia_snap_blob_from_seed(ch, seed = c(as.numeric(guess$x), as.numeric(guess$y)),
                                    polarity = pol, max_radius = max_radius,
-                                   max_spacing = max_spacing, grad_sigma = grad_sigma, opts = opts_clean)
+                                   handle_spacing = handle_spacing, grad_sigma = grad_sigma, opts = opts_clean)
     valid <- isTRUE(res$valid) && !is.null(res$contour_img) && nrow(res$contour_img) >= 3L
     metrics <- list(
       valid = valid, area = round(as.numeric(res$area %||% 0), 1),
@@ -374,7 +374,7 @@
     res <- fia_snap_blob_from_circle(ch, center = c(as.numeric(guess$x), as.numeric(guess$y)),
                                      radius = max(1, as.numeric(guess$rx %||% 10)),
                                      outward = outward, polarity = pol,
-                                     max_spacing = max_spacing, grad_sigma = grad_sigma, opts = opts_clean)
+                                     handle_spacing = handle_spacing, grad_sigma = grad_sigma, opts = opts_clean)
     valid <- isTRUE(res$valid) && !is.null(res$contour_img) && nrow(res$contour_img) >= 3L
     metrics <- list(
       valid = valid, area = round(as.numeric(res$area %||% 0), 1),
@@ -389,7 +389,7 @@
     box_vec <- c(as.integer(round(as.numeric(guess$x))), as.integer(round(as.numeric(guess$y))),
                  max(2L, as.integer(round(as.numeric(guess$width)))), max(2L, as.integer(round(as.numeric(guess$height)))))
     res <- fia_snap_blob_from_box(ch, roi = box_vec, outward = outward, polarity = pol,
-                                  max_spacing = max_spacing, grad_sigma = grad_sigma, opts = opts_clean)
+                                  handle_spacing = handle_spacing, grad_sigma = grad_sigma, opts = opts_clean)
     valid <- isTRUE(res$valid) && !is.null(res$contour_img) && nrow(res$contour_img) >= 3L
     metrics <- list(
       valid = valid, area = round(as.numeric(res$area %||% 0), 1),
@@ -405,7 +405,7 @@
     ys <- vapply(guess$points, function(p) as.numeric(p$y), numeric(1))
     init_dt <- data.table::data.table(x = xs, y = ys)
     res <- fia_snap_blob_from_contour(ch, init_contour = init_dt, outward = outward, polarity = pol,
-                                      max_spacing = max_spacing, grad_sigma = grad_sigma, opts = opts_clean)
+                                      handle_spacing = handle_spacing, grad_sigma = grad_sigma, opts = opts_clean)
     valid <- isTRUE(res$valid) && !is.null(res$contour_img) && nrow(res$contour_img) >= 3L
     metrics <- list(
       valid = valid, area = round(as.numeric(res$area %||% 0), 1),

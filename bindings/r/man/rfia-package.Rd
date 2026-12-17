@@ -276,6 +276,17 @@ images are never rotated 90 degrees.
     \code{force = TRUE}, caching per sample to \code{<roi_dir>/<sample_id>/<name>.roi.json}
     across \code{data.table} \code{\link{fia_run_dt}()} groups (\code{\link{fia_read_roi}()} /
     \code{\link{fia_write_roi}()}).
+  \item \strong{Image Folder Organization & Interactive File Picker (\code{\link{fia_image_table}()} & \code{\link{fia_get_user_files}()}):}
+    Turn any folder of images into a filtered, grouped, and sorted \code{data.table}
+    (\code{folder}, \code{filename}, \code{<grp cols>}, \code{sample_id}, \code{path})
+    using concise shorthand like \code{grp = list(method = "hand|auto|pump",
+    type = "standard|!standard:lowercase", conc = "(\\\\d+)ng:num")},
+    \code{replace = list(" " = "", Jaz = "Jazz")}, \code{delete = "*&^\%"}, and
+    \code{filters = c("png", "tif")}. Rows sort in exact \code{grp} list order
+    (preserving \code{|} keyword order + natural numeric sorting). Wrap with
+    \code{\link{fia_get_user_files}("exp1_files", ...)} at the top of a script to
+    interactively browse folders and refine rules with a live table preview --
+    skipping the UI automatically on re-runs unless \code{force = TRUE}!
 }
 }
 

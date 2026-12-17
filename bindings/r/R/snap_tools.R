@@ -27,7 +27,7 @@
 #' @param seed Interior seed point `c(x, y)<num>` in `(0, 0)` upper-left pixel coordinates.
 #' @param polarity Starting-region contrast polarity: `"start_any"`, `"start_light"` (light->dark), or `"start_dark"` (dark->light).
 #' @param max_radius Maximum search radius from `seed` in pixels (default `150`).
-#' @param max_spacing Control-point spacing / boundary smoothness in pixels (default `12`; smaller = sharper corners).
+#' @param handle_spacing Control-point spacing / boundary smoothness in pixels (default `12`; smaller = sharper corners).
 #' @param grad_sigma Edge smoothing Gaussian sigma in pixels (default `1.1`).
 #' @param opts Optional advanced solver overrides (`json`: named R `list(...)`, JSON string, or `fia_opts(fia_snap_blob_from_seed)`).
 #' @return A named `fia_result` list (`valid`, `contour_img`, `control_points_img`, `centroid_img`, `area`, `perimeter`, `circularity`, ...).
@@ -36,13 +36,13 @@ fia_snap_blob_from_seed <- function(img,
                                     seed,
                                     polarity = "start_any",
                                     max_radius = 150,
-                                    max_spacing = 12,
+                                    handle_spacing = 12,
                                     grad_sigma = 1.1,
                                     opts = NULL) {
   ov <- list()
   if (!missing(polarity)) ov$polarity <- polarity
   if (!missing(max_radius)) ov$max_radius <- max_radius
-  if (!missing(max_spacing)) ov$max_spacing <- max_spacing
+  if (!missing(handle_spacing)) ov$handle_spacing <- handle_spacing
   if (!missing(grad_sigma)) ov$grad_sigma <- grad_sigma
   fia_snap_blob_from_seed_cpp(img, seed, .merge_snap_opts(opts, ov))
 }
@@ -54,7 +54,7 @@ fia_snap_blob_from_seed <- function(img,
 #' @param radius Initial circle radius in pixels.
 #' @param outward Logical: `TRUE` expands outward from an interior circle; `FALSE` cinches inward from an enclosing circle.
 #' @param polarity Contrast polarity: `"start_any"`, `"start_light"`, or `"start_dark"`.
-#' @param max_spacing Control-point spacing / boundary smoothness in pixels (default `12`).
+#' @param handle_spacing Control-point spacing / boundary smoothness in pixels (default `12`).
 #' @param grad_sigma Edge smoothing Gaussian sigma in pixels (default `1.1`).
 #' @param opts Optional advanced solver overrides (`json`, built via `fia_opts(fia_snap_blob_from_circle)`).
 #' @return A named `fia_result` list (`valid`, `contour_img`, `centroid_img`, `area`, ...).
@@ -64,13 +64,13 @@ fia_snap_blob_from_circle <- function(img,
                                       radius,
                                       outward = TRUE,
                                       polarity = "start_any",
-                                      max_spacing = 12,
+                                      handle_spacing = 12,
                                       grad_sigma = 1.1,
                                       opts = NULL) {
   ov <- list()
   if (!missing(outward)) ov$outward <- outward
   if (!missing(polarity)) ov$polarity <- polarity
-  if (!missing(max_spacing)) ov$max_spacing <- max_spacing
+  if (!missing(handle_spacing)) ov$handle_spacing <- handle_spacing
   if (!missing(grad_sigma)) ov$grad_sigma <- grad_sigma
   fia_snap_blob_from_circle_cpp(img, center, radius, .merge_snap_opts(opts, ov))
 }
@@ -81,7 +81,7 @@ fia_snap_blob_from_circle <- function(img,
 #' @param init_contour Closed contour points `dt(x<num>, y<num>)` or Nx2 numeric matrix.
 #' @param outward Logical: `TRUE` expands outward; `FALSE` cinches inward.
 #' @param polarity Contrast polarity: `"start_any"`, `"start_light"`, or `"start_dark"`.
-#' @param max_spacing Control-point spacing / boundary smoothness in pixels (default `12`).
+#' @param handle_spacing Control-point spacing / boundary smoothness in pixels (default `12`).
 #' @param grad_sigma Edge smoothing Gaussian sigma in pixels (default `1.1`).
 #' @param opts Optional advanced solver overrides (`json`, built via `fia_opts(fia_snap_blob_from_contour)`).
 #' @return A named `fia_result` list (`valid`, `contour_img`, `centroid_img`, `area`, ...).
@@ -90,13 +90,13 @@ fia_snap_blob_from_contour <- function(img,
                                        init_contour,
                                        outward = TRUE,
                                        polarity = "start_any",
-                                       max_spacing = 12,
+                                       handle_spacing = 12,
                                        grad_sigma = 1.1,
                                        opts = NULL) {
   ov <- list()
   if (!missing(outward)) ov$outward <- outward
   if (!missing(polarity)) ov$polarity <- polarity
-  if (!missing(max_spacing)) ov$max_spacing <- max_spacing
+  if (!missing(handle_spacing)) ov$handle_spacing <- handle_spacing
   if (!missing(grad_sigma)) ov$grad_sigma <- grad_sigma
   fia_snap_blob_from_contour_cpp(img, init_contour, .merge_snap_opts(opts, ov))
 }
@@ -107,7 +107,7 @@ fia_snap_blob_from_contour <- function(img,
 #' @param roi Bounding box `c(x, y, width, height)<int>` or `list(x=, y=, width=, height=)`.
 #' @param outward Logical: `TRUE` expands outward; `FALSE` cinches inward.
 #' @param polarity Contrast polarity: `"start_any"`, `"start_light"`, or `"start_dark"`.
-#' @param max_spacing Control-point spacing / boundary smoothness in pixels (default `12`).
+#' @param handle_spacing Control-point spacing / boundary smoothness in pixels (default `12`).
 #' @param grad_sigma Edge smoothing Gaussian sigma in pixels (default `1.1`).
 #' @param opts Optional advanced solver overrides (`json`, built via `fia_opts(fia_snap_blob_from_box)`).
 #' @return A named `fia_result` list (`valid`, `contour_img`, `centroid_img`, `area`, ...).
@@ -116,13 +116,13 @@ fia_snap_blob_from_box <- function(img,
                                    roi,
                                    outward = TRUE,
                                    polarity = "start_any",
-                                   max_spacing = 12,
+                                   handle_spacing = 12,
                                    grad_sigma = 1.1,
                                    opts = NULL) {
   ov <- list()
   if (!missing(outward)) ov$outward <- outward
   if (!missing(polarity)) ov$polarity <- polarity
-  if (!missing(max_spacing)) ov$max_spacing <- max_spacing
+  if (!missing(handle_spacing)) ov$handle_spacing <- handle_spacing
   if (!missing(grad_sigma)) ov$grad_sigma <- grad_sigma
   fia_snap_blob_from_box_cpp(img, roi, .merge_snap_opts(opts, ov))
 }

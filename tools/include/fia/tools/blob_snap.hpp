@@ -13,7 +13,7 @@ namespace tools {
 
 // Policy for redistributing closed periodic cubic B-spline control points as perimeter grows or deforms.
 enum class SplineRedistributeMode {
-    UniformPhaseLocked,   // Phase-locked to prior anchor; strictly uniform arc-length spacing <= max_spacing
+    UniformPhaseLocked,   // Phase-locked to prior anchor; strictly uniform arc-length handle_spacing
     CurvatureWeighted,    // Smoothly clusters extra handles around high-|kappa| bends via dS = (1 + w*h*|kappa|) ds
     MaxCurvatureAnchored  // Anchors redistribution symmetrically around dominant max-|kappa| peak (falls back to phase-locked on flat curvature)
 };
@@ -36,7 +36,7 @@ struct BlobSnapConfig {
     BlobShapeConstraint shape = BlobShapeConstraint::FreeSpline;
 
     // Spline geometry & boundary stiffness
-    float max_spacing = 12.0f;            // Max arc-length spacing h_max between handles (search-space units: px or rectified mm)
+    float handle_spacing = 12.0f;         // Target arc-length spacing between spline handles (smaller = sharper corners, larger = stiffer/smoother)
     int min_control_points = 8;           // Minimum K for closed periodic cubic B-spline
     int max_control_points = 128;         // Safety cap on K
     SplineRedistributeMode redistribute_mode = SplineRedistributeMode::UniformPhaseLocked;

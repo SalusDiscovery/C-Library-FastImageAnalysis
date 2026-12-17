@@ -708,7 +708,7 @@ cfg &lt;- fia_opts(fia_snap_blob_from_seed)  <span class="cm"># Pre-filled optio
 tbl &lt;- fia_measure_regions(img, labels, features = feats, threads = 4L)</code></pre>
 
 <h3>Pure Image-Space Snap Tools &amp; Matrix Homographies</h3>
-<p>Snap tools (<code>fia_snap_blob_from_seed()</code>, <code>fia_snap_circle()</code>, <code>fia_snap_single_edge()</code>, <code>fia_snap_corridor_edges()</code>, <code>fia_snap_quad_edges()</code>) operate purely in pixel space with only <strong>4&ndash;5 physical knobs</strong> (<code>polarity</code>, <code>outward</code>, <code>max_radius</code>, <code>max_spacing</code>, <code>grad_sigma</code>) and automatic intensity normalization across <code>[0..1]</code>, 8-bit, and 16-bit images. For tilted/perspective targets, compute a plain <code>3&times;3</code> homography matrix once and compose with polymorphic <code>fia_apply_homography()</code>:</p>
+<p>Snap tools (<code>fia_snap_blob_from_seed()</code>, <code>fia_snap_circle()</code>, <code>fia_snap_single_edge()</code>, <code>fia_snap_corridor_edges()</code>, <code>fia_snap_quad_edges()</code>) operate purely in pixel space with only <strong>4&ndash;5 physical knobs</strong> (<code>polarity</code>, <code>outward</code>, <code>max_radius</code>, <code>handle_spacing</code>, <code>grad_sigma</code>) and automatic intensity normalization across <code>[0..1]</code>, 8-bit, and 16-bit images. For tilted/perspective targets, compute a plain <code>3&times;3</code> homography matrix once and compose with polymorphic <code>fia_apply_homography()</code>:</p>
 
 <pre><code><span class="cm"># 1. Compute 3x3 homography once from 4 quad corners [TL, TR, BL, BR]</span>
 quad &lt;- data.table(x = c(42, 232, 26, 248), y = c(32, 46, 174, 162))

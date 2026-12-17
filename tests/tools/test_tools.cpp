@@ -1214,7 +1214,7 @@ void testBlobSnapClosedSplinesAndTargetShapes() {
             }
         }
         BlobSnapConfig cfg;
-        cfg.max_spacing = 12.0f;
+        cfg.handle_spacing = 12.0f;
         cfg.polarity = EdgePolarity::StartLight;
         auto res = snapBlobFromSeed(img, {cx - 10.0f, cy + 8.0f}, cfg);
         EXPECT_TRUE(res.valid);
@@ -1265,7 +1265,7 @@ void testBlobSnapClosedSplinesAndTargetShapes() {
                           SplineRedistributeMode::CurvatureWeighted,
                           SplineRedistributeMode::MaxCurvatureAnchored}) {
             BlobSnapConfig cfg;
-            cfg.max_spacing = 12.0f;
+            cfg.handle_spacing = 12.0f;
             cfg.redistribute_mode = mode;
             cfg.curvature_weight = 0.85f;
             cfg.polarity = EdgePolarity::StartDark; // start on dark bead packet -> lighter tube lumen
@@ -1311,7 +1311,7 @@ void testBlobSnapClosedSplinesAndTargetShapes() {
         double area65 = 0.0;
         auto img65 = renderAnnularSector(220, 220, 110.0f, 135.0f, 34.0f, 82.0f, -122.5f, -57.5f, area65);
         BlobSnapConfig cfg;
-        cfg.max_spacing = 10.0f;
+        cfg.handle_spacing = 10.0f;
         cfg.polarity = EdgePolarity::StartLight;
         auto r65 = snapBlobFromSeed(img65, {110.0f, 135.0f - 58.0f}, cfg);
         EXPECT_TRUE(r65.valid);
@@ -1324,7 +1324,7 @@ void testBlobSnapClosedSplinesAndTargetShapes() {
         const fia::Point2f seed135 = {120.0f + 61.0f * std::cos(seed_th),
                                       145.0f + 61.0f * std::sin(seed_th)};
         BlobSnapConfig cfg135 = cfg;
-        cfg135.max_spacing = 11.0f;
+        cfg135.handle_spacing = 11.0f;
         cfg135.max_outer_iters = 28;
         auto r135 = snapBlobFromSeed(img135, seed135, cfg135);
         EXPECT_TRUE(r135.valid);
@@ -1355,7 +1355,7 @@ void testBlobSnapClosedSplinesAndTargetShapes() {
         const Homography3x3 H_out = Homography3x3::fromOutputToQuad(quad, 101, 101);
         auto warped = warpImageHomography(img, H_out, 101, 101);
         BlobSnapConfig cfg;
-        cfg.max_spacing = 10.0f;
+        cfg.handle_spacing = 10.0f;
         cfg.polarity = EdgePolarity::StartLight;
         auto rq = snapBlobFromSeed(warped, {50.0f, 50.0f}, cfg);
         EXPECT_TRUE(rq.valid);
@@ -1494,7 +1494,7 @@ void testBlobSnapClosedSplinesAndTargetShapes() {
         BlobSnapConfig scfg;
         scfg.outward = false;
         scfg.shape = BlobShapeConstraint::FreeSpline;
-        scfg.max_spacing = 12.0f;
+        scfg.handle_spacing = 12.0f;
         scfg.polarity = EdgePolarity::StartDark;
         auto h_res = snapBlobFromCircle(hole_img, {cx - 9.0f, cy + 7.0f}, 62.0f, scfg);
         EXPECT_TRUE(h_res.valid);
@@ -1523,7 +1523,7 @@ void testBlobSnapClosedSplinesAndTargetShapes() {
         s_in_cfg.outward = false;
         s_in_cfg.shape = BlobShapeConstraint::FreeSpline;
         s_in_cfg.redistribute_mode = SplineRedistributeMode::CurvatureWeighted;
-        s_in_cfg.max_spacing = 10.0f;
+        s_in_cfg.handle_spacing = 10.0f;
         s_in_cfg.polarity = EdgePolarity::StartDark;
         auto sec_res = snapBlobFromCircle(sec_img, {124.0f, 88.0f}, 64.0f, s_in_cfg);
         EXPECT_TRUE(sec_res.valid);

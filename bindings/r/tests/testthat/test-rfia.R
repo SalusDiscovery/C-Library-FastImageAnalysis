@@ -464,7 +464,7 @@ test_that("Composable Homography (plain 3x3 matrix + fia_apply_homography), dumb
   wf_p <- fia_workflow("perspective_snap") +
     fia_step("H",       fia_homography_from_quad(quad, out_w = 101L, out_h = 101L)) +
     fia_step("warped",  fia_apply_homography(input, H)) +
-    fia_step("blob",    fia_snap_blob_from_seed(warped, c(50, 50), polarity = "start_light", max_spacing = 10)) +
+    fia_step("blob",    fia_snap_blob_from_seed(warped, c(50, 50), polarity = "start_light", handle_spacing = 10)) +
     fia_step("raw_pts", fia_apply_homography(blob$contour_img, H))
   pres <- fia_run(wf_p, raw_img)
   expect_true(isTRUE(pres$blob$valid))
@@ -486,10 +486,10 @@ test_that("Composable Homography (plain 3x3 matrix + fia_apply_homography), dumb
   expect_equal(nrow(roi_mapped$points), 4L)
 
   # 2. fia_opts() pre-filled validated options list & typo check
-  opt <- fia_opts(fia_snap_blob_from_seed, use_interior_guard = FALSE, max_spacing = 10)
+  opt <- fia_opts(fia_snap_blob_from_seed, use_interior_guard = FALSE, handle_spacing = 10)
   expect_s3_class(opt, "fia_opts")
   expect_false(opt$use_interior_guard)
-  expect_equal(opt$max_spacing, 10)
+  expect_equal(opt$handle_spacing, 10)
   expect_error(fia_opts(fia_snap_blob_from_seed, bad_opt_name = 1), "Unknown option")
   # Top-level explicit knob overrides opts!
   b2 <- fia_snap_blob_from_seed(pres$warped, c(50, 50), polarity = "start_light", opts = opt)
@@ -987,7 +987,7 @@ test_that("fia_get_user_roi() live C++ Snap modes, defaults, r_call reproducibil
   sb <- rfia:::.fia_exec_snap_request(img, list(
     mode = "blob_seed", channel = "m",
     guess = list(kind = "point", x = 56, y = 64),
-    params = list(polarity = "start_light", max_radius = 60, max_spacing = 10, grad_sigma = 1.1)
+    params = list(polarity = "start_light", max_radius = 60, handle_spacing = 10, grad_sigma = 1.1)
   ))
   expect_true(isTRUE(sb$ok))
   expect_true(isTRUE(sb$valid))
@@ -1053,4 +1053,126 @@ test_that("fia_get_user_roi() live C++ Snap modes, defaults, r_call reproducibil
   expect_equal(attr(roi_reloaded, "snap")$guess$x, 57, tolerance = 1e-6)
 
   fia_release(img)
+})
+
+test_that("fia_image_table() shorthand parsing, replace/delete, grp sort order, natural sort & fia_get_user_files() caching", {
+  td <- tempfile("rfia_img_tbl_")
+  dir.create(file.path(td, "day1"), recursive = TRUE)
+  dir.create(file.path(td, "day2"), recursive = TRUE)
+  on.exit(unlink(td, recursive = TRUE), add = TRUE)
+
+  # Copy real sample PNGs with realistic messy filenames + non-image files + hidden files
+  src_png <- fia_example_image("cells")
+  files_to_make <- c(
+    "day1/Jaz *pump* Standard_10ng_img2.png",
+    "day1/Jaz *pump* Standard_10ng_img10.png",
+    "day1/Auto &standard& 5ng_img1.tif",
+    "day2/hand ^sample^ 100ng_img3.png",
+    "day2/hand_Standard_2ng_preview.png",
+    "day2/unknown_misc_img1.png",
+    "day1/notes.txt",
+    "day1/.DS_Store"
+  )
+  for (rel in files_to_make) {
+    fp <- file.path(td, rel)
+    if (grepl("\\.(png|tif)$", rel)) file.copy(src_png, fp) else writeLines("x", fp)
+  }
+
+  # 1. Core shorthand: grp alternation, negation + :lowercase, custom =>, regex :num, replace, delete, exclude, filters
+  dt <- fia_image_table(
+    dir = td,
+    grp = list(
+      method = "hand|auto|pump:lowercase",
+      type   = "standard|!standard:lowercase",
+      music  = "Jazz|!Jazz=>other",
+      conc   = "(\\d+)ng:num",
+      batch  = ":folder"
+    ),
+    replace = list(" " = "", Jaz = "Jazz"),
+    delete  = "*&^%",
+    filters = c("png", "tif"),
+    exclude = "_preview:lowercase"
+  )
+
+  # Should exclude notes.txt, .DS_Store, and *_preview.png -> 5 rows
+  expect_s3_class(dt, "data.table")
+  expect_equal(nrow(dt), 5L)
+  expect_equal(names(dt), c("folder", "filename", "method", "type", "music", "conc", "batch", "sample_id", "path"))
+
+  # Verify EXACT `grp` sort order: hand -> auto -> pump -> NA (NOT alphabetical auto -> hand -> pump!)
+  expect_equal(dt$method, c("hand", "auto", "pump", "pump", NA_character_))
+  # Within pump, natural sort puts img2 before img10!
+  expect_true(grepl("img2\\.png$", dt$filename[3L]))
+  expect_true(grepl("img10\\.png$", dt$filename[4L]))
+  # Verify negation + :lowercase + replace (Jaz -> Jazz) + numeric conc
+  expect_equal(dt$type, c("!standard", "standard", "standard", "standard", "!standard"))
+  expect_equal(dt$music, c("other", "other", "Jazz", "Jazz", "other"))
+  expect_true(is.numeric(dt$conc))
+  expect_equal(dt$conc, c(100, 5, 10, 10, NA_real_))
+  # Original filenames & paths must remain untouched and readable!
+  expect_true(all(file.exists(dt$path)))
+  expect_true(grepl("\\*pump\\*", dt$filename[3L]))
+
+  # 2. Custom relabel (=>), :word boundary, :desc, :factor, :drop, and drop_unmatched
+  dt2 <- fia_image_table(
+    dir = td,
+    grp = list(
+      method = "hand|auto|pump:lowercase,factor,drop",
+      type   = "standard|!standard=>sample:lowercase",
+      conc   = "(\\d+)ng:num,desc"
+    ),
+    filters = c("png", "tif"),
+    exclude = "_preview"
+  )
+  expect_equal(nrow(dt2), 4L) # dropped unknown_misc via :drop!
+  expect_true(is.ordered(dt2$method))
+  expect_equal(levels(dt2$method), c("hand", "auto", "pump"))
+  expect_equal(dt2$type[1L], "sample")
+
+  # Typo flag validation catches bad flags immediately
+  expect_error(fia_image_table(td, grp = list(m = "hand|auto:lowercse")), "Unknown grp option flag")
+
+  # 3. fia_get_user_files() live preview handler, cache write/read, and ZERO-popup fast paths!
+  prev <- rfia:::.fia_preview_user_files(list(
+    dir = td,
+    grp = list(
+      list(name = "method", rule = "hand|auto|pump:lowercase"),
+      list(name = "conc", rule = "(\\d+)ng:num")
+    ),
+    filters = "png, tif",
+    exclude = "_preview",
+    replace = list(list(from = " ", to = ""), list(from = "Jaz", to = "Jazz")),
+    delete = "*&^%",
+    recursive = TRUE, match_on = "filename", drop_unmatched = FALSE, natural_sort = TRUE
+  ))
+  expect_true(isTRUE(prev$ok))
+  expect_equal(prev$total_rows, 5L)
+  expect_equal(prev$na_count, 2L) # 1 NA in method + 1 NA in conc
+  expect_true(grepl("^fia_image_table\\(", prev$r_call))
+  # Generated r_call reproduces exact row count!
+  repro_dt <- eval(parse(text = prev$r_call))
+  expect_equal(nrow(repro_dt), 5L)
+
+  # Disk JSON cache fast-path (0 popups!)
+  cache_dir <- file.path(td, "files_cache")
+  cache_file <- file.path(cache_dir, "exp1_files.files.json")
+  spec_dt <- rfia:::.fia_eval_files_spec(rfia:::.fia_spec_from_ui_payload(list(
+    dir = td, grp = list(list(name = "method", rule = "hand|auto|pump:lowercase,factor")),
+    filters = "png, tif", exclude = "_preview"
+  )))
+  rfia:::.fia_write_files_cache(spec_dt, cache_file)
+  loaded_disk <- fia_get_user_files("exp1_files", dir = td, files_dir = cache_dir, force = FALSE)
+  expect_equal(nrow(loaded_disk), 5L)
+  expect_true(is.ordered(loaded_disk$method))
+  expect_equal(levels(loaded_disk$method), c("hand", "auto", "pump"))
+
+  # Workspace variable fast-path (0 popups even without disk cache!)
+  my_cached_files <- dt
+  loaded_ws <- fia_get_user_files("my_cached_files", dir = td, save = FALSE, force = FALSE)
+  expect_identical(loaded_ws, my_cached_files)
+
+  # Catalog registration
+  tools_dt <- fia_list_tools(all = TRUE)
+  expect_true("fia_image_table" %in% tools_dt$r_name)
+  expect_true("fia_get_user_files" %in% tools_dt$r_name)
 })

@@ -10,7 +10,7 @@ fia_snap_blob_from_circle(
   radius,
   outward = TRUE,
   polarity = "start_any",
-  max_spacing = 12,
+  handle_spacing = 12,
   grad_sigma = 1.1,
   opts = NULL
 )
@@ -26,7 +26,7 @@ fia_snap_blob_from_circle(
 
 \item{polarity}{Contrast polarity: \code{"start_any"}, \code{"start_light"}, or \code{"start_dark"}.}
 
-\item{max_spacing}{Control-point spacing / boundary smoothness in pixels (default \code{12}).}
+\item{handle_spacing}{Control-point spacing / boundary smoothness in pixels (default \code{12}).}
 
 \item{grad_sigma}{Edge smoothing Gaussian sigma in pixels (default \code{1.1}).}
 

@@ -218,6 +218,18 @@ Because building a workflow with `fia_workflow() + fia_step()` runs **zero image
   1. Single image or composed `fia_view()`
   2. **Live workflow tuning (`fia_inspect(wf, img)` or `fia_inspect(res)`):** Step Indexer (`0: input` → `N`), Datatype Tabs (`Images`, `Tables`, `JSON / Lists`, `ROIs / Overlays`, `Vectors`), **stacked cross-step overlays** (overlay any workflow ROIs, binary masks, and auto-colored Glasbey label images onto `0: input` or any step via compact cascading dropdowns with expandable `...` Color / Opacity / Label-IDs controls that update live on `Shift+Enter`!), and interactive widgets for every user-supplied atomic parameter (`num`, `int`, `lgl`, `enum`/`chr`, plus arithmetic/filter constants) with a **`This Step | All Steps`** toggle and a highlighted **`Run (Shift+Enter)`** button that re-runs ONLY affected downstream steps without blocking your R console! Retrieve tuned objects in R anytime via `fia_inspect_workflow()` / `fia_inspect_result()` (or click **Copy Workflow**).
   3. N-dimensional `data.table` (`fia_run_table()`) with auto-built dimension dropdowns + row stepper + adjacent ROI column toggles
+- **Image Folder Organizer & Interactive File Picker (`fia_image_table()` / `fia_get_user_files()`):** Turn any folder of experimental images into a filtered, grouped, and `grp`-ordered `data.table` ready for `fia_run_dt()` and `fia_inspect()`:
+  ```r
+  files_dt <- fia_get_user_files(
+    name    = "exp1_files",
+    dir     = "data/exp1",
+    grp     = list(method = "hand|auto|pump", type = "standard|!standard:lowercase"),
+    replace = list(" " = "", Jaz = "Jazz"),
+    delete  = "*&^%",
+    filters = c("png", "tif")
+  )
+  ```
+  `fia_get_user_files()` opens an RStudio folder browser + live table preview **only** when `exp1_files` isn't already in your workspace or cached in `rfia_files/` (or when `force = TRUE`), and lets you tweak rules, reorder `grp` sort priority, uncheck bad files, peek thumbnails, and **Copy R Call**!
 - **Interactive Workflow ROI Creator & Live C++ Snap Tuner (`fia_get_user_roi()`):** Drop `fia_step("roi", fia_get_user_roi(input, "well", type = "snap.circle", polarity = "start_light"))` directly into any workflow or `data.table` `fia_run_dt()` batch! Opens an HTML5 Canvas ROI Editor inside RStudio (sharing `fia_inspect()`'s histogram & display window controls) supporting manual shapes (`polygon`, `point`, `line`, `polyline`, `quad`, `rect`, `circle`, `ellipse`, `any`) AND all 11 live C++17 Snap tools (`type = "snap"` or guided `"snap.blob"`, `"snap.circle"`, `"snap.edge"`, `"snap.corridor"`, `"snap.quad"`, `"snap.rect"`, `"snap.parallelogram"`). Clicking a guess snaps live in C++ (~2–4 ms); dragging guess handles, clicking **Redefine Guess**, or tweaking any parameter / `opts<json>` updates the snapped ROI in real time, and **Copy R Call** copies the exact `fia_snap_*()` call for zero-UI automated workflows! Prompts **only** if no ROI is cached yet for `(sample_id, name)` or when `force = TRUE`, persisting per-sample JSON (plus snap provenance) to `<roi_dir>/<sample_id>/<name>.roi.json` (`fia_write_roi()` / `fia_read_roi()`).
 
 ---

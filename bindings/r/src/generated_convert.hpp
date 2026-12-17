@@ -332,13 +332,13 @@ inline fia::tools::BlobSnapConfig blob_snap_config_from_r(SEXP x) {
     fia::tools::BlobSnapConfig cfg;
     if (Rf_isNull(x)) return cfg;
     Rcpp::List opts = as_config_list(x);
-    static const std::set<std::string> kAllowed = {"outward", "shape", "max_spacing", "min_control_points", "max_control_points", "redistribute_mode", "curvature_weight", "samples_per_span", "init_mode", "min_radius", "max_radius", "polar_rays", "seed_sample_radius", "allow_offcenter_rescue", "grad_sigma", "input_mode", "polarity", "adaptive_noise", "noise_mult", "intensity_edge_frac", "min_edge_strength", "min_step_contrast", "intensity_step_frac", "outer_step_lo", "outer_step_hi", "edge_saturation", "min_uniformity", "smooth_sigma_steps", "step_v", "use_interior_guard", "interior_sigma_mult", "max_outer_iters", "polish_iters", "migration_bend_stiffness", "final_bend_stiffness", "msac_inlier_tol", "robust_mode", "robust_delta", "robust_power_p", "consistency_weighting"};
+    static const std::set<std::string> kAllowed = {"outward", "shape", "handle_spacing", "min_control_points", "max_control_points", "redistribute_mode", "curvature_weight", "samples_per_span", "init_mode", "min_radius", "max_radius", "polar_rays", "seed_sample_radius", "allow_offcenter_rescue", "grad_sigma", "input_mode", "polarity", "adaptive_noise", "noise_mult", "intensity_edge_frac", "min_edge_strength", "min_step_contrast", "intensity_step_frac", "outer_step_lo", "outer_step_hi", "edge_saturation", "min_uniformity", "smooth_sigma_steps", "step_v", "use_interior_guard", "interior_sigma_mult", "max_outer_iters", "polish_iters", "migration_bend_stiffness", "final_bend_stiffness", "msac_inlier_tol", "robust_mode", "robust_delta", "robust_power_p", "consistency_weighting"};
     validate_opt_keys(opts, kAllowed, "BlobSnapConfig");
     get_opt(opts, "outward", cfg.outward);
     if (opts.containsElementNamed("shape") && !Rf_isNull(opts["shape"])) {
         cfg.shape = blob_shape_constraint_from_string(Rcpp::as<std::string>(opts["shape"]));
     }
-    get_opt(opts, "max_spacing", cfg.max_spacing);
+    get_opt(opts, "handle_spacing", cfg.handle_spacing);
     get_opt(opts, "min_control_points", cfg.min_control_points);
     get_opt(opts, "max_control_points", cfg.max_control_points);
     if (opts.containsElementNamed("redistribute_mode") && !Rf_isNull(opts["redistribute_mode"])) {
@@ -393,7 +393,7 @@ inline Rcpp::List blob_snap_config_to_r(const fia::tools::BlobSnapConfig& v) {
     Rcpp::List out;
     out["outward"] = v.outward;
     out["shape"] = std::string(blob_shape_constraint_to_string(v.shape));
-    out["max_spacing"] = v.max_spacing;
+    out["handle_spacing"] = v.handle_spacing;
     out["min_control_points"] = v.min_control_points;
     out["max_control_points"] = v.max_control_points;
     out["redistribute_mode"] = std::string(spline_redistribute_mode_to_string(v.redistribute_mode));
@@ -439,7 +439,7 @@ inline Rcpp::List vec_blob_snap_config_to_dt(const std::vector<fia::tools::BlobS
     const R_xlen_t n = static_cast<R_xlen_t>(vec.size());
     Rcpp::LogicalVector col_outward(n);
     Rcpp::CharacterVector col_shape(n);
-    Rcpp::NumericVector col_max_spacing(n);
+    Rcpp::NumericVector col_handle_spacing(n);
     Rcpp::IntegerVector col_min_control_points(n);
     Rcpp::IntegerVector col_max_control_points(n);
     Rcpp::CharacterVector col_redistribute_mode(n);
@@ -480,7 +480,7 @@ inline Rcpp::List vec_blob_snap_config_to_dt(const std::vector<fia::tools::BlobS
     for (R_xlen_t i = 0; i < n; ++i) {
         col_outward[i] = vec[static_cast<size_t>(i)].outward ? 1 : 0;
         col_shape[i] = blob_shape_constraint_to_string(vec[static_cast<size_t>(i)].shape);
-        col_max_spacing[i] = static_cast<double>(vec[static_cast<size_t>(i)].max_spacing);
+        col_handle_spacing[i] = static_cast<double>(vec[static_cast<size_t>(i)].handle_spacing);
         col_min_control_points[i] = static_cast<int>(vec[static_cast<size_t>(i)].min_control_points);
         col_max_control_points[i] = static_cast<int>(vec[static_cast<size_t>(i)].max_control_points);
         col_redistribute_mode[i] = spline_redistribute_mode_to_string(vec[static_cast<size_t>(i)].redistribute_mode);
@@ -522,7 +522,7 @@ inline Rcpp::List vec_blob_snap_config_to_dt(const std::vector<fia::tools::BlobS
     Rcpp::List cols;
     cols["outward"] = col_outward;
     cols["shape"] = col_shape;
-    cols["max_spacing"] = col_max_spacing;
+    cols["handle_spacing"] = col_handle_spacing;
     cols["min_control_points"] = col_min_control_points;
     cols["max_control_points"] = col_max_control_points;
     cols["redistribute_mode"] = col_redistribute_mode;
