@@ -36,14 +36,14 @@ SEXP fia_downsample_area(SEXP src, int factor) {
 }
 
 // [[Rcpp::export]]
-double fia_compute_laplacian_variance(SEXP img, SEXP roi = R_NilValue) {
+double fia_measure_sharpness(SEXP img, SEXP roi = R_NilValue) {
     auto _b_img = fia_r::borrow_image_f32(img, "img");
     auto _res = fia::tools::computeLaplacianVariance(_b_img.ref(), fia_r::rect_from_r(roi));
     return _res;
 }
 
 // [[Rcpp::export]]
-double fia_compute_saturation_fraction(SEXP img, double thresh = 252.0, SEXP roi = R_NilValue) {
+double fia_measure_saturation(SEXP img, double thresh = 252.0, SEXP roi = R_NilValue) {
     auto _b_img = fia_r::borrow_image_f32(img, "img");
     auto _res = fia::tools::computeSaturationFraction(_b_img.ref(), static_cast<float>(thresh), fia_r::rect_from_r(roi));
     return _res;
@@ -106,42 +106,42 @@ Rcpp::List fia_snap_corridor_edges_in_patch(SEXP patch, double u_span, double v_
 }
 
 // [[Rcpp::export]]
-SEXP fia_box_filter(SEXP img, int kernel_w, int kernel_h) {
+SEXP fia_filter_box(SEXP img, int kernel_w, int kernel_h) {
     auto _b_img = fia_r::borrow_image_f32(img, "img");
     auto _res = fia::tools::boxFilter(_b_img.ref(), kernel_w, kernel_h);
     return fia_r::wrap_fia_image_f32(std::move(_res), "m");
 }
 
 // [[Rcpp::export]]
-SEXP fia_stripe_matched_filter(SEXP img, int stripe_width, int stripe_height, bool dark_stripe = true) {
+SEXP fia_filter_stripe_matched(SEXP img, int stripe_width, int stripe_height, bool dark_stripe = true) {
     auto _b_img = fia_r::borrow_image_f32(img, "img");
     auto _res = fia::tools::stripeMatchedFilter(_b_img.ref(), stripe_width, stripe_height, dark_stripe);
     return fia_r::wrap_fia_image_f32(std::move(_res), "m");
 }
 
 // [[Rcpp::export]]
-SEXP fia_gaussian_blur_2d(SEXP img, double sigma_x, double sigma_y = -1.0, int radius_x = 0, int radius_y = 0) {
+SEXP fia_filter_gaussian(SEXP img, double sigma_x, double sigma_y = -1.0, int radius_x = 0, int radius_y = 0) {
     auto _b_img = fia_r::borrow_image_f32(img, "img");
     auto _res = fia::tools::gaussianBlur2D(_b_img.ref(), static_cast<float>(sigma_x), static_cast<float>(sigma_y), radius_x, radius_y);
     return fia_r::wrap_fia_image_f32(std::move(_res), "m");
 }
 
 // [[Rcpp::export]]
-SEXP fia_fast_gaussian_blur_2d(SEXP img, double sigma_x, double sigma_y = -1.0) {
+SEXP fia_filter_gaussian_fast(SEXP img, double sigma_x, double sigma_y = -1.0) {
     auto _b_img = fia_r::borrow_image_f32(img, "img");
     auto _res = fia::tools::fastGaussianBlur2D(_b_img.ref(), static_cast<float>(sigma_x), static_cast<float>(sigma_y));
     return fia_r::wrap_fia_image_f32(std::move(_res), "m");
 }
 
 // [[Rcpp::export]]
-Rcpp::List fia_find_local_maxima_2d(SEXP img, int min_spacing, double min_value = 0.0, int border_margin = 0) {
+Rcpp::List fia_filter_local_maxima(SEXP img, int min_spacing, double min_value = 0.0, int border_margin = 0) {
     auto _b_img = fia_r::borrow_image_f32(img, "img");
     auto _res = fia::tools::findLocalMaxima2D(_b_img.ref(), min_spacing, static_cast<float>(min_value), border_margin);
     return fia_r::vec_peak_2d_to_dt(_res);
 }
 
 // [[Rcpp::export]]
-double fia_compute_otsu_threshold(SEXP img, double min_val = 0.0, double max_val = 255.0, int bins = 256) {
+double fia_thresh_otsu_value(SEXP img, double min_val = 0.0, double max_val = 255.0, int bins = 256) {
     auto _b_img = fia_r::borrow_image_f32(img, "img");
     auto _res = fia::tools::computeOtsuThreshold(_b_img.ref(), static_cast<float>(min_val), static_cast<float>(max_val), bins);
     return _res;
@@ -162,7 +162,7 @@ Rcpp::List fia_find_connected_regions(SEXP img, double threshold, int min_area =
 }
 
 // [[Rcpp::export]]
-Rcpp::List fia_detect_dark_ridges_multi_scale(SEXP img, SEXP sigmas, double min_response = 6.0, int max_candidates = 64, SEXP flank_brightness_img = R_NilValue, double min_flank_brightness = 0.0) {
+Rcpp::List fia_filter_dark_ridges(SEXP img, SEXP sigmas, double min_response = 6.0, int max_candidates = 64, SEXP flank_brightness_img = R_NilValue, double min_flank_brightness = 0.0) {
     auto _b_img = fia_r::borrow_image_f32(img, "img");
     std::unique_ptr<fia_r::ImageF32Borrow> _b_flank_brightness_img;
     if (!Rf_isNull(flank_brightness_img)) _b_flank_brightness_img = std::make_unique<fia_r::ImageF32Borrow>(fia_r::borrow_image_f32(flank_brightness_img, "flank_brightness_img"));
@@ -171,7 +171,7 @@ Rcpp::List fia_detect_dark_ridges_multi_scale(SEXP img, SEXP sigmas, double min_
 }
 
 // [[Rcpp::export]]
-SEXP fia_compute_gradient_field_2d(SEXP img, double sigma = 1.1, SEXP roi = R_NilValue) {
+SEXP fia_filter_gradient(SEXP img, double sigma = 1.1, SEXP roi = R_NilValue) {
     auto _b_img = fia_r::borrow_image_f32(img, "img");
     auto _res = fia::tools::computeGradientField2D(_b_img.ref(), static_cast<float>(sigma), fia_r::rect_from_r(roi));
     return fia_r::wrap_raw_handle<fia::tools::GradientField2D>(std::move(_res), "fia_grad_field");
@@ -222,419 +222,259 @@ Rcpp::List fia_fit_robust_line_x_of_y(SEXP pts, double mad_thresh = 2.5) {
 }
 
 // [[Rcpp::export]]
-Rcpp::NumericVector fia_resample_linear_1d(SEXP src, int target_len) {
+Rcpp::NumericVector fia_signal_resample(SEXP src, int target_len) {
     auto _res = fia::tools::resampleLinear1D(fia_r::vec_f32_from_r(src), target_len);
     return fia_r::vec_f32_to_r(_res);
 }
 
 // [[Rcpp::export]]
-SEXP fia_threshold_mask(SEXP img, double thresh, bool invert = false) {
+SEXP fia_thresh_fixed(SEXP img, double thresh, bool invert = false) {
     auto _b_img = fia_r::borrow_image_f32(img, "img");
     auto _res = fia::tools::thresholdMask(_b_img.ref(), static_cast<float>(thresh), invert);
     return fia_r::wrap_fia_mask(std::move(_res));
 }
 
 // [[Rcpp::export]]
-SEXP fia_threshold_band_mask(SEXP img, double lo, double hi, bool invert = false) {
+SEXP fia_thresh_band(SEXP img, double lo, double hi, bool invert = false) {
     auto _b_img = fia_r::borrow_image_f32(img, "img");
     auto _res = fia::tools::thresholdBandMask(_b_img.ref(), static_cast<float>(lo), static_cast<float>(hi), invert);
     return fia_r::wrap_fia_mask(std::move(_res));
 }
 
 // [[Rcpp::export]]
-SEXP fia_threshold_otsu_mask(SEXP img, bool invert = false, double min_val = 0.0, double max_val = 255.0, int bins = 256) {
+SEXP fia_thresh_otsu(SEXP img, bool invert = false, double min_val = 0.0, double max_val = 255.0, int bins = 256) {
     auto _b_img = fia_r::borrow_image_f32(img, "img");
     auto _res = fia::tools::thresholdOtsuMask(_b_img.ref(), invert, static_cast<float>(min_val), static_cast<float>(max_val), bins);
     return fia_r::wrap_fia_mask(std::move(_res));
 }
 
 // [[Rcpp::export]]
-SEXP fia_adaptive_threshold_mask(SEXP img, int window_radius = 15, double offset = 0.0, bool gaussian = false, bool invert = false) {
+SEXP fia_thresh_adaptive(SEXP img, int window_radius = 15, double offset = 0.0, bool gaussian = false, bool invert = false) {
     auto _b_img = fia_r::borrow_image_f32(img, "img");
     auto _res = fia::tools::adaptiveThresholdMask(_b_img.ref(), window_radius, static_cast<float>(offset), gaussian, invert);
     return fia_r::wrap_fia_mask(std::move(_res));
 }
 
 // [[Rcpp::export]]
-SEXP fia_hysteresis_threshold_mask(SEXP img, double low_thresh, double high_thresh, bool eight_connected = true) {
+SEXP fia_thresh_hysteresis(SEXP img, double low_thresh, double high_thresh, bool eight_connected = true) {
     auto _b_img = fia_r::borrow_image_f32(img, "img");
     auto _res = fia::tools::hysteresisThresholdMask(_b_img.ref(), static_cast<float>(low_thresh), static_cast<float>(high_thresh), eight_connected);
     return fia_r::wrap_fia_mask(std::move(_res));
 }
 
 // [[Rcpp::export]]
-SEXP fia_erode_mask(SEXP mask, int radius = 1, std::string shape = "disk") {
-    auto _res = fia::tools::erodeMask(fia_r::deref_raw_handle<fia::MaskU8>(mask, "fia_mask"), radius, fia_r::struct_elem_shape_from_string(shape));
-    return fia_r::wrap_fia_mask(std::move(_res));
-}
-
-// [[Rcpp::export]]
-SEXP fia_dilate_mask(SEXP mask, int radius = 1, std::string shape = "disk") {
-    auto _res = fia::tools::dilateMask(fia_r::deref_raw_handle<fia::MaskU8>(mask, "fia_mask"), radius, fia_r::struct_elem_shape_from_string(shape));
-    return fia_r::wrap_fia_mask(std::move(_res));
-}
-
-// [[Rcpp::export]]
-SEXP fia_morph_open_mask(SEXP mask, int radius = 1, std::string shape = "disk") {
-    auto _res = fia::tools::morphOpenMask(fia_r::deref_raw_handle<fia::MaskU8>(mask, "fia_mask"), radius, fia_r::struct_elem_shape_from_string(shape));
-    return fia_r::wrap_fia_mask(std::move(_res));
-}
-
-// [[Rcpp::export]]
-SEXP fia_morph_close_mask(SEXP mask, int radius = 1, std::string shape = "disk") {
-    auto _res = fia::tools::morphCloseMask(fia_r::deref_raw_handle<fia::MaskU8>(mask, "fia_mask"), radius, fia_r::struct_elem_shape_from_string(shape));
-    return fia_r::wrap_fia_mask(std::move(_res));
-}
-
-// [[Rcpp::export]]
-SEXP fia_morph_gradient_mask(SEXP mask, int radius = 1, std::string shape = "disk") {
-    auto _res = fia::tools::morphGradientMask(fia_r::deref_raw_handle<fia::MaskU8>(mask, "fia_mask"), radius, fia_r::struct_elem_shape_from_string(shape));
-    return fia_r::wrap_fia_mask(std::move(_res));
-}
-
-// [[Rcpp::export]]
-SEXP fia_top_hat_mask(SEXP mask, int radius = 3, std::string shape = "disk") {
-    auto _res = fia::tools::topHatMask(fia_r::deref_raw_handle<fia::MaskU8>(mask, "fia_mask"), radius, fia_r::struct_elem_shape_from_string(shape));
-    return fia_r::wrap_fia_mask(std::move(_res));
-}
-
-// [[Rcpp::export]]
-SEXP fia_black_hat_mask(SEXP mask, int radius = 3, std::string shape = "disk") {
-    auto _res = fia::tools::blackHatMask(fia_r::deref_raw_handle<fia::MaskU8>(mask, "fia_mask"), radius, fia_r::struct_elem_shape_from_string(shape));
-    return fia_r::wrap_fia_mask(std::move(_res));
-}
-
-// [[Rcpp::export]]
-SEXP fia_fill_holes_mask(SEXP mask) {
-    auto _res = fia::tools::fillHolesMask(fia_r::deref_raw_handle<fia::MaskU8>(mask, "fia_mask"));
-    return fia_r::wrap_fia_mask(std::move(_res));
-}
-
-// [[Rcpp::export]]
-SEXP fia_clear_border_mask(SEXP mask, bool eight_connected = true) {
-    auto _res = fia::tools::clearBorderMask(fia_r::deref_raw_handle<fia::MaskU8>(mask, "fia_mask"), eight_connected);
-    return fia_r::wrap_fia_mask(std::move(_res));
-}
-
-// [[Rcpp::export]]
-SEXP fia_remove_small_objects_mask(SEXP mask, int min_area = 20, bool eight_connected = true) {
-    auto _res = fia::tools::removeSmallObjectsMask(fia_r::deref_raw_handle<fia::MaskU8>(mask, "fia_mask"), min_area, eight_connected);
-    return fia_r::wrap_fia_mask(std::move(_res));
-}
-
-// [[Rcpp::export]]
-SEXP fia_remove_small_holes_mask(SEXP mask, int max_hole_area = 20) {
-    auto _res = fia::tools::removeSmallHolesMask(fia_r::deref_raw_handle<fia::MaskU8>(mask, "fia_mask"), max_hole_area);
-    return fia_r::wrap_fia_mask(std::move(_res));
-}
-
-// [[Rcpp::export]]
-SEXP fia_mask_and(SEXP a, SEXP b) {
-    auto _res = fia::tools::maskAnd(fia_r::deref_raw_handle<fia::MaskU8>(a, "fia_mask"), fia_r::deref_raw_handle<fia::MaskU8>(b, "fia_mask"));
-    return fia_r::wrap_fia_mask(std::move(_res));
-}
-
-// [[Rcpp::export]]
-SEXP fia_mask_or(SEXP a, SEXP b) {
-    auto _res = fia::tools::maskOr(fia_r::deref_raw_handle<fia::MaskU8>(a, "fia_mask"), fia_r::deref_raw_handle<fia::MaskU8>(b, "fia_mask"));
-    return fia_r::wrap_fia_mask(std::move(_res));
-}
-
-// [[Rcpp::export]]
-SEXP fia_mask_xor(SEXP a, SEXP b) {
-    auto _res = fia::tools::maskXor(fia_r::deref_raw_handle<fia::MaskU8>(a, "fia_mask"), fia_r::deref_raw_handle<fia::MaskU8>(b, "fia_mask"));
-    return fia_r::wrap_fia_mask(std::move(_res));
-}
-
-// [[Rcpp::export]]
-SEXP fia_mask_not(SEXP mask) {
-    auto _res = fia::tools::maskNot(fia_r::deref_raw_handle<fia::MaskU8>(mask, "fia_mask"));
-    return fia_r::wrap_fia_mask(std::move(_res));
-}
-
-// [[Rcpp::export]]
-SEXP fia_distance_transform_mask(SEXP mask) {
-    auto _res = fia::tools::distanceTransformMask(fia_r::deref_raw_handle<fia::MaskU8>(mask, "fia_mask"));
-    return fia_r::wrap_fia_image_f32(std::move(_res), "m");
-}
-
-// [[Rcpp::export]]
-SEXP fia_watershed_distance_labels(SEXP mask, int min_peak_distance = 5, double min_peak_height = 2.0, bool eight_connected = true) {
-    auto _res = fia::tools::watershedDistanceLabels(fia_r::deref_raw_handle<fia::MaskU8>(mask, "fia_mask"), min_peak_distance, static_cast<float>(min_peak_height), eight_connected);
-    return fia_r::wrap_fia_labels(std::move(_res));
-}
-
-// [[Rcpp::export]]
-SEXP fia_watershed_seeded_labels(SEXP mask, SEXP seeds, SEXP elevation = R_NilValue, bool invert_elevation = true, bool eight_connected = true) {
-    std::unique_ptr<fia_r::ImageF32Borrow> _b_elevation;
-    if (!Rf_isNull(elevation)) _b_elevation = std::make_unique<fia_r::ImageF32Borrow>(fia_r::borrow_image_f32(elevation, "elevation"));
-    auto _res = fia::tools::watershedSeededLabels(fia_r::deref_raw_handle<fia::MaskU8>(mask, "fia_mask"), fia_r::deref_raw_handle<fia::LabelImageI32>(seeds, "fia_labels"), (_b_elevation ? &_b_elevation->ref() : nullptr), invert_elevation, eight_connected);
-    return fia_r::wrap_fia_labels(std::move(_res));
-}
-
-// [[Rcpp::export]]
-SEXP fia_label_connected_components(SEXP mask, bool eight_connected = true, int min_area = 1) {
-    auto _res = fia::tools::labelConnectedComponents(fia_r::deref_raw_handle<fia::MaskU8>(mask, "fia_mask"), eight_connected, min_area);
-    return fia_r::wrap_fia_labels(std::move(_res));
-}
-
-// [[Rcpp::export]]
-SEXP fia_filter_labels(SEXP labels, SEXP keep_ids, bool relabel = false) {
-    auto _res = fia::tools::filterLabels(fia_r::deref_raw_handle<fia::LabelImageI32>(labels, "fia_labels"), fia_r::vec_int_from_r(keep_ids), relabel);
-    return fia_r::wrap_fia_labels(std::move(_res));
-}
-
-// [[Rcpp::export]]
-SEXP fia_relabel_sequential(SEXP labels) {
-    auto _res = fia::tools::relabelSequential(fia_r::deref_raw_handle<fia::LabelImageI32>(labels, "fia_labels"));
-    return fia_r::wrap_fia_labels(std::move(_res));
-}
-
-// [[Rcpp::export]]
-SEXP fia_dilate_labels(SEXP labels, int radius = 1, SEXP restrict_mask = R_NilValue) {
-    auto _res = fia::tools::dilateLabels(fia_r::deref_raw_handle<fia::LabelImageI32>(labels, "fia_labels"), radius, fia_r::opt_mask_ptr(restrict_mask));
-    return fia_r::wrap_fia_labels(std::move(_res));
-}
-
-// [[Rcpp::export]]
-SEXP fia_labels_to_mask(SEXP labels, int label_id = 0) {
-    auto _res = fia::tools::labelsToMask(fia_r::deref_raw_handle<fia::LabelImageI32>(labels, "fia_labels"), label_id);
-    return fia_r::wrap_fia_mask(std::move(_res));
-}
-
-// [[Rcpp::export]]
-Rcpp::List fia_labels_to_rois(SEXP labels, bool simplify = true) {
-    auto _res = fia::tools::labelsToRois(fia_r::deref_raw_handle<fia::LabelImageI32>(labels, "fia_labels"), simplify);
-    return fia_r::rois_to_r(_res);
-}
-
-// [[Rcpp::export]]
-Rcpp::NumericVector fia_extract_masked_pixels(SEXP img, SEXP labels, int label_id = 0) {
-    auto _b_img = fia_r::borrow_image_f32(img, "img");
-    auto _res = fia::tools::extractMaskedPixels(_b_img.ref(), fia_r::deref_raw_handle<fia::LabelImageI32>(labels, "fia_labels"), label_id);
-    return fia_r::vec_f32_to_r(_res);
-}
-
-// [[Rcpp::export]]
-Rcpp::NumericVector fia_extract_mask_pixels(SEXP img, SEXP mask) {
-    auto _b_img = fia_r::borrow_image_f32(img, "img");
-    auto _res = fia::tools::extractMaskPixels(_b_img.ref(), fia_r::deref_raw_handle<fia::MaskU8>(mask, "fia_mask"));
-    return fia_r::vec_f32_to_r(_res);
-}
-
-// [[Rcpp::export]]
-Rcpp::List fia_extract_line_profile(SEXP img, SEXP p1, SEXP p2, double band_width = 1.0, std::string agg = "mean", double quantile = 0.5, int num_samples = 0) {
+Rcpp::List fia_signal_profile(SEXP img, SEXP p1, SEXP p2, double band_width = 1.0, std::string agg = "mean", double quantile = 0.5, int num_samples = 0) {
     auto _b_img = fia_r::borrow_image_f32(img, "img");
     auto _res = fia::tools::extractLineProfile(_b_img.ref(), fia_r::point2f_from_r(p1), fia_r::point2f_from_r(p2), static_cast<float>(band_width), fia_r::profile_agg_from_string(agg), static_cast<float>(quantile), num_samples);
     return fia_r::line_profile_result_to_r(_res);
 }
 
 // [[Rcpp::export]]
-Rcpp::NumericVector fia_roll_gaussian_1d(SEXP x, double w) {
+Rcpp::NumericVector fia_signal_roll_gaussian(SEXP x, double w) {
     auto _res = fia::tools::rollGaussian1D(fia_r::vec_f32_from_r(x), static_cast<float>(w));
     return fia_r::vec_f32_to_r(_res);
 }
 
 // [[Rcpp::export]]
-Rcpp::NumericVector fia_rolling_median_1d(SEXP x, int window_size) {
+Rcpp::NumericVector fia_signal_roll_median(SEXP x, int window_size) {
     auto _res = fia::tools::rollingMedian1D(fia_r::vec_f32_from_r(x), window_size);
     return fia_r::vec_f32_to_r(_res);
 }
 
 // [[Rcpp::export]]
-Rcpp::NumericVector fia_suppress_noise(SEXP x, int median_window = 1, double noise_level = 1.0, double suppression_factor = 1.0) {
+Rcpp::NumericVector fia_signal_suppress_noise(SEXP x, int median_window = 1, double noise_level = 1.0, double suppression_factor = 1.0) {
     auto _res = fia::tools::suppressNoise(fia_r::vec_f32_from_r(x), median_window, static_cast<float>(noise_level), static_cast<float>(suppression_factor));
     return fia_r::vec_f32_to_r(_res);
 }
 
 // [[Rcpp::export]]
-Rcpp::NumericVector fia_suppress_noise2(SEXP x, int median_window = 1, double noise_level = 1.0, double suppression_factor = 1.0) {
+Rcpp::NumericVector fia_signal_suppress_noise2(SEXP x, int median_window = 1, double noise_level = 1.0, double suppression_factor = 1.0) {
     auto _res = fia::tools::suppressNoise2(fia_r::vec_f32_from_r(x), median_window, static_cast<float>(noise_level), static_cast<float>(suppression_factor));
     return fia_r::vec_f32_to_r(_res);
 }
 
 // [[Rcpp::export]]
-Rcpp::List fia_baseline_als(SEXP x, double lambda, double p = 0.002, int max_iter = 30, double presmooth_w = 0.0, double postsmooth_w = 0.0) {
+Rcpp::List fia_signal_baseline_als(SEXP x, double lambda, double p = 0.002, int max_iter = 30, double presmooth_w = 0.0, double postsmooth_w = 0.0) {
     auto _res = fia::tools::baselineALS(fia_r::vec_f32_from_r(x), lambda, p, max_iter, static_cast<float>(presmooth_w), static_cast<float>(postsmooth_w));
     return fia_r::baseline_als_result_to_r(_res);
 }
 
 // [[Rcpp::export]]
-Rcpp::List fia_refine_peak_parabolic_1d(SEXP y, int peak_idx) {
+Rcpp::List fia_signal_refine_peak(SEXP y, int peak_idx) {
     auto _res = fia::tools::refinePeakParabolic1D(fia_r::vec_f32_from_r(y), peak_idx);
     return fia_r::subpixel_peak_1d_to_r(_res);
 }
 
 // [[Rcpp::export]]
-Rcpp::List fia_find_max_peak_in_window_1d(SEXP y, int idx_start, int idx_end) {
+Rcpp::List fia_signal_max_peak_in_window(SEXP y, int idx_start, int idx_end) {
     auto _res = fia::tools::findMaxPeakInWindow1D(fia_r::vec_f32_from_r(y), idx_start, idx_end);
     return fia_r::subpixel_peak_1d_to_r(_res);
 }
 
 // [[Rcpp::export]]
-double fia_trapezoid_auc(SEXP x, SEXP y, int idx_start, int idx_end) {
+double fia_signal_auc(SEXP x, SEXP y, int idx_start, int idx_end) {
     auto _res = fia::tools::trapezoidAUC(fia_r::vec_f32_from_r(x), fia_r::vec_f32_from_r(y), idx_start, idx_end);
     return _res;
 }
 
 // [[Rcpp::export]]
-Rcpp::NumericVector fia_compute_ranks(SEXP x) {
+Rcpp::NumericVector fia_signal_ranks(SEXP x) {
     auto _res = fia::tools::computeRanks(fia_r::vec_f32_from_r(x));
     return fia_r::vec_f32_to_r(_res);
 }
 
 // [[Rcpp::export]]
-Rcpp::NumericVector fia_normalize_min_max(SEXP x) {
+Rcpp::NumericVector fia_signal_normalize(SEXP x) {
     auto _res = fia::tools::normalizeMinMax(fia_r::vec_f32_from_r(x));
     return fia_r::vec_f32_to_r(_res);
 }
 
 // [[Rcpp::export]]
-Rcpp::List fia_med_mad(SEXP x) {
+Rcpp::List fia_signal_med_mad(SEXP x) {
     auto _res = fia::tools::medMAD(fia_r::vec_f32_from_r(x));
     return fia_r::med_mad_result_to_r(_res);
 }
 
 // [[Rcpp::export]]
-double fia_quantile_mean(SEXP x, double q_lo = 0.5, double q_hi = 1.0) {
+double fia_signal_quantile_mean(SEXP x, double q_lo = 0.5, double q_hi = 1.0) {
     auto _res = fia::tools::quantileMean(fia_r::vec_f32_from_r(x), static_cast<float>(q_lo), static_cast<float>(q_hi));
     return _res;
 }
 
 // [[Rcpp::export]]
-double fia_quantile_median(SEXP x, double q_lo = 0.5, double q_hi = 1.0) {
+double fia_signal_quantile_median(SEXP x, double q_lo = 0.5, double q_hi = 1.0) {
     auto _res = fia::tools::quantileMedian(fia_r::vec_f32_from_r(x), static_cast<float>(q_lo), static_cast<float>(q_hi));
     return _res;
 }
 
 // [[Rcpp::export]]
-double fia_weighted_quantile(SEXP x, SEXP weights, double q = 0.5) {
+double fia_signal_weighted_quantile(SEXP x, SEXP weights, double q = 0.5) {
     auto _res = fia::tools::weightedQuantile(fia_r::vec_f32_from_r(x), fia_r::vec_f32_from_r(weights), static_cast<float>(q));
     return _res;
 }
 
 // [[Rcpp::export]]
-double fia_estimate_background_mad(SEXP x, int n_mad = 5, int n_range = 7) {
+double fia_signal_bg_mad(SEXP x, int n_mad = 5, int n_range = 7) {
     auto _res = fia::tools::estimateBackgroundMAD(fia_r::vec_f32_from_r(x), n_mad, n_range);
     return _res;
 }
 
 // [[Rcpp::export]]
-double fia_get_weighted_bg(SEXP x, SEXP opts = R_NilValue) {
+double fia_signal_weighted_bg(SEXP x, SEXP opts = R_NilValue) {
     auto _res = fia::tools::getWeightedBG(fia_r::vec_f32_from_r(x), fia_r::weighted_bg_options_from_r(opts));
     return _res;
 }
 
 // [[Rcpp::export]]
-Rcpp::List fia_weighted_mean_subtraction(SEXP x, double width, double pow_base = 2.0, bool reflect = true, SEXP custom_weights = R_NilValue) {
+Rcpp::List fia_signal_baseline_wms(SEXP x, double width, double pow_base = 2.0, bool reflect = true, SEXP custom_weights = R_NilValue) {
     auto _res = fia::tools::weightedMeanSubtraction(fia_r::vec_f32_from_r(x), static_cast<float>(width), static_cast<float>(pow_base), reflect, fia_r::vec_f32_from_r(custom_weights));
     return fia_r::weighted_mean_sub_result_to_r(_res);
 }
 
 // [[Rcpp::export]]
-Rcpp::NumericVector fia_rolling_mean_1d(SEXP x, int window_size, std::string align = "center") {
+Rcpp::NumericVector fia_signal_roll_mean(SEXP x, int window_size, std::string align = "center") {
     auto _res = fia::tools::rollingMean1D(fia_r::vec_f32_from_r(x), window_size, fia_r::roll_align_from_string(align));
     return fia_r::vec_f32_to_r(_res);
 }
 
 // [[Rcpp::export]]
-Rcpp::NumericVector fia_rolling_min_1d(SEXP x, int window_size, std::string align = "center") {
+Rcpp::NumericVector fia_signal_roll_min(SEXP x, int window_size, std::string align = "center") {
     auto _res = fia::tools::rollingMin1D(fia_r::vec_f32_from_r(x), window_size, fia_r::roll_align_from_string(align));
     return fia_r::vec_f32_to_r(_res);
 }
 
 // [[Rcpp::export]]
-Rcpp::NumericVector fia_rolling_max_1d(SEXP x, int window_size, std::string align = "center") {
+Rcpp::NumericVector fia_signal_roll_max(SEXP x, int window_size, std::string align = "center") {
     auto _res = fia::tools::rollingMax1D(fia_r::vec_f32_from_r(x), window_size, fia_r::roll_align_from_string(align));
     return fia_r::vec_f32_to_r(_res);
 }
 
 // [[Rcpp::export]]
-Rcpp::NumericVector fia_rolling_sd_1d(SEXP x, int window_size, std::string align = "center") {
+Rcpp::NumericVector fia_signal_roll_sd(SEXP x, int window_size, std::string align = "center") {
     auto _res = fia::tools::rollingSD1D(fia_r::vec_f32_from_r(x), window_size, fia_r::roll_align_from_string(align));
     return fia_r::vec_f32_to_r(_res);
 }
 
 // [[Rcpp::export]]
-Rcpp::NumericVector fia_rolling_rank_1d(SEXP x, int window_size, std::string align = "center") {
+Rcpp::NumericVector fia_signal_roll_rank(SEXP x, int window_size, std::string align = "center") {
     auto _res = fia::tools::rollingRank1D(fia_r::vec_f32_from_r(x), window_size, fia_r::roll_align_from_string(align));
     return fia_r::vec_f32_to_r(_res);
 }
 
 // [[Rcpp::export]]
-Rcpp::NumericVector fia_derivative_1d(SEXP y, SEXP x = R_NilValue) {
+Rcpp::NumericVector fia_signal_derivative(SEXP y, SEXP x = R_NilValue) {
     auto _res = fia::tools::derivative1D(fia_r::vec_f32_from_r(y), fia_r::vec_f32_from_r(x));
     return fia_r::vec_f32_to_r(_res);
 }
 
 // [[Rcpp::export]]
-double fia_auc_diff(SEXP y, int idx_start, int idx_end) {
+double fia_signal_auc_diff(SEXP y, int idx_start, int idx_end) {
     auto _res = fia::tools::aucDiff(fia_r::vec_f32_from_r(y), idx_start, idx_end);
     return _res;
 }
 
 // [[Rcpp::export]]
-Rcpp::NumericVector fia_rolling_auc_diff(SEXP y, int window_size = 8) {
+Rcpp::NumericVector fia_signal_roll_auc_diff(SEXP y, int window_size = 8) {
     auto _res = fia::tools::rollingAUCDiff(fia_r::vec_f32_from_r(y), window_size);
     return fia_r::vec_f32_to_r(_res);
 }
 
 // [[Rcpp::export]]
-Rcpp::List fia_find_peaks_1d(SEXP x, SEXP y, int neigh_lim = 5, double min_h = 0.1, bool min_h_rel = true, bool valleys = false) {
+Rcpp::List fia_signal_peaks(SEXP x, SEXP y, int neigh_lim = 5, double min_h = 0.1, bool min_h_rel = true, bool valleys = false) {
     auto _res = fia::tools::findPeaks1D(fia_r::vec_f32_from_r(x), fia_r::vec_f32_from_r(y), neigh_lim, static_cast<float>(min_h), min_h_rel, valleys);
     return fia_r::vec_peak_1d_to_dt(_res);
 }
 
 // [[Rcpp::export]]
-Rcpp::List fia_calculate_peak_aucs(SEXP x, SEXP y, int peak_neigh_lim = 5, int valley_neigh_lim = 5, double min_h = 0.1, bool min_h_rel = true, bool interpolate_bounds = true) {
+Rcpp::List fia_signal_peak_aucs(SEXP x, SEXP y, int peak_neigh_lim = 5, int valley_neigh_lim = 5, double min_h = 0.1, bool min_h_rel = true, bool interpolate_bounds = true) {
     auto _res = fia::tools::calculatePeakAUCs(fia_r::vec_f32_from_r(x), fia_r::vec_f32_from_r(y), peak_neigh_lim, valley_neigh_lim, static_cast<float>(min_h), min_h_rel, interpolate_bounds);
     return fia_r::vec_peak_auc_result_to_dt(_res);
 }
 
 // [[Rcpp::export]]
-Rcpp::List fia_eval_window_auc(SEXP y, int win_start, int win_width, bool subtract_chord = false, double y_precision = 1e-4) {
+Rcpp::List fia_signal_window_auc(SEXP y, int win_start, int win_width, bool subtract_chord = false, double y_precision = 1e-4) {
     auto _res = fia::tools::evalWindowAUC(fia_r::vec_f32_from_r(y), win_start, win_width, subtract_chord, static_cast<float>(y_precision));
     return fia_r::window_peak_auc_to_r(_res);
 }
 
 // [[Rcpp::export]]
-Rcpp::List fia_find_peaks_window_auc(SEXP y, int win_width = 15, bool subtract_chord = false, double y_precision = 1e-4) {
+Rcpp::List fia_signal_peaks_auc(SEXP y, int win_width = 15, bool subtract_chord = false, double y_precision = 1e-4) {
     auto _res = fia::tools::findPeaksWindowAUC(fia_r::vec_f32_from_r(y), win_width, subtract_chord, static_cast<float>(y_precision));
     return fia_r::vec_window_peak_auc_to_dt(_res);
 }
 
 // [[Rcpp::export]]
-double fia_student_t_quantile(double p_upper, int df) {
+double fia_signal_student_t_quantile(double p_upper, int df) {
     auto _res = fia::tools::studentTQuantile(static_cast<float>(p_upper), df);
     return _res;
 }
 
 // [[Rcpp::export]]
-double fia_grubbs_upper_critical_value(int n, double alpha) {
+double fia_signal_grubbs_critical(int n, double alpha) {
     auto _res = fia::tools::grubbsUpperCriticalValue(n, static_cast<float>(alpha));
     return _res;
 }
 
 // [[Rcpp::export]]
-Rcpp::List fia_detect_upper_outliers_esd(SEXP vals, double confidence = 0.99, int max_outliers = 0, double min_rel_scale = 0.15) {
+Rcpp::List fia_signal_outliers_esd(SEXP vals, double confidence = 0.99, int max_outliers = 0, double min_rel_scale = 0.15) {
     auto _res = fia::tools::detectUpperOutliersESD(fia_r::vec_f32_from_r(vals), static_cast<float>(confidence), max_outliers, static_cast<float>(min_rel_scale));
     return fia_r::esd_outlier_result_to_r(_res);
 }
 
 // [[Rcpp::export]]
-double fia_find_first_up_crossing(SEXP x, SEXP y, double thresh, double undetected_val = -1.0) {
+double fia_signal_first_up_crossing(SEXP x, SEXP y, double thresh, double undetected_val = -1.0) {
     auto _res = fia::tools::findFirstUpCrossing(fia_r::vec_f32_from_r(x), fia_r::vec_f32_from_r(y), static_cast<float>(thresh), static_cast<float>(undetected_val));
     return _res;
 }
 
 // [[Rcpp::export]]
-double fia_find_first_reliable_up_crossing(SEXP x, SEXP y, double thresh, int min_consecutive = 1, double undetected_val = -1.0) {
+double fia_signal_first_reliable_up_crossing(SEXP x, SEXP y, double thresh, int min_consecutive = 1, double undetected_val = -1.0) {
     auto _res = fia::tools::findFirstReliableUpCrossing(fia_r::vec_f32_from_r(x), fia_r::vec_f32_from_r(y), static_cast<float>(thresh), min_consecutive, static_cast<float>(undetected_val));
     return _res;
 }
 
 // [[Rcpp::export]]
-double fia_find_first_down_crossing(SEXP x, SEXP y, double thresh, double undetected_val = -1.0) {
+double fia_signal_first_down_crossing(SEXP x, SEXP y, double thresh, double undetected_val = -1.0) {
     auto _res = fia::tools::findFirstDownCrossing(fia_r::vec_f32_from_r(x), fia_r::vec_f32_from_r(y), static_cast<float>(thresh), static_cast<float>(undetected_val));
     return _res;
 }

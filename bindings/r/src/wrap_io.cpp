@@ -81,7 +81,7 @@ Rcpp::List buildUnifiedImageFromU8Buf(const uint8_t* raw, int w, int h, int n_ch
 
     out.attr("names") = r_names;
     out.attr("class") = Rcpp::CharacterVector::create("fia_image");
-    out.attr("meta") = fia_r::make_meta_list(w, h, as_u8 ? "u8" : "f32", file_path);
+    out.attr("meta") = fia_r::make_meta_list(w, h, as_u8 ? "u8" : "f32", file_path, 8);
     return out;
 }
 
@@ -143,7 +143,7 @@ double fia_mem_limit(double mb = -1.0) {
 }
 
 // [[Rcpp::export]]
-int fia_release_handle_cpp(SEXP x) {
+int rfia_cpp_release_handle(SEXP x) {
     if (Rf_isNull(x)) return 0;
     if (TYPEOF(x) == EXTPTRSXP) {
         return fia_r::release_single_handle(x) ? 1 : 0;
@@ -152,7 +152,7 @@ int fia_release_handle_cpp(SEXP x) {
         Rcpp::List lst(x);
         int freed = 0;
         for (R_xlen_t i = 0; i < lst.size(); ++i) {
-            freed += fia_release_handle_cpp(lst[i]);
+            freed += rfia_cpp_release_handle(lst[i]);
         }
         return freed;
     }
@@ -202,7 +202,7 @@ SEXP fia_read_image(std::string path, std::string dtype = "f32") {
             fia::ImageF32 img(w, h, 0.0f);
             const uint16_t* src = reinterpret_cast<const uint16_t*>(tr.raw_bytes.data());
             for (size_t i = 0; i < npix; ++i) img.data[i] = static_cast<float>(src[i]);
-            return fia_r::wrap_fia_image_f32(std::move(img), "m", path);
+            return fia_r::wrap_fia_image_f32(std::move(img), "m", path, 16);
         }
 
         if (tr.bits_per_sample == 8) {
@@ -514,7 +514,7 @@ SEXP fia_mask_from_matrix(Rcpp::NumericMatrix mat) {
 //' @param mat Integer matrix (`nrow = height`, `ncol = width`; `0 = background`, `1..N = ROI IDs`).
 //' @return A `fia_labels`.
 // [[Rcpp::export]]
-SEXP fia_labels_from_matrix(Rcpp::IntegerMatrix mat) {
+SEXP fia_mask_labels_from_matrix(Rcpp::IntegerMatrix mat) {
     const int h = mat.nrow();
     const int w = mat.ncol();
     fia::LabelImageI32 lbl(w, h, 0);
@@ -551,7 +551,7 @@ SEXP fia_image_from_raw_rgba(Rcpp::RawVector raw_rgba, int width, int height, st
 
 // Fast C++ extraction of raw bytes for the HTML5 Canvas interactive viewer (zero R loop overhead!)
 // [[Rcpp::export]]
-Rcpp::List fia_pack_for_viewer_cpp(SEXP x, int max_dim = 1024) {
+Rcpp::List rfia_cpp_pack_for_viewer(SEXP x, int max_dim = 1024) {
     auto downsampleF32IfNeeded = [&](const fia::ImageF32& src, float& scale) -> fia::ImageF32 {
         scale = 1.0f;
         if (max_dim > 0 && std::max(src.width, src.height) > max_dim) {
@@ -620,7 +620,7 @@ Rcpp::List fia_pack_for_viewer_cpp(SEXP x, int max_dim = 1024) {
         Rcpp::List lst(x);
         if (lst.size() == 0) Rcpp::stop("Empty fia_image");
         if (lst.size() < 3) {
-            auto b = fia_r::borrow_image_f32(lst[0], "fia_pack_for_viewer_cpp");
+            auto b = fia_r::borrow_image_f32(lst[0], "rfia_cpp_pack_for_viewer");
             float scale = 1.0f;
             fia::ImageF32 ds = downsampleF32IfNeeded(b.ref(), scale);
             float vmin = 0.0f, vmax = 1.0f;
@@ -651,9 +651,9 @@ Rcpp::List fia_pack_for_viewer_cpp(SEXP x, int max_dim = 1024) {
         }
 
         // Color RGB composite (first 3 channels)
-        auto br = fia_r::borrow_image_f32(lst[0], "fia_pack_for_viewer_cpp");
-        auto bg = fia_r::borrow_image_f32(lst[1], "fia_pack_for_viewer_cpp");
-        auto bb = fia_r::borrow_image_f32(lst[2], "fia_pack_for_viewer_cpp");
+        auto br = fia_r::borrow_image_f32(lst[0], "rfia_cpp_pack_for_viewer");
+        auto bg = fia_r::borrow_image_f32(lst[1], "rfia_cpp_pack_for_viewer");
+        auto bb = fia_r::borrow_image_f32(lst[2], "rfia_cpp_pack_for_viewer");
         float sc = 1.0f;
         fia::ImageF32 r = downsampleF32IfNeeded(br.ref(), sc);
         fia::ImageF32 g = downsampleF32IfNeeded(bg.ref(), sc);
@@ -681,5 +681,5 @@ Rcpp::List fia_pack_for_viewer_cpp(SEXP x, int max_dim = 1024) {
         );
     }
 
-    Rcpp::stop("fia_pack_for_viewer_cpp expects a fia_image, fia_mask, or fia_labels");
+    Rcpp::stop("rfia_cpp_pack_for_viewer expects a fia_image, fia_mask, or fia_labels");
 }

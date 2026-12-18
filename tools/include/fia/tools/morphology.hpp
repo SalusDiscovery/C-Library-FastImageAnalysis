@@ -83,6 +83,7 @@ MaskU8 removeSmallHolesMask(const MaskU8& mask, int max_hole_area = 20);
 MaskU8 maskAnd(const MaskU8& a, const MaskU8& b);
 MaskU8 maskOr(const MaskU8& a, const MaskU8& b);
 MaskU8 maskXor(const MaskU8& a, const MaskU8& b);
+MaskU8 maskSubtract(const MaskU8& a, const MaskU8& b);
 MaskU8 maskNot(const MaskU8& mask);
 
 // ============================================================================
@@ -91,6 +92,9 @@ MaskU8 maskNot(const MaskU8& mask);
 
 // Exact O(W * H) 2D Euclidean distance to nearest background pixel (Felzenszwalb-Huttenlocher).
 ImageF32 distanceTransformMask(const MaskU8& mask);
+
+// Exact 2D Euclidean distance to nearest pixel outside each pixel's own label (0 for background).
+ImageF32 distanceTransformLabels(const LabelImageI32& labels);
 
 // Distance-transform seeded Meyer watershed to split touching foreground objects.
 LabelImageI32 watershedDistanceLabels(const MaskU8& mask,
@@ -124,6 +128,60 @@ LabelImageI32 relabelSequential(const LabelImageI32& labels);
 LabelImageI32 dilateLabels(const LabelImageI32& labels,
                            int radius = 1,
                            const MaskU8* restrict_mask = nullptr);
+
+// Non-overlapping label dilation supporting Disk, Box, or Cross structuring elements.
+LabelImageI32 dilateLabelsShape(const LabelImageI32& labels,
+                                int radius = 1,
+                                StructElemShape shape = StructElemShape::Disk,
+                                const MaskU8* restrict_mask = nullptr);
+
+// Per-label erosion (keeps label L iff every pixel in the structuring element has label L).
+LabelImageI32 erodeLabels(const LabelImageI32& labels,
+                          int radius = 1,
+                          StructElemShape shape = StructElemShape::Disk);
+
+// Per-label morphological opening (erode then Voronoi dilate within each original label).
+LabelImageI32 morphOpenLabels(const LabelImageI32& labels,
+                              int radius = 1,
+                              StructElemShape shape = StructElemShape::Disk);
+
+// Per-label morphological closing (Voronoi dilate then per-label erode).
+LabelImageI32 morphCloseLabels(const LabelImageI32& labels,
+                               int radius = 1,
+                               StructElemShape shape = StructElemShape::Disk);
+
+// Label-preserving morphological gradient (boundary ring keeping each label's ID).
+LabelImageI32 morphGradientLabels(const LabelImageI32& labels,
+                                  int radius = 1,
+                                  StructElemShape shape = StructElemShape::Disk);
+
+// Label-preserving top-hat (pixels removed by opening, retaining label IDs).
+LabelImageI32 topHatLabels(const LabelImageI32& labels,
+                           int radius = 3,
+                           StructElemShape shape = StructElemShape::Disk);
+
+// Label-preserving black-hat (pixels added by closing, retaining label IDs).
+LabelImageI32 blackHatLabels(const LabelImageI32& labels,
+                             int radius = 3,
+                             StructElemShape shape = StructElemShape::Disk);
+
+// Fill enclosed interior background holes with their enclosing label ID.
+LabelImageI32 fillHolesLabels(const LabelImageI32& labels);
+
+// Fill enclosed interior background holes of area <= max_hole_area with their enclosing label ID.
+LabelImageI32 removeSmallHolesLabels(const LabelImageI32& labels, int max_hole_area = 20);
+
+// Remove all label IDs touching the image border.
+LabelImageI32 clearBorderLabels(const LabelImageI32& labels);
+
+// Remove all label IDs with pixel area < min_area.
+LabelImageI32 removeSmallObjectsLabels(const LabelImageI32& labels, int min_area = 20);
+
+// Label-preserving boolean operations (clip / combine / symmetric diff / subtract).
+LabelImageI32 labelsAndMask(const LabelImageI32& labels, const MaskU8& mask);
+LabelImageI32 labelsSubtractMask(const LabelImageI32& labels, const MaskU8& mask);
+LabelImageI32 labelsOrLabels(const LabelImageI32& a, const LabelImageI32& b);
+LabelImageI32 labelsXorLabels(const LabelImageI32& a, const LabelImageI32& b);
 
 // Convert a LabelImageI32 to a MaskU8 (label_id <= 0 selects all foreground labels > 0).
 MaskU8 labelsToMask(const LabelImageI32& labels, int label_id = 0);

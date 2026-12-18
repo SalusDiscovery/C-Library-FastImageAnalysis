@@ -10,7 +10,7 @@ Homography-aware 2D gradient vector in rectified space (unit-scaled to intensity
 fia_sample_field_grad_rect(field, p_rect, H = NULL)
 }
 \arguments{
-  \item{field}{A precomputed \code{fia_grad_field} handle from \code{fia_compute_gradient_field_2d()}.}
+  \item{field}{A precomputed \code{fia_grad_field} handle from \code{fia_filter_gradient()}.}
   \item{p_rect}{Point coordinates \code{c(x, y)} or \code{list(x = ..., y = ...)} in (0, 0) upper-left pixel space.}
   \item{H}{A \code{fia_homography} 3x3 projective transform handle (optional; default NULL).}
 }

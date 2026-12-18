@@ -49,7 +49,7 @@ fia_tutorial()   # opens the 12-page illustrated PDF tutorial in your default PD
 # Browse workflow-ready C++ tools in Console or interactive HTML5 Viewer pane
 fia_list_tools()                              # default: type = "workflow"
 fia_view_tools()                              # interactive HTML5 Viewer with search, drill-down & opts<json>
-fia_get_next(fia_extract_line_profile)        # discover downstream tools accepting its outputs / $fields
+fia_get_next(fia_signal_profile)        # discover downstream tools accepting its outputs / $fields
 fia_tool_info(fia_snap_blob_from_seed)        # full wiring card: top-level knobs, opts<json> keys & outputs
 cfg <- fia_opts(fia_snap_blob_from_seed)      # pre-filled, validated options list (Tab-complete with cfg$!)
 
@@ -65,21 +65,21 @@ feats <- fia_features() +
 #    via `$`, or pure R calculations between C++ steps!
 wf <- fia_workflow("object_pipeline") +
   fia_step("g",       input$g) +
-  fia_step("blur",    fia_gaussian_blur_2d(g, sigma_x = 1.2)) +
-  fia_step("thresh",  fia_compute_otsu_threshold(blur) * 0.90) +
-  fia_step("raw_msk", fia_threshold_mask(blur, thresh)) +
-  fia_step("nobord",  fia_clear_border_mask(raw_msk)) +
-  fia_step("opened",  fia_morph_open_mask(nobord, radius = 2L, shape = "disk")) +
-  fia_step("closed",  fia_morph_close_mask(opened, radius = 3L, shape = "disk")) +
-  fia_step("mask",    fia_fill_holes_mask(closed)) +
-  fia_step("labels",  fia_watershed_distance_labels(mask, min_peak_distance = 12L, min_peak_height = 5.0)) +
+  fia_step("blur",    fia_filter_gaussian(g, sigma_x = 1.2)) +
+  fia_step("thresh",  fia_thresh_otsu_value(blur) * 0.90) +
+  fia_step("raw_msk", fia_thresh_fixed(blur, thresh)) +
+  fia_step("nobord",  fia_mask_clear_border(raw_msk)) +
+  fia_step("opened",  fia_mask_open(nobord, radius = 2L, shape = "disk")) +
+  fia_step("closed",  fia_mask_close(opened, radius = 3L, shape = "disk")) +
+  fia_step("mask",    fia_mask_fill_holes(closed)) +
+  fia_step("labels",  fia_mask_watershed_distance(mask, min_peak_distance = 12L, min_peak_height = 5.0)) +
   fia_step("tbl",     fia_measure_regions(input, labels, features = feats)) +
   fia_step("keep_id", tbl[area >= 150 & circularity >= 0.65]$label_id) +
-  fia_step("good",    fia_filter_labels(labels, keep_id, relabel = TRUE)) +
-  fia_step("rois",    fia_labels_to_rois(good)) +
-  fia_step("prof",    fia_extract_line_profile(g, p1 = c(20, 85), p2 = c(280, 85), band_width = 12)) +
-  fia_step("als",     fia_baseline_als(prof$signal, lambda = 1e4, p = 0.002)) +
-  fia_step("pks",     fia_find_peaks_window_auc(als$corrected, win_width = 21L))
+  fia_step("good",    fia_mask_filter(labels, keep_id, relabel = TRUE)) +
+  fia_step("rois",    fia_mask_to_rois(good)) +
+  fia_step("prof",    fia_signal_profile(g, p1 = c(20, 85), p2 = c(280, 85), band_width = 12)) +
+  fia_step("als",     fia_signal_baseline_als(prof$signal, lambda = 1e4, p = 0.002)) +
+  fia_step("pks",     fia_signal_peaks_auc(als$corrected, win_width = 21L))
 
 # 3. Run in memory on the bundled sample image & inspect in RStudio Viewer!
 sample_png <- fia_example_image("cells")   # or fia_example_image("lfa")
@@ -94,7 +94,7 @@ fia_view(res$g, zlim = "auto") +
   fia_layer_rois(res$rois, color = "#facc15", lwd = 2)
 
 # 4. Tweak ONE step & re-run ONLY downstream steps (upstream steps cached!)
-wf2  <- wf + fia_replace("als", fia_baseline_als(prof$signal, lambda = 5e4, p = 0.005))
+wf2  <- wf + fia_replace("als", fia_signal_baseline_als(prof$signal, lambda = 5e4, p = 0.005))
 res2 <- fia_run(wf2, prev_run = res)
 
 # 5. Save to an organized output directory in your project & free C++ RAM immediately

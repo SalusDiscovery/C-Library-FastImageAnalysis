@@ -9,7 +9,7 @@ fia_get_params(wf, tool, param = NULL)
 \arguments{
 \item{wf}{A \code{fia_workflow} (or \code{fia_run_result}) object.}
 
-\item{tool}{A bare \verb{fia_*} tool function (e.g. \code{fia_baseline_als}) or tool name string.}
+\item{tool}{A bare \verb{fia_*} tool function (e.g. \code{fia_signal_baseline_als}) or tool name string.}
 
 \item{param}{Optional single parameter name string to return only that parameter's matches.}
 }
@@ -22,7 +22,7 @@ and matches them by 5-currency type against every parameter of \code{tool}.
 }
 \details{
 Prints a parameter-by-parameter wiring card plus a ready-to-copy \code{fia_step(...)} template.
-When assigned to a variable (\code{p <- fia_get_params(wf, fia_baseline_als)}), supports
+When assigned to a variable (\code{p <- fia_get_params(wf, fia_signal_baseline_als)}), supports
 native RStudio \code{$} Tab-completion: \verb{p$<Tab>} lists parameter names, and \verb{p$x$<Tab>}
 lists ONLY the compatible workflow steps and \verb{$fields} for parameter \code{x}.
 

@@ -25,7 +25,7 @@
     if (is.null(z)) return()
     if (typeof(z) == "externalptr" && inherits(z, "fia_handle")) {
       if (!(format(z) %in% keep_addrs)) {
-        freed <<- freed + fia_release_handle_cpp(z)
+        freed <<- freed + rfia_cpp_release_handle(z)
       }
     } else if (is.list(z)) {
       if (inherits(z, "fia_run_result")) walk(attr(z, "inputs"))

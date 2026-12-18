@@ -87,6 +87,12 @@ print.fia_roi <- function(x, ...) {
 }
 
 #' @export
+`[.fia_roi_set` <- function(x, i) {
+  sub <- unclass(x)[i]
+  structure(sub, class = c("fia_roi_set", "list"))
+}
+
+#' @export
 print.fia_roi_set <- function(x, ...) {
   kinds <- table(vapply(x, function(r) r$kind %||% "unknown", character(1)))
   ks <- paste(sprintf("%s=%d", names(kinds), as.integer(kinds)), collapse = ", ")
@@ -137,20 +143,20 @@ Ops.fia_roi <- function(e1, e2) .fia_combine_roi_ops(.Generic, e1, e2)
 Ops.fia_roi_set <- function(e1, e2) .fia_combine_roi_ops(.Generic, e1, e2)
 
 # ============================================================================
-# Polymorphic ROI Rasterization (`fia_roi_to_mask()` / `fia_rois_to_labels()`)
+# Polymorphic ROI Rasterization (`fia_rois_to_mask()` / `fia_rois_to_labels()`)
 # ============================================================================
 
 #' Rasterize One or More Vector ROIs into a Binary `fia_mask`
 #'
 #' Rasterizes a `fia_roi` (or the binary union of all ROIs in a `fia_roi_set`)
 #' onto a binary `0`/`1` `fia_mask`. Target dimensions can be supplied flexibly:
-#' - An image, mask, or label map directly: `fia_roi_to_mask(roi, img)`
-#' - `dim(img)` or `c(width, height)`: `fia_roi_to_mask(roi, dim(img))`
-#' - A named list (`fia_meta(img)` or `list(width = W, height = H)`): `fia_roi_to_mask(roi, fia_meta(img))`
-#' - Explicit `width` and `height` integers: `fia_roi_to_mask(roi, 640, 480)`
-#' - Named `dim = ...`: `fia_roi_to_mask(roi, dim = img)`
+#' - An image, mask, or label map directly: `fia_rois_to_mask(rois, img)`
+#' - `dim(img)` or `c(width, height)`: `fia_rois_to_mask(rois, dim(img))`
+#' - A named list (`fia_meta(img)` or `list(width = W, height = H)`): `fia_rois_to_mask(rois, fia_meta(img))`
+#' - Explicit `width` and `height` integers: `fia_rois_to_mask(rois, 640, 480)`
+#' - Named `dim = ...`: `fia_rois_to_mask(rois, dim = img)`
 #'
-#' @param roi A `fia_roi` or `fia_roi_set` (when given a `fia_roi_set`, returns the binary union mask).
+#' @param rois A `fia_roi` or `fia_roi_set` (when given a `fia_roi_set`, returns the binary union mask).
 #' @param width Target width in pixels, OR an image (`fia_image`/`fia_mask`/`fia_labels`),
 #'   `dim(img)` / `c(width, height)` vector, or `list(width = ..., height = ...)`.
 #' @param height Target height in pixels (required only when `width` is a single number).
@@ -158,14 +164,14 @@ Ops.fia_roi_set <- function(e1, e2) .fia_combine_roi_ops(.Generic, e1, e2)
 #'   `c(width, height)`, or `list(width = ..., height = ...)`.
 #' @return A binary `fia_mask` of size `width x height`.
 #' @export
-fia_roi_to_mask <- function(roi, width = NULL, height = NULL, dim = NULL) {
-  wh <- .fia_resolve_wh(width = width, height = height, dim = dim, fn_name = "fia_roi_to_mask")
-  if (inherits(roi, "fia_roi_set")) {
-    lbl <- fia_rois_to_labels_cpp(roi, wh$width, wh$height)
+fia_rois_to_mask <- function(rois, width = NULL, height = NULL, dim = NULL) {
+  wh <- .fia_resolve_wh(width = width, height = height, dim = dim, fn_name = "fia_rois_to_mask")
+  if (inherits(rois, "fia_roi_set")) {
+    lbl <- rfia_cpp_rois_to_labels(rois, wh$width, wh$height)
     on.exit(fia_release(lbl), add = TRUE)
-    return(fia_labels_to_mask(lbl, 0L))
+    return(fia_mask_to_binary(lbl, 0L))
   }
-  fia_roi_to_mask_cpp(roi, wh$width, wh$height)
+  rfia_cpp_roi_to_mask(rois, wh$width, wh$height)
 }
 
 #' Rasterize Vector ROIs into an Integer `fia_labels` Label Map
@@ -189,7 +195,7 @@ fia_roi_to_mask <- function(roi, width = NULL, height = NULL, dim = NULL) {
 #' @export
 fia_rois_to_labels <- function(rois, width = NULL, height = NULL, dim = NULL) {
   wh <- .fia_resolve_wh(width = width, height = height, dim = dim, fn_name = "fia_rois_to_labels")
-  fia_rois_to_labels_cpp(rois, wh$width, wh$height)
+  rfia_cpp_rois_to_labels(rois, wh$width, wh$height)
 }
 
 # ============================================================================
@@ -457,8 +463,8 @@ fia_measure_regions <- function(img = NULL, region = NULL, features = fia_featur
     if (inherits(region, "fia_labels")) {
       labels_obj <- region
     } else if (inherits(region, "fia_mask")) {
-      labels_obj <- fia_labels_from_matrix(matrix(as.integer(fia_image_to_matrix(region) > 0),
-                                                  nrow = dim(region)["height"], ncol = dim(region)["width"]))
+      labels_obj <- fia_mask_labels_from_matrix(matrix(as.integer(fia_image_to_matrix(region) > 0),
+                                                       nrow = dim(region)["height"], ncol = dim(region)["width"]))
       temp_labels <- TRUE
     } else if (inherits(region, "fia_roi") || inherits(region, "fia_roi_set")) {
       if (length(ch_list) == 0L) stop("Provide an image when measuring vector ROIs so dimensions are known")
@@ -487,7 +493,7 @@ fia_measure_regions <- function(img = NULL, region = NULL, features = fia_featur
   # Shape-only mode (no image provided)
   if (length(ch_list) == 0L) {
     if (is.null(labels_obj)) stop("Provide either an image or a region")
-    raw_dt <- fia_measure_regions_cpp(NULL, labels_obj, cfg_base)
+    raw_dt <- rfia_cpp_measure_regions(NULL, labels_obj, cfg_base)
     keep_cols <- intersect(c("label_id", features$shape), names(raw_dt))
     return(raw_dt[, ..keep_cols])
   }
@@ -503,9 +509,9 @@ fia_measure_regions <- function(img = NULL, region = NULL, features = fia_featur
     cfg$compute_shape <- (idx == 1L) && want_shape
 
     raw_dt <- if (is.null(labels_obj)) {
-      fia_measure_whole_image_cpp(ch_img, cfg)
+      rfia_cpp_measure_whole_image(ch_img, cfg)
     } else {
-      fia_measure_regions_cpp(ch_img, labels_obj, cfg)
+      rfia_cpp_measure_regions(ch_img, labels_obj, cfg)
     }
 
     # Build clean column subset
@@ -528,7 +534,7 @@ fia_measure_regions <- function(img = NULL, region = NULL, features = fia_featur
       for (fn_name in names(features$custom)) {
         fn <- features$custom[[fn_name]]
         vals <- vapply(lids, function(id) {
-          px <- if (is.null(labels_obj)) as.numeric(fia_image_to_matrix(ch_img)) else fia_extract_masked_pixels(ch_img, labels_obj, as.integer(id))
+          px <- if (is.null(labels_obj)) as.numeric(fia_image_to_matrix(ch_img)) else fia_mask_pixels(ch_img, labels_obj, as.integer(id))
           as.numeric(fn(px))[1]
         }, numeric(1))
         col_nm <- if (nzchar(ch_name)) paste0(ch_name, "_", fn_name) else fn_name
@@ -541,12 +547,12 @@ fia_measure_regions <- function(img = NULL, region = NULL, features = fia_featur
 }
 
 # ============================================================================
-# Standalone Quick Region Helpers (Accept LabelImage, Mask, ROI, or NULL)
+# Standalone Quick Measurement Helpers (Accept LabelImage, Mask, ROI, or NULL)
 # ============================================================================
 
 #' Compute Mean Intensity over Whole Image, Mask, Label Image, or Vector ROIs
 #' @export
-fia_region_mean <- function(img, region = NULL) {
+fia_measure_mean <- function(img, region = NULL) {
   dt <- fia_measure_regions(img, region, features = fia_features() + fia_feat_intensity("mean"))
   if (is.null(region) || inherits(region, "fia_mask")) return(dt$mean[1])
   dt
@@ -554,7 +560,7 @@ fia_region_mean <- function(img, region = NULL) {
 
 #' Compute Median Intensity over Whole Image, Mask, Label Image, or Vector ROIs
 #' @export
-fia_region_median <- function(img, region = NULL) {
+fia_measure_median <- function(img, region = NULL) {
   dt <- fia_measure_regions(img, region, features = fia_features() + fia_feat_intensity("median"))
   if (is.null(region) || inherits(region, "fia_mask")) return(dt$median[1])
   dt
@@ -562,24 +568,8 @@ fia_region_median <- function(img, region = NULL) {
 
 #' Compute Sum Intensity over Whole Image, Mask, Label Image, or Vector ROIs
 #' @export
-fia_region_sum <- function(img, region = NULL) {
+fia_measure_sum <- function(img, region = NULL) {
   dt <- fia_measure_regions(img, region, features = fia_features() + fia_feat_intensity("sum"))
   if (is.null(region) || inherits(region, "fia_mask")) return(dt$sum[1])
   dt
-}
-
-#' Extract Raw Pixel Values Inside a Mask, Label ID, or Vector ROI
-#' @export
-fia_masked_pixels <- function(img, region, id = 0L) {
-  if (inherits(img, "fia_file_ref")) img <- fia_load(img)
-  if (inherits(region, "fia_file_ref")) region <- fia_load(region)
-  if (inherits(region, "fia_mask")) return(fia_extract_mask_pixels(img, region))
-  if (inherits(region, "fia_labels")) return(fia_extract_masked_pixels(img, region, as.integer(id)))
-  if (inherits(region, "fia_roi")) {
-    d <- dim(img)
-    m <- fia_roi_to_mask(region, as.integer(d["width"]), as.integer(d["height"]))
-    on.exit(fia_release(m), add = TRUE)
-    return(fia_extract_mask_pixels(img, m))
-  }
-  stop("region must be fia_mask, fia_labels, or fia_roi")
 }

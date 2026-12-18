@@ -36,26 +36,26 @@ feats <- fia_features() +
 # 2. Build a branching DAG workflow using fia_workflow() + fia_step()
 #    Tip: Executing wf <- ... (Cmd+Enter) takes ~1 ms and enables live RStudio
 #    Tab-completion: wf$ (steps), wf$prof$ ($fields), wf$.vec$ (by currency),
-#    wf$.for$fia_baseline_als$x$ (by tool param), and wf$.next$ (next tools)!
+#    wf$.for$fia_signal_baseline_als$x$ (by tool param), and wf$.next$ (next tools)!
 wf <- fia_workflow("object_pipeline") +
   fia_step("g",       input$g) +
-  fia_step("blur",    fia_gaussian_blur_2d(g, sigma_x = 1.2)) +
-  fia_step("thresh",  fia_compute_otsu_threshold(blur) * 0.90) +
-  fia_step("raw_msk", fia_threshold_mask(blur, thresh)) +
-  fia_step("nobord",  fia_clear_border_mask(raw_msk)) +
-  fia_step("opened",  fia_morph_open_mask(nobord, radius = 2L, shape = "disk")) +
-  fia_step("closed",  fia_morph_close_mask(opened, radius = 3L, shape = "disk")) +
-  fia_step("mask",    fia_fill_holes_mask(closed)) +
-  fia_step("labels",  fia_watershed_distance_labels(mask, min_peak_distance = 12L,
+  fia_step("blur",    fia_filter_gaussian(g, sigma_x = 1.2)) +
+  fia_step("thresh",  fia_thresh_otsu_value(blur) * 0.90) +
+  fia_step("raw_msk", fia_thresh_fixed(blur, thresh)) +
+  fia_step("nobord",  fia_mask_clear_border(raw_msk)) +
+  fia_step("opened",  fia_mask_open(nobord, radius = 2L, shape = "disk")) +
+  fia_step("closed",  fia_mask_close(opened, radius = 3L, shape = "disk")) +
+  fia_step("mask",    fia_mask_fill_holes(closed)) +
+  fia_step("labels",  fia_mask_watershed_distance(mask, min_peak_distance = 12L,
                                                     min_peak_height = 5.0)) +
   fia_step("tbl",     fia_measure_regions(input, labels, features = feats)) +
   fia_step("keep_id", tbl[area >= 150 & circularity >= 0.65]$label_id) +
-  fia_step("good",    fia_filter_labels(labels, keep_id, relabel = TRUE)) +
-  fia_step("rois",    fia_labels_to_rois(good)) +
-  fia_step("prof",    fia_extract_line_profile(g, p1 = c(20, 85),
+  fia_step("good",    fia_mask_filter(labels, keep_id, relabel = TRUE)) +
+  fia_step("rois",    fia_mask_to_rois(good)) +
+  fia_step("prof",    fia_signal_profile(g, p1 = c(20, 85),
                                                p2 = c(280, 85), band_width = 12)) +
-  fia_step("als",     fia_baseline_als(prof$signal, lambda = 1e4, p = 0.002)) +
-  fia_step("pks",     fia_find_peaks_window_auc(als$corrected, win_width = 21L))
+  fia_step("als",     fia_signal_baseline_als(prof$signal, lambda = 1e4, p = 0.002)) +
+  fia_step("pks",     fia_signal_peaks_auc(als$corrected, win_width = 21L))
 
 # 3. Run in memory on the bundled sample image & inspect in RStudio Viewer!
 sample_png <- fia_example_image("cells")   # or fia_example_image("lfa")
@@ -70,7 +70,7 @@ fia_view(res$g, zlim = "auto") +
   fia_layer_rois(res$rois, color = "#facc15", lwd = 2)
 
 # 4. Tweak one step & re-run ONLY downstream steps (upstream steps cached!)
-wf2  <- wf + fia_replace("als", fia_baseline_als(prof$signal, lambda = 5e4, p = 0.005))
+wf2  <- wf + fia_replace("als", fia_signal_baseline_als(prof$signal, lambda = 5e4, p = 0.005))
 res2 <- fia_run(wf2, prev_run = res)
 
 # 5. Save to an organized output folder in your project & free C++ RAM immediately
@@ -172,13 +172,13 @@ in RStudio after adding a step immediately puts the entire workflow's step and
   \item \strong{Suggesting Compatible Pre-Existing Outputs for a Parameter (\code{wf$.<Tab>} & \code{fia_get_params()}):}
     \itemize{
       \item \strong{By currency right on \code{wf}:} Type \code{wf$.<Tab>} to reveal active currency buckets (\code{.img}, \code{.mask}, \code{.labels}, \code{.roi}, \code{.vec}, \code{.dt}, \code{.mat}, \code{.pt}, \code{.json}, \code{.num}). For example, \code{wf$.vec$<Tab>} lists ONLY steps containing a \code{vec<num>}, and \code{wf$.vec$prof$<Tab>} lists ONLY \code{signal}, \code{x}, \code{y} (hiding \code{band_samples<int>}).
-      \item \strong{By exact tool & parameter right on \code{wf}:} Type \code{wf$.for$fia_baseline_als$x$<Tab>} (then \code{$prof$<Tab>}) to autocomplete ONLY pre-existing outputs in \code{wf} whose currency matches parameter \code{x}.
-      \item \strong{Auto-stripped at runtime:} \code{wf$.vec$prof$signal}, \code{wf$.img$blur}, and \code{wf$.for$fia_baseline_als$x$prof$signal} are all cleanly stripped to \code{prof$signal} / \code{blur} inside \code{fia_step()} and \code{fia_run_dt()}.
-      \item \strong{Console wiring card:} Call \code{\link{fia_get_params}(wf, fia_baseline_als)} to print every parameter alongside compatible \code{wf} outputs and a copyable \code{fia_step(...)} line. Bind to a variable (\code{p <- fia_get_params(wf, fia_baseline_als)}) to also Tab-complete \code{p$<Tab>} and \code{p$x$<Tab>} in RStudio (note: R/RStudio intentionally does not execute arbitrary \code{fn()$} calls on Tab, so bind \code{p} or use \code{wf$.for$} directly).
+      \item \strong{By exact tool & parameter right on \code{wf}:} Type \code{wf$.for$fia_signal_baseline_als$x$<Tab>} (then \code{$prof$<Tab>}) to autocomplete ONLY pre-existing outputs in \code{wf} whose currency matches parameter \code{x}.
+      \item \strong{Auto-stripped at runtime:} \code{wf$.vec$prof$signal}, \code{wf$.img$blur}, and \code{wf$.for$fia_signal_baseline_als$x$prof$signal} are all cleanly stripped to \code{prof$signal} / \code{blur} inside \code{fia_step()} and \code{fia_run_dt()}.
+      \item \strong{Console wiring card:} Call \code{\link{fia_get_params}(wf, fia_signal_baseline_als)} to print every parameter alongside compatible \code{wf} outputs and a copyable \code{fia_step(...)} line. Bind to a variable (\code{p <- fia_get_params(wf, fia_signal_baseline_als)}) to also Tab-complete \code{p$<Tab>} and \code{p$x$<Tab>} in RStudio (note: R/RStudio intentionally does not execute arbitrary \code{fn()$} calls on Tab, so bind \code{p} or use \code{wf$.for$} directly).
     }
   \item \strong{Discovering Compatible Downstream Tools (\code{fia_get_next()} & \code{wf$.next$}):}
     \itemize{
-      \item \code{\link{fia_get_next}(fia_extract_line_profile)} -- tools accepting its output or structural \code{$fields} (\code{$signal <vec<num>>}).
+      \item \code{\link{fia_get_next}(fia_signal_profile)} -- tools accepting its output or structural \code{$fields} (\code{$signal <vec<num>>}).
       \item \code{fia_get_next(wf$prof$signal)} or \code{fia_get_next(wf)} (last step of \code{wf}) or \code{fia_get_next(wf, view = TRUE)} (opens HTML5 Viewer pre-filtered!).
       \item \code{wf$.next$<Tab>} (or \code{wf$prof$signal$.next$<Tab>}) -- Tab-completes compatible downstream tool names directly on \code{wf}.
     }
@@ -209,7 +209,7 @@ images are never rotated 90 degrees.
   \item \strong{Vector ROIs (\code{fia_roi}, \code{fia_roi_set}):} Points, lines,
     polylines, polygons, rects, circles, and ellipses (convertible both ways with
     masks/labels via \code{\link{fia_rois_to_labels}()} and
-    \code{\link{fia_labels_to_rois}()}).
+    \code{\link{fia_mask_to_rois}()}).
   \item \strong{Tables, Small Matrices & 1D Vectors (\code{data.table}, \code{matrix(3x3)<num>}, \code{vec<num>}):} Every
     multi-row output (\code{\link{fia_measure_regions}()}, line profiles, ALS baselines,
     peaks, maxima, ridges, contours) returns a typed \code{data.table} (\code{dt(x<num>, y<num>, signal<num>)};

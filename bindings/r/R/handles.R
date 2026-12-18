@@ -59,7 +59,7 @@ fia_combine <- function(...) {
     if (is.null(nms)) nms <- default_nms else nms[!nzchar(nms)] <- default_nms[!nzchar(nms)]
   }
   ptrs <- vector("list", length(imgs))
-  w0 <- NULL; h0 <- NULL; dtype0 <- NULL
+  w0 <- NULL; h0 <- NULL; dtype0 <- NULL; bd0 <- NULL; bd_same <- TRUE
   for (i in seq_along(imgs)) {
     im <- imgs[[i]]
     if (inherits(im, "fia_file_ref")) im <- fia_load(im)
@@ -68,15 +68,20 @@ fia_combine <- function(...) {
     }
     m <- fia_meta(im)
     if (is.null(w0)) {
-      w0 <- m$width; h0 <- m$height; dtype0 <- m$dtype
-    } else if (!identical(m$width, w0) || !identical(m$height, h0)) {
-      stop("Dimension mismatch in fia_combine(): channel ", nms[i], " is ", m$width, "x", m$height, ", expected ", w0, "x", h0)
+      w0 <- m$width; h0 <- m$height; dtype0 <- m$dtype; bd0 <- m$bit_depth
+    } else {
+      if (!identical(m$width, w0) || !identical(m$height, h0)) {
+        stop("Dimension mismatch in fia_combine(): channel ", nms[i], " is ", m$width, "x", m$height, ", expected ", w0, "x", h0)
+      }
+      if (!identical(m$bit_depth, bd0)) bd_same <- FALSE
     }
     ptrs[[i]] <- unclass(im)[[1]]
   }
   names(ptrs) <- nms
   class(ptrs) <- "fia_image"
-  attr(ptrs, "meta") <- list(width = w0, height = h0, dtype = dtype0 %||% "f32", file_path = "")
+  meta_out <- list(width = w0, height = h0, dtype = dtype0 %||% "f32", file_path = "")
+  if (bd_same && !is.null(bd0)) meta_out$bit_depth <- bd0
+  attr(ptrs, "meta") <- meta_out
   ptrs
 }
 
@@ -371,13 +376,13 @@ fia_apply_homography <- function(x, H, out_w = NULL, out_h = NULL, fill_value = 
     oh <- as.integer(out_h %||% attr(H, "out_h") %||% d["height"])
     nms <- names(x)
     if (length(x) == 1L) {
-      w1 <- fia_warp_image_homography_cpp(x, H, ow, oh, fill_value)
+      w1 <- rfia_cpp_warp_image_homography(x, H, ow, oh, fill_value)
       names(w1) <- nms[1L]
       return(w1)
     }
     chs <- vector("list", length(x))
     for (i in seq_along(x)) {
-      chs[[i]] <- fia_warp_image_homography_cpp(x[i], H, ow, oh, fill_value)
+      chs[[i]] <- rfia_cpp_warp_image_homography(x[i], H, ow, oh, fill_value)
     }
     names(chs) <- nms
     return(fia_combine(chs))
@@ -387,14 +392,14 @@ fia_apply_homography <- function(x, H, out_w = NULL, out_h = NULL, fill_value = 
     d <- dim(x)
     ow <- as.integer(out_w %||% attr(H, "out_w") %||% d["width"])
     oh <- as.integer(out_h %||% attr(H, "out_h") %||% d["height"])
-    return(fia_warp_mask_homography_cpp(x, H, ow, oh))
+    return(rfia_cpp_warp_mask_homography(x, H, ow, oh))
   }
 
   if (inherits(x, "fia_labels")) {
     d <- dim(x)
     ow <- as.integer(out_w %||% attr(H, "out_w") %||% d["width"])
     oh <- as.integer(out_h %||% attr(H, "out_h") %||% d["height"])
-    return(fia_warp_labels_homography_cpp(x, H, ow, oh))
+    return(rfia_cpp_warp_labels_homography(x, H, ow, oh))
   }
 
   if (inherits(x, "fia_roi")) {
@@ -575,7 +580,7 @@ fia_release <- function(...) {
   objs <- list(...)
   freed <- 0L
   for (obj in objs) {
-    freed <- freed + fia_release_handle_cpp(obj)
+    freed <- freed + rfia_cpp_release_handle(obj)
   }
   invisible(freed)
 }
@@ -605,7 +610,7 @@ fia_with_scope <- function(expr) {
   release_unkept <- function(obj) {
     if (is.null(obj)) return()
     if (typeof(obj) == "externalptr" && inherits(obj, "fia_handle")) {
-      if (!(format(obj) %in% keep_addrs)) fia_release_handle_cpp(obj)
+      if (!(format(obj) %in% keep_addrs)) rfia_cpp_release_handle(obj)
     } else if (is.list(obj)) {
       if (inherits(obj, "fia_run_result")) release_unkept(attr(obj, "inputs"))
       for (el in unclass(obj)) release_unkept(el)

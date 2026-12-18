@@ -21,12 +21,12 @@ fia_downsample_area <- function(src, factor) {
     .Call(`_rfia_fia_downsample_area`, src, factor)
 }
 
-fia_compute_laplacian_variance <- function(img, roi = NULL) {
-    .Call(`_rfia_fia_compute_laplacian_variance`, img, roi)
+fia_measure_sharpness <- function(img, roi = NULL) {
+    .Call(`_rfia_fia_measure_sharpness`, img, roi)
 }
 
-fia_compute_saturation_fraction <- function(img, thresh = 252.0, roi = NULL) {
-    .Call(`_rfia_fia_compute_saturation_fraction`, img, thresh, roi)
+fia_measure_saturation <- function(img, thresh = 252.0, roi = NULL) {
+    .Call(`_rfia_fia_measure_saturation`, img, thresh, roi)
 }
 
 fia_srgb_to_linear01 <- function(y_01) {
@@ -61,28 +61,28 @@ fia_snap_corridor_edges_in_patch <- function(patch, u_span, v_min, step_v, seed_
     .Call(`_rfia_fia_snap_corridor_edges_in_patch`, patch, u_span, v_min, step_v, seed_v, cfg)
 }
 
-fia_box_filter <- function(img, kernel_w, kernel_h) {
-    .Call(`_rfia_fia_box_filter`, img, kernel_w, kernel_h)
+fia_filter_box <- function(img, kernel_w, kernel_h) {
+    .Call(`_rfia_fia_filter_box`, img, kernel_w, kernel_h)
 }
 
-fia_stripe_matched_filter <- function(img, stripe_width, stripe_height, dark_stripe = TRUE) {
-    .Call(`_rfia_fia_stripe_matched_filter`, img, stripe_width, stripe_height, dark_stripe)
+fia_filter_stripe_matched <- function(img, stripe_width, stripe_height, dark_stripe = TRUE) {
+    .Call(`_rfia_fia_filter_stripe_matched`, img, stripe_width, stripe_height, dark_stripe)
 }
 
-fia_gaussian_blur_2d <- function(img, sigma_x, sigma_y = -1.0, radius_x = 0L, radius_y = 0L) {
-    .Call(`_rfia_fia_gaussian_blur_2d`, img, sigma_x, sigma_y, radius_x, radius_y)
+fia_filter_gaussian <- function(img, sigma_x, sigma_y = -1.0, radius_x = 0L, radius_y = 0L) {
+    .Call(`_rfia_fia_filter_gaussian`, img, sigma_x, sigma_y, radius_x, radius_y)
 }
 
-fia_fast_gaussian_blur_2d <- function(img, sigma_x, sigma_y = -1.0) {
-    .Call(`_rfia_fia_fast_gaussian_blur_2d`, img, sigma_x, sigma_y)
+fia_filter_gaussian_fast <- function(img, sigma_x, sigma_y = -1.0) {
+    .Call(`_rfia_fia_filter_gaussian_fast`, img, sigma_x, sigma_y)
 }
 
-fia_find_local_maxima_2d <- function(img, min_spacing, min_value = 0.0, border_margin = 0L) {
-    .Call(`_rfia_fia_find_local_maxima_2d`, img, min_spacing, min_value, border_margin)
+fia_filter_local_maxima <- function(img, min_spacing, min_value = 0.0, border_margin = 0L) {
+    .Call(`_rfia_fia_filter_local_maxima`, img, min_spacing, min_value, border_margin)
 }
 
-fia_compute_otsu_threshold <- function(img, min_val = 0.0, max_val = 255.0, bins = 256L) {
-    .Call(`_rfia_fia_compute_otsu_threshold`, img, min_val, max_val, bins)
+fia_thresh_otsu_value <- function(img, min_val = 0.0, max_val = 255.0, bins = 256L) {
+    .Call(`_rfia_fia_thresh_otsu_value`, img, min_val, max_val, bins)
 }
 
 fia_measure_connected_region_bfs <- function(img, seed_x, seed_y, threshold, eight_connected = TRUE) {
@@ -93,12 +93,12 @@ fia_find_connected_regions <- function(img, threshold, min_area = 10L, eight_con
     .Call(`_rfia_fia_find_connected_regions`, img, threshold, min_area, eight_connected, invert)
 }
 
-fia_detect_dark_ridges_multi_scale <- function(img, sigmas, min_response = 6.0, max_candidates = 64L, flank_brightness_img = NULL, min_flank_brightness = 0.0) {
-    .Call(`_rfia_fia_detect_dark_ridges_multi_scale`, img, sigmas, min_response, max_candidates, flank_brightness_img, min_flank_brightness)
+fia_filter_dark_ridges <- function(img, sigmas, min_response = 6.0, max_candidates = 64L, flank_brightness_img = NULL, min_flank_brightness = 0.0) {
+    .Call(`_rfia_fia_filter_dark_ridges`, img, sigmas, min_response, max_candidates, flank_brightness_img, min_flank_brightness)
 }
 
-fia_compute_gradient_field_2d <- function(img, sigma = 1.1, roi = NULL) {
-    .Call(`_rfia_fia_compute_gradient_field_2d`, img, sigma, roi)
+fia_filter_gradient <- function(img, sigma = 1.1, roi = NULL) {
+    .Call(`_rfia_fia_filter_gradient`, img, sigma, roi)
 }
 
 fia_warp_image_homography <- function(src, dst_to_src, out_w, out_h, fill_value = 0.0) {
@@ -129,276 +129,172 @@ fia_fit_robust_line_x_of_y <- function(pts, mad_thresh = 2.5) {
     .Call(`_rfia_fia_fit_robust_line_x_of_y`, pts, mad_thresh)
 }
 
-fia_resample_linear_1d <- function(src, target_len) {
-    .Call(`_rfia_fia_resample_linear_1d`, src, target_len)
+fia_signal_resample <- function(src, target_len) {
+    .Call(`_rfia_fia_signal_resample`, src, target_len)
 }
 
-fia_threshold_mask <- function(img, thresh, invert = FALSE) {
-    .Call(`_rfia_fia_threshold_mask`, img, thresh, invert)
+fia_thresh_fixed <- function(img, thresh, invert = FALSE) {
+    .Call(`_rfia_fia_thresh_fixed`, img, thresh, invert)
 }
 
-fia_threshold_band_mask <- function(img, lo, hi, invert = FALSE) {
-    .Call(`_rfia_fia_threshold_band_mask`, img, lo, hi, invert)
+fia_thresh_band <- function(img, lo, hi, invert = FALSE) {
+    .Call(`_rfia_fia_thresh_band`, img, lo, hi, invert)
 }
 
-fia_threshold_otsu_mask <- function(img, invert = FALSE, min_val = 0.0, max_val = 255.0, bins = 256L) {
-    .Call(`_rfia_fia_threshold_otsu_mask`, img, invert, min_val, max_val, bins)
+fia_thresh_otsu <- function(img, invert = FALSE, min_val = 0.0, max_val = 255.0, bins = 256L) {
+    .Call(`_rfia_fia_thresh_otsu`, img, invert, min_val, max_val, bins)
 }
 
-fia_adaptive_threshold_mask <- function(img, window_radius = 15L, offset = 0.0, gaussian = FALSE, invert = FALSE) {
-    .Call(`_rfia_fia_adaptive_threshold_mask`, img, window_radius, offset, gaussian, invert)
+fia_thresh_adaptive <- function(img, window_radius = 15L, offset = 0.0, gaussian = FALSE, invert = FALSE) {
+    .Call(`_rfia_fia_thresh_adaptive`, img, window_radius, offset, gaussian, invert)
 }
 
-fia_hysteresis_threshold_mask <- function(img, low_thresh, high_thresh, eight_connected = TRUE) {
-    .Call(`_rfia_fia_hysteresis_threshold_mask`, img, low_thresh, high_thresh, eight_connected)
+fia_thresh_hysteresis <- function(img, low_thresh, high_thresh, eight_connected = TRUE) {
+    .Call(`_rfia_fia_thresh_hysteresis`, img, low_thresh, high_thresh, eight_connected)
 }
 
-fia_erode_mask <- function(mask, radius = 1L, shape = "disk") {
-    .Call(`_rfia_fia_erode_mask`, mask, radius, shape)
+fia_signal_profile <- function(img, p1, p2, band_width = 1.0, agg = "mean", quantile = 0.5, num_samples = 0L) {
+    .Call(`_rfia_fia_signal_profile`, img, p1, p2, band_width, agg, quantile, num_samples)
 }
 
-fia_dilate_mask <- function(mask, radius = 1L, shape = "disk") {
-    .Call(`_rfia_fia_dilate_mask`, mask, radius, shape)
+fia_signal_roll_gaussian <- function(x, w) {
+    .Call(`_rfia_fia_signal_roll_gaussian`, x, w)
 }
 
-fia_morph_open_mask <- function(mask, radius = 1L, shape = "disk") {
-    .Call(`_rfia_fia_morph_open_mask`, mask, radius, shape)
+fia_signal_roll_median <- function(x, window_size) {
+    .Call(`_rfia_fia_signal_roll_median`, x, window_size)
 }
 
-fia_morph_close_mask <- function(mask, radius = 1L, shape = "disk") {
-    .Call(`_rfia_fia_morph_close_mask`, mask, radius, shape)
+fia_signal_suppress_noise <- function(x, median_window = 1L, noise_level = 1.0, suppression_factor = 1.0) {
+    .Call(`_rfia_fia_signal_suppress_noise`, x, median_window, noise_level, suppression_factor)
 }
 
-fia_morph_gradient_mask <- function(mask, radius = 1L, shape = "disk") {
-    .Call(`_rfia_fia_morph_gradient_mask`, mask, radius, shape)
+fia_signal_suppress_noise2 <- function(x, median_window = 1L, noise_level = 1.0, suppression_factor = 1.0) {
+    .Call(`_rfia_fia_signal_suppress_noise2`, x, median_window, noise_level, suppression_factor)
 }
 
-fia_top_hat_mask <- function(mask, radius = 3L, shape = "disk") {
-    .Call(`_rfia_fia_top_hat_mask`, mask, radius, shape)
+fia_signal_baseline_als <- function(x, lambda, p = 0.002, max_iter = 30L, presmooth_w = 0.0, postsmooth_w = 0.0) {
+    .Call(`_rfia_fia_signal_baseline_als`, x, lambda, p, max_iter, presmooth_w, postsmooth_w)
 }
 
-fia_black_hat_mask <- function(mask, radius = 3L, shape = "disk") {
-    .Call(`_rfia_fia_black_hat_mask`, mask, radius, shape)
+fia_signal_refine_peak <- function(y, peak_idx) {
+    .Call(`_rfia_fia_signal_refine_peak`, y, peak_idx)
 }
 
-fia_fill_holes_mask <- function(mask) {
-    .Call(`_rfia_fia_fill_holes_mask`, mask)
+fia_signal_max_peak_in_window <- function(y, idx_start, idx_end) {
+    .Call(`_rfia_fia_signal_max_peak_in_window`, y, idx_start, idx_end)
 }
 
-fia_clear_border_mask <- function(mask, eight_connected = TRUE) {
-    .Call(`_rfia_fia_clear_border_mask`, mask, eight_connected)
+fia_signal_auc <- function(x, y, idx_start, idx_end) {
+    .Call(`_rfia_fia_signal_auc`, x, y, idx_start, idx_end)
 }
 
-fia_remove_small_objects_mask <- function(mask, min_area = 20L, eight_connected = TRUE) {
-    .Call(`_rfia_fia_remove_small_objects_mask`, mask, min_area, eight_connected)
+fia_signal_ranks <- function(x) {
+    .Call(`_rfia_fia_signal_ranks`, x)
 }
 
-fia_remove_small_holes_mask <- function(mask, max_hole_area = 20L) {
-    .Call(`_rfia_fia_remove_small_holes_mask`, mask, max_hole_area)
+fia_signal_normalize <- function(x) {
+    .Call(`_rfia_fia_signal_normalize`, x)
 }
 
-fia_mask_and <- function(a, b) {
-    .Call(`_rfia_fia_mask_and`, a, b)
+fia_signal_med_mad <- function(x) {
+    .Call(`_rfia_fia_signal_med_mad`, x)
 }
 
-fia_mask_or <- function(a, b) {
-    .Call(`_rfia_fia_mask_or`, a, b)
+fia_signal_quantile_mean <- function(x, q_lo = 0.5, q_hi = 1.0) {
+    .Call(`_rfia_fia_signal_quantile_mean`, x, q_lo, q_hi)
 }
 
-fia_mask_xor <- function(a, b) {
-    .Call(`_rfia_fia_mask_xor`, a, b)
+fia_signal_quantile_median <- function(x, q_lo = 0.5, q_hi = 1.0) {
+    .Call(`_rfia_fia_signal_quantile_median`, x, q_lo, q_hi)
 }
 
-fia_mask_not <- function(mask) {
-    .Call(`_rfia_fia_mask_not`, mask)
+fia_signal_weighted_quantile <- function(x, weights, q = 0.5) {
+    .Call(`_rfia_fia_signal_weighted_quantile`, x, weights, q)
 }
 
-fia_distance_transform_mask <- function(mask) {
-    .Call(`_rfia_fia_distance_transform_mask`, mask)
+fia_signal_bg_mad <- function(x, n_mad = 5L, n_range = 7L) {
+    .Call(`_rfia_fia_signal_bg_mad`, x, n_mad, n_range)
 }
 
-fia_watershed_distance_labels <- function(mask, min_peak_distance = 5L, min_peak_height = 2.0, eight_connected = TRUE) {
-    .Call(`_rfia_fia_watershed_distance_labels`, mask, min_peak_distance, min_peak_height, eight_connected)
+fia_signal_weighted_bg <- function(x, opts = NULL) {
+    .Call(`_rfia_fia_signal_weighted_bg`, x, opts)
 }
 
-fia_watershed_seeded_labels <- function(mask, seeds, elevation = NULL, invert_elevation = TRUE, eight_connected = TRUE) {
-    .Call(`_rfia_fia_watershed_seeded_labels`, mask, seeds, elevation, invert_elevation, eight_connected)
+fia_signal_baseline_wms <- function(x, width, pow_base = 2.0, reflect = TRUE, custom_weights = NULL) {
+    .Call(`_rfia_fia_signal_baseline_wms`, x, width, pow_base, reflect, custom_weights)
 }
 
-fia_label_connected_components <- function(mask, eight_connected = TRUE, min_area = 1L) {
-    .Call(`_rfia_fia_label_connected_components`, mask, eight_connected, min_area)
+fia_signal_roll_mean <- function(x, window_size, align = "center") {
+    .Call(`_rfia_fia_signal_roll_mean`, x, window_size, align)
 }
 
-fia_filter_labels <- function(labels, keep_ids, relabel = FALSE) {
-    .Call(`_rfia_fia_filter_labels`, labels, keep_ids, relabel)
+fia_signal_roll_min <- function(x, window_size, align = "center") {
+    .Call(`_rfia_fia_signal_roll_min`, x, window_size, align)
 }
 
-fia_relabel_sequential <- function(labels) {
-    .Call(`_rfia_fia_relabel_sequential`, labels)
+fia_signal_roll_max <- function(x, window_size, align = "center") {
+    .Call(`_rfia_fia_signal_roll_max`, x, window_size, align)
 }
 
-fia_dilate_labels <- function(labels, radius = 1L, restrict_mask = NULL) {
-    .Call(`_rfia_fia_dilate_labels`, labels, radius, restrict_mask)
+fia_signal_roll_sd <- function(x, window_size, align = "center") {
+    .Call(`_rfia_fia_signal_roll_sd`, x, window_size, align)
 }
 
-fia_labels_to_mask <- function(labels, label_id = 0L) {
-    .Call(`_rfia_fia_labels_to_mask`, labels, label_id)
+fia_signal_roll_rank <- function(x, window_size, align = "center") {
+    .Call(`_rfia_fia_signal_roll_rank`, x, window_size, align)
 }
 
-fia_labels_to_rois <- function(labels, simplify = TRUE) {
-    .Call(`_rfia_fia_labels_to_rois`, labels, simplify)
+fia_signal_derivative <- function(y, x = NULL) {
+    .Call(`_rfia_fia_signal_derivative`, y, x)
 }
 
-fia_extract_masked_pixels <- function(img, labels, label_id = 0L) {
-    .Call(`_rfia_fia_extract_masked_pixels`, img, labels, label_id)
+fia_signal_auc_diff <- function(y, idx_start, idx_end) {
+    .Call(`_rfia_fia_signal_auc_diff`, y, idx_start, idx_end)
 }
 
-fia_extract_mask_pixels <- function(img, mask) {
-    .Call(`_rfia_fia_extract_mask_pixels`, img, mask)
+fia_signal_roll_auc_diff <- function(y, window_size = 8L) {
+    .Call(`_rfia_fia_signal_roll_auc_diff`, y, window_size)
 }
 
-fia_extract_line_profile <- function(img, p1, p2, band_width = 1.0, agg = "mean", quantile = 0.5, num_samples = 0L) {
-    .Call(`_rfia_fia_extract_line_profile`, img, p1, p2, band_width, agg, quantile, num_samples)
+fia_signal_peaks <- function(x, y, neigh_lim = 5L, min_h = 0.1, min_h_rel = TRUE, valleys = FALSE) {
+    .Call(`_rfia_fia_signal_peaks`, x, y, neigh_lim, min_h, min_h_rel, valleys)
 }
 
-fia_roll_gaussian_1d <- function(x, w) {
-    .Call(`_rfia_fia_roll_gaussian_1d`, x, w)
+fia_signal_peak_aucs <- function(x, y, peak_neigh_lim = 5L, valley_neigh_lim = 5L, min_h = 0.1, min_h_rel = TRUE, interpolate_bounds = TRUE) {
+    .Call(`_rfia_fia_signal_peak_aucs`, x, y, peak_neigh_lim, valley_neigh_lim, min_h, min_h_rel, interpolate_bounds)
 }
 
-fia_rolling_median_1d <- function(x, window_size) {
-    .Call(`_rfia_fia_rolling_median_1d`, x, window_size)
+fia_signal_window_auc <- function(y, win_start, win_width, subtract_chord = FALSE, y_precision = 1e-4) {
+    .Call(`_rfia_fia_signal_window_auc`, y, win_start, win_width, subtract_chord, y_precision)
 }
 
-fia_suppress_noise <- function(x, median_window = 1L, noise_level = 1.0, suppression_factor = 1.0) {
-    .Call(`_rfia_fia_suppress_noise`, x, median_window, noise_level, suppression_factor)
+fia_signal_peaks_auc <- function(y, win_width = 15L, subtract_chord = FALSE, y_precision = 1e-4) {
+    .Call(`_rfia_fia_signal_peaks_auc`, y, win_width, subtract_chord, y_precision)
 }
 
-fia_suppress_noise2 <- function(x, median_window = 1L, noise_level = 1.0, suppression_factor = 1.0) {
-    .Call(`_rfia_fia_suppress_noise2`, x, median_window, noise_level, suppression_factor)
+fia_signal_student_t_quantile <- function(p_upper, df) {
+    .Call(`_rfia_fia_signal_student_t_quantile`, p_upper, df)
 }
 
-fia_baseline_als <- function(x, lambda, p = 0.002, max_iter = 30L, presmooth_w = 0.0, postsmooth_w = 0.0) {
-    .Call(`_rfia_fia_baseline_als`, x, lambda, p, max_iter, presmooth_w, postsmooth_w)
+fia_signal_grubbs_critical <- function(n, alpha) {
+    .Call(`_rfia_fia_signal_grubbs_critical`, n, alpha)
 }
 
-fia_refine_peak_parabolic_1d <- function(y, peak_idx) {
-    .Call(`_rfia_fia_refine_peak_parabolic_1d`, y, peak_idx)
+fia_signal_outliers_esd <- function(vals, confidence = 0.99, max_outliers = 0L, min_rel_scale = 0.15) {
+    .Call(`_rfia_fia_signal_outliers_esd`, vals, confidence, max_outliers, min_rel_scale)
 }
 
-fia_find_max_peak_in_window_1d <- function(y, idx_start, idx_end) {
-    .Call(`_rfia_fia_find_max_peak_in_window_1d`, y, idx_start, idx_end)
+fia_signal_first_up_crossing <- function(x, y, thresh, undetected_val = -1.0) {
+    .Call(`_rfia_fia_signal_first_up_crossing`, x, y, thresh, undetected_val)
 }
 
-fia_trapezoid_auc <- function(x, y, idx_start, idx_end) {
-    .Call(`_rfia_fia_trapezoid_auc`, x, y, idx_start, idx_end)
+fia_signal_first_reliable_up_crossing <- function(x, y, thresh, min_consecutive = 1L, undetected_val = -1.0) {
+    .Call(`_rfia_fia_signal_first_reliable_up_crossing`, x, y, thresh, min_consecutive, undetected_val)
 }
 
-fia_compute_ranks <- function(x) {
-    .Call(`_rfia_fia_compute_ranks`, x)
-}
-
-fia_normalize_min_max <- function(x) {
-    .Call(`_rfia_fia_normalize_min_max`, x)
-}
-
-fia_med_mad <- function(x) {
-    .Call(`_rfia_fia_med_mad`, x)
-}
-
-fia_quantile_mean <- function(x, q_lo = 0.5, q_hi = 1.0) {
-    .Call(`_rfia_fia_quantile_mean`, x, q_lo, q_hi)
-}
-
-fia_quantile_median <- function(x, q_lo = 0.5, q_hi = 1.0) {
-    .Call(`_rfia_fia_quantile_median`, x, q_lo, q_hi)
-}
-
-fia_weighted_quantile <- function(x, weights, q = 0.5) {
-    .Call(`_rfia_fia_weighted_quantile`, x, weights, q)
-}
-
-fia_estimate_background_mad <- function(x, n_mad = 5L, n_range = 7L) {
-    .Call(`_rfia_fia_estimate_background_mad`, x, n_mad, n_range)
-}
-
-fia_get_weighted_bg <- function(x, opts = NULL) {
-    .Call(`_rfia_fia_get_weighted_bg`, x, opts)
-}
-
-fia_weighted_mean_subtraction <- function(x, width, pow_base = 2.0, reflect = TRUE, custom_weights = NULL) {
-    .Call(`_rfia_fia_weighted_mean_subtraction`, x, width, pow_base, reflect, custom_weights)
-}
-
-fia_rolling_mean_1d <- function(x, window_size, align = "center") {
-    .Call(`_rfia_fia_rolling_mean_1d`, x, window_size, align)
-}
-
-fia_rolling_min_1d <- function(x, window_size, align = "center") {
-    .Call(`_rfia_fia_rolling_min_1d`, x, window_size, align)
-}
-
-fia_rolling_max_1d <- function(x, window_size, align = "center") {
-    .Call(`_rfia_fia_rolling_max_1d`, x, window_size, align)
-}
-
-fia_rolling_sd_1d <- function(x, window_size, align = "center") {
-    .Call(`_rfia_fia_rolling_sd_1d`, x, window_size, align)
-}
-
-fia_rolling_rank_1d <- function(x, window_size, align = "center") {
-    .Call(`_rfia_fia_rolling_rank_1d`, x, window_size, align)
-}
-
-fia_derivative_1d <- function(y, x = NULL) {
-    .Call(`_rfia_fia_derivative_1d`, y, x)
-}
-
-fia_auc_diff <- function(y, idx_start, idx_end) {
-    .Call(`_rfia_fia_auc_diff`, y, idx_start, idx_end)
-}
-
-fia_rolling_auc_diff <- function(y, window_size = 8L) {
-    .Call(`_rfia_fia_rolling_auc_diff`, y, window_size)
-}
-
-fia_find_peaks_1d <- function(x, y, neigh_lim = 5L, min_h = 0.1, min_h_rel = TRUE, valleys = FALSE) {
-    .Call(`_rfia_fia_find_peaks_1d`, x, y, neigh_lim, min_h, min_h_rel, valleys)
-}
-
-fia_calculate_peak_aucs <- function(x, y, peak_neigh_lim = 5L, valley_neigh_lim = 5L, min_h = 0.1, min_h_rel = TRUE, interpolate_bounds = TRUE) {
-    .Call(`_rfia_fia_calculate_peak_aucs`, x, y, peak_neigh_lim, valley_neigh_lim, min_h, min_h_rel, interpolate_bounds)
-}
-
-fia_eval_window_auc <- function(y, win_start, win_width, subtract_chord = FALSE, y_precision = 1e-4) {
-    .Call(`_rfia_fia_eval_window_auc`, y, win_start, win_width, subtract_chord, y_precision)
-}
-
-fia_find_peaks_window_auc <- function(y, win_width = 15L, subtract_chord = FALSE, y_precision = 1e-4) {
-    .Call(`_rfia_fia_find_peaks_window_auc`, y, win_width, subtract_chord, y_precision)
-}
-
-fia_student_t_quantile <- function(p_upper, df) {
-    .Call(`_rfia_fia_student_t_quantile`, p_upper, df)
-}
-
-fia_grubbs_upper_critical_value <- function(n, alpha) {
-    .Call(`_rfia_fia_grubbs_upper_critical_value`, n, alpha)
-}
-
-fia_detect_upper_outliers_esd <- function(vals, confidence = 0.99, max_outliers = 0L, min_rel_scale = 0.15) {
-    .Call(`_rfia_fia_detect_upper_outliers_esd`, vals, confidence, max_outliers, min_rel_scale)
-}
-
-fia_find_first_up_crossing <- function(x, y, thresh, undetected_val = -1.0) {
-    .Call(`_rfia_fia_find_first_up_crossing`, x, y, thresh, undetected_val)
-}
-
-fia_find_first_reliable_up_crossing <- function(x, y, thresh, min_consecutive = 1L, undetected_val = -1.0) {
-    .Call(`_rfia_fia_find_first_reliable_up_crossing`, x, y, thresh, min_consecutive, undetected_val)
-}
-
-fia_find_first_down_crossing <- function(x, y, thresh, undetected_val = -1.0) {
-    .Call(`_rfia_fia_find_first_down_crossing`, x, y, thresh, undetected_val)
+fia_signal_first_down_crossing <- function(x, y, thresh, undetected_val = -1.0) {
+    .Call(`_rfia_fia_signal_first_down_crossing`, x, y, thresh, undetected_val)
 }
 
 fia_snap_median_of <- function(v) {
@@ -546,16 +442,16 @@ fia_homography_matrix <- function(H) {
     .Call(`_rfia_fia_homography_matrix`, H)
 }
 
-fia_warp_image_homography_cpp <- function(img, H, out_w, out_h, fill_value = 0.0) {
-    .Call(`_rfia_fia_warp_image_homography_cpp`, img, H, out_w, out_h, fill_value)
+rfia_cpp_warp_image_homography <- function(img, H, out_w, out_h, fill_value = 0.0) {
+    .Call(`_rfia_rfia_cpp_warp_image_homography`, img, H, out_w, out_h, fill_value)
 }
 
-fia_warp_mask_homography_cpp <- function(mask, H, out_w, out_h) {
-    .Call(`_rfia_fia_warp_mask_homography_cpp`, mask, H, out_w, out_h)
+rfia_cpp_warp_mask_homography <- function(mask, H, out_w, out_h) {
+    .Call(`_rfia_rfia_cpp_warp_mask_homography`, mask, H, out_w, out_h)
 }
 
-fia_warp_labels_homography_cpp <- function(labels, H, out_w, out_h) {
-    .Call(`_rfia_fia_warp_labels_homography_cpp`, labels, H, out_w, out_h)
+rfia_cpp_warp_labels_homography <- function(labels, H, out_w, out_h) {
+    .Call(`_rfia_rfia_cpp_warp_labels_homography`, labels, H, out_w, out_h)
 }
 
 #' Extract Metadata, Corners, Pose, and Homography from a `fia_fiducial_model`
@@ -580,40 +476,40 @@ fia_fiducial_calibrate_rgb <- function(model, r_255, g_255, b_255) {
 #' @param new_min,new_max Target output range.
 #' @param clip Logical; clip outputs to `[new_min, new_max]`.
 #' @return Rescaled numeric vector.
-fia_adjust_intensity <- function(x, old_min, old_max, new_min, new_max, clip = FALSE) {
-    .Call(`_rfia_fia_adjust_intensity`, x, old_min, old_max, new_min, new_max, clip)
+fia_signal_rescale <- function(x, old_min, old_max, new_min, new_max, clip = FALSE) {
+    .Call(`_rfia_fia_signal_rescale`, x, old_min, old_max, new_min, new_max, clip)
 }
 
-fia_snap_four_side_edges_cpp <- function(img, guess, constraint = "free_quad", cfg_axis1 = NULL, cfg_axis2 = NULL, span_frac = 0.72) {
-    .Call(`_rfia_fia_snap_four_side_edges_cpp`, img, guess, constraint, cfg_axis1, cfg_axis2, span_frac)
+rfia_cpp_snap_four_side_edges <- function(img, guess, constraint = "free_quad", cfg_axis1 = NULL, cfg_axis2 = NULL, span_frac = 0.72) {
+    .Call(`_rfia_rfia_cpp_snap_four_side_edges`, img, guess, constraint, cfg_axis1, cfg_axis2, span_frac)
 }
 
-fia_snap_blob_from_seed_cpp <- function(img, seed, cfg = NULL) {
-    .Call(`_rfia_fia_snap_blob_from_seed_cpp`, img, seed, cfg)
+rfia_cpp_snap_blob_from_seed <- function(img, seed, cfg = NULL) {
+    .Call(`_rfia_rfia_cpp_snap_blob_from_seed`, img, seed, cfg)
 }
 
-fia_snap_blob_from_circle_cpp <- function(img, center, radius, cfg = NULL) {
-    .Call(`_rfia_fia_snap_blob_from_circle_cpp`, img, center, radius, cfg)
+rfia_cpp_snap_blob_from_circle <- function(img, center, radius, cfg = NULL) {
+    .Call(`_rfia_rfia_cpp_snap_blob_from_circle`, img, center, radius, cfg)
 }
 
-fia_snap_blob_from_contour_cpp <- function(img, init_contour, cfg = NULL) {
-    .Call(`_rfia_fia_snap_blob_from_contour_cpp`, img, init_contour, cfg)
+rfia_cpp_snap_blob_from_contour <- function(img, init_contour, cfg = NULL) {
+    .Call(`_rfia_rfia_cpp_snap_blob_from_contour`, img, init_contour, cfg)
 }
 
-fia_snap_blob_from_box_cpp <- function(img, roi, cfg = NULL) {
-    .Call(`_rfia_fia_snap_blob_from_box_cpp`, img, roi, cfg)
+rfia_cpp_snap_blob_from_box <- function(img, roi, cfg = NULL) {
+    .Call(`_rfia_rfia_cpp_snap_blob_from_box`, img, roi, cfg)
 }
 
-fia_snap_circle_cpp <- function(img, center, radius, outward = TRUE, cfg = NULL) {
-    .Call(`_rfia_fia_snap_circle_cpp`, img, center, radius, outward, cfg)
+rfia_cpp_snap_circle <- function(img, center, radius, outward = TRUE, cfg = NULL) {
+    .Call(`_rfia_rfia_cpp_snap_circle`, img, center, radius, outward, cfg)
 }
 
-fia_snap_single_edge_cpp <- function(img, guess_p0, guess_p1, search_dir = 1L, cfg = NULL) {
-    .Call(`_rfia_fia_snap_single_edge_cpp`, img, guess_p0, guess_p1, search_dir, cfg)
+rfia_cpp_snap_single_edge <- function(img, guess_p0, guess_p1, search_dir = 1L, cfg = NULL) {
+    .Call(`_rfia_rfia_cpp_snap_single_edge`, img, guess_p0, guess_p1, search_dir, cfg)
 }
 
-fia_snap_corridor_edges_cpp <- function(img, guess_p0, guess_p1, cfg = NULL) {
-    .Call(`_rfia_fia_snap_corridor_edges_cpp`, img, guess_p0, guess_p1, cfg)
+rfia_cpp_snap_corridor_edges <- function(img, guess_p0, guess_p1, cfg = NULL) {
+    .Call(`_rfia_rfia_cpp_snap_corridor_edges`, img, guess_p0, guess_p1, cfg)
 }
 
 #' Evaluate a Closed Periodic Uniform Cubic B-Spline (Points, Outward Normals, Curvature)
@@ -624,20 +520,132 @@ fia_evaluate_closed_bspline <- function(control_points, samples_per_span = 4L) {
     .Call(`_rfia_fia_evaluate_closed_bspline`, control_points, samples_per_span)
 }
 
-fia_roi_to_mask_cpp <- function(roi, width, height) {
-    .Call(`_rfia_fia_roi_to_mask_cpp`, roi, width, height)
+rfia_cpp_roi_to_mask <- function(roi, width, height) {
+    .Call(`_rfia_rfia_cpp_roi_to_mask`, roi, width, height)
 }
 
-fia_rois_to_labels_cpp <- function(rois, width, height) {
-    .Call(`_rfia_fia_rois_to_labels_cpp`, rois, width, height)
+rfia_cpp_rois_to_labels <- function(rois, width, height) {
+    .Call(`_rfia_rfia_cpp_rois_to_labels`, rois, width, height)
 }
 
-fia_measure_regions_cpp <- function(img, labels, cfg = NULL) {
-    .Call(`_rfia_fia_measure_regions_cpp`, img, labels, cfg)
+rfia_cpp_measure_regions <- function(img, labels, cfg = NULL) {
+    .Call(`_rfia_rfia_cpp_measure_regions`, img, labels, cfg)
 }
 
-fia_measure_whole_image_cpp <- function(img, cfg = NULL) {
-    .Call(`_rfia_fia_measure_whole_image_cpp`, img, cfg)
+rfia_cpp_measure_whole_image <- function(img, cfg = NULL) {
+    .Call(`_rfia_rfia_cpp_measure_whole_image`, img, cfg)
+}
+
+rfia_cpp_mask_erode <- function(x, radius = 1L, shape = "disk") {
+    .Call(`_rfia_rfia_cpp_mask_erode`, x, radius, shape)
+}
+
+rfia_cpp_mask_dilate <- function(x, radius = 1L, shape = "disk", restrict_mask = NULL) {
+    .Call(`_rfia_rfia_cpp_mask_dilate`, x, radius, shape, restrict_mask)
+}
+
+rfia_cpp_mask_open <- function(x, radius = 1L, shape = "disk") {
+    .Call(`_rfia_rfia_cpp_mask_open`, x, radius, shape)
+}
+
+rfia_cpp_mask_close <- function(x, radius = 1L, shape = "disk") {
+    .Call(`_rfia_rfia_cpp_mask_close`, x, radius, shape)
+}
+
+rfia_cpp_mask_gradient <- function(x, radius = 1L, shape = "disk") {
+    .Call(`_rfia_rfia_cpp_mask_gradient`, x, radius, shape)
+}
+
+rfia_cpp_mask_top_hat <- function(x, radius = 3L, shape = "disk") {
+    .Call(`_rfia_rfia_cpp_mask_top_hat`, x, radius, shape)
+}
+
+rfia_cpp_mask_black_hat <- function(x, radius = 3L, shape = "disk") {
+    .Call(`_rfia_rfia_cpp_mask_black_hat`, x, radius, shape)
+}
+
+rfia_cpp_mask_fill_holes <- function(x) {
+    .Call(`_rfia_rfia_cpp_mask_fill_holes`, x)
+}
+
+rfia_cpp_mask_clear_border <- function(x, eight_connected = TRUE) {
+    .Call(`_rfia_rfia_cpp_mask_clear_border`, x, eight_connected)
+}
+
+rfia_cpp_mask_remove_small_objects <- function(x, min_area = 20L, eight_connected = TRUE) {
+    .Call(`_rfia_rfia_cpp_mask_remove_small_objects`, x, min_area, eight_connected)
+}
+
+rfia_cpp_mask_remove_small_holes <- function(x, max_hole_area = 20L) {
+    .Call(`_rfia_rfia_cpp_mask_remove_small_holes`, x, max_hole_area)
+}
+
+rfia_cpp_mask_boolean <- function(a, b, op) {
+    .Call(`_rfia_rfia_cpp_mask_boolean`, a, b, op)
+}
+
+rfia_cpp_mask_not <- function(x) {
+    .Call(`_rfia_rfia_cpp_mask_not`, x)
+}
+
+rfia_cpp_mask_distance_transform <- function(x) {
+    .Call(`_rfia_rfia_cpp_mask_distance_transform`, x)
+}
+
+rfia_cpp_mask_connected <- function(x, eight_connected = TRUE, min_area = 1L) {
+    .Call(`_rfia_rfia_cpp_mask_connected`, x, eight_connected, min_area)
+}
+
+rfia_cpp_mask_watershed_distance <- function(x, min_peak_distance = 5L, min_peak_height = 2.0, eight_connected = TRUE) {
+    .Call(`_rfia_rfia_cpp_mask_watershed_distance`, x, min_peak_distance, min_peak_height, eight_connected)
+}
+
+rfia_cpp_mask_watershed_seeded <- function(x, seeds, elevation = NULL, invert_elevation = TRUE, eight_connected = TRUE) {
+    .Call(`_rfia_rfia_cpp_mask_watershed_seeded`, x, seeds, elevation, invert_elevation, eight_connected)
+}
+
+rfia_cpp_mask_filter <- function(x, keep_ids, relabel = FALSE) {
+    .Call(`_rfia_rfia_cpp_mask_filter`, x, keep_ids, relabel)
+}
+
+rfia_cpp_mask_relabel <- function(x) {
+    .Call(`_rfia_rfia_cpp_mask_relabel`, x)
+}
+
+rfia_cpp_mask_to_binary <- function(x, label_id = 0L) {
+    .Call(`_rfia_rfia_cpp_mask_to_binary`, x, label_id)
+}
+
+rfia_cpp_mask_to_rois <- function(x, simplify = TRUE) {
+    .Call(`_rfia_rfia_cpp_mask_to_rois`, x, simplify)
+}
+
+rfia_cpp_mask_pixels <- function(img, x, label_id = 0L) {
+    .Call(`_rfia_rfia_cpp_mask_pixels`, img, x, label_id)
+}
+
+rfia_cpp_image_minmax <- function(img) {
+    .Call(`_rfia_rfia_cpp_image_minmax`, img)
+}
+
+rfia_cpp_math_binary_scalar <- function(img, op, value, param2 = 0.0) {
+    .Call(`_rfia_rfia_cpp_math_binary_scalar`, img, op, value, param2)
+}
+
+rfia_cpp_math_binary_image <- function(a, b, op, param2 = 0.0) {
+    .Call(`_rfia_rfia_cpp_math_binary_image`, a, b, op, param2)
+}
+
+rfia_cpp_math_unary <- function(img, op, param1 = 0.0, param2 = 0.0, param3 = 0.0) {
+    .Call(`_rfia_rfia_cpp_math_unary`, img, op, param1, param2, param3)
+}
+
+rfia_cpp_math_set_scalar <- function(img, value, mask = NULL, invert = FALSE) {
+    .Call(`_rfia_rfia_cpp_math_set_scalar`, img, value, mask, invert)
+}
+
+rfia_cpp_math_set_image <- function(img, src, mask = NULL, invert = FALSE) {
+    .Call(`_rfia_rfia_cpp_math_set_image`, img, src, mask, invert)
 }
 
 #' Create a Stateful C++ `LfaComputer` Instance
@@ -705,8 +713,8 @@ fia_mem_limit <- function(mb = -1.0) {
     .Call(`_rfia_fia_mem_limit`, mb)
 }
 
-fia_release_handle_cpp <- function(x) {
-    .Call(`_rfia_fia_release_handle_cpp`, x)
+rfia_cpp_release_handle <- function(x) {
+    .Call(`_rfia_rfia_cpp_release_handle`, x)
 }
 
 #' Read an Image File Directly onto the C++ Heap (PNG, JPEG, BMP, or Baseline TIFF)
@@ -788,8 +796,8 @@ fia_mask_from_matrix <- function(mat) {
 #' Create an Integer `fia_labels` Label Map from an R Integer Matrix
 #' @param mat Integer matrix (`nrow = height`, `ncol = width`; `0 = background`, `1..N = ROI IDs`).
 #' @return A `fia_labels`.
-fia_labels_from_matrix <- function(mat) {
-    .Call(`_rfia_fia_labels_from_matrix`, mat)
+fia_mask_labels_from_matrix <- function(mat) {
+    .Call(`_rfia_fia_mask_labels_from_matrix`, mat)
 }
 
 #' Create a 4-Channel `fia_image` (`r, g, b, a`) from a Packed Raw RGBA8 Byte Vector
@@ -802,7 +810,7 @@ fia_image_from_raw_rgba <- function(raw_rgba, width, height, dtype = "f32") {
     .Call(`_rfia_fia_image_from_raw_rgba`, raw_rgba, width, height, dtype)
 }
 
-fia_pack_for_viewer_cpp <- function(x, max_dim = 1024L) {
-    .Call(`_rfia_fia_pack_for_viewer_cpp`, x, max_dim)
+rfia_cpp_pack_for_viewer <- function(x, max_dim = 1024L) {
+    .Call(`_rfia_rfia_cpp_pack_for_viewer`, x, max_dim)
 }
 

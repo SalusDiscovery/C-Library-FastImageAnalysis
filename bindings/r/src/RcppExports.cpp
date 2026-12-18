@@ -81,28 +81,28 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_compute_laplacian_variance
-double fia_compute_laplacian_variance(SEXP img, SEXP roi);
-RcppExport SEXP _rfia_fia_compute_laplacian_variance(SEXP imgSEXP, SEXP roiSEXP) {
+// fia_measure_sharpness
+double fia_measure_sharpness(SEXP img, SEXP roi);
+RcppExport SEXP _rfia_fia_measure_sharpness(SEXP imgSEXP, SEXP roiSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
     Rcpp::traits::input_parameter< SEXP >::type roi(roiSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_compute_laplacian_variance(img, roi));
+    rcpp_result_gen = Rcpp::wrap(fia_measure_sharpness(img, roi));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_compute_saturation_fraction
-double fia_compute_saturation_fraction(SEXP img, double thresh, SEXP roi);
-RcppExport SEXP _rfia_fia_compute_saturation_fraction(SEXP imgSEXP, SEXP threshSEXP, SEXP roiSEXP) {
+// fia_measure_saturation
+double fia_measure_saturation(SEXP img, double thresh, SEXP roi);
+RcppExport SEXP _rfia_fia_measure_saturation(SEXP imgSEXP, SEXP threshSEXP, SEXP roiSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
     Rcpp::traits::input_parameter< double >::type thresh(threshSEXP);
     Rcpp::traits::input_parameter< SEXP >::type roi(roiSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_compute_saturation_fraction(img, thresh, roi));
+    rcpp_result_gen = Rcpp::wrap(fia_measure_saturation(img, thresh, roi));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -214,22 +214,22 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_box_filter
-SEXP fia_box_filter(SEXP img, int kernel_w, int kernel_h);
-RcppExport SEXP _rfia_fia_box_filter(SEXP imgSEXP, SEXP kernel_wSEXP, SEXP kernel_hSEXP) {
+// fia_filter_box
+SEXP fia_filter_box(SEXP img, int kernel_w, int kernel_h);
+RcppExport SEXP _rfia_fia_filter_box(SEXP imgSEXP, SEXP kernel_wSEXP, SEXP kernel_hSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
     Rcpp::traits::input_parameter< int >::type kernel_w(kernel_wSEXP);
     Rcpp::traits::input_parameter< int >::type kernel_h(kernel_hSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_box_filter(img, kernel_w, kernel_h));
+    rcpp_result_gen = Rcpp::wrap(fia_filter_box(img, kernel_w, kernel_h));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_stripe_matched_filter
-SEXP fia_stripe_matched_filter(SEXP img, int stripe_width, int stripe_height, bool dark_stripe);
-RcppExport SEXP _rfia_fia_stripe_matched_filter(SEXP imgSEXP, SEXP stripe_widthSEXP, SEXP stripe_heightSEXP, SEXP dark_stripeSEXP) {
+// fia_filter_stripe_matched
+SEXP fia_filter_stripe_matched(SEXP img, int stripe_width, int stripe_height, bool dark_stripe);
+RcppExport SEXP _rfia_fia_filter_stripe_matched(SEXP imgSEXP, SEXP stripe_widthSEXP, SEXP stripe_heightSEXP, SEXP dark_stripeSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -237,13 +237,13 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type stripe_width(stripe_widthSEXP);
     Rcpp::traits::input_parameter< int >::type stripe_height(stripe_heightSEXP);
     Rcpp::traits::input_parameter< bool >::type dark_stripe(dark_stripeSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_stripe_matched_filter(img, stripe_width, stripe_height, dark_stripe));
+    rcpp_result_gen = Rcpp::wrap(fia_filter_stripe_matched(img, stripe_width, stripe_height, dark_stripe));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_gaussian_blur_2d
-SEXP fia_gaussian_blur_2d(SEXP img, double sigma_x, double sigma_y, int radius_x, int radius_y);
-RcppExport SEXP _rfia_fia_gaussian_blur_2d(SEXP imgSEXP, SEXP sigma_xSEXP, SEXP sigma_ySEXP, SEXP radius_xSEXP, SEXP radius_ySEXP) {
+// fia_filter_gaussian
+SEXP fia_filter_gaussian(SEXP img, double sigma_x, double sigma_y, int radius_x, int radius_y);
+RcppExport SEXP _rfia_fia_filter_gaussian(SEXP imgSEXP, SEXP sigma_xSEXP, SEXP sigma_ySEXP, SEXP radius_xSEXP, SEXP radius_ySEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -252,26 +252,26 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type sigma_y(sigma_ySEXP);
     Rcpp::traits::input_parameter< int >::type radius_x(radius_xSEXP);
     Rcpp::traits::input_parameter< int >::type radius_y(radius_ySEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_gaussian_blur_2d(img, sigma_x, sigma_y, radius_x, radius_y));
+    rcpp_result_gen = Rcpp::wrap(fia_filter_gaussian(img, sigma_x, sigma_y, radius_x, radius_y));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_fast_gaussian_blur_2d
-SEXP fia_fast_gaussian_blur_2d(SEXP img, double sigma_x, double sigma_y);
-RcppExport SEXP _rfia_fia_fast_gaussian_blur_2d(SEXP imgSEXP, SEXP sigma_xSEXP, SEXP sigma_ySEXP) {
+// fia_filter_gaussian_fast
+SEXP fia_filter_gaussian_fast(SEXP img, double sigma_x, double sigma_y);
+RcppExport SEXP _rfia_fia_filter_gaussian_fast(SEXP imgSEXP, SEXP sigma_xSEXP, SEXP sigma_ySEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
     Rcpp::traits::input_parameter< double >::type sigma_x(sigma_xSEXP);
     Rcpp::traits::input_parameter< double >::type sigma_y(sigma_ySEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_fast_gaussian_blur_2d(img, sigma_x, sigma_y));
+    rcpp_result_gen = Rcpp::wrap(fia_filter_gaussian_fast(img, sigma_x, sigma_y));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_find_local_maxima_2d
-Rcpp::List fia_find_local_maxima_2d(SEXP img, int min_spacing, double min_value, int border_margin);
-RcppExport SEXP _rfia_fia_find_local_maxima_2d(SEXP imgSEXP, SEXP min_spacingSEXP, SEXP min_valueSEXP, SEXP border_marginSEXP) {
+// fia_filter_local_maxima
+Rcpp::List fia_filter_local_maxima(SEXP img, int min_spacing, double min_value, int border_margin);
+RcppExport SEXP _rfia_fia_filter_local_maxima(SEXP imgSEXP, SEXP min_spacingSEXP, SEXP min_valueSEXP, SEXP border_marginSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -279,13 +279,13 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type min_spacing(min_spacingSEXP);
     Rcpp::traits::input_parameter< double >::type min_value(min_valueSEXP);
     Rcpp::traits::input_parameter< int >::type border_margin(border_marginSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_find_local_maxima_2d(img, min_spacing, min_value, border_margin));
+    rcpp_result_gen = Rcpp::wrap(fia_filter_local_maxima(img, min_spacing, min_value, border_margin));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_compute_otsu_threshold
-double fia_compute_otsu_threshold(SEXP img, double min_val, double max_val, int bins);
-RcppExport SEXP _rfia_fia_compute_otsu_threshold(SEXP imgSEXP, SEXP min_valSEXP, SEXP max_valSEXP, SEXP binsSEXP) {
+// fia_thresh_otsu_value
+double fia_thresh_otsu_value(SEXP img, double min_val, double max_val, int bins);
+RcppExport SEXP _rfia_fia_thresh_otsu_value(SEXP imgSEXP, SEXP min_valSEXP, SEXP max_valSEXP, SEXP binsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -293,7 +293,7 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type min_val(min_valSEXP);
     Rcpp::traits::input_parameter< double >::type max_val(max_valSEXP);
     Rcpp::traits::input_parameter< int >::type bins(binsSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_compute_otsu_threshold(img, min_val, max_val, bins));
+    rcpp_result_gen = Rcpp::wrap(fia_thresh_otsu_value(img, min_val, max_val, bins));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -327,9 +327,9 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_detect_dark_ridges_multi_scale
-Rcpp::List fia_detect_dark_ridges_multi_scale(SEXP img, SEXP sigmas, double min_response, int max_candidates, SEXP flank_brightness_img, double min_flank_brightness);
-RcppExport SEXP _rfia_fia_detect_dark_ridges_multi_scale(SEXP imgSEXP, SEXP sigmasSEXP, SEXP min_responseSEXP, SEXP max_candidatesSEXP, SEXP flank_brightness_imgSEXP, SEXP min_flank_brightnessSEXP) {
+// fia_filter_dark_ridges
+Rcpp::List fia_filter_dark_ridges(SEXP img, SEXP sigmas, double min_response, int max_candidates, SEXP flank_brightness_img, double min_flank_brightness);
+RcppExport SEXP _rfia_fia_filter_dark_ridges(SEXP imgSEXP, SEXP sigmasSEXP, SEXP min_responseSEXP, SEXP max_candidatesSEXP, SEXP flank_brightness_imgSEXP, SEXP min_flank_brightnessSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -339,20 +339,20 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type max_candidates(max_candidatesSEXP);
     Rcpp::traits::input_parameter< SEXP >::type flank_brightness_img(flank_brightness_imgSEXP);
     Rcpp::traits::input_parameter< double >::type min_flank_brightness(min_flank_brightnessSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_detect_dark_ridges_multi_scale(img, sigmas, min_response, max_candidates, flank_brightness_img, min_flank_brightness));
+    rcpp_result_gen = Rcpp::wrap(fia_filter_dark_ridges(img, sigmas, min_response, max_candidates, flank_brightness_img, min_flank_brightness));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_compute_gradient_field_2d
-SEXP fia_compute_gradient_field_2d(SEXP img, double sigma, SEXP roi);
-RcppExport SEXP _rfia_fia_compute_gradient_field_2d(SEXP imgSEXP, SEXP sigmaSEXP, SEXP roiSEXP) {
+// fia_filter_gradient
+SEXP fia_filter_gradient(SEXP img, double sigma, SEXP roi);
+RcppExport SEXP _rfia_fia_filter_gradient(SEXP imgSEXP, SEXP sigmaSEXP, SEXP roiSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
     Rcpp::traits::input_parameter< double >::type sigma(sigmaSEXP);
     Rcpp::traits::input_parameter< SEXP >::type roi(roiSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_compute_gradient_field_2d(img, sigma, roi));
+    rcpp_result_gen = Rcpp::wrap(fia_filter_gradient(img, sigma, roi));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -459,34 +459,34 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_resample_linear_1d
-Rcpp::NumericVector fia_resample_linear_1d(SEXP src, int target_len);
-RcppExport SEXP _rfia_fia_resample_linear_1d(SEXP srcSEXP, SEXP target_lenSEXP) {
+// fia_signal_resample
+Rcpp::NumericVector fia_signal_resample(SEXP src, int target_len);
+RcppExport SEXP _rfia_fia_signal_resample(SEXP srcSEXP, SEXP target_lenSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type src(srcSEXP);
     Rcpp::traits::input_parameter< int >::type target_len(target_lenSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_resample_linear_1d(src, target_len));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_resample(src, target_len));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_threshold_mask
-SEXP fia_threshold_mask(SEXP img, double thresh, bool invert);
-RcppExport SEXP _rfia_fia_threshold_mask(SEXP imgSEXP, SEXP threshSEXP, SEXP invertSEXP) {
+// fia_thresh_fixed
+SEXP fia_thresh_fixed(SEXP img, double thresh, bool invert);
+RcppExport SEXP _rfia_fia_thresh_fixed(SEXP imgSEXP, SEXP threshSEXP, SEXP invertSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
     Rcpp::traits::input_parameter< double >::type thresh(threshSEXP);
     Rcpp::traits::input_parameter< bool >::type invert(invertSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_threshold_mask(img, thresh, invert));
+    rcpp_result_gen = Rcpp::wrap(fia_thresh_fixed(img, thresh, invert));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_threshold_band_mask
-SEXP fia_threshold_band_mask(SEXP img, double lo, double hi, bool invert);
-RcppExport SEXP _rfia_fia_threshold_band_mask(SEXP imgSEXP, SEXP loSEXP, SEXP hiSEXP, SEXP invertSEXP) {
+// fia_thresh_band
+SEXP fia_thresh_band(SEXP img, double lo, double hi, bool invert);
+RcppExport SEXP _rfia_fia_thresh_band(SEXP imgSEXP, SEXP loSEXP, SEXP hiSEXP, SEXP invertSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -494,13 +494,13 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type lo(loSEXP);
     Rcpp::traits::input_parameter< double >::type hi(hiSEXP);
     Rcpp::traits::input_parameter< bool >::type invert(invertSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_threshold_band_mask(img, lo, hi, invert));
+    rcpp_result_gen = Rcpp::wrap(fia_thresh_band(img, lo, hi, invert));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_threshold_otsu_mask
-SEXP fia_threshold_otsu_mask(SEXP img, bool invert, double min_val, double max_val, int bins);
-RcppExport SEXP _rfia_fia_threshold_otsu_mask(SEXP imgSEXP, SEXP invertSEXP, SEXP min_valSEXP, SEXP max_valSEXP, SEXP binsSEXP) {
+// fia_thresh_otsu
+SEXP fia_thresh_otsu(SEXP img, bool invert, double min_val, double max_val, int bins);
+RcppExport SEXP _rfia_fia_thresh_otsu(SEXP imgSEXP, SEXP invertSEXP, SEXP min_valSEXP, SEXP max_valSEXP, SEXP binsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -509,13 +509,13 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type min_val(min_valSEXP);
     Rcpp::traits::input_parameter< double >::type max_val(max_valSEXP);
     Rcpp::traits::input_parameter< int >::type bins(binsSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_threshold_otsu_mask(img, invert, min_val, max_val, bins));
+    rcpp_result_gen = Rcpp::wrap(fia_thresh_otsu(img, invert, min_val, max_val, bins));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_adaptive_threshold_mask
-SEXP fia_adaptive_threshold_mask(SEXP img, int window_radius, double offset, bool gaussian, bool invert);
-RcppExport SEXP _rfia_fia_adaptive_threshold_mask(SEXP imgSEXP, SEXP window_radiusSEXP, SEXP offsetSEXP, SEXP gaussianSEXP, SEXP invertSEXP) {
+// fia_thresh_adaptive
+SEXP fia_thresh_adaptive(SEXP img, int window_radius, double offset, bool gaussian, bool invert);
+RcppExport SEXP _rfia_fia_thresh_adaptive(SEXP imgSEXP, SEXP window_radiusSEXP, SEXP offsetSEXP, SEXP gaussianSEXP, SEXP invertSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -524,13 +524,13 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type offset(offsetSEXP);
     Rcpp::traits::input_parameter< bool >::type gaussian(gaussianSEXP);
     Rcpp::traits::input_parameter< bool >::type invert(invertSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_adaptive_threshold_mask(img, window_radius, offset, gaussian, invert));
+    rcpp_result_gen = Rcpp::wrap(fia_thresh_adaptive(img, window_radius, offset, gaussian, invert));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_hysteresis_threshold_mask
-SEXP fia_hysteresis_threshold_mask(SEXP img, double low_thresh, double high_thresh, bool eight_connected);
-RcppExport SEXP _rfia_fia_hysteresis_threshold_mask(SEXP imgSEXP, SEXP low_threshSEXP, SEXP high_threshSEXP, SEXP eight_connectedSEXP) {
+// fia_thresh_hysteresis
+SEXP fia_thresh_hysteresis(SEXP img, double low_thresh, double high_thresh, bool eight_connected);
+RcppExport SEXP _rfia_fia_thresh_hysteresis(SEXP imgSEXP, SEXP low_threshSEXP, SEXP high_threshSEXP, SEXP eight_connectedSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -538,338 +538,13 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type low_thresh(low_threshSEXP);
     Rcpp::traits::input_parameter< double >::type high_thresh(high_threshSEXP);
     Rcpp::traits::input_parameter< bool >::type eight_connected(eight_connectedSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_hysteresis_threshold_mask(img, low_thresh, high_thresh, eight_connected));
+    rcpp_result_gen = Rcpp::wrap(fia_thresh_hysteresis(img, low_thresh, high_thresh, eight_connected));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_erode_mask
-SEXP fia_erode_mask(SEXP mask, int radius, std::string shape);
-RcppExport SEXP _rfia_fia_erode_mask(SEXP maskSEXP, SEXP radiusSEXP, SEXP shapeSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< SEXP >::type mask(maskSEXP);
-    Rcpp::traits::input_parameter< int >::type radius(radiusSEXP);
-    Rcpp::traits::input_parameter< std::string >::type shape(shapeSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_erode_mask(mask, radius, shape));
-    return rcpp_result_gen;
-END_RCPP
-}
-// fia_dilate_mask
-SEXP fia_dilate_mask(SEXP mask, int radius, std::string shape);
-RcppExport SEXP _rfia_fia_dilate_mask(SEXP maskSEXP, SEXP radiusSEXP, SEXP shapeSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< SEXP >::type mask(maskSEXP);
-    Rcpp::traits::input_parameter< int >::type radius(radiusSEXP);
-    Rcpp::traits::input_parameter< std::string >::type shape(shapeSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_dilate_mask(mask, radius, shape));
-    return rcpp_result_gen;
-END_RCPP
-}
-// fia_morph_open_mask
-SEXP fia_morph_open_mask(SEXP mask, int radius, std::string shape);
-RcppExport SEXP _rfia_fia_morph_open_mask(SEXP maskSEXP, SEXP radiusSEXP, SEXP shapeSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< SEXP >::type mask(maskSEXP);
-    Rcpp::traits::input_parameter< int >::type radius(radiusSEXP);
-    Rcpp::traits::input_parameter< std::string >::type shape(shapeSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_morph_open_mask(mask, radius, shape));
-    return rcpp_result_gen;
-END_RCPP
-}
-// fia_morph_close_mask
-SEXP fia_morph_close_mask(SEXP mask, int radius, std::string shape);
-RcppExport SEXP _rfia_fia_morph_close_mask(SEXP maskSEXP, SEXP radiusSEXP, SEXP shapeSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< SEXP >::type mask(maskSEXP);
-    Rcpp::traits::input_parameter< int >::type radius(radiusSEXP);
-    Rcpp::traits::input_parameter< std::string >::type shape(shapeSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_morph_close_mask(mask, radius, shape));
-    return rcpp_result_gen;
-END_RCPP
-}
-// fia_morph_gradient_mask
-SEXP fia_morph_gradient_mask(SEXP mask, int radius, std::string shape);
-RcppExport SEXP _rfia_fia_morph_gradient_mask(SEXP maskSEXP, SEXP radiusSEXP, SEXP shapeSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< SEXP >::type mask(maskSEXP);
-    Rcpp::traits::input_parameter< int >::type radius(radiusSEXP);
-    Rcpp::traits::input_parameter< std::string >::type shape(shapeSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_morph_gradient_mask(mask, radius, shape));
-    return rcpp_result_gen;
-END_RCPP
-}
-// fia_top_hat_mask
-SEXP fia_top_hat_mask(SEXP mask, int radius, std::string shape);
-RcppExport SEXP _rfia_fia_top_hat_mask(SEXP maskSEXP, SEXP radiusSEXP, SEXP shapeSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< SEXP >::type mask(maskSEXP);
-    Rcpp::traits::input_parameter< int >::type radius(radiusSEXP);
-    Rcpp::traits::input_parameter< std::string >::type shape(shapeSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_top_hat_mask(mask, radius, shape));
-    return rcpp_result_gen;
-END_RCPP
-}
-// fia_black_hat_mask
-SEXP fia_black_hat_mask(SEXP mask, int radius, std::string shape);
-RcppExport SEXP _rfia_fia_black_hat_mask(SEXP maskSEXP, SEXP radiusSEXP, SEXP shapeSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< SEXP >::type mask(maskSEXP);
-    Rcpp::traits::input_parameter< int >::type radius(radiusSEXP);
-    Rcpp::traits::input_parameter< std::string >::type shape(shapeSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_black_hat_mask(mask, radius, shape));
-    return rcpp_result_gen;
-END_RCPP
-}
-// fia_fill_holes_mask
-SEXP fia_fill_holes_mask(SEXP mask);
-RcppExport SEXP _rfia_fia_fill_holes_mask(SEXP maskSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< SEXP >::type mask(maskSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_fill_holes_mask(mask));
-    return rcpp_result_gen;
-END_RCPP
-}
-// fia_clear_border_mask
-SEXP fia_clear_border_mask(SEXP mask, bool eight_connected);
-RcppExport SEXP _rfia_fia_clear_border_mask(SEXP maskSEXP, SEXP eight_connectedSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< SEXP >::type mask(maskSEXP);
-    Rcpp::traits::input_parameter< bool >::type eight_connected(eight_connectedSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_clear_border_mask(mask, eight_connected));
-    return rcpp_result_gen;
-END_RCPP
-}
-// fia_remove_small_objects_mask
-SEXP fia_remove_small_objects_mask(SEXP mask, int min_area, bool eight_connected);
-RcppExport SEXP _rfia_fia_remove_small_objects_mask(SEXP maskSEXP, SEXP min_areaSEXP, SEXP eight_connectedSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< SEXP >::type mask(maskSEXP);
-    Rcpp::traits::input_parameter< int >::type min_area(min_areaSEXP);
-    Rcpp::traits::input_parameter< bool >::type eight_connected(eight_connectedSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_remove_small_objects_mask(mask, min_area, eight_connected));
-    return rcpp_result_gen;
-END_RCPP
-}
-// fia_remove_small_holes_mask
-SEXP fia_remove_small_holes_mask(SEXP mask, int max_hole_area);
-RcppExport SEXP _rfia_fia_remove_small_holes_mask(SEXP maskSEXP, SEXP max_hole_areaSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< SEXP >::type mask(maskSEXP);
-    Rcpp::traits::input_parameter< int >::type max_hole_area(max_hole_areaSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_remove_small_holes_mask(mask, max_hole_area));
-    return rcpp_result_gen;
-END_RCPP
-}
-// fia_mask_and
-SEXP fia_mask_and(SEXP a, SEXP b);
-RcppExport SEXP _rfia_fia_mask_and(SEXP aSEXP, SEXP bSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< SEXP >::type a(aSEXP);
-    Rcpp::traits::input_parameter< SEXP >::type b(bSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_mask_and(a, b));
-    return rcpp_result_gen;
-END_RCPP
-}
-// fia_mask_or
-SEXP fia_mask_or(SEXP a, SEXP b);
-RcppExport SEXP _rfia_fia_mask_or(SEXP aSEXP, SEXP bSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< SEXP >::type a(aSEXP);
-    Rcpp::traits::input_parameter< SEXP >::type b(bSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_mask_or(a, b));
-    return rcpp_result_gen;
-END_RCPP
-}
-// fia_mask_xor
-SEXP fia_mask_xor(SEXP a, SEXP b);
-RcppExport SEXP _rfia_fia_mask_xor(SEXP aSEXP, SEXP bSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< SEXP >::type a(aSEXP);
-    Rcpp::traits::input_parameter< SEXP >::type b(bSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_mask_xor(a, b));
-    return rcpp_result_gen;
-END_RCPP
-}
-// fia_mask_not
-SEXP fia_mask_not(SEXP mask);
-RcppExport SEXP _rfia_fia_mask_not(SEXP maskSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< SEXP >::type mask(maskSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_mask_not(mask));
-    return rcpp_result_gen;
-END_RCPP
-}
-// fia_distance_transform_mask
-SEXP fia_distance_transform_mask(SEXP mask);
-RcppExport SEXP _rfia_fia_distance_transform_mask(SEXP maskSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< SEXP >::type mask(maskSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_distance_transform_mask(mask));
-    return rcpp_result_gen;
-END_RCPP
-}
-// fia_watershed_distance_labels
-SEXP fia_watershed_distance_labels(SEXP mask, int min_peak_distance, double min_peak_height, bool eight_connected);
-RcppExport SEXP _rfia_fia_watershed_distance_labels(SEXP maskSEXP, SEXP min_peak_distanceSEXP, SEXP min_peak_heightSEXP, SEXP eight_connectedSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< SEXP >::type mask(maskSEXP);
-    Rcpp::traits::input_parameter< int >::type min_peak_distance(min_peak_distanceSEXP);
-    Rcpp::traits::input_parameter< double >::type min_peak_height(min_peak_heightSEXP);
-    Rcpp::traits::input_parameter< bool >::type eight_connected(eight_connectedSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_watershed_distance_labels(mask, min_peak_distance, min_peak_height, eight_connected));
-    return rcpp_result_gen;
-END_RCPP
-}
-// fia_watershed_seeded_labels
-SEXP fia_watershed_seeded_labels(SEXP mask, SEXP seeds, SEXP elevation, bool invert_elevation, bool eight_connected);
-RcppExport SEXP _rfia_fia_watershed_seeded_labels(SEXP maskSEXP, SEXP seedsSEXP, SEXP elevationSEXP, SEXP invert_elevationSEXP, SEXP eight_connectedSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< SEXP >::type mask(maskSEXP);
-    Rcpp::traits::input_parameter< SEXP >::type seeds(seedsSEXP);
-    Rcpp::traits::input_parameter< SEXP >::type elevation(elevationSEXP);
-    Rcpp::traits::input_parameter< bool >::type invert_elevation(invert_elevationSEXP);
-    Rcpp::traits::input_parameter< bool >::type eight_connected(eight_connectedSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_watershed_seeded_labels(mask, seeds, elevation, invert_elevation, eight_connected));
-    return rcpp_result_gen;
-END_RCPP
-}
-// fia_label_connected_components
-SEXP fia_label_connected_components(SEXP mask, bool eight_connected, int min_area);
-RcppExport SEXP _rfia_fia_label_connected_components(SEXP maskSEXP, SEXP eight_connectedSEXP, SEXP min_areaSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< SEXP >::type mask(maskSEXP);
-    Rcpp::traits::input_parameter< bool >::type eight_connected(eight_connectedSEXP);
-    Rcpp::traits::input_parameter< int >::type min_area(min_areaSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_label_connected_components(mask, eight_connected, min_area));
-    return rcpp_result_gen;
-END_RCPP
-}
-// fia_filter_labels
-SEXP fia_filter_labels(SEXP labels, SEXP keep_ids, bool relabel);
-RcppExport SEXP _rfia_fia_filter_labels(SEXP labelsSEXP, SEXP keep_idsSEXP, SEXP relabelSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< SEXP >::type labels(labelsSEXP);
-    Rcpp::traits::input_parameter< SEXP >::type keep_ids(keep_idsSEXP);
-    Rcpp::traits::input_parameter< bool >::type relabel(relabelSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_filter_labels(labels, keep_ids, relabel));
-    return rcpp_result_gen;
-END_RCPP
-}
-// fia_relabel_sequential
-SEXP fia_relabel_sequential(SEXP labels);
-RcppExport SEXP _rfia_fia_relabel_sequential(SEXP labelsSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< SEXP >::type labels(labelsSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_relabel_sequential(labels));
-    return rcpp_result_gen;
-END_RCPP
-}
-// fia_dilate_labels
-SEXP fia_dilate_labels(SEXP labels, int radius, SEXP restrict_mask);
-RcppExport SEXP _rfia_fia_dilate_labels(SEXP labelsSEXP, SEXP radiusSEXP, SEXP restrict_maskSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< SEXP >::type labels(labelsSEXP);
-    Rcpp::traits::input_parameter< int >::type radius(radiusSEXP);
-    Rcpp::traits::input_parameter< SEXP >::type restrict_mask(restrict_maskSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_dilate_labels(labels, radius, restrict_mask));
-    return rcpp_result_gen;
-END_RCPP
-}
-// fia_labels_to_mask
-SEXP fia_labels_to_mask(SEXP labels, int label_id);
-RcppExport SEXP _rfia_fia_labels_to_mask(SEXP labelsSEXP, SEXP label_idSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< SEXP >::type labels(labelsSEXP);
-    Rcpp::traits::input_parameter< int >::type label_id(label_idSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_labels_to_mask(labels, label_id));
-    return rcpp_result_gen;
-END_RCPP
-}
-// fia_labels_to_rois
-Rcpp::List fia_labels_to_rois(SEXP labels, bool simplify);
-RcppExport SEXP _rfia_fia_labels_to_rois(SEXP labelsSEXP, SEXP simplifySEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< SEXP >::type labels(labelsSEXP);
-    Rcpp::traits::input_parameter< bool >::type simplify(simplifySEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_labels_to_rois(labels, simplify));
-    return rcpp_result_gen;
-END_RCPP
-}
-// fia_extract_masked_pixels
-Rcpp::NumericVector fia_extract_masked_pixels(SEXP img, SEXP labels, int label_id);
-RcppExport SEXP _rfia_fia_extract_masked_pixels(SEXP imgSEXP, SEXP labelsSEXP, SEXP label_idSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
-    Rcpp::traits::input_parameter< SEXP >::type labels(labelsSEXP);
-    Rcpp::traits::input_parameter< int >::type label_id(label_idSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_extract_masked_pixels(img, labels, label_id));
-    return rcpp_result_gen;
-END_RCPP
-}
-// fia_extract_mask_pixels
-Rcpp::NumericVector fia_extract_mask_pixels(SEXP img, SEXP mask);
-RcppExport SEXP _rfia_fia_extract_mask_pixels(SEXP imgSEXP, SEXP maskSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
-    Rcpp::traits::input_parameter< SEXP >::type mask(maskSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_extract_mask_pixels(img, mask));
-    return rcpp_result_gen;
-END_RCPP
-}
-// fia_extract_line_profile
-Rcpp::List fia_extract_line_profile(SEXP img, SEXP p1, SEXP p2, double band_width, std::string agg, double quantile, int num_samples);
-RcppExport SEXP _rfia_fia_extract_line_profile(SEXP imgSEXP, SEXP p1SEXP, SEXP p2SEXP, SEXP band_widthSEXP, SEXP aggSEXP, SEXP quantileSEXP, SEXP num_samplesSEXP) {
+// fia_signal_profile
+Rcpp::List fia_signal_profile(SEXP img, SEXP p1, SEXP p2, double band_width, std::string agg, double quantile, int num_samples);
+RcppExport SEXP _rfia_fia_signal_profile(SEXP imgSEXP, SEXP p1SEXP, SEXP p2SEXP, SEXP band_widthSEXP, SEXP aggSEXP, SEXP quantileSEXP, SEXP num_samplesSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -880,37 +555,37 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< std::string >::type agg(aggSEXP);
     Rcpp::traits::input_parameter< double >::type quantile(quantileSEXP);
     Rcpp::traits::input_parameter< int >::type num_samples(num_samplesSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_extract_line_profile(img, p1, p2, band_width, agg, quantile, num_samples));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_profile(img, p1, p2, band_width, agg, quantile, num_samples));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_roll_gaussian_1d
-Rcpp::NumericVector fia_roll_gaussian_1d(SEXP x, double w);
-RcppExport SEXP _rfia_fia_roll_gaussian_1d(SEXP xSEXP, SEXP wSEXP) {
+// fia_signal_roll_gaussian
+Rcpp::NumericVector fia_signal_roll_gaussian(SEXP x, double w);
+RcppExport SEXP _rfia_fia_signal_roll_gaussian(SEXP xSEXP, SEXP wSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
     Rcpp::traits::input_parameter< double >::type w(wSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_roll_gaussian_1d(x, w));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_roll_gaussian(x, w));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_rolling_median_1d
-Rcpp::NumericVector fia_rolling_median_1d(SEXP x, int window_size);
-RcppExport SEXP _rfia_fia_rolling_median_1d(SEXP xSEXP, SEXP window_sizeSEXP) {
+// fia_signal_roll_median
+Rcpp::NumericVector fia_signal_roll_median(SEXP x, int window_size);
+RcppExport SEXP _rfia_fia_signal_roll_median(SEXP xSEXP, SEXP window_sizeSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
     Rcpp::traits::input_parameter< int >::type window_size(window_sizeSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_rolling_median_1d(x, window_size));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_roll_median(x, window_size));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_suppress_noise
-Rcpp::NumericVector fia_suppress_noise(SEXP x, int median_window, double noise_level, double suppression_factor);
-RcppExport SEXP _rfia_fia_suppress_noise(SEXP xSEXP, SEXP median_windowSEXP, SEXP noise_levelSEXP, SEXP suppression_factorSEXP) {
+// fia_signal_suppress_noise
+Rcpp::NumericVector fia_signal_suppress_noise(SEXP x, int median_window, double noise_level, double suppression_factor);
+RcppExport SEXP _rfia_fia_signal_suppress_noise(SEXP xSEXP, SEXP median_windowSEXP, SEXP noise_levelSEXP, SEXP suppression_factorSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -918,13 +593,13 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type median_window(median_windowSEXP);
     Rcpp::traits::input_parameter< double >::type noise_level(noise_levelSEXP);
     Rcpp::traits::input_parameter< double >::type suppression_factor(suppression_factorSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_suppress_noise(x, median_window, noise_level, suppression_factor));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_suppress_noise(x, median_window, noise_level, suppression_factor));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_suppress_noise2
-Rcpp::NumericVector fia_suppress_noise2(SEXP x, int median_window, double noise_level, double suppression_factor);
-RcppExport SEXP _rfia_fia_suppress_noise2(SEXP xSEXP, SEXP median_windowSEXP, SEXP noise_levelSEXP, SEXP suppression_factorSEXP) {
+// fia_signal_suppress_noise2
+Rcpp::NumericVector fia_signal_suppress_noise2(SEXP x, int median_window, double noise_level, double suppression_factor);
+RcppExport SEXP _rfia_fia_signal_suppress_noise2(SEXP xSEXP, SEXP median_windowSEXP, SEXP noise_levelSEXP, SEXP suppression_factorSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -932,13 +607,13 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type median_window(median_windowSEXP);
     Rcpp::traits::input_parameter< double >::type noise_level(noise_levelSEXP);
     Rcpp::traits::input_parameter< double >::type suppression_factor(suppression_factorSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_suppress_noise2(x, median_window, noise_level, suppression_factor));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_suppress_noise2(x, median_window, noise_level, suppression_factor));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_baseline_als
-Rcpp::List fia_baseline_als(SEXP x, double lambda, double p, int max_iter, double presmooth_w, double postsmooth_w);
-RcppExport SEXP _rfia_fia_baseline_als(SEXP xSEXP, SEXP lambdaSEXP, SEXP pSEXP, SEXP max_iterSEXP, SEXP presmooth_wSEXP, SEXP postsmooth_wSEXP) {
+// fia_signal_baseline_als
+Rcpp::List fia_signal_baseline_als(SEXP x, double lambda, double p, int max_iter, double presmooth_w, double postsmooth_w);
+RcppExport SEXP _rfia_fia_signal_baseline_als(SEXP xSEXP, SEXP lambdaSEXP, SEXP pSEXP, SEXP max_iterSEXP, SEXP presmooth_wSEXP, SEXP postsmooth_wSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -948,38 +623,38 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type max_iter(max_iterSEXP);
     Rcpp::traits::input_parameter< double >::type presmooth_w(presmooth_wSEXP);
     Rcpp::traits::input_parameter< double >::type postsmooth_w(postsmooth_wSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_baseline_als(x, lambda, p, max_iter, presmooth_w, postsmooth_w));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_baseline_als(x, lambda, p, max_iter, presmooth_w, postsmooth_w));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_refine_peak_parabolic_1d
-Rcpp::List fia_refine_peak_parabolic_1d(SEXP y, int peak_idx);
-RcppExport SEXP _rfia_fia_refine_peak_parabolic_1d(SEXP ySEXP, SEXP peak_idxSEXP) {
+// fia_signal_refine_peak
+Rcpp::List fia_signal_refine_peak(SEXP y, int peak_idx);
+RcppExport SEXP _rfia_fia_signal_refine_peak(SEXP ySEXP, SEXP peak_idxSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type y(ySEXP);
     Rcpp::traits::input_parameter< int >::type peak_idx(peak_idxSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_refine_peak_parabolic_1d(y, peak_idx));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_refine_peak(y, peak_idx));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_find_max_peak_in_window_1d
-Rcpp::List fia_find_max_peak_in_window_1d(SEXP y, int idx_start, int idx_end);
-RcppExport SEXP _rfia_fia_find_max_peak_in_window_1d(SEXP ySEXP, SEXP idx_startSEXP, SEXP idx_endSEXP) {
+// fia_signal_max_peak_in_window
+Rcpp::List fia_signal_max_peak_in_window(SEXP y, int idx_start, int idx_end);
+RcppExport SEXP _rfia_fia_signal_max_peak_in_window(SEXP ySEXP, SEXP idx_startSEXP, SEXP idx_endSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type y(ySEXP);
     Rcpp::traits::input_parameter< int >::type idx_start(idx_startSEXP);
     Rcpp::traits::input_parameter< int >::type idx_end(idx_endSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_find_max_peak_in_window_1d(y, idx_start, idx_end));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_max_peak_in_window(y, idx_start, idx_end));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_trapezoid_auc
-double fia_trapezoid_auc(SEXP x, SEXP y, int idx_start, int idx_end);
-RcppExport SEXP _rfia_fia_trapezoid_auc(SEXP xSEXP, SEXP ySEXP, SEXP idx_startSEXP, SEXP idx_endSEXP) {
+// fia_signal_auc
+double fia_signal_auc(SEXP x, SEXP y, int idx_start, int idx_end);
+RcppExport SEXP _rfia_fia_signal_auc(SEXP xSEXP, SEXP ySEXP, SEXP idx_startSEXP, SEXP idx_endSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -987,110 +662,110 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< SEXP >::type y(ySEXP);
     Rcpp::traits::input_parameter< int >::type idx_start(idx_startSEXP);
     Rcpp::traits::input_parameter< int >::type idx_end(idx_endSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_trapezoid_auc(x, y, idx_start, idx_end));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_auc(x, y, idx_start, idx_end));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_compute_ranks
-Rcpp::NumericVector fia_compute_ranks(SEXP x);
-RcppExport SEXP _rfia_fia_compute_ranks(SEXP xSEXP) {
+// fia_signal_ranks
+Rcpp::NumericVector fia_signal_ranks(SEXP x);
+RcppExport SEXP _rfia_fia_signal_ranks(SEXP xSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_compute_ranks(x));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_ranks(x));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_normalize_min_max
-Rcpp::NumericVector fia_normalize_min_max(SEXP x);
-RcppExport SEXP _rfia_fia_normalize_min_max(SEXP xSEXP) {
+// fia_signal_normalize
+Rcpp::NumericVector fia_signal_normalize(SEXP x);
+RcppExport SEXP _rfia_fia_signal_normalize(SEXP xSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_normalize_min_max(x));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_normalize(x));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_med_mad
-Rcpp::List fia_med_mad(SEXP x);
-RcppExport SEXP _rfia_fia_med_mad(SEXP xSEXP) {
+// fia_signal_med_mad
+Rcpp::List fia_signal_med_mad(SEXP x);
+RcppExport SEXP _rfia_fia_signal_med_mad(SEXP xSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_med_mad(x));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_med_mad(x));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_quantile_mean
-double fia_quantile_mean(SEXP x, double q_lo, double q_hi);
-RcppExport SEXP _rfia_fia_quantile_mean(SEXP xSEXP, SEXP q_loSEXP, SEXP q_hiSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
-    Rcpp::traits::input_parameter< double >::type q_lo(q_loSEXP);
-    Rcpp::traits::input_parameter< double >::type q_hi(q_hiSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_quantile_mean(x, q_lo, q_hi));
-    return rcpp_result_gen;
-END_RCPP
-}
-// fia_quantile_median
-double fia_quantile_median(SEXP x, double q_lo, double q_hi);
-RcppExport SEXP _rfia_fia_quantile_median(SEXP xSEXP, SEXP q_loSEXP, SEXP q_hiSEXP) {
+// fia_signal_quantile_mean
+double fia_signal_quantile_mean(SEXP x, double q_lo, double q_hi);
+RcppExport SEXP _rfia_fia_signal_quantile_mean(SEXP xSEXP, SEXP q_loSEXP, SEXP q_hiSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
     Rcpp::traits::input_parameter< double >::type q_lo(q_loSEXP);
     Rcpp::traits::input_parameter< double >::type q_hi(q_hiSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_quantile_median(x, q_lo, q_hi));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_quantile_mean(x, q_lo, q_hi));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_weighted_quantile
-double fia_weighted_quantile(SEXP x, SEXP weights, double q);
-RcppExport SEXP _rfia_fia_weighted_quantile(SEXP xSEXP, SEXP weightsSEXP, SEXP qSEXP) {
+// fia_signal_quantile_median
+double fia_signal_quantile_median(SEXP x, double q_lo, double q_hi);
+RcppExport SEXP _rfia_fia_signal_quantile_median(SEXP xSEXP, SEXP q_loSEXP, SEXP q_hiSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
+    Rcpp::traits::input_parameter< double >::type q_lo(q_loSEXP);
+    Rcpp::traits::input_parameter< double >::type q_hi(q_hiSEXP);
+    rcpp_result_gen = Rcpp::wrap(fia_signal_quantile_median(x, q_lo, q_hi));
+    return rcpp_result_gen;
+END_RCPP
+}
+// fia_signal_weighted_quantile
+double fia_signal_weighted_quantile(SEXP x, SEXP weights, double q);
+RcppExport SEXP _rfia_fia_signal_weighted_quantile(SEXP xSEXP, SEXP weightsSEXP, SEXP qSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
     Rcpp::traits::input_parameter< SEXP >::type weights(weightsSEXP);
     Rcpp::traits::input_parameter< double >::type q(qSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_weighted_quantile(x, weights, q));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_weighted_quantile(x, weights, q));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_estimate_background_mad
-double fia_estimate_background_mad(SEXP x, int n_mad, int n_range);
-RcppExport SEXP _rfia_fia_estimate_background_mad(SEXP xSEXP, SEXP n_madSEXP, SEXP n_rangeSEXP) {
+// fia_signal_bg_mad
+double fia_signal_bg_mad(SEXP x, int n_mad, int n_range);
+RcppExport SEXP _rfia_fia_signal_bg_mad(SEXP xSEXP, SEXP n_madSEXP, SEXP n_rangeSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
     Rcpp::traits::input_parameter< int >::type n_mad(n_madSEXP);
     Rcpp::traits::input_parameter< int >::type n_range(n_rangeSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_estimate_background_mad(x, n_mad, n_range));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_bg_mad(x, n_mad, n_range));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_get_weighted_bg
-double fia_get_weighted_bg(SEXP x, SEXP opts);
-RcppExport SEXP _rfia_fia_get_weighted_bg(SEXP xSEXP, SEXP optsSEXP) {
+// fia_signal_weighted_bg
+double fia_signal_weighted_bg(SEXP x, SEXP opts);
+RcppExport SEXP _rfia_fia_signal_weighted_bg(SEXP xSEXP, SEXP optsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
     Rcpp::traits::input_parameter< SEXP >::type opts(optsSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_get_weighted_bg(x, opts));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_weighted_bg(x, opts));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_weighted_mean_subtraction
-Rcpp::List fia_weighted_mean_subtraction(SEXP x, double width, double pow_base, bool reflect, SEXP custom_weights);
-RcppExport SEXP _rfia_fia_weighted_mean_subtraction(SEXP xSEXP, SEXP widthSEXP, SEXP pow_baseSEXP, SEXP reflectSEXP, SEXP custom_weightsSEXP) {
+// fia_signal_baseline_wms
+Rcpp::List fia_signal_baseline_wms(SEXP x, double width, double pow_base, bool reflect, SEXP custom_weights);
+RcppExport SEXP _rfia_fia_signal_baseline_wms(SEXP xSEXP, SEXP widthSEXP, SEXP pow_baseSEXP, SEXP reflectSEXP, SEXP custom_weightsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -1099,115 +774,115 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type pow_base(pow_baseSEXP);
     Rcpp::traits::input_parameter< bool >::type reflect(reflectSEXP);
     Rcpp::traits::input_parameter< SEXP >::type custom_weights(custom_weightsSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_weighted_mean_subtraction(x, width, pow_base, reflect, custom_weights));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_baseline_wms(x, width, pow_base, reflect, custom_weights));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_rolling_mean_1d
-Rcpp::NumericVector fia_rolling_mean_1d(SEXP x, int window_size, std::string align);
-RcppExport SEXP _rfia_fia_rolling_mean_1d(SEXP xSEXP, SEXP window_sizeSEXP, SEXP alignSEXP) {
+// fia_signal_roll_mean
+Rcpp::NumericVector fia_signal_roll_mean(SEXP x, int window_size, std::string align);
+RcppExport SEXP _rfia_fia_signal_roll_mean(SEXP xSEXP, SEXP window_sizeSEXP, SEXP alignSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
     Rcpp::traits::input_parameter< int >::type window_size(window_sizeSEXP);
     Rcpp::traits::input_parameter< std::string >::type align(alignSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_rolling_mean_1d(x, window_size, align));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_roll_mean(x, window_size, align));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_rolling_min_1d
-Rcpp::NumericVector fia_rolling_min_1d(SEXP x, int window_size, std::string align);
-RcppExport SEXP _rfia_fia_rolling_min_1d(SEXP xSEXP, SEXP window_sizeSEXP, SEXP alignSEXP) {
+// fia_signal_roll_min
+Rcpp::NumericVector fia_signal_roll_min(SEXP x, int window_size, std::string align);
+RcppExport SEXP _rfia_fia_signal_roll_min(SEXP xSEXP, SEXP window_sizeSEXP, SEXP alignSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
     Rcpp::traits::input_parameter< int >::type window_size(window_sizeSEXP);
     Rcpp::traits::input_parameter< std::string >::type align(alignSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_rolling_min_1d(x, window_size, align));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_roll_min(x, window_size, align));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_rolling_max_1d
-Rcpp::NumericVector fia_rolling_max_1d(SEXP x, int window_size, std::string align);
-RcppExport SEXP _rfia_fia_rolling_max_1d(SEXP xSEXP, SEXP window_sizeSEXP, SEXP alignSEXP) {
+// fia_signal_roll_max
+Rcpp::NumericVector fia_signal_roll_max(SEXP x, int window_size, std::string align);
+RcppExport SEXP _rfia_fia_signal_roll_max(SEXP xSEXP, SEXP window_sizeSEXP, SEXP alignSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
     Rcpp::traits::input_parameter< int >::type window_size(window_sizeSEXP);
     Rcpp::traits::input_parameter< std::string >::type align(alignSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_rolling_max_1d(x, window_size, align));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_roll_max(x, window_size, align));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_rolling_sd_1d
-Rcpp::NumericVector fia_rolling_sd_1d(SEXP x, int window_size, std::string align);
-RcppExport SEXP _rfia_fia_rolling_sd_1d(SEXP xSEXP, SEXP window_sizeSEXP, SEXP alignSEXP) {
+// fia_signal_roll_sd
+Rcpp::NumericVector fia_signal_roll_sd(SEXP x, int window_size, std::string align);
+RcppExport SEXP _rfia_fia_signal_roll_sd(SEXP xSEXP, SEXP window_sizeSEXP, SEXP alignSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
     Rcpp::traits::input_parameter< int >::type window_size(window_sizeSEXP);
     Rcpp::traits::input_parameter< std::string >::type align(alignSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_rolling_sd_1d(x, window_size, align));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_roll_sd(x, window_size, align));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_rolling_rank_1d
-Rcpp::NumericVector fia_rolling_rank_1d(SEXP x, int window_size, std::string align);
-RcppExport SEXP _rfia_fia_rolling_rank_1d(SEXP xSEXP, SEXP window_sizeSEXP, SEXP alignSEXP) {
+// fia_signal_roll_rank
+Rcpp::NumericVector fia_signal_roll_rank(SEXP x, int window_size, std::string align);
+RcppExport SEXP _rfia_fia_signal_roll_rank(SEXP xSEXP, SEXP window_sizeSEXP, SEXP alignSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
     Rcpp::traits::input_parameter< int >::type window_size(window_sizeSEXP);
     Rcpp::traits::input_parameter< std::string >::type align(alignSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_rolling_rank_1d(x, window_size, align));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_roll_rank(x, window_size, align));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_derivative_1d
-Rcpp::NumericVector fia_derivative_1d(SEXP y, SEXP x);
-RcppExport SEXP _rfia_fia_derivative_1d(SEXP ySEXP, SEXP xSEXP) {
+// fia_signal_derivative
+Rcpp::NumericVector fia_signal_derivative(SEXP y, SEXP x);
+RcppExport SEXP _rfia_fia_signal_derivative(SEXP ySEXP, SEXP xSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type y(ySEXP);
     Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_derivative_1d(y, x));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_derivative(y, x));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_auc_diff
-double fia_auc_diff(SEXP y, int idx_start, int idx_end);
-RcppExport SEXP _rfia_fia_auc_diff(SEXP ySEXP, SEXP idx_startSEXP, SEXP idx_endSEXP) {
+// fia_signal_auc_diff
+double fia_signal_auc_diff(SEXP y, int idx_start, int idx_end);
+RcppExport SEXP _rfia_fia_signal_auc_diff(SEXP ySEXP, SEXP idx_startSEXP, SEXP idx_endSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type y(ySEXP);
     Rcpp::traits::input_parameter< int >::type idx_start(idx_startSEXP);
     Rcpp::traits::input_parameter< int >::type idx_end(idx_endSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_auc_diff(y, idx_start, idx_end));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_auc_diff(y, idx_start, idx_end));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_rolling_auc_diff
-Rcpp::NumericVector fia_rolling_auc_diff(SEXP y, int window_size);
-RcppExport SEXP _rfia_fia_rolling_auc_diff(SEXP ySEXP, SEXP window_sizeSEXP) {
+// fia_signal_roll_auc_diff
+Rcpp::NumericVector fia_signal_roll_auc_diff(SEXP y, int window_size);
+RcppExport SEXP _rfia_fia_signal_roll_auc_diff(SEXP ySEXP, SEXP window_sizeSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type y(ySEXP);
     Rcpp::traits::input_parameter< int >::type window_size(window_sizeSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_rolling_auc_diff(y, window_size));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_roll_auc_diff(y, window_size));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_find_peaks_1d
-Rcpp::List fia_find_peaks_1d(SEXP x, SEXP y, int neigh_lim, double min_h, bool min_h_rel, bool valleys);
-RcppExport SEXP _rfia_fia_find_peaks_1d(SEXP xSEXP, SEXP ySEXP, SEXP neigh_limSEXP, SEXP min_hSEXP, SEXP min_h_relSEXP, SEXP valleysSEXP) {
+// fia_signal_peaks
+Rcpp::List fia_signal_peaks(SEXP x, SEXP y, int neigh_lim, double min_h, bool min_h_rel, bool valleys);
+RcppExport SEXP _rfia_fia_signal_peaks(SEXP xSEXP, SEXP ySEXP, SEXP neigh_limSEXP, SEXP min_hSEXP, SEXP min_h_relSEXP, SEXP valleysSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -1217,13 +892,13 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type min_h(min_hSEXP);
     Rcpp::traits::input_parameter< bool >::type min_h_rel(min_h_relSEXP);
     Rcpp::traits::input_parameter< bool >::type valleys(valleysSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_find_peaks_1d(x, y, neigh_lim, min_h, min_h_rel, valleys));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_peaks(x, y, neigh_lim, min_h, min_h_rel, valleys));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_calculate_peak_aucs
-Rcpp::List fia_calculate_peak_aucs(SEXP x, SEXP y, int peak_neigh_lim, int valley_neigh_lim, double min_h, bool min_h_rel, bool interpolate_bounds);
-RcppExport SEXP _rfia_fia_calculate_peak_aucs(SEXP xSEXP, SEXP ySEXP, SEXP peak_neigh_limSEXP, SEXP valley_neigh_limSEXP, SEXP min_hSEXP, SEXP min_h_relSEXP, SEXP interpolate_boundsSEXP) {
+// fia_signal_peak_aucs
+Rcpp::List fia_signal_peak_aucs(SEXP x, SEXP y, int peak_neigh_lim, int valley_neigh_lim, double min_h, bool min_h_rel, bool interpolate_bounds);
+RcppExport SEXP _rfia_fia_signal_peak_aucs(SEXP xSEXP, SEXP ySEXP, SEXP peak_neigh_limSEXP, SEXP valley_neigh_limSEXP, SEXP min_hSEXP, SEXP min_h_relSEXP, SEXP interpolate_boundsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -1234,13 +909,13 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type min_h(min_hSEXP);
     Rcpp::traits::input_parameter< bool >::type min_h_rel(min_h_relSEXP);
     Rcpp::traits::input_parameter< bool >::type interpolate_bounds(interpolate_boundsSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_calculate_peak_aucs(x, y, peak_neigh_lim, valley_neigh_lim, min_h, min_h_rel, interpolate_bounds));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_peak_aucs(x, y, peak_neigh_lim, valley_neigh_lim, min_h, min_h_rel, interpolate_bounds));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_eval_window_auc
-Rcpp::List fia_eval_window_auc(SEXP y, int win_start, int win_width, bool subtract_chord, double y_precision);
-RcppExport SEXP _rfia_fia_eval_window_auc(SEXP ySEXP, SEXP win_startSEXP, SEXP win_widthSEXP, SEXP subtract_chordSEXP, SEXP y_precisionSEXP) {
+// fia_signal_window_auc
+Rcpp::List fia_signal_window_auc(SEXP y, int win_start, int win_width, bool subtract_chord, double y_precision);
+RcppExport SEXP _rfia_fia_signal_window_auc(SEXP ySEXP, SEXP win_startSEXP, SEXP win_widthSEXP, SEXP subtract_chordSEXP, SEXP y_precisionSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -1249,13 +924,13 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type win_width(win_widthSEXP);
     Rcpp::traits::input_parameter< bool >::type subtract_chord(subtract_chordSEXP);
     Rcpp::traits::input_parameter< double >::type y_precision(y_precisionSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_eval_window_auc(y, win_start, win_width, subtract_chord, y_precision));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_window_auc(y, win_start, win_width, subtract_chord, y_precision));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_find_peaks_window_auc
-Rcpp::List fia_find_peaks_window_auc(SEXP y, int win_width, bool subtract_chord, double y_precision);
-RcppExport SEXP _rfia_fia_find_peaks_window_auc(SEXP ySEXP, SEXP win_widthSEXP, SEXP subtract_chordSEXP, SEXP y_precisionSEXP) {
+// fia_signal_peaks_auc
+Rcpp::List fia_signal_peaks_auc(SEXP y, int win_width, bool subtract_chord, double y_precision);
+RcppExport SEXP _rfia_fia_signal_peaks_auc(SEXP ySEXP, SEXP win_widthSEXP, SEXP subtract_chordSEXP, SEXP y_precisionSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -1263,37 +938,37 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type win_width(win_widthSEXP);
     Rcpp::traits::input_parameter< bool >::type subtract_chord(subtract_chordSEXP);
     Rcpp::traits::input_parameter< double >::type y_precision(y_precisionSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_find_peaks_window_auc(y, win_width, subtract_chord, y_precision));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_peaks_auc(y, win_width, subtract_chord, y_precision));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_student_t_quantile
-double fia_student_t_quantile(double p_upper, int df);
-RcppExport SEXP _rfia_fia_student_t_quantile(SEXP p_upperSEXP, SEXP dfSEXP) {
+// fia_signal_student_t_quantile
+double fia_signal_student_t_quantile(double p_upper, int df);
+RcppExport SEXP _rfia_fia_signal_student_t_quantile(SEXP p_upperSEXP, SEXP dfSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< double >::type p_upper(p_upperSEXP);
     Rcpp::traits::input_parameter< int >::type df(dfSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_student_t_quantile(p_upper, df));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_student_t_quantile(p_upper, df));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_grubbs_upper_critical_value
-double fia_grubbs_upper_critical_value(int n, double alpha);
-RcppExport SEXP _rfia_fia_grubbs_upper_critical_value(SEXP nSEXP, SEXP alphaSEXP) {
+// fia_signal_grubbs_critical
+double fia_signal_grubbs_critical(int n, double alpha);
+RcppExport SEXP _rfia_fia_signal_grubbs_critical(SEXP nSEXP, SEXP alphaSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< int >::type n(nSEXP);
     Rcpp::traits::input_parameter< double >::type alpha(alphaSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_grubbs_upper_critical_value(n, alpha));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_grubbs_critical(n, alpha));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_detect_upper_outliers_esd
-Rcpp::List fia_detect_upper_outliers_esd(SEXP vals, double confidence, int max_outliers, double min_rel_scale);
-RcppExport SEXP _rfia_fia_detect_upper_outliers_esd(SEXP valsSEXP, SEXP confidenceSEXP, SEXP max_outliersSEXP, SEXP min_rel_scaleSEXP) {
+// fia_signal_outliers_esd
+Rcpp::List fia_signal_outliers_esd(SEXP vals, double confidence, int max_outliers, double min_rel_scale);
+RcppExport SEXP _rfia_fia_signal_outliers_esd(SEXP valsSEXP, SEXP confidenceSEXP, SEXP max_outliersSEXP, SEXP min_rel_scaleSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -1301,13 +976,13 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type confidence(confidenceSEXP);
     Rcpp::traits::input_parameter< int >::type max_outliers(max_outliersSEXP);
     Rcpp::traits::input_parameter< double >::type min_rel_scale(min_rel_scaleSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_detect_upper_outliers_esd(vals, confidence, max_outliers, min_rel_scale));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_outliers_esd(vals, confidence, max_outliers, min_rel_scale));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_find_first_up_crossing
-double fia_find_first_up_crossing(SEXP x, SEXP y, double thresh, double undetected_val);
-RcppExport SEXP _rfia_fia_find_first_up_crossing(SEXP xSEXP, SEXP ySEXP, SEXP threshSEXP, SEXP undetected_valSEXP) {
+// fia_signal_first_up_crossing
+double fia_signal_first_up_crossing(SEXP x, SEXP y, double thresh, double undetected_val);
+RcppExport SEXP _rfia_fia_signal_first_up_crossing(SEXP xSEXP, SEXP ySEXP, SEXP threshSEXP, SEXP undetected_valSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -1315,13 +990,13 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< SEXP >::type y(ySEXP);
     Rcpp::traits::input_parameter< double >::type thresh(threshSEXP);
     Rcpp::traits::input_parameter< double >::type undetected_val(undetected_valSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_find_first_up_crossing(x, y, thresh, undetected_val));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_first_up_crossing(x, y, thresh, undetected_val));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_find_first_reliable_up_crossing
-double fia_find_first_reliable_up_crossing(SEXP x, SEXP y, double thresh, int min_consecutive, double undetected_val);
-RcppExport SEXP _rfia_fia_find_first_reliable_up_crossing(SEXP xSEXP, SEXP ySEXP, SEXP threshSEXP, SEXP min_consecutiveSEXP, SEXP undetected_valSEXP) {
+// fia_signal_first_reliable_up_crossing
+double fia_signal_first_reliable_up_crossing(SEXP x, SEXP y, double thresh, int min_consecutive, double undetected_val);
+RcppExport SEXP _rfia_fia_signal_first_reliable_up_crossing(SEXP xSEXP, SEXP ySEXP, SEXP threshSEXP, SEXP min_consecutiveSEXP, SEXP undetected_valSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -1330,13 +1005,13 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type thresh(threshSEXP);
     Rcpp::traits::input_parameter< int >::type min_consecutive(min_consecutiveSEXP);
     Rcpp::traits::input_parameter< double >::type undetected_val(undetected_valSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_find_first_reliable_up_crossing(x, y, thresh, min_consecutive, undetected_val));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_first_reliable_up_crossing(x, y, thresh, min_consecutive, undetected_val));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_find_first_down_crossing
-double fia_find_first_down_crossing(SEXP x, SEXP y, double thresh, double undetected_val);
-RcppExport SEXP _rfia_fia_find_first_down_crossing(SEXP xSEXP, SEXP ySEXP, SEXP threshSEXP, SEXP undetected_valSEXP) {
+// fia_signal_first_down_crossing
+double fia_signal_first_down_crossing(SEXP x, SEXP y, double thresh, double undetected_val);
+RcppExport SEXP _rfia_fia_signal_first_down_crossing(SEXP xSEXP, SEXP ySEXP, SEXP threshSEXP, SEXP undetected_valSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -1344,7 +1019,7 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< SEXP >::type y(ySEXP);
     Rcpp::traits::input_parameter< double >::type thresh(threshSEXP);
     Rcpp::traits::input_parameter< double >::type undetected_val(undetected_valSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_find_first_down_crossing(x, y, thresh, undetected_val));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_first_down_crossing(x, y, thresh, undetected_val));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -1702,9 +1377,9 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_warp_image_homography_cpp
-SEXP fia_warp_image_homography_cpp(SEXP img, SEXP H, int out_w, int out_h, double fill_value);
-RcppExport SEXP _rfia_fia_warp_image_homography_cpp(SEXP imgSEXP, SEXP HSEXP, SEXP out_wSEXP, SEXP out_hSEXP, SEXP fill_valueSEXP) {
+// rfia_cpp_warp_image_homography
+SEXP rfia_cpp_warp_image_homography(SEXP img, SEXP H, int out_w, int out_h, double fill_value);
+RcppExport SEXP _rfia_rfia_cpp_warp_image_homography(SEXP imgSEXP, SEXP HSEXP, SEXP out_wSEXP, SEXP out_hSEXP, SEXP fill_valueSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -1713,13 +1388,13 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< int >::type out_w(out_wSEXP);
     Rcpp::traits::input_parameter< int >::type out_h(out_hSEXP);
     Rcpp::traits::input_parameter< double >::type fill_value(fill_valueSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_warp_image_homography_cpp(img, H, out_w, out_h, fill_value));
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_warp_image_homography(img, H, out_w, out_h, fill_value));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_warp_mask_homography_cpp
-SEXP fia_warp_mask_homography_cpp(SEXP mask, SEXP H, int out_w, int out_h);
-RcppExport SEXP _rfia_fia_warp_mask_homography_cpp(SEXP maskSEXP, SEXP HSEXP, SEXP out_wSEXP, SEXP out_hSEXP) {
+// rfia_cpp_warp_mask_homography
+SEXP rfia_cpp_warp_mask_homography(SEXP mask, SEXP H, int out_w, int out_h);
+RcppExport SEXP _rfia_rfia_cpp_warp_mask_homography(SEXP maskSEXP, SEXP HSEXP, SEXP out_wSEXP, SEXP out_hSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -1727,13 +1402,13 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< SEXP >::type H(HSEXP);
     Rcpp::traits::input_parameter< int >::type out_w(out_wSEXP);
     Rcpp::traits::input_parameter< int >::type out_h(out_hSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_warp_mask_homography_cpp(mask, H, out_w, out_h));
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_warp_mask_homography(mask, H, out_w, out_h));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_warp_labels_homography_cpp
-SEXP fia_warp_labels_homography_cpp(SEXP labels, SEXP H, int out_w, int out_h);
-RcppExport SEXP _rfia_fia_warp_labels_homography_cpp(SEXP labelsSEXP, SEXP HSEXP, SEXP out_wSEXP, SEXP out_hSEXP) {
+// rfia_cpp_warp_labels_homography
+SEXP rfia_cpp_warp_labels_homography(SEXP labels, SEXP H, int out_w, int out_h);
+RcppExport SEXP _rfia_rfia_cpp_warp_labels_homography(SEXP labelsSEXP, SEXP HSEXP, SEXP out_wSEXP, SEXP out_hSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -1741,7 +1416,7 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< SEXP >::type H(HSEXP);
     Rcpp::traits::input_parameter< int >::type out_w(out_wSEXP);
     Rcpp::traits::input_parameter< int >::type out_h(out_hSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_warp_labels_homography_cpp(labels, H, out_w, out_h));
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_warp_labels_homography(labels, H, out_w, out_h));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -1770,9 +1445,9 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_adjust_intensity
-Rcpp::NumericVector fia_adjust_intensity(SEXP x, SEXP old_min, double old_max, double new_min, double new_max, bool clip);
-RcppExport SEXP _rfia_fia_adjust_intensity(SEXP xSEXP, SEXP old_minSEXP, SEXP old_maxSEXP, SEXP new_minSEXP, SEXP new_maxSEXP, SEXP clipSEXP) {
+// fia_signal_rescale
+Rcpp::NumericVector fia_signal_rescale(SEXP x, SEXP old_min, double old_max, double new_min, double new_max, bool clip);
+RcppExport SEXP _rfia_fia_signal_rescale(SEXP xSEXP, SEXP old_minSEXP, SEXP old_maxSEXP, SEXP new_minSEXP, SEXP new_maxSEXP, SEXP clipSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -1782,13 +1457,13 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type new_min(new_minSEXP);
     Rcpp::traits::input_parameter< double >::type new_max(new_maxSEXP);
     Rcpp::traits::input_parameter< bool >::type clip(clipSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_adjust_intensity(x, old_min, old_max, new_min, new_max, clip));
+    rcpp_result_gen = Rcpp::wrap(fia_signal_rescale(x, old_min, old_max, new_min, new_max, clip));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_snap_four_side_edges_cpp
-Rcpp::List fia_snap_four_side_edges_cpp(SEXP img, SEXP guess, std::string constraint, SEXP cfg_axis1, SEXP cfg_axis2, double span_frac);
-RcppExport SEXP _rfia_fia_snap_four_side_edges_cpp(SEXP imgSEXP, SEXP guessSEXP, SEXP constraintSEXP, SEXP cfg_axis1SEXP, SEXP cfg_axis2SEXP, SEXP span_fracSEXP) {
+// rfia_cpp_snap_four_side_edges
+Rcpp::List rfia_cpp_snap_four_side_edges(SEXP img, SEXP guess, std::string constraint, SEXP cfg_axis1, SEXP cfg_axis2, double span_frac);
+RcppExport SEXP _rfia_rfia_cpp_snap_four_side_edges(SEXP imgSEXP, SEXP guessSEXP, SEXP constraintSEXP, SEXP cfg_axis1SEXP, SEXP cfg_axis2SEXP, SEXP span_fracSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -1798,26 +1473,26 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< SEXP >::type cfg_axis1(cfg_axis1SEXP);
     Rcpp::traits::input_parameter< SEXP >::type cfg_axis2(cfg_axis2SEXP);
     Rcpp::traits::input_parameter< double >::type span_frac(span_fracSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_snap_four_side_edges_cpp(img, guess, constraint, cfg_axis1, cfg_axis2, span_frac));
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_snap_four_side_edges(img, guess, constraint, cfg_axis1, cfg_axis2, span_frac));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_snap_blob_from_seed_cpp
-Rcpp::List fia_snap_blob_from_seed_cpp(SEXP img, SEXP seed, SEXP cfg);
-RcppExport SEXP _rfia_fia_snap_blob_from_seed_cpp(SEXP imgSEXP, SEXP seedSEXP, SEXP cfgSEXP) {
+// rfia_cpp_snap_blob_from_seed
+Rcpp::List rfia_cpp_snap_blob_from_seed(SEXP img, SEXP seed, SEXP cfg);
+RcppExport SEXP _rfia_rfia_cpp_snap_blob_from_seed(SEXP imgSEXP, SEXP seedSEXP, SEXP cfgSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
     Rcpp::traits::input_parameter< SEXP >::type seed(seedSEXP);
     Rcpp::traits::input_parameter< SEXP >::type cfg(cfgSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_snap_blob_from_seed_cpp(img, seed, cfg));
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_snap_blob_from_seed(img, seed, cfg));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_snap_blob_from_circle_cpp
-Rcpp::List fia_snap_blob_from_circle_cpp(SEXP img, SEXP center, double radius, SEXP cfg);
-RcppExport SEXP _rfia_fia_snap_blob_from_circle_cpp(SEXP imgSEXP, SEXP centerSEXP, SEXP radiusSEXP, SEXP cfgSEXP) {
+// rfia_cpp_snap_blob_from_circle
+Rcpp::List rfia_cpp_snap_blob_from_circle(SEXP img, SEXP center, double radius, SEXP cfg);
+RcppExport SEXP _rfia_rfia_cpp_snap_blob_from_circle(SEXP imgSEXP, SEXP centerSEXP, SEXP radiusSEXP, SEXP cfgSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -1825,39 +1500,39 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< SEXP >::type center(centerSEXP);
     Rcpp::traits::input_parameter< double >::type radius(radiusSEXP);
     Rcpp::traits::input_parameter< SEXP >::type cfg(cfgSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_snap_blob_from_circle_cpp(img, center, radius, cfg));
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_snap_blob_from_circle(img, center, radius, cfg));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_snap_blob_from_contour_cpp
-Rcpp::List fia_snap_blob_from_contour_cpp(SEXP img, SEXP init_contour, SEXP cfg);
-RcppExport SEXP _rfia_fia_snap_blob_from_contour_cpp(SEXP imgSEXP, SEXP init_contourSEXP, SEXP cfgSEXP) {
+// rfia_cpp_snap_blob_from_contour
+Rcpp::List rfia_cpp_snap_blob_from_contour(SEXP img, SEXP init_contour, SEXP cfg);
+RcppExport SEXP _rfia_rfia_cpp_snap_blob_from_contour(SEXP imgSEXP, SEXP init_contourSEXP, SEXP cfgSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
     Rcpp::traits::input_parameter< SEXP >::type init_contour(init_contourSEXP);
     Rcpp::traits::input_parameter< SEXP >::type cfg(cfgSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_snap_blob_from_contour_cpp(img, init_contour, cfg));
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_snap_blob_from_contour(img, init_contour, cfg));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_snap_blob_from_box_cpp
-Rcpp::List fia_snap_blob_from_box_cpp(SEXP img, SEXP roi, SEXP cfg);
-RcppExport SEXP _rfia_fia_snap_blob_from_box_cpp(SEXP imgSEXP, SEXP roiSEXP, SEXP cfgSEXP) {
+// rfia_cpp_snap_blob_from_box
+Rcpp::List rfia_cpp_snap_blob_from_box(SEXP img, SEXP roi, SEXP cfg);
+RcppExport SEXP _rfia_rfia_cpp_snap_blob_from_box(SEXP imgSEXP, SEXP roiSEXP, SEXP cfgSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
     Rcpp::traits::input_parameter< SEXP >::type roi(roiSEXP);
     Rcpp::traits::input_parameter< SEXP >::type cfg(cfgSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_snap_blob_from_box_cpp(img, roi, cfg));
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_snap_blob_from_box(img, roi, cfg));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_snap_circle_cpp
-Rcpp::List fia_snap_circle_cpp(SEXP img, SEXP center, double radius, bool outward, SEXP cfg);
-RcppExport SEXP _rfia_fia_snap_circle_cpp(SEXP imgSEXP, SEXP centerSEXP, SEXP radiusSEXP, SEXP outwardSEXP, SEXP cfgSEXP) {
+// rfia_cpp_snap_circle
+Rcpp::List rfia_cpp_snap_circle(SEXP img, SEXP center, double radius, bool outward, SEXP cfg);
+RcppExport SEXP _rfia_rfia_cpp_snap_circle(SEXP imgSEXP, SEXP centerSEXP, SEXP radiusSEXP, SEXP outwardSEXP, SEXP cfgSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -1866,13 +1541,13 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type radius(radiusSEXP);
     Rcpp::traits::input_parameter< bool >::type outward(outwardSEXP);
     Rcpp::traits::input_parameter< SEXP >::type cfg(cfgSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_snap_circle_cpp(img, center, radius, outward, cfg));
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_snap_circle(img, center, radius, outward, cfg));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_snap_single_edge_cpp
-Rcpp::List fia_snap_single_edge_cpp(SEXP img, SEXP guess_p0, SEXP guess_p1, int search_dir, SEXP cfg);
-RcppExport SEXP _rfia_fia_snap_single_edge_cpp(SEXP imgSEXP, SEXP guess_p0SEXP, SEXP guess_p1SEXP, SEXP search_dirSEXP, SEXP cfgSEXP) {
+// rfia_cpp_snap_single_edge
+Rcpp::List rfia_cpp_snap_single_edge(SEXP img, SEXP guess_p0, SEXP guess_p1, int search_dir, SEXP cfg);
+RcppExport SEXP _rfia_rfia_cpp_snap_single_edge(SEXP imgSEXP, SEXP guess_p0SEXP, SEXP guess_p1SEXP, SEXP search_dirSEXP, SEXP cfgSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -1881,13 +1556,13 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< SEXP >::type guess_p1(guess_p1SEXP);
     Rcpp::traits::input_parameter< int >::type search_dir(search_dirSEXP);
     Rcpp::traits::input_parameter< SEXP >::type cfg(cfgSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_snap_single_edge_cpp(img, guess_p0, guess_p1, search_dir, cfg));
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_snap_single_edge(img, guess_p0, guess_p1, search_dir, cfg));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_snap_corridor_edges_cpp
-Rcpp::List fia_snap_corridor_edges_cpp(SEXP img, SEXP guess_p0, SEXP guess_p1, SEXP cfg);
-RcppExport SEXP _rfia_fia_snap_corridor_edges_cpp(SEXP imgSEXP, SEXP guess_p0SEXP, SEXP guess_p1SEXP, SEXP cfgSEXP) {
+// rfia_cpp_snap_corridor_edges
+Rcpp::List rfia_cpp_snap_corridor_edges(SEXP img, SEXP guess_p0, SEXP guess_p1, SEXP cfg);
+RcppExport SEXP _rfia_rfia_cpp_snap_corridor_edges(SEXP imgSEXP, SEXP guess_p0SEXP, SEXP guess_p1SEXP, SEXP cfgSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -1895,7 +1570,7 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< SEXP >::type guess_p0(guess_p0SEXP);
     Rcpp::traits::input_parameter< SEXP >::type guess_p1(guess_p1SEXP);
     Rcpp::traits::input_parameter< SEXP >::type cfg(cfgSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_snap_corridor_edges_cpp(img, guess_p0, guess_p1, cfg));
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_snap_corridor_edges(img, guess_p0, guess_p1, cfg));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -1911,54 +1586,414 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_roi_to_mask_cpp
-SEXP fia_roi_to_mask_cpp(SEXP roi, int width, int height);
-RcppExport SEXP _rfia_fia_roi_to_mask_cpp(SEXP roiSEXP, SEXP widthSEXP, SEXP heightSEXP) {
+// rfia_cpp_roi_to_mask
+SEXP rfia_cpp_roi_to_mask(SEXP roi, int width, int height);
+RcppExport SEXP _rfia_rfia_cpp_roi_to_mask(SEXP roiSEXP, SEXP widthSEXP, SEXP heightSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type roi(roiSEXP);
     Rcpp::traits::input_parameter< int >::type width(widthSEXP);
     Rcpp::traits::input_parameter< int >::type height(heightSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_roi_to_mask_cpp(roi, width, height));
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_roi_to_mask(roi, width, height));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_rois_to_labels_cpp
-SEXP fia_rois_to_labels_cpp(SEXP rois, int width, int height);
-RcppExport SEXP _rfia_fia_rois_to_labels_cpp(SEXP roisSEXP, SEXP widthSEXP, SEXP heightSEXP) {
+// rfia_cpp_rois_to_labels
+SEXP rfia_cpp_rois_to_labels(SEXP rois, int width, int height);
+RcppExport SEXP _rfia_rfia_cpp_rois_to_labels(SEXP roisSEXP, SEXP widthSEXP, SEXP heightSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type rois(roisSEXP);
     Rcpp::traits::input_parameter< int >::type width(widthSEXP);
     Rcpp::traits::input_parameter< int >::type height(heightSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_rois_to_labels_cpp(rois, width, height));
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_rois_to_labels(rois, width, height));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_measure_regions_cpp
-Rcpp::List fia_measure_regions_cpp(SEXP img, SEXP labels, SEXP cfg);
-RcppExport SEXP _rfia_fia_measure_regions_cpp(SEXP imgSEXP, SEXP labelsSEXP, SEXP cfgSEXP) {
+// rfia_cpp_measure_regions
+Rcpp::List rfia_cpp_measure_regions(SEXP img, SEXP labels, SEXP cfg);
+RcppExport SEXP _rfia_rfia_cpp_measure_regions(SEXP imgSEXP, SEXP labelsSEXP, SEXP cfgSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
     Rcpp::traits::input_parameter< SEXP >::type labels(labelsSEXP);
     Rcpp::traits::input_parameter< SEXP >::type cfg(cfgSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_measure_regions_cpp(img, labels, cfg));
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_measure_regions(img, labels, cfg));
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_measure_whole_image_cpp
-Rcpp::List fia_measure_whole_image_cpp(SEXP img, SEXP cfg);
-RcppExport SEXP _rfia_fia_measure_whole_image_cpp(SEXP imgSEXP, SEXP cfgSEXP) {
+// rfia_cpp_measure_whole_image
+Rcpp::List rfia_cpp_measure_whole_image(SEXP img, SEXP cfg);
+RcppExport SEXP _rfia_rfia_cpp_measure_whole_image(SEXP imgSEXP, SEXP cfgSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
     Rcpp::traits::input_parameter< SEXP >::type cfg(cfgSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_measure_whole_image_cpp(img, cfg));
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_measure_whole_image(img, cfg));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_mask_erode
+SEXP rfia_cpp_mask_erode(SEXP x, int radius, std::string shape);
+RcppExport SEXP _rfia_rfia_cpp_mask_erode(SEXP xSEXP, SEXP radiusSEXP, SEXP shapeSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
+    Rcpp::traits::input_parameter< int >::type radius(radiusSEXP);
+    Rcpp::traits::input_parameter< std::string >::type shape(shapeSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_mask_erode(x, radius, shape));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_mask_dilate
+SEXP rfia_cpp_mask_dilate(SEXP x, int radius, std::string shape, SEXP restrict_mask);
+RcppExport SEXP _rfia_rfia_cpp_mask_dilate(SEXP xSEXP, SEXP radiusSEXP, SEXP shapeSEXP, SEXP restrict_maskSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
+    Rcpp::traits::input_parameter< int >::type radius(radiusSEXP);
+    Rcpp::traits::input_parameter< std::string >::type shape(shapeSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type restrict_mask(restrict_maskSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_mask_dilate(x, radius, shape, restrict_mask));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_mask_open
+SEXP rfia_cpp_mask_open(SEXP x, int radius, std::string shape);
+RcppExport SEXP _rfia_rfia_cpp_mask_open(SEXP xSEXP, SEXP radiusSEXP, SEXP shapeSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
+    Rcpp::traits::input_parameter< int >::type radius(radiusSEXP);
+    Rcpp::traits::input_parameter< std::string >::type shape(shapeSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_mask_open(x, radius, shape));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_mask_close
+SEXP rfia_cpp_mask_close(SEXP x, int radius, std::string shape);
+RcppExport SEXP _rfia_rfia_cpp_mask_close(SEXP xSEXP, SEXP radiusSEXP, SEXP shapeSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
+    Rcpp::traits::input_parameter< int >::type radius(radiusSEXP);
+    Rcpp::traits::input_parameter< std::string >::type shape(shapeSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_mask_close(x, radius, shape));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_mask_gradient
+SEXP rfia_cpp_mask_gradient(SEXP x, int radius, std::string shape);
+RcppExport SEXP _rfia_rfia_cpp_mask_gradient(SEXP xSEXP, SEXP radiusSEXP, SEXP shapeSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
+    Rcpp::traits::input_parameter< int >::type radius(radiusSEXP);
+    Rcpp::traits::input_parameter< std::string >::type shape(shapeSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_mask_gradient(x, radius, shape));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_mask_top_hat
+SEXP rfia_cpp_mask_top_hat(SEXP x, int radius, std::string shape);
+RcppExport SEXP _rfia_rfia_cpp_mask_top_hat(SEXP xSEXP, SEXP radiusSEXP, SEXP shapeSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
+    Rcpp::traits::input_parameter< int >::type radius(radiusSEXP);
+    Rcpp::traits::input_parameter< std::string >::type shape(shapeSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_mask_top_hat(x, radius, shape));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_mask_black_hat
+SEXP rfia_cpp_mask_black_hat(SEXP x, int radius, std::string shape);
+RcppExport SEXP _rfia_rfia_cpp_mask_black_hat(SEXP xSEXP, SEXP radiusSEXP, SEXP shapeSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
+    Rcpp::traits::input_parameter< int >::type radius(radiusSEXP);
+    Rcpp::traits::input_parameter< std::string >::type shape(shapeSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_mask_black_hat(x, radius, shape));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_mask_fill_holes
+SEXP rfia_cpp_mask_fill_holes(SEXP x);
+RcppExport SEXP _rfia_rfia_cpp_mask_fill_holes(SEXP xSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_mask_fill_holes(x));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_mask_clear_border
+SEXP rfia_cpp_mask_clear_border(SEXP x, bool eight_connected);
+RcppExport SEXP _rfia_rfia_cpp_mask_clear_border(SEXP xSEXP, SEXP eight_connectedSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
+    Rcpp::traits::input_parameter< bool >::type eight_connected(eight_connectedSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_mask_clear_border(x, eight_connected));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_mask_remove_small_objects
+SEXP rfia_cpp_mask_remove_small_objects(SEXP x, int min_area, bool eight_connected);
+RcppExport SEXP _rfia_rfia_cpp_mask_remove_small_objects(SEXP xSEXP, SEXP min_areaSEXP, SEXP eight_connectedSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
+    Rcpp::traits::input_parameter< int >::type min_area(min_areaSEXP);
+    Rcpp::traits::input_parameter< bool >::type eight_connected(eight_connectedSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_mask_remove_small_objects(x, min_area, eight_connected));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_mask_remove_small_holes
+SEXP rfia_cpp_mask_remove_small_holes(SEXP x, int max_hole_area);
+RcppExport SEXP _rfia_rfia_cpp_mask_remove_small_holes(SEXP xSEXP, SEXP max_hole_areaSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
+    Rcpp::traits::input_parameter< int >::type max_hole_area(max_hole_areaSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_mask_remove_small_holes(x, max_hole_area));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_mask_boolean
+SEXP rfia_cpp_mask_boolean(SEXP a, SEXP b, std::string op);
+RcppExport SEXP _rfia_rfia_cpp_mask_boolean(SEXP aSEXP, SEXP bSEXP, SEXP opSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type a(aSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type b(bSEXP);
+    Rcpp::traits::input_parameter< std::string >::type op(opSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_mask_boolean(a, b, op));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_mask_not
+SEXP rfia_cpp_mask_not(SEXP x);
+RcppExport SEXP _rfia_rfia_cpp_mask_not(SEXP xSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_mask_not(x));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_mask_distance_transform
+SEXP rfia_cpp_mask_distance_transform(SEXP x);
+RcppExport SEXP _rfia_rfia_cpp_mask_distance_transform(SEXP xSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_mask_distance_transform(x));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_mask_connected
+SEXP rfia_cpp_mask_connected(SEXP x, bool eight_connected, int min_area);
+RcppExport SEXP _rfia_rfia_cpp_mask_connected(SEXP xSEXP, SEXP eight_connectedSEXP, SEXP min_areaSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
+    Rcpp::traits::input_parameter< bool >::type eight_connected(eight_connectedSEXP);
+    Rcpp::traits::input_parameter< int >::type min_area(min_areaSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_mask_connected(x, eight_connected, min_area));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_mask_watershed_distance
+SEXP rfia_cpp_mask_watershed_distance(SEXP x, int min_peak_distance, double min_peak_height, bool eight_connected);
+RcppExport SEXP _rfia_rfia_cpp_mask_watershed_distance(SEXP xSEXP, SEXP min_peak_distanceSEXP, SEXP min_peak_heightSEXP, SEXP eight_connectedSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
+    Rcpp::traits::input_parameter< int >::type min_peak_distance(min_peak_distanceSEXP);
+    Rcpp::traits::input_parameter< double >::type min_peak_height(min_peak_heightSEXP);
+    Rcpp::traits::input_parameter< bool >::type eight_connected(eight_connectedSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_mask_watershed_distance(x, min_peak_distance, min_peak_height, eight_connected));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_mask_watershed_seeded
+SEXP rfia_cpp_mask_watershed_seeded(SEXP x, SEXP seeds, SEXP elevation, bool invert_elevation, bool eight_connected);
+RcppExport SEXP _rfia_rfia_cpp_mask_watershed_seeded(SEXP xSEXP, SEXP seedsSEXP, SEXP elevationSEXP, SEXP invert_elevationSEXP, SEXP eight_connectedSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type seeds(seedsSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type elevation(elevationSEXP);
+    Rcpp::traits::input_parameter< bool >::type invert_elevation(invert_elevationSEXP);
+    Rcpp::traits::input_parameter< bool >::type eight_connected(eight_connectedSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_mask_watershed_seeded(x, seeds, elevation, invert_elevation, eight_connected));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_mask_filter
+SEXP rfia_cpp_mask_filter(SEXP x, Rcpp::IntegerVector keep_ids, bool relabel);
+RcppExport SEXP _rfia_rfia_cpp_mask_filter(SEXP xSEXP, SEXP keep_idsSEXP, SEXP relabelSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type keep_ids(keep_idsSEXP);
+    Rcpp::traits::input_parameter< bool >::type relabel(relabelSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_mask_filter(x, keep_ids, relabel));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_mask_relabel
+SEXP rfia_cpp_mask_relabel(SEXP x);
+RcppExport SEXP _rfia_rfia_cpp_mask_relabel(SEXP xSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_mask_relabel(x));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_mask_to_binary
+SEXP rfia_cpp_mask_to_binary(SEXP x, int label_id);
+RcppExport SEXP _rfia_rfia_cpp_mask_to_binary(SEXP xSEXP, SEXP label_idSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
+    Rcpp::traits::input_parameter< int >::type label_id(label_idSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_mask_to_binary(x, label_id));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_mask_to_rois
+Rcpp::List rfia_cpp_mask_to_rois(SEXP x, bool simplify);
+RcppExport SEXP _rfia_rfia_cpp_mask_to_rois(SEXP xSEXP, SEXP simplifySEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
+    Rcpp::traits::input_parameter< bool >::type simplify(simplifySEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_mask_to_rois(x, simplify));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_mask_pixels
+Rcpp::NumericVector rfia_cpp_mask_pixels(SEXP img, SEXP x, int label_id);
+RcppExport SEXP _rfia_rfia_cpp_mask_pixels(SEXP imgSEXP, SEXP xSEXP, SEXP label_idSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
+    Rcpp::traits::input_parameter< int >::type label_id(label_idSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_mask_pixels(img, x, label_id));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_image_minmax
+Rcpp::NumericVector rfia_cpp_image_minmax(SEXP img);
+RcppExport SEXP _rfia_rfia_cpp_image_minmax(SEXP imgSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_image_minmax(img));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_math_binary_scalar
+SEXP rfia_cpp_math_binary_scalar(SEXP img, std::string op, double value, double param2);
+RcppExport SEXP _rfia_rfia_cpp_math_binary_scalar(SEXP imgSEXP, SEXP opSEXP, SEXP valueSEXP, SEXP param2SEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
+    Rcpp::traits::input_parameter< std::string >::type op(opSEXP);
+    Rcpp::traits::input_parameter< double >::type value(valueSEXP);
+    Rcpp::traits::input_parameter< double >::type param2(param2SEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_math_binary_scalar(img, op, value, param2));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_math_binary_image
+SEXP rfia_cpp_math_binary_image(SEXP a, SEXP b, std::string op, double param2);
+RcppExport SEXP _rfia_rfia_cpp_math_binary_image(SEXP aSEXP, SEXP bSEXP, SEXP opSEXP, SEXP param2SEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type a(aSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type b(bSEXP);
+    Rcpp::traits::input_parameter< std::string >::type op(opSEXP);
+    Rcpp::traits::input_parameter< double >::type param2(param2SEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_math_binary_image(a, b, op, param2));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_math_unary
+SEXP rfia_cpp_math_unary(SEXP img, std::string op, double param1, double param2, double param3);
+RcppExport SEXP _rfia_rfia_cpp_math_unary(SEXP imgSEXP, SEXP opSEXP, SEXP param1SEXP, SEXP param2SEXP, SEXP param3SEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
+    Rcpp::traits::input_parameter< std::string >::type op(opSEXP);
+    Rcpp::traits::input_parameter< double >::type param1(param1SEXP);
+    Rcpp::traits::input_parameter< double >::type param2(param2SEXP);
+    Rcpp::traits::input_parameter< double >::type param3(param3SEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_math_unary(img, op, param1, param2, param3));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_math_set_scalar
+SEXP rfia_cpp_math_set_scalar(SEXP img, double value, SEXP mask, bool invert);
+RcppExport SEXP _rfia_rfia_cpp_math_set_scalar(SEXP imgSEXP, SEXP valueSEXP, SEXP maskSEXP, SEXP invertSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
+    Rcpp::traits::input_parameter< double >::type value(valueSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type mask(maskSEXP);
+    Rcpp::traits::input_parameter< bool >::type invert(invertSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_math_set_scalar(img, value, mask, invert));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_math_set_image
+SEXP rfia_cpp_math_set_image(SEXP img, SEXP src, SEXP mask, bool invert);
+RcppExport SEXP _rfia_rfia_cpp_math_set_image(SEXP imgSEXP, SEXP srcSEXP, SEXP maskSEXP, SEXP invertSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type src(srcSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type mask(maskSEXP);
+    Rcpp::traits::input_parameter< bool >::type invert(invertSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_math_set_image(img, src, mask, invert));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -2052,14 +2087,14 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_release_handle_cpp
-int fia_release_handle_cpp(SEXP x);
-RcppExport SEXP _rfia_fia_release_handle_cpp(SEXP xSEXP) {
+// rfia_cpp_release_handle
+int rfia_cpp_release_handle(SEXP x);
+RcppExport SEXP _rfia_rfia_cpp_release_handle(SEXP xSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_release_handle_cpp(x));
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_release_handle(x));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -2156,14 +2191,14 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_labels_from_matrix
-SEXP fia_labels_from_matrix(Rcpp::IntegerMatrix mat);
-RcppExport SEXP _rfia_fia_labels_from_matrix(SEXP matSEXP) {
+// fia_mask_labels_from_matrix
+SEXP fia_mask_labels_from_matrix(Rcpp::IntegerMatrix mat);
+RcppExport SEXP _rfia_fia_mask_labels_from_matrix(SEXP matSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< Rcpp::IntegerMatrix >::type mat(matSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_labels_from_matrix(mat));
+    rcpp_result_gen = Rcpp::wrap(fia_mask_labels_from_matrix(mat));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -2181,15 +2216,15 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_pack_for_viewer_cpp
-Rcpp::List fia_pack_for_viewer_cpp(SEXP x, int max_dim);
-RcppExport SEXP _rfia_fia_pack_for_viewer_cpp(SEXP xSEXP, SEXP max_dimSEXP) {
+// rfia_cpp_pack_for_viewer
+Rcpp::List rfia_cpp_pack_for_viewer(SEXP x, int max_dim);
+RcppExport SEXP _rfia_rfia_cpp_pack_for_viewer(SEXP xSEXP, SEXP max_dimSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type x(xSEXP);
     Rcpp::traits::input_parameter< int >::type max_dim(max_dimSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_pack_for_viewer_cpp(x, max_dim));
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_pack_for_viewer(x, max_dim));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -2200,8 +2235,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_rfia_fia_sample_bilinear", (DL_FUNC) &_rfia_fia_sample_bilinear, 5},
     {"_rfia_fia_sample_oriented_patch", (DL_FUNC) &_rfia_fia_sample_oriented_patch, 9},
     {"_rfia_fia_downsample_area", (DL_FUNC) &_rfia_fia_downsample_area, 2},
-    {"_rfia_fia_compute_laplacian_variance", (DL_FUNC) &_rfia_fia_compute_laplacian_variance, 2},
-    {"_rfia_fia_compute_saturation_fraction", (DL_FUNC) &_rfia_fia_compute_saturation_fraction, 3},
+    {"_rfia_fia_measure_sharpness", (DL_FUNC) &_rfia_fia_measure_sharpness, 2},
+    {"_rfia_fia_measure_saturation", (DL_FUNC) &_rfia_fia_measure_saturation, 3},
     {"_rfia_fia_srgb_to_linear01", (DL_FUNC) &_rfia_fia_srgb_to_linear01, 1},
     {"_rfia_fia_srgb_byte_to_linear01", (DL_FUNC) &_rfia_fia_srgb_byte_to_linear01, 1},
     {"_rfia_fia_detect_smart_fiducial_from_seed", (DL_FUNC) &_rfia_fia_detect_smart_fiducial_from_seed, 4},
@@ -2210,16 +2245,16 @@ static const R_CallMethodDef CallEntries[] = {
     {"_rfia_fia_detect_smart_fiducial_label", (DL_FUNC) &_rfia_fia_detect_smart_fiducial_label, 4},
     {"_rfia_fia_snap_single_edge_in_patch", (DL_FUNC) &_rfia_fia_snap_single_edge_in_patch, 7},
     {"_rfia_fia_snap_corridor_edges_in_patch", (DL_FUNC) &_rfia_fia_snap_corridor_edges_in_patch, 6},
-    {"_rfia_fia_box_filter", (DL_FUNC) &_rfia_fia_box_filter, 3},
-    {"_rfia_fia_stripe_matched_filter", (DL_FUNC) &_rfia_fia_stripe_matched_filter, 4},
-    {"_rfia_fia_gaussian_blur_2d", (DL_FUNC) &_rfia_fia_gaussian_blur_2d, 5},
-    {"_rfia_fia_fast_gaussian_blur_2d", (DL_FUNC) &_rfia_fia_fast_gaussian_blur_2d, 3},
-    {"_rfia_fia_find_local_maxima_2d", (DL_FUNC) &_rfia_fia_find_local_maxima_2d, 4},
-    {"_rfia_fia_compute_otsu_threshold", (DL_FUNC) &_rfia_fia_compute_otsu_threshold, 4},
+    {"_rfia_fia_filter_box", (DL_FUNC) &_rfia_fia_filter_box, 3},
+    {"_rfia_fia_filter_stripe_matched", (DL_FUNC) &_rfia_fia_filter_stripe_matched, 4},
+    {"_rfia_fia_filter_gaussian", (DL_FUNC) &_rfia_fia_filter_gaussian, 5},
+    {"_rfia_fia_filter_gaussian_fast", (DL_FUNC) &_rfia_fia_filter_gaussian_fast, 3},
+    {"_rfia_fia_filter_local_maxima", (DL_FUNC) &_rfia_fia_filter_local_maxima, 4},
+    {"_rfia_fia_thresh_otsu_value", (DL_FUNC) &_rfia_fia_thresh_otsu_value, 4},
     {"_rfia_fia_measure_connected_region_bfs", (DL_FUNC) &_rfia_fia_measure_connected_region_bfs, 5},
     {"_rfia_fia_find_connected_regions", (DL_FUNC) &_rfia_fia_find_connected_regions, 5},
-    {"_rfia_fia_detect_dark_ridges_multi_scale", (DL_FUNC) &_rfia_fia_detect_dark_ridges_multi_scale, 6},
-    {"_rfia_fia_compute_gradient_field_2d", (DL_FUNC) &_rfia_fia_compute_gradient_field_2d, 3},
+    {"_rfia_fia_filter_dark_ridges", (DL_FUNC) &_rfia_fia_filter_dark_ridges, 6},
+    {"_rfia_fia_filter_gradient", (DL_FUNC) &_rfia_fia_filter_gradient, 3},
     {"_rfia_fia_warp_image_homography", (DL_FUNC) &_rfia_fia_warp_image_homography, 5},
     {"_rfia_fia_warp_mask_homography", (DL_FUNC) &_rfia_fia_warp_mask_homography, 4},
     {"_rfia_fia_warp_labels_homography", (DL_FUNC) &_rfia_fia_warp_labels_homography, 4},
@@ -2227,74 +2262,48 @@ static const R_CallMethodDef CallEntries[] = {
     {"_rfia_fia_patch_to_image", (DL_FUNC) &_rfia_fia_patch_to_image, 7},
     {"_rfia_fia_image_to_patch", (DL_FUNC) &_rfia_fia_image_to_patch, 7},
     {"_rfia_fia_fit_robust_line_x_of_y", (DL_FUNC) &_rfia_fia_fit_robust_line_x_of_y, 2},
-    {"_rfia_fia_resample_linear_1d", (DL_FUNC) &_rfia_fia_resample_linear_1d, 2},
-    {"_rfia_fia_threshold_mask", (DL_FUNC) &_rfia_fia_threshold_mask, 3},
-    {"_rfia_fia_threshold_band_mask", (DL_FUNC) &_rfia_fia_threshold_band_mask, 4},
-    {"_rfia_fia_threshold_otsu_mask", (DL_FUNC) &_rfia_fia_threshold_otsu_mask, 5},
-    {"_rfia_fia_adaptive_threshold_mask", (DL_FUNC) &_rfia_fia_adaptive_threshold_mask, 5},
-    {"_rfia_fia_hysteresis_threshold_mask", (DL_FUNC) &_rfia_fia_hysteresis_threshold_mask, 4},
-    {"_rfia_fia_erode_mask", (DL_FUNC) &_rfia_fia_erode_mask, 3},
-    {"_rfia_fia_dilate_mask", (DL_FUNC) &_rfia_fia_dilate_mask, 3},
-    {"_rfia_fia_morph_open_mask", (DL_FUNC) &_rfia_fia_morph_open_mask, 3},
-    {"_rfia_fia_morph_close_mask", (DL_FUNC) &_rfia_fia_morph_close_mask, 3},
-    {"_rfia_fia_morph_gradient_mask", (DL_FUNC) &_rfia_fia_morph_gradient_mask, 3},
-    {"_rfia_fia_top_hat_mask", (DL_FUNC) &_rfia_fia_top_hat_mask, 3},
-    {"_rfia_fia_black_hat_mask", (DL_FUNC) &_rfia_fia_black_hat_mask, 3},
-    {"_rfia_fia_fill_holes_mask", (DL_FUNC) &_rfia_fia_fill_holes_mask, 1},
-    {"_rfia_fia_clear_border_mask", (DL_FUNC) &_rfia_fia_clear_border_mask, 2},
-    {"_rfia_fia_remove_small_objects_mask", (DL_FUNC) &_rfia_fia_remove_small_objects_mask, 3},
-    {"_rfia_fia_remove_small_holes_mask", (DL_FUNC) &_rfia_fia_remove_small_holes_mask, 2},
-    {"_rfia_fia_mask_and", (DL_FUNC) &_rfia_fia_mask_and, 2},
-    {"_rfia_fia_mask_or", (DL_FUNC) &_rfia_fia_mask_or, 2},
-    {"_rfia_fia_mask_xor", (DL_FUNC) &_rfia_fia_mask_xor, 2},
-    {"_rfia_fia_mask_not", (DL_FUNC) &_rfia_fia_mask_not, 1},
-    {"_rfia_fia_distance_transform_mask", (DL_FUNC) &_rfia_fia_distance_transform_mask, 1},
-    {"_rfia_fia_watershed_distance_labels", (DL_FUNC) &_rfia_fia_watershed_distance_labels, 4},
-    {"_rfia_fia_watershed_seeded_labels", (DL_FUNC) &_rfia_fia_watershed_seeded_labels, 5},
-    {"_rfia_fia_label_connected_components", (DL_FUNC) &_rfia_fia_label_connected_components, 3},
-    {"_rfia_fia_filter_labels", (DL_FUNC) &_rfia_fia_filter_labels, 3},
-    {"_rfia_fia_relabel_sequential", (DL_FUNC) &_rfia_fia_relabel_sequential, 1},
-    {"_rfia_fia_dilate_labels", (DL_FUNC) &_rfia_fia_dilate_labels, 3},
-    {"_rfia_fia_labels_to_mask", (DL_FUNC) &_rfia_fia_labels_to_mask, 2},
-    {"_rfia_fia_labels_to_rois", (DL_FUNC) &_rfia_fia_labels_to_rois, 2},
-    {"_rfia_fia_extract_masked_pixels", (DL_FUNC) &_rfia_fia_extract_masked_pixels, 3},
-    {"_rfia_fia_extract_mask_pixels", (DL_FUNC) &_rfia_fia_extract_mask_pixels, 2},
-    {"_rfia_fia_extract_line_profile", (DL_FUNC) &_rfia_fia_extract_line_profile, 7},
-    {"_rfia_fia_roll_gaussian_1d", (DL_FUNC) &_rfia_fia_roll_gaussian_1d, 2},
-    {"_rfia_fia_rolling_median_1d", (DL_FUNC) &_rfia_fia_rolling_median_1d, 2},
-    {"_rfia_fia_suppress_noise", (DL_FUNC) &_rfia_fia_suppress_noise, 4},
-    {"_rfia_fia_suppress_noise2", (DL_FUNC) &_rfia_fia_suppress_noise2, 4},
-    {"_rfia_fia_baseline_als", (DL_FUNC) &_rfia_fia_baseline_als, 6},
-    {"_rfia_fia_refine_peak_parabolic_1d", (DL_FUNC) &_rfia_fia_refine_peak_parabolic_1d, 2},
-    {"_rfia_fia_find_max_peak_in_window_1d", (DL_FUNC) &_rfia_fia_find_max_peak_in_window_1d, 3},
-    {"_rfia_fia_trapezoid_auc", (DL_FUNC) &_rfia_fia_trapezoid_auc, 4},
-    {"_rfia_fia_compute_ranks", (DL_FUNC) &_rfia_fia_compute_ranks, 1},
-    {"_rfia_fia_normalize_min_max", (DL_FUNC) &_rfia_fia_normalize_min_max, 1},
-    {"_rfia_fia_med_mad", (DL_FUNC) &_rfia_fia_med_mad, 1},
-    {"_rfia_fia_quantile_mean", (DL_FUNC) &_rfia_fia_quantile_mean, 3},
-    {"_rfia_fia_quantile_median", (DL_FUNC) &_rfia_fia_quantile_median, 3},
-    {"_rfia_fia_weighted_quantile", (DL_FUNC) &_rfia_fia_weighted_quantile, 3},
-    {"_rfia_fia_estimate_background_mad", (DL_FUNC) &_rfia_fia_estimate_background_mad, 3},
-    {"_rfia_fia_get_weighted_bg", (DL_FUNC) &_rfia_fia_get_weighted_bg, 2},
-    {"_rfia_fia_weighted_mean_subtraction", (DL_FUNC) &_rfia_fia_weighted_mean_subtraction, 5},
-    {"_rfia_fia_rolling_mean_1d", (DL_FUNC) &_rfia_fia_rolling_mean_1d, 3},
-    {"_rfia_fia_rolling_min_1d", (DL_FUNC) &_rfia_fia_rolling_min_1d, 3},
-    {"_rfia_fia_rolling_max_1d", (DL_FUNC) &_rfia_fia_rolling_max_1d, 3},
-    {"_rfia_fia_rolling_sd_1d", (DL_FUNC) &_rfia_fia_rolling_sd_1d, 3},
-    {"_rfia_fia_rolling_rank_1d", (DL_FUNC) &_rfia_fia_rolling_rank_1d, 3},
-    {"_rfia_fia_derivative_1d", (DL_FUNC) &_rfia_fia_derivative_1d, 2},
-    {"_rfia_fia_auc_diff", (DL_FUNC) &_rfia_fia_auc_diff, 3},
-    {"_rfia_fia_rolling_auc_diff", (DL_FUNC) &_rfia_fia_rolling_auc_diff, 2},
-    {"_rfia_fia_find_peaks_1d", (DL_FUNC) &_rfia_fia_find_peaks_1d, 6},
-    {"_rfia_fia_calculate_peak_aucs", (DL_FUNC) &_rfia_fia_calculate_peak_aucs, 7},
-    {"_rfia_fia_eval_window_auc", (DL_FUNC) &_rfia_fia_eval_window_auc, 5},
-    {"_rfia_fia_find_peaks_window_auc", (DL_FUNC) &_rfia_fia_find_peaks_window_auc, 4},
-    {"_rfia_fia_student_t_quantile", (DL_FUNC) &_rfia_fia_student_t_quantile, 2},
-    {"_rfia_fia_grubbs_upper_critical_value", (DL_FUNC) &_rfia_fia_grubbs_upper_critical_value, 2},
-    {"_rfia_fia_detect_upper_outliers_esd", (DL_FUNC) &_rfia_fia_detect_upper_outliers_esd, 4},
-    {"_rfia_fia_find_first_up_crossing", (DL_FUNC) &_rfia_fia_find_first_up_crossing, 4},
-    {"_rfia_fia_find_first_reliable_up_crossing", (DL_FUNC) &_rfia_fia_find_first_reliable_up_crossing, 5},
-    {"_rfia_fia_find_first_down_crossing", (DL_FUNC) &_rfia_fia_find_first_down_crossing, 4},
+    {"_rfia_fia_signal_resample", (DL_FUNC) &_rfia_fia_signal_resample, 2},
+    {"_rfia_fia_thresh_fixed", (DL_FUNC) &_rfia_fia_thresh_fixed, 3},
+    {"_rfia_fia_thresh_band", (DL_FUNC) &_rfia_fia_thresh_band, 4},
+    {"_rfia_fia_thresh_otsu", (DL_FUNC) &_rfia_fia_thresh_otsu, 5},
+    {"_rfia_fia_thresh_adaptive", (DL_FUNC) &_rfia_fia_thresh_adaptive, 5},
+    {"_rfia_fia_thresh_hysteresis", (DL_FUNC) &_rfia_fia_thresh_hysteresis, 4},
+    {"_rfia_fia_signal_profile", (DL_FUNC) &_rfia_fia_signal_profile, 7},
+    {"_rfia_fia_signal_roll_gaussian", (DL_FUNC) &_rfia_fia_signal_roll_gaussian, 2},
+    {"_rfia_fia_signal_roll_median", (DL_FUNC) &_rfia_fia_signal_roll_median, 2},
+    {"_rfia_fia_signal_suppress_noise", (DL_FUNC) &_rfia_fia_signal_suppress_noise, 4},
+    {"_rfia_fia_signal_suppress_noise2", (DL_FUNC) &_rfia_fia_signal_suppress_noise2, 4},
+    {"_rfia_fia_signal_baseline_als", (DL_FUNC) &_rfia_fia_signal_baseline_als, 6},
+    {"_rfia_fia_signal_refine_peak", (DL_FUNC) &_rfia_fia_signal_refine_peak, 2},
+    {"_rfia_fia_signal_max_peak_in_window", (DL_FUNC) &_rfia_fia_signal_max_peak_in_window, 3},
+    {"_rfia_fia_signal_auc", (DL_FUNC) &_rfia_fia_signal_auc, 4},
+    {"_rfia_fia_signal_ranks", (DL_FUNC) &_rfia_fia_signal_ranks, 1},
+    {"_rfia_fia_signal_normalize", (DL_FUNC) &_rfia_fia_signal_normalize, 1},
+    {"_rfia_fia_signal_med_mad", (DL_FUNC) &_rfia_fia_signal_med_mad, 1},
+    {"_rfia_fia_signal_quantile_mean", (DL_FUNC) &_rfia_fia_signal_quantile_mean, 3},
+    {"_rfia_fia_signal_quantile_median", (DL_FUNC) &_rfia_fia_signal_quantile_median, 3},
+    {"_rfia_fia_signal_weighted_quantile", (DL_FUNC) &_rfia_fia_signal_weighted_quantile, 3},
+    {"_rfia_fia_signal_bg_mad", (DL_FUNC) &_rfia_fia_signal_bg_mad, 3},
+    {"_rfia_fia_signal_weighted_bg", (DL_FUNC) &_rfia_fia_signal_weighted_bg, 2},
+    {"_rfia_fia_signal_baseline_wms", (DL_FUNC) &_rfia_fia_signal_baseline_wms, 5},
+    {"_rfia_fia_signal_roll_mean", (DL_FUNC) &_rfia_fia_signal_roll_mean, 3},
+    {"_rfia_fia_signal_roll_min", (DL_FUNC) &_rfia_fia_signal_roll_min, 3},
+    {"_rfia_fia_signal_roll_max", (DL_FUNC) &_rfia_fia_signal_roll_max, 3},
+    {"_rfia_fia_signal_roll_sd", (DL_FUNC) &_rfia_fia_signal_roll_sd, 3},
+    {"_rfia_fia_signal_roll_rank", (DL_FUNC) &_rfia_fia_signal_roll_rank, 3},
+    {"_rfia_fia_signal_derivative", (DL_FUNC) &_rfia_fia_signal_derivative, 2},
+    {"_rfia_fia_signal_auc_diff", (DL_FUNC) &_rfia_fia_signal_auc_diff, 3},
+    {"_rfia_fia_signal_roll_auc_diff", (DL_FUNC) &_rfia_fia_signal_roll_auc_diff, 2},
+    {"_rfia_fia_signal_peaks", (DL_FUNC) &_rfia_fia_signal_peaks, 6},
+    {"_rfia_fia_signal_peak_aucs", (DL_FUNC) &_rfia_fia_signal_peak_aucs, 7},
+    {"_rfia_fia_signal_window_auc", (DL_FUNC) &_rfia_fia_signal_window_auc, 5},
+    {"_rfia_fia_signal_peaks_auc", (DL_FUNC) &_rfia_fia_signal_peaks_auc, 4},
+    {"_rfia_fia_signal_student_t_quantile", (DL_FUNC) &_rfia_fia_signal_student_t_quantile, 2},
+    {"_rfia_fia_signal_grubbs_critical", (DL_FUNC) &_rfia_fia_signal_grubbs_critical, 2},
+    {"_rfia_fia_signal_outliers_esd", (DL_FUNC) &_rfia_fia_signal_outliers_esd, 4},
+    {"_rfia_fia_signal_first_up_crossing", (DL_FUNC) &_rfia_fia_signal_first_up_crossing, 4},
+    {"_rfia_fia_signal_first_reliable_up_crossing", (DL_FUNC) &_rfia_fia_signal_first_reliable_up_crossing, 5},
+    {"_rfia_fia_signal_first_down_crossing", (DL_FUNC) &_rfia_fia_signal_first_down_crossing, 4},
     {"_rfia_fia_snap_median_of", (DL_FUNC) &_rfia_fia_snap_median_of, 1},
     {"_rfia_fia_snap_soft_saturate", (DL_FUNC) &_rfia_fia_snap_soft_saturate, 2},
     {"_rfia_fia_snap_project_polarity", (DL_FUNC) &_rfia_fia_snap_project_polarity, 2},
@@ -2322,25 +2331,53 @@ static const R_CallMethodDef CallEntries[] = {
     {"_rfia_fia_homography_from_rect_to_quad", (DL_FUNC) &_rfia_fia_homography_from_rect_to_quad, 3},
     {"_rfia_fia_homography_map", (DL_FUNC) &_rfia_fia_homography_map, 2},
     {"_rfia_fia_homography_matrix", (DL_FUNC) &_rfia_fia_homography_matrix, 1},
-    {"_rfia_fia_warp_image_homography_cpp", (DL_FUNC) &_rfia_fia_warp_image_homography_cpp, 5},
-    {"_rfia_fia_warp_mask_homography_cpp", (DL_FUNC) &_rfia_fia_warp_mask_homography_cpp, 4},
-    {"_rfia_fia_warp_labels_homography_cpp", (DL_FUNC) &_rfia_fia_warp_labels_homography_cpp, 4},
+    {"_rfia_rfia_cpp_warp_image_homography", (DL_FUNC) &_rfia_rfia_cpp_warp_image_homography, 5},
+    {"_rfia_rfia_cpp_warp_mask_homography", (DL_FUNC) &_rfia_rfia_cpp_warp_mask_homography, 4},
+    {"_rfia_rfia_cpp_warp_labels_homography", (DL_FUNC) &_rfia_rfia_cpp_warp_labels_homography, 4},
     {"_rfia_fia_fiducial_model_info", (DL_FUNC) &_rfia_fia_fiducial_model_info, 1},
     {"_rfia_fia_fiducial_calibrate_rgb", (DL_FUNC) &_rfia_fia_fiducial_calibrate_rgb, 4},
-    {"_rfia_fia_adjust_intensity", (DL_FUNC) &_rfia_fia_adjust_intensity, 6},
-    {"_rfia_fia_snap_four_side_edges_cpp", (DL_FUNC) &_rfia_fia_snap_four_side_edges_cpp, 6},
-    {"_rfia_fia_snap_blob_from_seed_cpp", (DL_FUNC) &_rfia_fia_snap_blob_from_seed_cpp, 3},
-    {"_rfia_fia_snap_blob_from_circle_cpp", (DL_FUNC) &_rfia_fia_snap_blob_from_circle_cpp, 4},
-    {"_rfia_fia_snap_blob_from_contour_cpp", (DL_FUNC) &_rfia_fia_snap_blob_from_contour_cpp, 3},
-    {"_rfia_fia_snap_blob_from_box_cpp", (DL_FUNC) &_rfia_fia_snap_blob_from_box_cpp, 3},
-    {"_rfia_fia_snap_circle_cpp", (DL_FUNC) &_rfia_fia_snap_circle_cpp, 5},
-    {"_rfia_fia_snap_single_edge_cpp", (DL_FUNC) &_rfia_fia_snap_single_edge_cpp, 5},
-    {"_rfia_fia_snap_corridor_edges_cpp", (DL_FUNC) &_rfia_fia_snap_corridor_edges_cpp, 4},
+    {"_rfia_fia_signal_rescale", (DL_FUNC) &_rfia_fia_signal_rescale, 6},
+    {"_rfia_rfia_cpp_snap_four_side_edges", (DL_FUNC) &_rfia_rfia_cpp_snap_four_side_edges, 6},
+    {"_rfia_rfia_cpp_snap_blob_from_seed", (DL_FUNC) &_rfia_rfia_cpp_snap_blob_from_seed, 3},
+    {"_rfia_rfia_cpp_snap_blob_from_circle", (DL_FUNC) &_rfia_rfia_cpp_snap_blob_from_circle, 4},
+    {"_rfia_rfia_cpp_snap_blob_from_contour", (DL_FUNC) &_rfia_rfia_cpp_snap_blob_from_contour, 3},
+    {"_rfia_rfia_cpp_snap_blob_from_box", (DL_FUNC) &_rfia_rfia_cpp_snap_blob_from_box, 3},
+    {"_rfia_rfia_cpp_snap_circle", (DL_FUNC) &_rfia_rfia_cpp_snap_circle, 5},
+    {"_rfia_rfia_cpp_snap_single_edge", (DL_FUNC) &_rfia_rfia_cpp_snap_single_edge, 5},
+    {"_rfia_rfia_cpp_snap_corridor_edges", (DL_FUNC) &_rfia_rfia_cpp_snap_corridor_edges, 4},
     {"_rfia_fia_evaluate_closed_bspline", (DL_FUNC) &_rfia_fia_evaluate_closed_bspline, 2},
-    {"_rfia_fia_roi_to_mask_cpp", (DL_FUNC) &_rfia_fia_roi_to_mask_cpp, 3},
-    {"_rfia_fia_rois_to_labels_cpp", (DL_FUNC) &_rfia_fia_rois_to_labels_cpp, 3},
-    {"_rfia_fia_measure_regions_cpp", (DL_FUNC) &_rfia_fia_measure_regions_cpp, 3},
-    {"_rfia_fia_measure_whole_image_cpp", (DL_FUNC) &_rfia_fia_measure_whole_image_cpp, 2},
+    {"_rfia_rfia_cpp_roi_to_mask", (DL_FUNC) &_rfia_rfia_cpp_roi_to_mask, 3},
+    {"_rfia_rfia_cpp_rois_to_labels", (DL_FUNC) &_rfia_rfia_cpp_rois_to_labels, 3},
+    {"_rfia_rfia_cpp_measure_regions", (DL_FUNC) &_rfia_rfia_cpp_measure_regions, 3},
+    {"_rfia_rfia_cpp_measure_whole_image", (DL_FUNC) &_rfia_rfia_cpp_measure_whole_image, 2},
+    {"_rfia_rfia_cpp_mask_erode", (DL_FUNC) &_rfia_rfia_cpp_mask_erode, 3},
+    {"_rfia_rfia_cpp_mask_dilate", (DL_FUNC) &_rfia_rfia_cpp_mask_dilate, 4},
+    {"_rfia_rfia_cpp_mask_open", (DL_FUNC) &_rfia_rfia_cpp_mask_open, 3},
+    {"_rfia_rfia_cpp_mask_close", (DL_FUNC) &_rfia_rfia_cpp_mask_close, 3},
+    {"_rfia_rfia_cpp_mask_gradient", (DL_FUNC) &_rfia_rfia_cpp_mask_gradient, 3},
+    {"_rfia_rfia_cpp_mask_top_hat", (DL_FUNC) &_rfia_rfia_cpp_mask_top_hat, 3},
+    {"_rfia_rfia_cpp_mask_black_hat", (DL_FUNC) &_rfia_rfia_cpp_mask_black_hat, 3},
+    {"_rfia_rfia_cpp_mask_fill_holes", (DL_FUNC) &_rfia_rfia_cpp_mask_fill_holes, 1},
+    {"_rfia_rfia_cpp_mask_clear_border", (DL_FUNC) &_rfia_rfia_cpp_mask_clear_border, 2},
+    {"_rfia_rfia_cpp_mask_remove_small_objects", (DL_FUNC) &_rfia_rfia_cpp_mask_remove_small_objects, 3},
+    {"_rfia_rfia_cpp_mask_remove_small_holes", (DL_FUNC) &_rfia_rfia_cpp_mask_remove_small_holes, 2},
+    {"_rfia_rfia_cpp_mask_boolean", (DL_FUNC) &_rfia_rfia_cpp_mask_boolean, 3},
+    {"_rfia_rfia_cpp_mask_not", (DL_FUNC) &_rfia_rfia_cpp_mask_not, 1},
+    {"_rfia_rfia_cpp_mask_distance_transform", (DL_FUNC) &_rfia_rfia_cpp_mask_distance_transform, 1},
+    {"_rfia_rfia_cpp_mask_connected", (DL_FUNC) &_rfia_rfia_cpp_mask_connected, 3},
+    {"_rfia_rfia_cpp_mask_watershed_distance", (DL_FUNC) &_rfia_rfia_cpp_mask_watershed_distance, 4},
+    {"_rfia_rfia_cpp_mask_watershed_seeded", (DL_FUNC) &_rfia_rfia_cpp_mask_watershed_seeded, 5},
+    {"_rfia_rfia_cpp_mask_filter", (DL_FUNC) &_rfia_rfia_cpp_mask_filter, 3},
+    {"_rfia_rfia_cpp_mask_relabel", (DL_FUNC) &_rfia_rfia_cpp_mask_relabel, 1},
+    {"_rfia_rfia_cpp_mask_to_binary", (DL_FUNC) &_rfia_rfia_cpp_mask_to_binary, 2},
+    {"_rfia_rfia_cpp_mask_to_rois", (DL_FUNC) &_rfia_rfia_cpp_mask_to_rois, 2},
+    {"_rfia_rfia_cpp_mask_pixels", (DL_FUNC) &_rfia_rfia_cpp_mask_pixels, 3},
+    {"_rfia_rfia_cpp_image_minmax", (DL_FUNC) &_rfia_rfia_cpp_image_minmax, 1},
+    {"_rfia_rfia_cpp_math_binary_scalar", (DL_FUNC) &_rfia_rfia_cpp_math_binary_scalar, 4},
+    {"_rfia_rfia_cpp_math_binary_image", (DL_FUNC) &_rfia_rfia_cpp_math_binary_image, 4},
+    {"_rfia_rfia_cpp_math_unary", (DL_FUNC) &_rfia_rfia_cpp_math_unary, 5},
+    {"_rfia_rfia_cpp_math_set_scalar", (DL_FUNC) &_rfia_rfia_cpp_math_set_scalar, 4},
+    {"_rfia_rfia_cpp_math_set_image", (DL_FUNC) &_rfia_rfia_cpp_math_set_image, 4},
     {"_rfia_fia_lfa_create", (DL_FUNC) &_rfia_fia_lfa_create, 0},
     {"_rfia_fia_lfa_configure", (DL_FUNC) &_rfia_fia_lfa_configure, 2},
     {"_rfia_fia_lfa_reset", (DL_FUNC) &_rfia_fia_lfa_reset, 1},
@@ -2349,7 +2386,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_rfia_fia_lfa_burst_frame_count", (DL_FUNC) &_rfia_fia_lfa_burst_frame_count, 1},
     {"_rfia_fia_mem_stats", (DL_FUNC) &_rfia_fia_mem_stats, 0},
     {"_rfia_fia_mem_limit", (DL_FUNC) &_rfia_fia_mem_limit, 1},
-    {"_rfia_fia_release_handle_cpp", (DL_FUNC) &_rfia_fia_release_handle_cpp, 1},
+    {"_rfia_rfia_cpp_release_handle", (DL_FUNC) &_rfia_rfia_cpp_release_handle, 1},
     {"_rfia_fia_read_image", (DL_FUNC) &_rfia_fia_read_image, 2},
     {"_rfia_fia_read_image_memory", (DL_FUNC) &_rfia_fia_read_image_memory, 2},
     {"_rfia_fia_read_mask", (DL_FUNC) &_rfia_fia_read_mask, 1},
@@ -2358,9 +2395,9 @@ static const R_CallMethodDef CallEntries[] = {
     {"_rfia_fia_image_from_matrix", (DL_FUNC) &_rfia_fia_image_from_matrix, 2},
     {"_rfia_fia_image_to_matrix", (DL_FUNC) &_rfia_fia_image_to_matrix, 1},
     {"_rfia_fia_mask_from_matrix", (DL_FUNC) &_rfia_fia_mask_from_matrix, 1},
-    {"_rfia_fia_labels_from_matrix", (DL_FUNC) &_rfia_fia_labels_from_matrix, 1},
+    {"_rfia_fia_mask_labels_from_matrix", (DL_FUNC) &_rfia_fia_mask_labels_from_matrix, 1},
     {"_rfia_fia_image_from_raw_rgba", (DL_FUNC) &_rfia_fia_image_from_raw_rgba, 4},
-    {"_rfia_fia_pack_for_viewer_cpp", (DL_FUNC) &_rfia_fia_pack_for_viewer_cpp, 2},
+    {"_rfia_rfia_cpp_pack_for_viewer", (DL_FUNC) &_rfia_rfia_cpp_pack_for_viewer, 2},
     {NULL, NULL, 0}
 };
 

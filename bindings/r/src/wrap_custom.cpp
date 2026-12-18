@@ -1,7 +1,9 @@
 #include "generated_convert.hpp"
 #include "fia/computers/lfa_computer.hpp"
+#include "fia/tools/math.hpp"
 
 #include <cmath>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -182,7 +184,7 @@ Rcpp::NumericMatrix fia_homography_matrix(SEXP H) {
 }
 
 // [[Rcpp::export]]
-SEXP fia_warp_image_homography_cpp(SEXP img, SEXP H, int out_w, int out_h, double fill_value = 0.0) {
+SEXP rfia_cpp_warp_image_homography(SEXP img, SEXP H, int out_w, int out_h, double fill_value = 0.0) {
     auto b = fia_r::borrow_image_f32(img, "fia_apply_homography");
     const fia::tools::Homography3x3 h = fia_r::homography_from_r(H);
     auto out = fia::tools::warpImageHomography(b.ref(), h, out_w, out_h, static_cast<float>(fill_value));
@@ -190,7 +192,7 @@ SEXP fia_warp_image_homography_cpp(SEXP img, SEXP H, int out_w, int out_h, doubl
 }
 
 // [[Rcpp::export]]
-SEXP fia_warp_mask_homography_cpp(SEXP mask, SEXP H, int out_w, int out_h) {
+SEXP rfia_cpp_warp_mask_homography(SEXP mask, SEXP H, int out_w, int out_h) {
     const auto& m = fia_r::deref_raw_handle<fia::MaskU8>(mask, "fia_mask");
     const fia::tools::Homography3x3 h = fia_r::homography_from_r(H);
     auto out = fia::tools::warpMaskHomography(m, h, out_w, out_h);
@@ -198,7 +200,7 @@ SEXP fia_warp_mask_homography_cpp(SEXP mask, SEXP H, int out_w, int out_h) {
 }
 
 // [[Rcpp::export]]
-SEXP fia_warp_labels_homography_cpp(SEXP labels, SEXP H, int out_w, int out_h) {
+SEXP rfia_cpp_warp_labels_homography(SEXP labels, SEXP H, int out_w, int out_h) {
     const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(labels, "fia_labels");
     const fia::tools::Homography3x3 h = fia_r::homography_from_r(H);
     auto out = fia::tools::warpLabelsHomography(lbl, h, out_w, out_h);
@@ -256,8 +258,8 @@ Rcpp::NumericVector fia_fiducial_calibrate_rgb(SEXP model, double r_255, double 
 //' @param clip Logical; clip outputs to `[new_min, new_max]`.
 //' @return Rescaled numeric vector.
 // [[Rcpp::export]]
-Rcpp::NumericVector fia_adjust_intensity(SEXP x, SEXP old_min, double old_max,
-                                         double new_min, double new_max, bool clip = false) {
+Rcpp::NumericVector fia_signal_rescale(SEXP x, SEXP old_min, double old_max,
+                                       double new_min, double new_max, bool clip = false) {
     auto xv = fia_r::vec_f32_from_r(x);
     Rcpp::NumericVector om(old_min);
     if (om.size() == 1) {
@@ -305,7 +307,7 @@ fia::tools::BoxGuess parseFlexibleBoxGuess(SEXP guess, float span_frac) {
 } // namespace
 
 // [[Rcpp::export]]
-Rcpp::List fia_snap_four_side_edges_cpp(SEXP img, SEXP guess,
+Rcpp::List rfia_cpp_snap_four_side_edges(SEXP img, SEXP guess,
                                         std::string constraint = "free_quad",
                                         SEXP cfg_axis1 = R_NilValue,
                                         SEXP cfg_axis2 = R_NilValue,
@@ -326,49 +328,49 @@ Rcpp::List fia_snap_four_side_edges_cpp(SEXP img, SEXP guess,
 }
 
 // [[Rcpp::export]]
-Rcpp::List fia_snap_blob_from_seed_cpp(SEXP img, SEXP seed, SEXP cfg = R_NilValue) {
+Rcpp::List rfia_cpp_snap_blob_from_seed(SEXP img, SEXP seed, SEXP cfg = R_NilValue) {
     auto b = fia_r::borrow_image_f32(img, "fia_snap_blob_from_seed");
     auto res = fia::tools::snapBlobFromSeed(b.ref(), fia_r::point2f_from_r(seed), fia_r::blob_snap_config_from_r(cfg));
     return fia_r::blob_snap_result_to_r(res);
 }
 
 // [[Rcpp::export]]
-Rcpp::List fia_snap_blob_from_circle_cpp(SEXP img, SEXP center, double radius, SEXP cfg = R_NilValue) {
+Rcpp::List rfia_cpp_snap_blob_from_circle(SEXP img, SEXP center, double radius, SEXP cfg = R_NilValue) {
     auto b = fia_r::borrow_image_f32(img, "fia_snap_blob_from_circle");
     auto res = fia::tools::snapBlobFromCircle(b.ref(), fia_r::point2f_from_r(center), static_cast<float>(radius), fia_r::blob_snap_config_from_r(cfg));
     return fia_r::blob_snap_result_to_r(res);
 }
 
 // [[Rcpp::export]]
-Rcpp::List fia_snap_blob_from_contour_cpp(SEXP img, SEXP init_contour, SEXP cfg = R_NilValue) {
+Rcpp::List rfia_cpp_snap_blob_from_contour(SEXP img, SEXP init_contour, SEXP cfg = R_NilValue) {
     auto b = fia_r::borrow_image_f32(img, "fia_snap_blob_from_contour");
     auto res = fia::tools::snapBlobFromContour(b.ref(), fia_r::points_from_r(init_contour), fia_r::blob_snap_config_from_r(cfg));
     return fia_r::blob_snap_result_to_r(res);
 }
 
 // [[Rcpp::export]]
-Rcpp::List fia_snap_blob_from_box_cpp(SEXP img, SEXP roi, SEXP cfg = R_NilValue) {
+Rcpp::List rfia_cpp_snap_blob_from_box(SEXP img, SEXP roi, SEXP cfg = R_NilValue) {
     auto b = fia_r::borrow_image_f32(img, "fia_snap_blob_from_box");
     auto res = fia::tools::snapBlobFromBox(b.ref(), fia_r::rect_from_r(roi), fia_r::blob_snap_config_from_r(cfg));
     return fia_r::blob_snap_result_to_r(res);
 }
 
 // [[Rcpp::export]]
-Rcpp::List fia_snap_circle_cpp(SEXP img, SEXP center, double radius, bool outward = true, SEXP cfg = R_NilValue) {
+Rcpp::List rfia_cpp_snap_circle(SEXP img, SEXP center, double radius, bool outward = true, SEXP cfg = R_NilValue) {
     auto b = fia_r::borrow_image_f32(img, "fia_snap_circle");
     auto res = fia::tools::snapCircle(b.ref(), fia_r::point2f_from_r(center), static_cast<float>(radius), outward, fia_r::blob_snap_config_from_r(cfg));
     return fia_r::blob_snap_result_to_r(res);
 }
 
 // [[Rcpp::export]]
-Rcpp::List fia_snap_single_edge_cpp(SEXP img, SEXP guess_p0, SEXP guess_p1, int search_dir = 1, SEXP cfg = R_NilValue) {
+Rcpp::List rfia_cpp_snap_single_edge(SEXP img, SEXP guess_p0, SEXP guess_p1, int search_dir = 1, SEXP cfg = R_NilValue) {
     auto b = fia_r::borrow_image_f32(img, "fia_snap_single_edge");
     auto res = fia::tools::snapSingleEdge(b.ref(), fia_r::point2f_from_r(guess_p0), fia_r::point2f_from_r(guess_p1), search_dir, fia_r::edge_snap_config_from_r(cfg));
     return fia_r::single_edge_result_to_r(res);
 }
 
 // [[Rcpp::export]]
-Rcpp::List fia_snap_corridor_edges_cpp(SEXP img, SEXP guess_p0, SEXP guess_p1, SEXP cfg = R_NilValue) {
+Rcpp::List rfia_cpp_snap_corridor_edges(SEXP img, SEXP guess_p0, SEXP guess_p1, SEXP cfg = R_NilValue) {
     auto b = fia_r::borrow_image_f32(img, "fia_snap_corridor_edges");
     auto res = fia::tools::snapCorridorEdges(b.ref(), fia_r::point2f_from_r(guess_p0), fia_r::point2f_from_r(guess_p1), fia_r::edge_snap_config_from_r(cfg));
     return fia_r::corridor_edge_result_to_r(res);
@@ -392,22 +394,22 @@ Rcpp::List fia_evaluate_closed_bspline(SEXP control_points, int samples_per_span
     );
 }
 
-// --- ROI Rasterization Raw Bridges (called by polymorphic R fia_roi_to_mask() / fia_rois_to_labels()) ---
+// --- ROI Rasterization Raw Bridges (called by polymorphic R fia_rois_to_mask() / fia_rois_to_labels()) ---
 
 // [[Rcpp::export]]
-SEXP fia_roi_to_mask_cpp(SEXP roi, int width, int height) {
+SEXP rfia_cpp_roi_to_mask(SEXP roi, int width, int height) {
     return fia_r::wrap_fia_mask(fia::tools::roiToMask(fia_r::roi_from_r(roi), width, height));
 }
 
 // [[Rcpp::export]]
-SEXP fia_rois_to_labels_cpp(SEXP rois, int width, int height) {
+SEXP rfia_cpp_rois_to_labels(SEXP rois, int width, int height) {
     return fia_r::wrap_fia_labels(fia::tools::roisToLabels(fia_r::rois_from_r(rois), width, height));
 }
 
 // --- Region Feature Measurement Raw Bridge (called by ergonomic R fia_measure_regions()) ---
 
 // [[Rcpp::export]]
-Rcpp::List fia_measure_regions_cpp(SEXP img, SEXP labels, SEXP cfg = R_NilValue) {
+Rcpp::List rfia_cpp_measure_regions(SEXP img, SEXP labels, SEXP cfg = R_NilValue) {
     const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(labels, "fia_labels");
     auto c = fia_r::region_measure_config_from_r(cfg);
     if (Rf_isNull(img)) {
@@ -415,16 +417,473 @@ Rcpp::List fia_measure_regions_cpp(SEXP img, SEXP labels, SEXP cfg = R_NilValue)
         fia::ImageF32 empty_img;
         return fia_r::vec_region_feature_row_to_dt(fia::tools::measureRegions(empty_img, lbl, c));
     }
-    auto b = fia_r::borrow_image_f32(img, "fia_measure_regions_cpp");
+    auto b = fia_r::borrow_image_f32(img, "fia_measure_regions");
     return fia_r::vec_region_feature_row_to_dt(fia::tools::measureRegions(b.ref(), lbl, c));
 }
 
 // [[Rcpp::export]]
-Rcpp::List fia_measure_whole_image_cpp(SEXP img, SEXP cfg = R_NilValue) {
-    auto b = fia_r::borrow_image_f32(img, "fia_measure_whole_image_cpp");
+Rcpp::List rfia_cpp_measure_whole_image(SEXP img, SEXP cfg = R_NilValue) {
+    auto b = fia_r::borrow_image_f32(img, "fia_measure_regions");
     auto c = fia_r::region_measure_config_from_r(cfg);
     std::vector<fia::tools::RegionFeatureRow> rows{fia::tools::measureWholeImage(b.ref(), c)};
     return fia_r::vec_region_feature_row_to_dt(rows);
+}
+
+// --- Unified Polymorphic Mask & Label Morphology / Cleanup / Boolean Bridges ---
+
+// [[Rcpp::export]]
+SEXP rfia_cpp_mask_erode(SEXP x, int radius = 1, std::string shape = "disk") {
+    const auto se = fia_r::struct_elem_shape_from_string(shape);
+    if (Rf_inherits(x, "fia_labels")) {
+        const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(x, "fia_labels");
+        return fia_r::wrap_fia_labels(fia::tools::erodeLabels(lbl, radius, se));
+    }
+    const auto& m = fia_r::deref_raw_handle<fia::MaskU8>(x, "fia_mask");
+    return fia_r::wrap_fia_mask(fia::tools::erodeMask(m, radius, se));
+}
+
+// [[Rcpp::export]]
+SEXP rfia_cpp_mask_dilate(SEXP x, int radius = 1, std::string shape = "disk", SEXP restrict_mask = R_NilValue) {
+    const auto se = fia_r::struct_elem_shape_from_string(shape);
+    fia::MaskU8 rmask_buf;
+    const fia::MaskU8* rmask_ptr = nullptr;
+    if (!Rf_isNull(restrict_mask)) {
+        if (Rf_inherits(restrict_mask, "fia_mask")) {
+            rmask_ptr = &fia_r::deref_raw_handle<fia::MaskU8>(restrict_mask, "fia_mask");
+        } else if (Rf_inherits(restrict_mask, "fia_labels")) {
+            rmask_buf = fia::tools::labelsToMask(
+                fia_r::deref_raw_handle<fia::LabelImageI32>(restrict_mask, "fia_labels"), 0);
+            rmask_ptr = &rmask_buf;
+        } else {
+            Rcpp::stop("restrict_mask must be a fia_mask, fia_labels, or NULL");
+        }
+    }
+    if (Rf_inherits(x, "fia_labels")) {
+        const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(x, "fia_labels");
+        return fia_r::wrap_fia_labels(fia::tools::dilateLabelsShape(lbl, radius, se, rmask_ptr));
+    }
+    const auto& m = fia_r::deref_raw_handle<fia::MaskU8>(x, "fia_mask");
+    fia::MaskU8 out = fia::tools::dilateMask(m, radius, se);
+    if (rmask_ptr) out = fia::tools::maskAnd(out, *rmask_ptr);
+    return fia_r::wrap_fia_mask(std::move(out));
+}
+
+// [[Rcpp::export]]
+SEXP rfia_cpp_mask_open(SEXP x, int radius = 1, std::string shape = "disk") {
+    const auto se = fia_r::struct_elem_shape_from_string(shape);
+    if (Rf_inherits(x, "fia_labels")) {
+        const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(x, "fia_labels");
+        return fia_r::wrap_fia_labels(fia::tools::morphOpenLabels(lbl, radius, se));
+    }
+    const auto& m = fia_r::deref_raw_handle<fia::MaskU8>(x, "fia_mask");
+    return fia_r::wrap_fia_mask(fia::tools::morphOpenMask(m, radius, se));
+}
+
+// [[Rcpp::export]]
+SEXP rfia_cpp_mask_close(SEXP x, int radius = 1, std::string shape = "disk") {
+    const auto se = fia_r::struct_elem_shape_from_string(shape);
+    if (Rf_inherits(x, "fia_labels")) {
+        const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(x, "fia_labels");
+        return fia_r::wrap_fia_labels(fia::tools::morphCloseLabels(lbl, radius, se));
+    }
+    const auto& m = fia_r::deref_raw_handle<fia::MaskU8>(x, "fia_mask");
+    return fia_r::wrap_fia_mask(fia::tools::morphCloseMask(m, radius, se));
+}
+
+// [[Rcpp::export]]
+SEXP rfia_cpp_mask_gradient(SEXP x, int radius = 1, std::string shape = "disk") {
+    const auto se = fia_r::struct_elem_shape_from_string(shape);
+    if (Rf_inherits(x, "fia_labels")) {
+        const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(x, "fia_labels");
+        return fia_r::wrap_fia_labels(fia::tools::morphGradientLabels(lbl, radius, se));
+    }
+    const auto& m = fia_r::deref_raw_handle<fia::MaskU8>(x, "fia_mask");
+    return fia_r::wrap_fia_mask(fia::tools::morphGradientMask(m, radius, se));
+}
+
+// [[Rcpp::export]]
+SEXP rfia_cpp_mask_top_hat(SEXP x, int radius = 3, std::string shape = "disk") {
+    const auto se = fia_r::struct_elem_shape_from_string(shape);
+    if (Rf_inherits(x, "fia_labels")) {
+        const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(x, "fia_labels");
+        return fia_r::wrap_fia_labels(fia::tools::topHatLabels(lbl, radius, se));
+    }
+    const auto& m = fia_r::deref_raw_handle<fia::MaskU8>(x, "fia_mask");
+    return fia_r::wrap_fia_mask(fia::tools::topHatMask(m, radius, se));
+}
+
+// [[Rcpp::export]]
+SEXP rfia_cpp_mask_black_hat(SEXP x, int radius = 3, std::string shape = "disk") {
+    const auto se = fia_r::struct_elem_shape_from_string(shape);
+    if (Rf_inherits(x, "fia_labels")) {
+        const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(x, "fia_labels");
+        return fia_r::wrap_fia_labels(fia::tools::blackHatLabels(lbl, radius, se));
+    }
+    const auto& m = fia_r::deref_raw_handle<fia::MaskU8>(x, "fia_mask");
+    return fia_r::wrap_fia_mask(fia::tools::blackHatMask(m, radius, se));
+}
+
+// [[Rcpp::export]]
+SEXP rfia_cpp_mask_fill_holes(SEXP x) {
+    if (Rf_inherits(x, "fia_labels")) {
+        const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(x, "fia_labels");
+        return fia_r::wrap_fia_labels(fia::tools::fillHolesLabels(lbl));
+    }
+    const auto& m = fia_r::deref_raw_handle<fia::MaskU8>(x, "fia_mask");
+    return fia_r::wrap_fia_mask(fia::tools::fillHolesMask(m));
+}
+
+// [[Rcpp::export]]
+SEXP rfia_cpp_mask_clear_border(SEXP x, bool eight_connected = true) {
+    if (Rf_inherits(x, "fia_labels")) {
+        const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(x, "fia_labels");
+        return fia_r::wrap_fia_labels(fia::tools::clearBorderLabels(lbl));
+    }
+    const auto& m = fia_r::deref_raw_handle<fia::MaskU8>(x, "fia_mask");
+    return fia_r::wrap_fia_mask(fia::tools::clearBorderMask(m, eight_connected));
+}
+
+// [[Rcpp::export]]
+SEXP rfia_cpp_mask_remove_small_objects(SEXP x, int min_area = 20, bool eight_connected = true) {
+    if (Rf_inherits(x, "fia_labels")) {
+        const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(x, "fia_labels");
+        return fia_r::wrap_fia_labels(fia::tools::removeSmallObjectsLabels(lbl, min_area));
+    }
+    const auto& m = fia_r::deref_raw_handle<fia::MaskU8>(x, "fia_mask");
+    return fia_r::wrap_fia_mask(fia::tools::removeSmallObjectsMask(m, min_area, eight_connected));
+}
+
+// [[Rcpp::export]]
+SEXP rfia_cpp_mask_remove_small_holes(SEXP x, int max_hole_area = 20) {
+    if (Rf_inherits(x, "fia_labels")) {
+        const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(x, "fia_labels");
+        return fia_r::wrap_fia_labels(fia::tools::removeSmallHolesLabels(lbl, max_hole_area));
+    }
+    const auto& m = fia_r::deref_raw_handle<fia::MaskU8>(x, "fia_mask");
+    return fia_r::wrap_fia_mask(fia::tools::removeSmallHolesMask(m, max_hole_area));
+}
+
+// [[Rcpp::export]]
+SEXP rfia_cpp_mask_boolean(SEXP a, SEXP b, std::string op) {
+    const bool a_lbl = Rf_inherits(a, "fia_labels");
+    const bool b_lbl = Rf_inherits(b, "fia_labels");
+
+    if (!a_lbl) {
+        const auto& ma = fia_r::deref_raw_handle<fia::MaskU8>(a, "fia_mask");
+        fia::MaskU8 mb_buf;
+        const fia::MaskU8* mb = nullptr;
+        if (b_lbl) {
+            mb_buf = fia::tools::labelsToMask(fia_r::deref_raw_handle<fia::LabelImageI32>(b, "fia_labels"), 0);
+            mb = &mb_buf;
+        } else {
+            mb = &fia_r::deref_raw_handle<fia::MaskU8>(b, "fia_mask");
+        }
+        if (ma.width != mb->width || ma.height != mb->height) {
+            Rcpp::stop("Dimension mismatch in fia_mask_%s: (%dx%d) vs (%dx%d)",
+                       op.c_str(), ma.width, ma.height, mb->width, mb->height);
+        }
+        if (op == "and") return fia_r::wrap_fia_mask(fia::tools::maskAnd(ma, *mb));
+        if (op == "or") return fia_r::wrap_fia_mask(fia::tools::maskOr(ma, *mb));
+        if (op == "xor") return fia_r::wrap_fia_mask(fia::tools::maskXor(ma, *mb));
+        if (op == "subtract") return fia_r::wrap_fia_mask(fia::tools::maskSubtract(ma, *mb));
+        Rcpp::stop("Unknown mask boolean op '%s'", op.c_str());
+    }
+
+    const auto& la = fia_r::deref_raw_handle<fia::LabelImageI32>(a, "fia_labels");
+    if (op == "and" || op == "subtract") {
+        fia::MaskU8 mb_buf;
+        const fia::MaskU8* mb = nullptr;
+        if (b_lbl) {
+            mb_buf = fia::tools::labelsToMask(fia_r::deref_raw_handle<fia::LabelImageI32>(b, "fia_labels"), 0);
+            mb = &mb_buf;
+        } else {
+            mb = &fia_r::deref_raw_handle<fia::MaskU8>(b, "fia_mask");
+        }
+        if (la.width != mb->width || la.height != mb->height) {
+            Rcpp::stop("Dimension mismatch in fia_mask_%s: (%dx%d) vs (%dx%d)",
+                       op.c_str(), la.width, la.height, mb->width, mb->height);
+        }
+        if (op == "and") return fia_r::wrap_fia_labels(fia::tools::labelsAndMask(la, *mb));
+        return fia_r::wrap_fia_labels(fia::tools::labelsSubtractMask(la, *mb));
+    }
+
+    // op == "or" or "xor" with a as fia_labels
+    fia::LabelImageI32 lb_buf;
+    const fia::LabelImageI32* lb = nullptr;
+    if (b_lbl) {
+        lb = &fia_r::deref_raw_handle<fia::LabelImageI32>(b, "fia_labels");
+    } else {
+        const auto& mb = fia_r::deref_raw_handle<fia::MaskU8>(b, "fia_mask");
+        const int32_t new_id = std::max(1, la.num_labels + 1);
+        lb_buf = fia::LabelImageI32(mb.width, mb.height, 0);
+        for (size_t i = 0; i < mb.size(); ++i) {
+            if (mb.data[i]) lb_buf.data[i] = new_id;
+        }
+        lb_buf.num_labels = new_id;
+        lb = &lb_buf;
+    }
+    if (la.width != lb->width || la.height != lb->height) {
+        Rcpp::stop("Dimension mismatch in fia_mask_%s: (%dx%d) vs (%dx%d)",
+                   op.c_str(), la.width, la.height, lb->width, lb->height);
+    }
+    if (op == "or") return fia_r::wrap_fia_labels(fia::tools::labelsOrLabels(la, *lb));
+    if (op == "xor") return fia_r::wrap_fia_labels(fia::tools::labelsXorLabels(la, *lb));
+    Rcpp::stop("Unknown mask boolean op '%s'", op.c_str());
+}
+
+// [[Rcpp::export]]
+SEXP rfia_cpp_mask_not(SEXP x) {
+    if (Rf_inherits(x, "fia_labels")) {
+        const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(x, "fia_labels");
+        return fia_r::wrap_fia_mask(fia::tools::maskNot(fia::tools::labelsToMask(lbl, 0)));
+    }
+    const auto& m = fia_r::deref_raw_handle<fia::MaskU8>(x, "fia_mask");
+    return fia_r::wrap_fia_mask(fia::tools::maskNot(m));
+}
+
+// [[Rcpp::export]]
+SEXP rfia_cpp_mask_distance_transform(SEXP x) {
+    if (Rf_inherits(x, "fia_labels")) {
+        const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(x, "fia_labels");
+        return fia_r::wrap_fia_image_f32(fia::tools::distanceTransformLabels(lbl), "m");
+    }
+    const auto& m = fia_r::deref_raw_handle<fia::MaskU8>(x, "fia_mask");
+    return fia_r::wrap_fia_image_f32(fia::tools::distanceTransformMask(m), "m");
+}
+
+// [[Rcpp::export]]
+SEXP rfia_cpp_mask_connected(SEXP x, bool eight_connected = true, int min_area = 1) {
+    if (Rf_inherits(x, "fia_labels")) {
+        const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(x, "fia_labels");
+        return fia_r::wrap_fia_labels(
+            fia::tools::labelConnectedComponents(fia::tools::labelsToMask(lbl, 0), eight_connected, min_area));
+    }
+    const auto& m = fia_r::deref_raw_handle<fia::MaskU8>(x, "fia_mask");
+    return fia_r::wrap_fia_labels(fia::tools::labelConnectedComponents(m, eight_connected, min_area));
+}
+
+// [[Rcpp::export]]
+SEXP rfia_cpp_mask_watershed_distance(SEXP x, int min_peak_distance = 5, double min_peak_height = 2.0,
+                                      bool eight_connected = true) {
+    if (Rf_inherits(x, "fia_labels")) {
+        const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(x, "fia_labels");
+        return fia_r::wrap_fia_labels(fia::tools::watershedDistanceLabels(
+            fia::tools::labelsToMask(lbl, 0), min_peak_distance, static_cast<float>(min_peak_height), eight_connected));
+    }
+    const auto& m = fia_r::deref_raw_handle<fia::MaskU8>(x, "fia_mask");
+    return fia_r::wrap_fia_labels(fia::tools::watershedDistanceLabels(
+        m, min_peak_distance, static_cast<float>(min_peak_height), eight_connected));
+}
+
+// [[Rcpp::export]]
+SEXP rfia_cpp_mask_watershed_seeded(SEXP x, SEXP seeds, SEXP elevation = R_NilValue,
+                                    bool invert_elevation = true, bool eight_connected = true) {
+    fia::MaskU8 m_buf;
+    const fia::MaskU8* m_ptr = nullptr;
+    if (Rf_inherits(x, "fia_labels")) {
+        m_buf = fia::tools::labelsToMask(fia_r::deref_raw_handle<fia::LabelImageI32>(x, "fia_labels"), 0);
+        m_ptr = &m_buf;
+    } else {
+        m_ptr = &fia_r::deref_raw_handle<fia::MaskU8>(x, "fia_mask");
+    }
+    fia::LabelImageI32 s_buf;
+    const fia::LabelImageI32* s_ptr = nullptr;
+    if (Rf_inherits(seeds, "fia_mask")) {
+        s_buf = fia::tools::labelConnectedComponents(
+            fia_r::deref_raw_handle<fia::MaskU8>(seeds, "fia_mask"), eight_connected, 1);
+        s_ptr = &s_buf;
+    } else {
+        s_ptr = &fia_r::deref_raw_handle<fia::LabelImageI32>(seeds, "fia_labels");
+    }
+    if (Rf_isNull(elevation)) {
+        return fia_r::wrap_fia_labels(fia::tools::watershedSeededLabels(
+            *m_ptr, *s_ptr, nullptr, invert_elevation, eight_connected));
+    }
+    auto eb = fia_r::borrow_image_f32(elevation, "fia_mask_watershed_seeded");
+    return fia_r::wrap_fia_labels(fia::tools::watershedSeededLabels(
+        *m_ptr, *s_ptr, &eb.ref(), invert_elevation, eight_connected));
+}
+
+// [[Rcpp::export]]
+SEXP rfia_cpp_mask_filter(SEXP x, Rcpp::IntegerVector keep_ids, bool relabel = false) {
+    const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(x, "fia_labels");
+    std::vector<int> ids(keep_ids.begin(), keep_ids.end());
+    return fia_r::wrap_fia_labels(fia::tools::filterLabels(lbl, ids, relabel));
+}
+
+// [[Rcpp::export]]
+SEXP rfia_cpp_mask_relabel(SEXP x) {
+    if (Rf_inherits(x, "fia_mask")) {
+        const auto& m = fia_r::deref_raw_handle<fia::MaskU8>(x, "fia_mask");
+        return fia_r::wrap_fia_labels(fia::tools::labelConnectedComponents(m, true, 1));
+    }
+    const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(x, "fia_labels");
+    return fia_r::wrap_fia_labels(fia::tools::relabelSequential(lbl));
+}
+
+// [[Rcpp::export]]
+SEXP rfia_cpp_mask_to_binary(SEXP x, int label_id = 0) {
+    if (Rf_inherits(x, "fia_mask")) {
+        const auto& m = fia_r::deref_raw_handle<fia::MaskU8>(x, "fia_mask");
+        return fia_r::wrap_fia_mask(fia::MaskU8(m));
+    }
+    const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(x, "fia_labels");
+    return fia_r::wrap_fia_mask(fia::tools::labelsToMask(lbl, label_id));
+}
+
+// [[Rcpp::export]]
+Rcpp::List rfia_cpp_mask_to_rois(SEXP x, bool simplify = true) {
+    if (Rf_inherits(x, "fia_mask")) {
+        const auto& m = fia_r::deref_raw_handle<fia::MaskU8>(x, "fia_mask");
+        auto lbl = fia::tools::labelConnectedComponents(m, true, 1);
+        return fia_r::rois_to_r(fia::tools::labelsToRois(lbl, simplify));
+    }
+    const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(x, "fia_labels");
+    return fia_r::rois_to_r(fia::tools::labelsToRois(lbl, simplify));
+}
+
+// [[Rcpp::export]]
+Rcpp::NumericVector rfia_cpp_mask_pixels(SEXP img, SEXP x, int label_id = 0) {
+    auto b = fia_r::borrow_image_f32(img, "fia_mask_pixels");
+    if (Rf_inherits(x, "fia_mask")) {
+        const auto& m = fia_r::deref_raw_handle<fia::MaskU8>(x, "fia_mask");
+        return fia_r::vec_f32_to_r(fia::tools::extractMaskPixels(b.ref(), m));
+    }
+    const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(x, "fia_labels");
+    return fia_r::vec_f32_to_r(fia::tools::extractMaskedPixels(b.ref(), lbl, label_id));
+}
+
+// --- Native C++17 Image Math Bridges (called by polymorphic R/math_ops.R) ---
+
+// [[Rcpp::export]]
+Rcpp::NumericVector rfia_cpp_image_minmax(SEXP img) {
+    auto b = fia_r::borrow_image_f32(img, "fia_math_gamma");
+    const auto& im = b.ref();
+    float lo = std::numeric_limits<float>::infinity();
+    float hi = -std::numeric_limits<float>::infinity();
+    for (float v : im.data) {
+        if (std::isfinite(v)) {
+            if (v < lo) lo = v;
+            if (v > hi) hi = v;
+        }
+    }
+    if (!std::isfinite(lo)) { lo = 0.0f; hi = 0.0f; }
+    return Rcpp::NumericVector::create(Rcpp::Named("min") = static_cast<double>(lo),
+                                       Rcpp::Named("max") = static_cast<double>(hi));
+}
+
+// [[Rcpp::export]]
+SEXP rfia_cpp_math_binary_scalar(SEXP img, std::string op, double value, double param2 = 0.0) {
+    auto b = fia_r::borrow_image_f32(img, ("fia_math_" + op).c_str());
+    const float val = static_cast<float>(value);
+    const float p2 = static_cast<float>(param2);
+    fia::ImageF32 out;
+    if (op == "add") out = fia::tools::mathAddScalar(b.ref(), val);
+    else if (op == "subtract") out = fia::tools::mathSubtractScalar(b.ref(), val);
+    else if (op == "multiply") out = fia::tools::mathMultiplyScalar(b.ref(), val);
+    else if (op == "divide") out = fia::tools::mathDivideScalar(b.ref(), val, p2);
+    else if (op == "min") out = fia::tools::mathMinScalar(b.ref(), val);
+    else if (op == "max") out = fia::tools::mathMaxScalar(b.ref(), val);
+    else if (op == "average") out = fia::tools::mathAverageScalar(b.ref(), val);
+    else if (op == "difference") out = fia::tools::mathDifferenceScalar(b.ref(), val);
+    else if (op == "clamp") out = fia::tools::mathClamp(b.ref(), val, p2);
+    else Rcpp::stop("Unknown math binary scalar op '%s'", op.c_str());
+    return fia_r::wrap_fia_image_f32(std::move(out), "m");
+}
+
+// [[Rcpp::export]]
+SEXP rfia_cpp_math_binary_image(SEXP a, SEXP b, std::string op, double param2 = 0.0) {
+    auto ba = fia_r::borrow_image_f32(a, ("fia_math_" + op).c_str());
+    auto bb = fia_r::borrow_image_f32(b, ("fia_math_" + op).c_str());
+    if (ba.ref().width != bb.ref().width || ba.ref().height != bb.ref().height) {
+        Rcpp::stop("Dimension mismatch in fia_math_%s: (%dx%d) vs (%dx%d)",
+                   op.c_str(), ba.ref().width, ba.ref().height, bb.ref().width, bb.ref().height);
+    }
+    const float p2 = static_cast<float>(param2);
+    fia::ImageF32 out;
+    if (op == "add") out = fia::tools::mathAddImage(ba.ref(), bb.ref());
+    else if (op == "subtract") out = fia::tools::mathSubtractImage(ba.ref(), bb.ref());
+    else if (op == "multiply") out = fia::tools::mathMultiplyImage(ba.ref(), bb.ref());
+    else if (op == "divide") out = fia::tools::mathDivideImage(ba.ref(), bb.ref(), p2);
+    else if (op == "min") out = fia::tools::mathMinImage(ba.ref(), bb.ref());
+    else if (op == "max") out = fia::tools::mathMaxImage(ba.ref(), bb.ref());
+    else if (op == "average") out = fia::tools::mathAverageImage(ba.ref(), bb.ref());
+    else if (op == "difference") out = fia::tools::mathDifferenceImage(ba.ref(), bb.ref());
+    else Rcpp::stop("Unknown math binary image op '%s'", op.c_str());
+    return fia_r::wrap_fia_image_f32(std::move(out), "m");
+}
+
+// [[Rcpp::export]]
+SEXP rfia_cpp_math_unary(SEXP img, std::string op, double param1 = 0.0, double param2 = 0.0, double param3 = 0.0) {
+    auto b = fia_r::borrow_image_f32(img, ("fia_math_" + op).c_str());
+    fia::ImageF32 out;
+    if (op == "abs") out = fia::tools::mathAbs(b.ref());
+    else if (op == "gamma") {
+        const float lo = R_IsNA(param2) || !std::isfinite(param2)
+            ? std::numeric_limits<float>::quiet_NaN() : static_cast<float>(param2);
+        const float hi = R_IsNA(param3) || !std::isfinite(param3)
+            ? std::numeric_limits<float>::quiet_NaN() : static_cast<float>(param3);
+        out = fia::tools::mathGamma(b.ref(), static_cast<float>(param1), lo, hi);
+    }
+    else if (op == "exp") out = fia::tools::mathExp(b.ref());
+    else if (op == "log") out = fia::tools::mathLog(b.ref(), static_cast<float>(param1));
+    else if (op == "square") out = fia::tools::mathSquare(b.ref());
+    else if (op == "sqrt") out = fia::tools::mathSqrt(b.ref());
+    else if (op == "reciprocal") out = fia::tools::mathReciprocal(b.ref(), static_cast<float>(param1));
+    else if (op == "pow") out = fia::tools::mathPow(b.ref(), static_cast<float>(param1));
+    else Rcpp::stop("Unknown math unary op '%s'", op.c_str());
+    return fia_r::wrap_fia_image_f32(std::move(out), "m");
+}
+
+// [[Rcpp::export]]
+SEXP rfia_cpp_math_set_scalar(SEXP img, double value, SEXP mask = R_NilValue, bool invert = false) {
+    auto b = fia_r::borrow_image_f32(img, "fia_math_set");
+    if (Rf_isNull(mask)) {
+        return fia_r::wrap_fia_image_f32(
+            fia::tools::mathSetScalar(b.ref(), static_cast<float>(value), nullptr, invert), "m");
+    }
+    fia::MaskU8 mbuf;
+    const fia::MaskU8* mptr = nullptr;
+    if (Rf_inherits(mask, "fia_labels")) {
+        mbuf = fia::tools::labelsToMask(fia_r::deref_raw_handle<fia::LabelImageI32>(mask, "fia_labels"), 0);
+        mptr = &mbuf;
+    } else {
+        mptr = &fia_r::deref_raw_handle<fia::MaskU8>(mask, "fia_mask");
+    }
+    if (mptr->width != b.ref().width || mptr->height != b.ref().height) {
+        Rcpp::stop("Dimension mismatch in fia_math_set: image (%dx%d) vs mask (%dx%d)",
+                   b.ref().width, b.ref().height, mptr->width, mptr->height);
+    }
+    return fia_r::wrap_fia_image_f32(
+        fia::tools::mathSetScalar(b.ref(), static_cast<float>(value), mptr, invert), "m");
+}
+
+// [[Rcpp::export]]
+SEXP rfia_cpp_math_set_image(SEXP img, SEXP src, SEXP mask = R_NilValue, bool invert = false) {
+    auto b = fia_r::borrow_image_f32(img, "fia_math_set");
+    auto s = fia_r::borrow_image_f32(src, "fia_math_set");
+    if (b.ref().width != s.ref().width || b.ref().height != s.ref().height) {
+        Rcpp::stop("Dimension mismatch in fia_math_set: image (%dx%d) vs value (%dx%d)",
+                   b.ref().width, b.ref().height, s.ref().width, s.ref().height);
+    }
+    if (Rf_isNull(mask)) {
+        return fia_r::wrap_fia_image_f32(
+            fia::tools::mathSetImage(b.ref(), s.ref(), nullptr, invert), "m");
+    }
+    fia::MaskU8 mbuf;
+    const fia::MaskU8* mptr = nullptr;
+    if (Rf_inherits(mask, "fia_labels")) {
+        mbuf = fia::tools::labelsToMask(fia_r::deref_raw_handle<fia::LabelImageI32>(mask, "fia_labels"), 0);
+        mptr = &mbuf;
+    } else {
+        mptr = &fia_r::deref_raw_handle<fia::MaskU8>(mask, "fia_mask");
+    }
+    if (mptr->width != b.ref().width || mptr->height != b.ref().height) {
+        Rcpp::stop("Dimension mismatch in fia_math_set: image (%dx%d) vs mask (%dx%d)",
+                   b.ref().width, b.ref().height, mptr->width, mptr->height);
+    }
+    return fia_r::wrap_fia_image_f32(
+        fia::tools::mathSetImage(b.ref(), s.ref(), mptr, invert), "m");
 }
 
 // --- Stateful LfaComputer ---

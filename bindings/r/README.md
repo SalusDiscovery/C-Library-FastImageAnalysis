@@ -2,7 +2,7 @@
 
 `rfia` is a zero-copy R interface to `C-Library-FastImageAnalysis` (`fia::tools` + `fia::computers`). Heavy images, binary masks, integer label maps, gradient fields, integral images, homographies, and calibration models live on the **C++17 heap**, while you build branching DAG workflows with `fia_workflow() + fia_step()`, extract parallel region features into `data.table`s, save organized outputs to disk, and inspect results interactively in RStudio.
 
-> **Tip:** Open the **12-page illustrated PDF tutorial** anytime from R via `fia_tutorial()` (or view [`inst/doc/rfia_tutorial.pdf`](inst/doc/rfia_tutorial.pdf) directly on GitHub). All of this guide is also available via `?rfia`, and every C++ tool has auto-generated help straight from the C++ headers (e.g., `?fia_extract_channel`, `?fia_snap_blob_from_seed`, `?fia_watershed_distance_labels`).
+> **Tip:** Open the **12-page illustrated PDF tutorial** anytime from R via `fia_tutorial()` (or view [`inst/doc/rfia_tutorial.pdf`](inst/doc/rfia_tutorial.pdf) directly on GitHub). All of this guide is also available via `?rfia`, and every C++ tool has auto-generated help straight from the C++ headers (e.g., `?fia_extract_channel`, `?fia_snap_blob_from_seed`, `?fia_mask_watershed_distance`).
 
 ---
 
@@ -16,7 +16,7 @@ library(data.table)
 fia_tutorial()                                # opens illustrated 12-page PDF tutorial in default PDF viewer
 fia_list_tools()                              # default: type = "workflow"
 fia_view_tools()                              # interactive HTML5 Viewer with search, drill-down & opts<json>
-fia_get_next(fia_extract_line_profile)        # discover downstream tools accepting its outputs / $fields
+fia_get_next(fia_signal_profile)        # discover downstream tools accepting its outputs / $fields
 fia_tool_info(fia_snap_blob_from_seed)        # full wiring card: top-level knobs, opts<json> keys & outputs
 cfg <- fia_opts(fia_snap_blob_from_seed)      # pre-filled, validated options list (Tab-complete with cfg$!)
 
@@ -32,21 +32,21 @@ feats <- fia_features() +
 #    via `$`, or pure R calculations between C++ steps!
 wf <- fia_workflow("object_pipeline") +
   fia_step("g",       input$g) +
-  fia_step("blur",    fia_gaussian_blur_2d(g, sigma_x = 1.2)) +
-  fia_step("thresh",  fia_compute_otsu_threshold(blur) * 0.90) +
-  fia_step("raw_msk", fia_threshold_mask(blur, thresh)) +
-  fia_step("nobord",  fia_clear_border_mask(raw_msk)) +
-  fia_step("opened",  fia_morph_open_mask(nobord, radius = 2L, shape = "disk")) +
-  fia_step("closed",  fia_morph_close_mask(opened, radius = 3L, shape = "disk")) +
-  fia_step("mask",    fia_fill_holes_mask(closed)) +
-  fia_step("labels",  fia_watershed_distance_labels(mask, min_peak_distance = 12L, min_peak_height = 5.0)) +
+  fia_step("blur",    fia_filter_gaussian(g, sigma_x = 1.2)) +
+  fia_step("thresh",  fia_thresh_otsu_value(blur) * 0.90) +
+  fia_step("raw_msk", fia_thresh_fixed(blur, thresh)) +
+  fia_step("nobord",  fia_mask_clear_border(raw_msk)) +
+  fia_step("opened",  fia_mask_open(nobord, radius = 2L, shape = "disk")) +
+  fia_step("closed",  fia_mask_close(opened, radius = 3L, shape = "disk")) +
+  fia_step("mask",    fia_mask_fill_holes(closed)) +
+  fia_step("labels",  fia_mask_watershed_distance(mask, min_peak_distance = 12L, min_peak_height = 5.0)) +
   fia_step("tbl",     fia_measure_regions(input, labels, features = feats)) +
   fia_step("keep_id", tbl[area >= 150 & circularity >= 0.65]$label_id) +
-  fia_step("good",    fia_filter_labels(labels, keep_id, relabel = TRUE)) +
-  fia_step("rois",    fia_labels_to_rois(good)) +
-  fia_step("prof",    fia_extract_line_profile(g, p1 = c(20, 85), p2 = c(280, 85), band_width = 12)) +
-  fia_step("als",     fia_baseline_als(prof$signal, lambda = 1e4, p = 0.002)) +
-  fia_step("pks",     fia_find_peaks_window_auc(als$corrected, win_width = 21L))
+  fia_step("good",    fia_mask_filter(labels, keep_id, relabel = TRUE)) +
+  fia_step("rois",    fia_mask_to_rois(good)) +
+  fia_step("prof",    fia_signal_profile(g, p1 = c(20, 85), p2 = c(280, 85), band_width = 12)) +
+  fia_step("als",     fia_signal_baseline_als(prof$signal, lambda = 1e4, p = 0.002)) +
+  fia_step("pks",     fia_signal_peaks_auc(als$corrected, win_width = 21L))
 
 # 3. Run in memory on the bundled sample image & inspect in RStudio Viewer!
 sample_png <- fia_example_image("cells")   # or fia_example_image("lfa")
@@ -61,7 +61,7 @@ fia_view(res$g, zlim = "auto") +
   fia_layer_rois(res$rois, color = "#facc15", lwd = 2)
 
 # 4. Tweak ONE step & re-run ONLY downstream steps (upstream steps reused from cache!)
-wf2  <- wf + fia_replace("als", fia_baseline_als(prof$signal, lambda = 5e4, p = 0.005))
+wf2  <- wf + fia_replace("als", fia_signal_baseline_als(prof$signal, lambda = 5e4, p = 0.005))
 res2 <- fia_run(wf2, prev_run = res)
 
 # 5. Save to an organized output directory in your project & free C++ RAM immediately
@@ -180,7 +180,7 @@ Every `rfia` and `fia::tools` function uses **one physical coordinate convention
 ### The 5 Data Currencies
 1. **Images (`fia_image`):** Named list of 1+ single-channel C++ handles (`"m"` for mono, `c("r","g","b")` for color PNGs split directly on read, or custom stacks via `fia_combine(dapi = ..., gfp = ...)`). Metadata lives in `fia_meta(img)` so `names(img)` contains strictly channels. 1-channel `fia_image`s pass directly into C++ tools without `$m`.
 2. **Masks & Label Images (`fia_mask`, `fia_labels`):** C++-resident binary `0`/`1` masks (`MaskU8`) and integer Label Images (`LabelImageI32`, `0 = background`, `1..N = ROI IDs`).
-3. **Vector ROIs (`fia_roi`, `fia_roi_set`):** Points, lines, polylines, polygons, rects, circles, ellipses (interchangeable with masks/labels via `fia_rois_to_labels()` and `fia_labels_to_rois()`).
+3. **Vector ROIs (`fia_roi`, `fia_roi_set`):** Points, lines, polylines, polygons, rects, circles, ellipses (interchangeable with masks/labels via `fia_rois_to_labels()` and `fia_mask_to_rois()`).
 4. **Tables, Small Matrices & 1D Vectors (`data.table`, `matrix(3x3)<num>`, `vec<num>`):** Every multi-row output (`fia_measure_regions()`, line profiles, ALS baselines, peaks, maxima, ridges, contours) is a typed `data.table` (C++ columnar structs inherit `fia::ColumnarTable`, with table metadata like `band_samples` / `iterations` in `fia_meta(dt)`). Homographies are plain `3×3` matrices.
 5. **Structured Metadata / Configs (`list` ↔ JSON):** Every config struct accepts either a named R `list(...)` or a JSON string/file (`fia_to_json()` / `fia_from_json()`).
 
@@ -200,11 +200,11 @@ Because building a workflow with `fia_workflow() + fia_step()` runs **zero image
   - Works directly inside `fia_step()` and `fia_run_dt(keep = .(...))` — the leading `wf$` is auto-stripped (`wf$prof$signal` and `prof$signal` execute identically).
 - **Autocomplete Compatible Pre-Existing Outputs for a Parameter (`wf$.<Tab>` & `fia_get_params()`):**
   - **By currency right on `wf`:** Type `wf$.<Tab>` to see active currency buckets (`.img`, `.mask`, `.labels`, `.roi`, `.vec`, `.dt`, `.mat`, `.pt`, `.json`, `.num`). For example, `wf$.vec$<Tab>` shows ONLY steps containing `vec<num>`, and `wf$.vec$prof$<Tab>` shows ONLY `signal`, `x`, `y` (excluding `band_samples<int>`).
-  - **By exact tool & parameter right on `wf`:** Type `wf$.for$fia_baseline_als$x$<Tab>` (then `$prof$<Tab>`) to autocomplete ONLY pre-existing outputs matching parameter `x`.
-  - **Auto-stripped at runtime:** `wf$.vec$prof$signal`, `wf$.img$blur`, and `wf$.for$fia_baseline_als$x$prof$signal` all strip cleanly to `prof$signal` / `blur` inside `fia_step()` and `fia_run_dt()`.
-  - **Console wiring card:** Call `fia_get_params(wf, fia_baseline_als)` to print compatible `wf` outputs for every parameter plus a copyable `fia_step(...)` line (or bind `p <- fia_get_params(wf, fia_baseline_als)` for `p$<Tab>` and `p$x$<Tab>` — note that RStudio does not execute arbitrary `fn()$` calls on Tab, so bind `p` or use `wf$.for$` directly).
+  - **By exact tool & parameter right on `wf`:** Type `wf$.for$fia_signal_baseline_als$x$<Tab>` (then `$prof$<Tab>`) to autocomplete ONLY pre-existing outputs matching parameter `x`.
+  - **Auto-stripped at runtime:** `wf$.vec$prof$signal`, `wf$.img$blur`, and `wf$.for$fia_signal_baseline_als$x$prof$signal` all strip cleanly to `prof$signal` / `blur` inside `fia_step()` and `fia_run_dt()`.
+  - **Console wiring card:** Call `fia_get_params(wf, fia_signal_baseline_als)` to print compatible `wf` outputs for every parameter plus a copyable `fia_step(...)` line (or bind `p <- fia_get_params(wf, fia_signal_baseline_als)` for `p$<Tab>` and `p$x$<Tab>` — note that RStudio does not execute arbitrary `fn()$` calls on Tab, so bind `p` or use `wf$.for$` directly).
 - **Discover Compatible Downstream Tools (`fia_get_next()` & `wf$.next$`):**
-  - `fia_get_next(fia_extract_line_profile)` (from a tool — inspects structural `$fields` like `$signal`), `fia_get_next(wf$prof$signal)` (from a step/field), `fia_get_next(wf)` (from the last step), or `fia_get_next(wf, view = TRUE)` (opens HTML5 Viewer pre-filtered!).
+  - `fia_get_next(fia_signal_profile)` (from a tool — inspects structural `$fields` like `$signal`), `fia_get_next(wf$prof$signal)` (from a step/field), `fia_get_next(wf)` (from the last step), or `fia_get_next(wf, view = TRUE)` (opens HTML5 Viewer pre-filtered!).
   - `wf$.next$<Tab>` (or `wf$prof$signal$.next$<Tab>`) Tab-completes compatible downstream tool names directly on `wf`.
 - **JSON Options Tab-Completion (`fia_opts()`):**
   - `cfg <- fia_opts(fia_snap_blob_from_seed)` pre-fills all C++ defaults into a validated named list so `cfg$<Tab>` completes every valid key with instant typo checking.

@@ -2,11 +2,11 @@ test_that("Auto-discovery catalog lists all fia::tools modules", {
   cat_dt <- fia_list_tools()
   expect_true(data.table::is.data.table(cat_dt))
   expect_gte(nrow(cat_dt), 100L)
-  expect_true("fia_gaussian_blur_2d" %in% cat_dt$r_name)
-  expect_true("fia_baseline_als" %in% cat_dt$r_name)
+  expect_true("fia_filter_gaussian" %in% cat_dt$r_name)
+  expect_true("fia_signal_baseline_als" %in% cat_dt$r_name)
   expect_true("fia_snap_blob_from_seed" %in% cat_dt$r_name)
-  expect_true("fia_erode_mask" %in% cat_dt$r_name)
-  expect_true("fia_watershed_distance_labels" %in% cat_dt$r_name)
+  expect_true("fia_mask_erode" %in% cat_dt$r_name)
+  expect_true("fia_mask_watershed_distance" %in% cat_dt$r_name)
   expect_true("fia_rois_to_labels" %in% cat_dt$r_name)
 })
 
@@ -76,7 +76,7 @@ test_that("Bit-exact lossless 32-bit float TIFF and 32-bit int Label TIFF round-
   m_lbl <- matrix(0L, nrow = 20, ncol = 30)
   m_lbl[5:10, 8:15] <- 100001L
   m_lbl[12:18, 18:25] <- 200002L
-  lbl <- fia_labels_from_matrix(m_lbl)
+  lbl <- fia_mask_labels_from_matrix(m_lbl)
   tif_lbl <- tempfile(fileext = ".tif")
   png_lbl <- tempfile(fileext = ".png")
   on.exit(unlink(c(tif_lbl, png_lbl)), add = TRUE)
@@ -96,10 +96,10 @@ test_that("Core fia::tools filters, signal ALS/Warrick, edge/blob snap, and LfaC
   x <- seq(0, 199)
   bg <- 20 + 0.05 * x
   sig <- bg + 80 * exp(-0.5 * ((x - 100) / 5)^2)
-  als <- fia_baseline_als(sig, lambda = 1e5, p = 0.002)
+  als <- fia_signal_baseline_als(sig, lambda = 1e5, p = 0.002)
   expect_true(is.list(als))
   expect_gt(max(als$corrected), 65)
-  pks <- fia_find_peaks_window_auc(als$corrected, win_width = 25)
+  pks <- fia_signal_peaks_auc(als$corrected, win_width = 25)
   expect_true(data.table::is.data.table(pks))
   expect_gte(nrow(pks), 1L)
   expect_true(abs(pks$peak_index[1] - 100) <= 2)
@@ -113,7 +113,7 @@ test_that("Core fia::tools filters, signal ALS/Warrick, edge/blob snap, and LfaC
     }
   }
   img <- as_fia_image(mat)
-  grad <- fia_compute_gradient_field_2d(img, sigma = 1.1)
+  grad <- fia_filter_gradient(img, sigma = 1.1)
   expect_s3_class(grad$gx, "fia_image")
   blob <- fia_snap_circle(img, center = c(58, 51), radius = 15, outward = TRUE,
                           polarity = "start_dark")
@@ -170,10 +170,10 @@ test_that("Morphology, LabelImageI32, Vector ROIs, composable fia_features() & p
   expect_equal(dt1$circularity, dt4$circularity, tolerance = 1e-5)
 
   # Standalone quick helpers + morphology round-trip
-  mask <- fia_labels_to_mask(labels, 1L)
-  expect_equal(fia_region_mean(rgb$b, mask), 42, tolerance = 1e-4)
-  expect_equal(fia_region_mean(rgb$b, NULL), 42, tolerance = 1e-4)
-  px1 <- fia_masked_pixels(rgb$b, labels, id = 1L)
+  mask <- fia_mask_to_binary(labels, 1L)
+  expect_equal(fia_measure_mean(rgb$b, mask), 42, tolerance = 1e-4)
+  expect_equal(fia_measure_mean(rgb$b, NULL), 42, tolerance = 1e-4)
+  px1 <- fia_mask_pixels(rgb$b, labels, label_id = 1L)
   expect_equal(length(px1), dt1$area[1])
 
   # Watershed splits two touching circles
@@ -184,9 +184,9 @@ test_that("Morphology, LabelImageI32, Vector ROIs, composable fia_features() & p
     }
   }
   mk_t <- fia_mask_from_matrix(m_touch)
-  ws <- fia_watershed_distance_labels(mk_t, min_peak_distance = 8L, min_peak_height = 5)
+  ws <- fia_mask_watershed_distance(mk_t, min_peak_distance = 8L, min_peak_height = 5)
   expect_equal(fia_meta(ws)$num_labels, 2L)
-  traced <- fia_labels_to_rois(ws, simplify = TRUE)
+  traced <- fia_mask_to_rois(ws, simplify = TRUE)
   expect_s3_class(traced, "fia_roi_set")
   expect_equal(length(traced), 2L)
 
@@ -201,12 +201,12 @@ test_that("DAG fia_workflow(): cross-step refs, R math, cached prev_run, disk st
   raw_img <- as_fia_image(mat)
 
   wf <- fia_workflow("demo") +
-    fia_step("blur",   fia_gaussian_blur_2d(input, sigma_x = 1.0)) +
-    fia_step("thresh", fia_compute_otsu_threshold(blur) * 0.9) +
-    fia_step("mask",   fia_threshold_mask(blur, thresh) |> fia_fill_holes_mask()) +
-    fia_step("labels", fia_label_connected_components(mask, min_area = 20L)) +
+    fia_step("blur",   fia_filter_gaussian(input, sigma_x = 1.0)) +
+    fia_step("thresh", fia_thresh_otsu_value(blur) * 0.9) +
+    fia_step("mask",   fia_thresh_fixed(blur, thresh) |> fia_mask_fill_holes()) +
+    fia_step("labels", fia_mask_connected(mask, min_area = 20L)) +
     fia_step("tbl",    fia_measure_regions(input, labels)) +
-    fia_step("rois",   fia_labels_to_rois(labels))
+    fia_step("rois",   fia_mask_to_rois(labels))
 
   res1 <- fia_run(wf, raw_img)
   expect_s3_class(res1, "fia_run_result")
@@ -269,11 +269,11 @@ test_that("DAG fia_workflow(): cross-step refs, R math, cached prev_run, disk st
   # Native data.table by= and := assignment via fia_run_dt() with unquoted keep = .(...)
   # Build cleanly using wf_sub$prof$signal (RStudio autocomplete form!)
   wf_sub <- wf +
-    fia_step("prof", fia_extract_line_profile(blur, p1 = c(10, 25), p2 = c(90, 25), band_width = 5))
+    fia_step("prof", fia_signal_profile(blur, p1 = c(10, 25), p2 = c(90, 25), band_width = 5))
   wf_sub <- wf_sub +
-    fia_step("als",  fia_baseline_als(wf_sub$prof$signal, lambda = 1e3, p = 0.01)) +
+    fia_step("als",  fia_signal_baseline_als(wf_sub$prof$signal, lambda = 1e3, p = 0.01)) +
     fia_step("stats", list(
-      mean = fia_region_mean(blur, NULL),
+      mean = fia_measure_mean(blur, NULL),
       n_obj = nrow(tbl),
       qc = list(pass = TRUE, tag = "ok")
     ))
@@ -290,8 +290,8 @@ test_that("DAG fia_workflow(): cross-step refs, R math, cached prev_run, disk st
   expect_true(nrow(t_all) > nrow(t_wf))
   expect_true(all(t_wf$type == "workflow"))
   t_vec <- fia_list_tools(accepts = wf_sub$prof$signal)
-  expect_true("fia_baseline_als" %in% t_vec$r_name)
-  expect_true("fia_find_peaks_window_auc" %in% t_vec$r_name)
+  expect_true("fia_signal_baseline_als" %in% t_vec$r_name)
+  expect_true("fia_signal_peaks_auc" %in% t_vec$r_name)
   expect_s3_class(fia_schema(wf_sub), "data.table")
 
   # Case A: Unquoted keep = .(blur, prof$signal, als, stats) -> `als` stays 1 data.table col; `stats` JSON map auto-unpacks!
@@ -385,8 +385,8 @@ test_that("4-layer memory safety: released handle error, fia_with_scope, and aut
   base_h <- fia_mem_stats()$live_handles
   mean_val <- fia_with_scope({
     a <- as_fia_image(matrix(42, nrow = 100, ncol = 100))
-    b <- fia_gaussian_blur_2d(a, sigma_x = 1.0)
-    fia_region_mean(b, NULL)
+    b <- fia_filter_gaussian(a, sigma_x = 1.0)
+    fia_measure_mean(b, NULL)
   })
   expect_equal(mean_val, 42, tolerance = 1e-4)
   expect_equal(fia_mem_stats()$live_handles, base_h)
@@ -419,8 +419,8 @@ test_that("Real image from test_data loads, splits channels, runs workflow & ins
 
   # Downsample & inspect color composite + individual channels
   ds_g <- fia_downsample_to_max_dim(img$g, 400L)$image
-  m <- fia_threshold_otsu_mask(ds_g) |> fia_morph_close_mask(2L) |> fia_fill_holes_mask()
-  lbl <- fia_label_connected_components(m, min_area = 50L)
+  m <- fia_thresh_otsu(ds_g) |> fia_mask_close(2L) |> fia_mask_fill_holes()
+  lbl <- fia_mask_connected(m, min_area = 50L)
   dt <- fia_measure_regions(ds_g, lbl)
   expect_true(data.table::is.data.table(dt))
   expect_gte(nrow(dt), 1L)
@@ -476,7 +476,7 @@ test_that("Composable Homography (plain 3x3 matrix + fia_apply_homography), dumb
   rgb_w <- fia_apply_homography(rgb_img, H)
   expect_equal(fia_channels(rgb_w), c("r", "g", "b"))
   expect_equal(as.integer(dim(rgb_w)["width"]), 101L)
-  m_raw <- fia_threshold_mask(raw_img, 140)
+  m_raw <- fia_thresh_fixed(raw_img, 140)
   m_w <- fia_apply_homography(m_raw, H)
   expect_s3_class(m_w, "fia_mask")
   expect_equal(as.integer(dim(m_w)["width"]), 101L)
@@ -497,32 +497,32 @@ test_that("Composable Homography (plain 3x3 matrix + fia_apply_homography), dumb
 
   # 3. Uniform R-native name<type> grammar + ColumnarTable -> data.table + fia_schema(dt) list-column introspection
   tl <- fia_list_tools()
-  lp_row <- tl[r_name == "fia_extract_line_profile"]
+  lp_row <- tl[r_name == "fia_signal_profile"]
   expect_true(grepl("c\\(x,y\\)<num>", lp_row$inputs))
   expect_equal(lp_row$returns, "dt(x<num>, y<num>, signal<num>)")
-  als_row <- tl[r_name == "fia_baseline_als"]
+  als_row <- tl[r_name == "fia_signal_baseline_als"]
   expect_equal(als_row$returns, "dt(baseline<num>, corrected<num>, smoothed<num>, weights<num>)")
-  wms_row <- tl[r_name == "fia_weighted_mean_subtraction"]
+  wms_row <- tl[r_name == "fia_signal_baseline_wms"]
   expect_equal(wms_row$returns, "dt(corrected<num>, baseline<num>)")
-  esd_row <- tl[r_name == "fia_detect_upper_outliers_esd"]
+  esd_row <- tl[r_name == "fia_signal_outliers_esd"]
   expect_equal(esd_row$returns, "dt(is_outlier<lgl>)")
 
   # Verify runtime data.table + fia_meta() on all 4 ColumnarTable signal tools
-  prof_dt <- fia_extract_line_profile(pres$warped, p1 = c(5, 50), p2 = c(95, 50), band_width = 5)
+  prof_dt <- fia_signal_profile(pres$warped, p1 = c(5, 50), p2 = c(95, 50), band_width = 5)
   expect_s3_class(prof_dt, "data.table")
   expect_equal(names(prof_dt), c("x", "y", "signal"))
   expect_true(fia_meta(prof_dt)$band_samples >= 1L)
 
-  als_dt <- fia_baseline_als(prof_dt$signal, lambda = 1e3, p = 0.01)
+  als_dt <- fia_signal_baseline_als(prof_dt$signal, lambda = 1e3, p = 0.01)
   expect_s3_class(als_dt, "data.table")
   expect_equal(names(als_dt), c("baseline", "corrected", "smoothed", "weights"))
   expect_true(fia_meta(als_dt)$iterations >= 1L)
 
-  wms_dt <- fia_weighted_mean_subtraction(prof_dt$signal, width = 9)
+  wms_dt <- fia_signal_baseline_wms(prof_dt$signal, width = 9)
   expect_s3_class(wms_dt, "data.table")
   expect_equal(names(wms_dt), c("corrected", "baseline"))
 
-  esd_dt <- fia_detect_upper_outliers_esd(c(rep(1.0, 20), 50.0))
+  esd_dt <- fia_signal_outliers_esd(c(rep(1.0, 20), 50.0))
   expect_s3_class(esd_dt, "data.table")
   expect_equal(names(esd_dt), "is_outlier")
   expect_equal(fia_meta(esd_dt)$outlier_count, 1L)
@@ -550,11 +550,11 @@ test_that("Composable Homography (plain 3x3 matrix + fia_apply_homography), dumb
 test_that("fia_view_tools(), fia_get_params(), fia_get_next() & live wf$. autocompletion work", {
   wf <- fia_workflow("wire_demo") +
     fia_step("g",      input$g) +
-    fia_step("blur",   fia_gaussian_blur_2d(g, sigma_x = 1.0)) +
-    fia_step("mask",   fia_threshold_mask(blur, 100)) +
-    fia_step("labels", fia_label_connected_components(mask)) +
-    fia_step("prof",   fia_extract_line_profile(g, p1 = c(5, 16), p2 = c(55, 16), band_width = 4)) +
-    fia_step("als",    fia_baseline_als(prof$signal, lambda = 1e3, p = 0.01)) +
+    fia_step("blur",   fia_filter_gaussian(g, sigma_x = 1.0)) +
+    fia_step("mask",   fia_thresh_fixed(blur, 100)) +
+    fia_step("labels", fia_mask_connected(mask)) +
+    fia_step("prof",   fia_signal_profile(g, p1 = c(5, 16), p2 = c(55, 16), band_width = 4)) +
+    fia_step("als",    fia_signal_baseline_als(prof$signal, lambda = 1e3, p = 0.01)) +
     fia_step("corr",   fia_snap_corridor_edges(g, guess_p0 = c(10, 10), guess_p1 = c(50, 10)))
 
   # 1. Clean wf$<Tab> vs dot-filtered wf$.<Tab> (both "." and R's regex "^\\.")
@@ -583,12 +583,12 @@ test_that("fia_view_tools(), fia_get_params(), fia_get_next() & live wf$. autoco
   expect_false("band_samples" %in% dn_vec_prof)
 
   # 4. Tool+param filtered completion directly on wf$.for$
-  expect_true("fia_baseline_als" %in% utils::.DollarNames(wf$.for, "^fia_base"))
-  dn_for_x <- utils::.DollarNames(wf$.for$fia_baseline_als$x$prof, "")
+  expect_true("fia_signal_baseline_als" %in% utils::.DollarNames(wf$.for, "^fia_signal_base"))
+  dn_for_x <- utils::.DollarNames(wf$.for$fia_signal_baseline_als$x$prof, "")
   expect_setequal(dn_for_x, c("x", "y", "signal"))
 
   # 5. fia_get_params() console card + $ completion + config exclusion
-  p_als <- fia_get_params(wf, fia_baseline_als)
+  p_als <- fia_get_params(wf, fia_signal_baseline_als)
   expect_s3_class(p_als, "fia_param_suggestions")
   expect_true("x" %in% utils::.DollarNames(p_als, ""))
   expect_setequal(utils::.DollarNames(p_als$x$prof, ""), c("x", "y", "signal"))
@@ -605,21 +605,21 @@ test_that("fia_view_tools(), fia_get_params(), fia_get_next() & live wf$. autoco
   expect_equal(length(utils::.DollarNames(p_snap$opts, "")), 0L)
 
   # 6. Polymorphic fia_get_next()
-  nxt_prof <- fia_get_next(fia_extract_line_profile)
-  expect_true("fia_baseline_als" %in% nxt_prof$r_name)
-  expect_true("fia_find_peaks_window_auc" %in% nxt_prof$r_name)
+  nxt_prof <- fia_get_next(fia_signal_profile)
+  expect_true("fia_signal_baseline_als" %in% nxt_prof$r_name)
+  expect_true("fia_signal_peaks_auc" %in% nxt_prof$r_name)
 
   nxt_H <- fia_get_next(fia_homography_from_quad)
   expect_true("fia_apply_homography" %in% nxt_H$r_name)
   expect_true("fia_homography_map" %in% nxt_H$r_name)
 
   nxt_sig <- fia_get_next(wf$prof$signal)
-  expect_true("fia_baseline_als" %in% nxt_sig$r_name)
+  expect_true("fia_signal_baseline_als" %in% nxt_sig$r_name)
 
   wf_lbl <- fia_workflow("lbl_only") +
     fia_step("g", input$g) +
-    fia_step("m", fia_threshold_mask(g, 100)) +
-    fia_step("l", fia_label_connected_components(m))
+    fia_step("m", fia_thresh_fixed(g, 100)) +
+    fia_step("l", fia_mask_connected(m))
   nxt_wf <- fia_get_next(wf_lbl)
   expect_true("fia_measure_regions" %in% nxt_wf$r_name)
   expect_true("fia_measure_regions" %in% utils::.DollarNames(wf_lbl$.next, ""))
@@ -627,10 +627,10 @@ test_that("fia_view_tools(), fia_get_params(), fia_get_next() & live wf$. autoco
   # 7. Runtime prefix stripping: wf$input$g, wf$.img$g, wf$.vec$prof$signal, wf$.for$...$prof$signal
   wf_tab <- fia_workflow("tab_exec") +
     fia_step("g",    wf$input$g) +
-    fia_step("blur", fia_gaussian_blur_2d(wf$.img$g, sigma_x = 1.0)) +
-    fia_step("prof", fia_extract_line_profile(wf$.img$blur, p1 = c(5, 16), p2 = c(55, 16), band_width = 4)) +
-    fia_step("als",  fia_baseline_als(wf$.for$fia_baseline_als$x$prof$signal, lambda = 1e3, p = 0.01)) +
-    fia_step("pks",  fia_find_peaks_window_auc(wf$.vec$als$corrected, win_width = 7L))
+    fia_step("blur", fia_filter_gaussian(wf$.img$g, sigma_x = 1.0)) +
+    fia_step("prof", fia_signal_profile(wf$.img$blur, p1 = c(5, 16), p2 = c(55, 16), band_width = 4)) +
+    fia_step("als",  fia_signal_baseline_als(wf$.for$fia_signal_baseline_als$x$prof$signal, lambda = 1e3, p = 0.01)) +
+    fia_step("pks",  fia_signal_peaks_auc(wf$.vec$als$corrected, win_width = 7L))
 
   img <- fia_read_image(fia_example_image("cells"))
   r_tab <- fia_run(wf_tab, img)
@@ -644,7 +644,7 @@ test_that("fia_view_tools(), fia_get_params(), fia_get_next() & live wf$. autoco
   expect_true(file.exists(html_path))
   html_txt <- paste(readLines(html_path, warn = FALSE), collapse = "\n")
   expect_true(grepl("<!DOCTYPE html>", html_txt, fixed = TRUE))
-  expect_true(grepl("fia_baseline_als", html_txt, fixed = TRUE))
+  expect_true(grepl("fia_signal_baseline_als", html_txt, fixed = TRUE))
   expect_true(grepl("BlobSnapConfig", html_txt, fixed = TRUE))
 
   html_wf <- fia_view_tools(header = "signal", wf = wf, open = FALSE)
@@ -669,14 +669,14 @@ test_that("fia_inspect(wf, img) live parameter extraction, AST mutation, and htt
   feats <- fia_features() + fia_feat_shape(c("area", "circularity"))
   wf <- fia_workflow("live_tune") +
     fia_step("g",       input$g) +
-    fia_step("blur",    fia_gaussian_blur_2d(g, sigma_x = 1.2)) +
-    fia_step("thresh",  fia_compute_otsu_threshold(blur) * 0.90) +
-    fia_step("raw_msk", fia_threshold_mask(blur, thresh)) +
-    fia_step("opened",  fia_morph_open_mask(raw_msk, radius = 2L, shape = "disk")) +
-    fia_step("labels",  fia_label_connected_components(opened)) +
+    fia_step("blur",    fia_filter_gaussian(g, sigma_x = 1.2)) +
+    fia_step("thresh",  fia_thresh_otsu_value(blur) * 0.90) +
+    fia_step("raw_msk", fia_thresh_fixed(blur, thresh)) +
+    fia_step("opened",  fia_mask_open(raw_msk, radius = 2L, shape = "disk")) +
+    fia_step("labels",  fia_mask_connected(opened)) +
     fia_step("tbl",     fia_measure_regions(input, labels, features = feats)) +
     fia_step("keep_id", tbl[area >= 150 & circularity >= 0.65]$label_id) +
-    fia_step("good",    fia_filter_labels(labels, keep_id, relabel = TRUE))
+    fia_step("good",    fia_mask_filter(labels, keep_id, relabel = TRUE))
 
   # 1. AST extraction finds ONLY user-supplied atomic literals (skips g, blur, thresh, feats)
   tps <- rfia:::.fia_build_workflow_tunables(wf)
@@ -791,11 +791,11 @@ test_that("fia_inspect supports stacked workflow overlays (ROIs, masks, labels, 
   img <- fia_read_image(fia_example_image("cells"))
   wf <- fia_workflow("ov_test") +
     fia_step("g",      input$g) +
-    fia_step("thresh", fia_compute_otsu_threshold(g) * 0.9) +
-    fia_step("mask",   fia_threshold_mask(g, thresh)) +
-    fia_step("labels", fia_watershed_distance_labels(mask)) +
-    fia_step("rois",   fia_labels_to_rois(labels)) +
-    fia_step("prof",   fia_extract_line_profile(g, p1 = c(20, 85), p2 = c(280, 85), band_width = 8))
+    fia_step("thresh", fia_thresh_otsu_value(g) * 0.9) +
+    fia_step("mask",   fia_thresh_fixed(g, thresh)) +
+    fia_step("labels", fia_mask_watershed_distance(mask)) +
+    fia_step("rois",   fia_mask_to_rois(labels)) +
+    fia_step("prof",   fia_signal_profile(g, p1 = c(20, 85), p2 = c(280, 85), band_width = 8))
 
   res <- fia_run(wf, img)
 
@@ -1369,7 +1369,7 @@ test_that("outward param exposure and window-close / save-close lifecycle are ro
   expect_error(6 * r1, "omit `img` when building the spec")
 })
 
-test_that("fia_rois_to_labels() and fia_roi_to_mask() accept image, dim, list, matrix, or (width, height)", {
+test_that("fia_rois_to_labels() and fia_rois_to_mask() accept image, dim, list, matrix, or (width, height)", {
   img <- fia_read_image(fia_example_image("cells"))
   on.exit(fia_release(img), add = TRUE)
   w <- fia_meta(img)$width
@@ -1408,11 +1408,11 @@ test_that("fia_rois_to_labels() and fia_roi_to_mask() accept image, dim, list, m
     fia_release(lbl)
   }
 
-  # Single ROI + fia_roi_set union in fia_roi_to_mask()
-  m_single <- fia_roi_to_mask(r1, img)
-  m_single_dim <- fia_roi_to_mask(r1, dim = fia_meta(img))
-  m_union <- fia_roi_to_mask(rset, img)
-  m_union_list <- fia_roi_to_mask(rset, list(width = w, height = h))
+  # Single ROI + fia_roi_set union in fia_rois_to_mask()
+  m_single <- fia_rois_to_mask(r1, img)
+  m_single_dim <- fia_rois_to_mask(r1, dim = fia_meta(img))
+  m_union <- fia_rois_to_mask(rset, img)
+  m_union_list <- fia_rois_to_mask(rset, list(width = w, height = h))
   on.exit({
     fia_release(m_single); fia_release(m_single_dim)
     fia_release(m_union); fia_release(m_union_list)
@@ -1425,7 +1425,7 @@ test_that("fia_rois_to_labels() and fia_roi_to_mask() accept image, dim, list, m
   # Workflow integration: fia_rois_to_labels(rois, input)
   wf <- fia_workflow("poly_dim_wf") +
     fia_step("lbl", fia_rois_to_labels(rset, input)) +
-    fia_step("msk", fia_roi_to_mask(rset, input))
+    fia_step("msk", fia_rois_to_mask(rset, input))
   res <- fia_run(wf, img)
   on.exit(fia_release(res), add = TRUE)
   expect_equal(dim(res$lbl), c(width = w, height = h))
@@ -1437,4 +1437,269 @@ test_that("fia_rois_to_labels() and fia_roi_to_mask() accept image, dim, list, m
   expect_error(fia_rois_to_labels(rset, w, h, dim = img), "not both")
   expect_error(fia_rois_to_labels(rset, list(foo = 1)), "width.*height")
   expect_error(fia_rois_to_labels(rset, 0, h), "positive integers")
+})
+
+test_that("[.fia_roi_set preserves class & names and works directly in fia_rois_to_mask() / fia_rois_to_labels()", {
+  r_tube <- fia_roi_circle(30, 30, 12, id = 1L, label = "tube")
+  r_b1   <- fia_roi_circle(12, 12, 4, id = 2L, label = "b1")
+  r_b2   <- fia_roi_circle(48, 12, 4, id = 3L, label = "b2")
+  rset <- r_tube + r_b1 + r_b2
+  expect_s3_class(rset, "fia_roi_set")
+  expect_equal(names(rset), c("tube", "b1", "b2"))
+
+  sub1 <- rset[1]
+  sub_nm <- rset["tube"]
+  sub23 <- rset[2:3]
+  expect_s3_class(sub1, "fia_roi_set")
+  expect_s3_class(sub_nm, "fia_roi_set")
+  expect_s3_class(sub23, "fia_roi_set")
+  expect_equal(names(sub1), "tube")
+  expect_equal(names(sub23), c("b1", "b2"))
+
+  img <- fia_image_from_matrix(matrix(0, nrow = 64, ncol = 64))
+  on.exit(fia_release(img), add = TRUE)
+
+  m1 <- fia_rois_to_mask(rset[1], dim = img)
+  m1_er <- fia_mask_erode(m1, radius = 3L)
+  lbl23 <- fia_rois_to_labels(rset[2:3], dim = img)
+  on.exit({ fia_release(m1); fia_release(m1_er); fia_release(lbl23) }, add = TRUE)
+
+  expect_s3_class(m1, "fia_mask")
+  expect_s3_class(m1_er, "fia_mask")
+  expect_s3_class(lbl23, "fia_labels")
+  expect_lt(sum(fia_image_to_matrix(m1_er)), sum(fia_image_to_matrix(m1)))
+  expect_true(all(c(2, 3) %in% unique(as.integer(fia_image_to_matrix(lbl23)))))
+})
+
+test_that("Unified polymorphic fia_mask_* family works on BOTH fia_mask and fia_labels", {
+  # Build a 40x40 multi-label map: two touching squares (1 & 2) with holes, tiny speck (3), border obj (4)
+  lmat <- matrix(0L, nrow = 40, ncol = 40)
+  lmat[9:19, 7:17] <- 1L
+  lmat[9:19, 18:28] <- 2L
+  lmat[14, 12] <- 0L           # 1px hole in label 1
+  lmat[13:14, 23:24] <- 0L     # 4px hole in label 2
+  lmat[31:32, 31:32] <- 3L     # small 4px object
+  lmat[3, 1:2] <- 4L           # border object
+
+  lbl <- fia_mask_labels_from_matrix(lmat)
+  msk <- fia_mask_to_binary(lbl)
+  on.exit({ fia_release(lbl); fia_release(msk) }, add = TRUE)
+
+  # Fill holes & remove small holes
+  lbl_fh <- fia_mask_fill_holes(lbl)
+  msk_fh <- fia_mask_fill_holes(msk)
+  lbl_rsh <- fia_mask_remove_small_holes(lbl, max_hole_area = 2L)
+  msk_rsh <- fia_mask_remove_small_holes(msk, max_hole_area = 2L)
+  expect_s3_class(lbl_fh, "fia_labels")
+  expect_s3_class(msk_fh, "fia_mask")
+  expect_equal(fia_image_to_matrix(lbl_fh)[14, 12], 1)
+  expect_equal(fia_image_to_matrix(lbl_fh)[13, 23], 2)
+  expect_equal(fia_image_to_matrix(lbl_rsh)[14, 12], 1)
+  expect_equal(fia_image_to_matrix(lbl_rsh)[13, 23], 0)
+  expect_equal(fia_image_to_matrix(msk_rsh)[14, 12], 1)
+  expect_equal(fia_image_to_matrix(msk_rsh)[13, 23], 0)
+
+  # Clear border & remove small objects
+  lbl_cb <- fia_mask_clear_border(lbl_fh)
+  msk_cb <- fia_mask_clear_border(msk_fh)
+  expect_equal(fia_image_to_matrix(lbl_cb)[3, 1], 0)
+  expect_equal(fia_image_to_matrix(lbl_cb)[14, 12], 1)
+  expect_equal(fia_image_to_matrix(msk_cb)[3, 1], 0)
+
+  lbl_rso <- fia_mask_remove_small_objects(lbl_fh, min_area = 10L)
+  msk_rso <- fia_mask_remove_small_objects(msk_fh, min_area = 10L)
+  expect_equal(fia_image_to_matrix(lbl_rso)[31, 31], 0)
+  expect_equal(fia_image_to_matrix(lbl_rso)[14, 12], 1)
+  expect_equal(fia_image_to_matrix(msk_rso)[31, 31], 0)
+
+  # Morphology: erode, dilate (with restrict_mask & shapes), open, close, gradient, top_hat, black_hat
+  lbl_er <- fia_mask_erode(lbl_rso, radius = 1L, shape = "disk")
+  msk_er <- fia_mask_erode(msk_rso, radius = 1L, shape = "disk")
+  expect_s3_class(lbl_er, "fia_labels")
+  expect_s3_class(msk_er, "fia_mask")
+  # Seam between touching labels 1 and 2 is eroded cleanly on labels
+  expect_equal(fia_image_to_matrix(lbl_er)[14, 17], 0)
+  expect_equal(fia_image_to_matrix(lbl_er)[14, 18], 0)
+  expect_equal(fia_image_to_matrix(lbl_er)[14, 12], 1)
+  expect_equal(fia_image_to_matrix(lbl_er)[14, 23], 2)
+
+  lbl_dil <- fia_mask_dilate(lbl_rso, radius = 2L, shape = "box", restrict_mask = msk_fh)
+  msk_dil <- fia_mask_dilate(msk_rso, radius = 2L, shape = "cross")
+  expect_s3_class(lbl_dil, "fia_labels")
+  expect_s3_class(msk_dil, "fia_mask")
+
+  for (fn in list(fia_mask_open, fia_mask_close, fia_mask_gradient, fia_mask_top_hat, fia_mask_black_hat)) {
+    ol <- fn(lbl_rso, radius = 1L)
+    om <- fn(msk_rso, radius = 1L)
+    expect_s3_class(ol, "fia_labels")
+    expect_s3_class(om, "fia_mask")
+    fia_release(ol, om)
+  }
+
+  # Boolean ops (preserve class of primary arg `a`, including mixed labels + mask!)
+  half_mat <- matrix(0, nrow = 40, ncol = 40)
+  half_mat[, 1:20] <- 1
+  half_m <- fia_mask_from_matrix(half_mat)
+  lbl_and <- fia_mask_and(lbl_rso, half_m)
+  lbl_sub <- fia_mask_subtract(lbl_rso, half_m)
+  lbl_or  <- fia_mask_or(lbl_and, lbl_sub)
+  lbl_xor <- fia_mask_xor(lbl_rso, lbl_and)
+  msk_sub <- fia_mask_subtract(msk_rso, half_m)
+  msk_not <- fia_mask_not(lbl_rso)
+  expect_s3_class(lbl_and, "fia_labels")
+  expect_s3_class(lbl_sub, "fia_labels")
+  expect_s3_class(lbl_or, "fia_labels")
+  expect_s3_class(lbl_xor, "fia_labels")
+  expect_s3_class(msk_sub, "fia_mask")
+  expect_s3_class(msk_not, "fia_mask")
+  expect_equal(fia_image_to_matrix(lbl_and)[14, 12], 1)
+  expect_equal(fia_image_to_matrix(lbl_and)[14, 23], 0)
+  expect_equal(fia_image_to_matrix(lbl_sub)[14, 12], 0)
+  expect_equal(fia_image_to_matrix(lbl_sub)[14, 23], 2)
+  expect_identical(fia_image_to_matrix(lbl_or), fia_image_to_matrix(lbl_rso))
+  expect_equal(fia_image_to_matrix(lbl_xor)[14, 23], 2)
+
+  # Distance transform, connected, watershed, filter, relabel, to_rois, pixels
+  dt_l <- fia_mask_distance_transform(lbl_rso)
+  dt_m <- fia_mask_distance_transform(msk_rso)
+  expect_s3_class(dt_l, "fia_image")
+  expect_s3_class(dt_m, "fia_image")
+  expect_equal(fia_image_to_matrix(dt_l)[14, 12], 6, tolerance = 1e-4)
+
+  cc_l <- fia_mask_connected(lbl_rso)
+  ws_l <- fia_mask_watershed_distance(msk_rso, min_peak_distance = 5L, min_peak_height = 2)
+  flt  <- fia_mask_filter(lbl_rso, 2L, relabel = FALSE)
+  rel  <- fia_mask_relabel(flt)
+  rois_m <- fia_mask_to_rois(msk_rso)
+  rois_l <- fia_mask_to_rois(lbl_rso)
+  expect_s3_class(cc_l, "fia_labels")
+  expect_s3_class(ws_l, "fia_labels")
+  expect_equal(max(fia_image_to_matrix(flt)), 2)
+  expect_equal(max(fia_image_to_matrix(rel)), 1)
+  expect_s3_class(rois_m, "fia_roi_set")
+  expect_s3_class(rois_l, "fia_roi_set")
+  expect_equal(length(rois_l), 2L)
+
+  img_v <- fia_image_from_matrix(matrix(seq_len(1600), nrow = 40, ncol = 40))
+  px_m <- fia_mask_pixels(img_v, msk_rso)
+  px_l <- fia_mask_pixels(img_v, lbl_rso, label_id = 1L)
+  expect_gt(length(px_m), length(px_l))
+  expect_equal(length(px_l), 121L)
+
+  fia_release(lbl_fh, msk_fh, lbl_rsh, msk_rsh, lbl_cb, msk_cb, lbl_rso, msk_rso,
+              lbl_er, msk_er, lbl_dil, msk_dil, half_m, lbl_and, lbl_sub, lbl_or,
+              lbl_xor, msk_sub, msk_not, dt_l, dt_m, cc_l, ws_l, flt, rel, img_v)
+})
+
+test_that("Native C++17 fia_math_* family (1ch & RGB, scalar & image, type-aware gamma, masked set)", {
+  m_a <- matrix(c(-4, 0, 4, 16, 1, 2, 3, 4), nrow = 2, ncol = 4, byrow = TRUE)
+  m_b <- matrix(c(2, 0, 2, 2, 1, 1, 1, 1), nrow = 2, ncol = 4, byrow = TRUE)
+  ia <- fia_image_from_matrix(m_a, "g")
+  ib <- fia_image_from_matrix(m_b, "g")
+  rgb_img <- fia_combine(r = ia, g = ib, b = ia)
+  on.exit(fia_release(ia, ib, rgb_img), add = TRUE)
+
+  # Binary scalar & image ops (1ch)
+  expect_equal(fia_image_to_matrix(fia_math_add(ia, 5))[1, 1], 1, tolerance = 1e-5)
+  expect_equal(fia_image_to_matrix(fia_math_add(ia, ib))[1, 3], 6, tolerance = 1e-5)
+  expect_equal(fia_image_to_matrix(fia_math_subtract(ia, 2))[1, 3], 2, tolerance = 1e-5)
+  expect_equal(fia_image_to_matrix(fia_math_subtract(ia, ib))[1, 3], 2, tolerance = 1e-5)
+  expect_equal(fia_image_to_matrix(fia_math_multiply(ia, 3))[1, 3], 12, tolerance = 1e-5)
+  expect_equal(fia_image_to_matrix(fia_math_multiply(ia, ib))[1, 3], 8, tolerance = 1e-5)
+  expect_equal(fia_image_to_matrix(fia_math_divide(ia, 2))[1, 4], 8, tolerance = 1e-5)
+  expect_equal(fia_image_to_matrix(fia_math_divide(ia, 0, div_zero = -7))[1, 4], -7, tolerance = 1e-5)
+  expect_equal(fia_image_to_matrix(fia_math_divide(ia, ib, div_zero = 99))[1, 2], 99, tolerance = 1e-5)
+  expect_equal(fia_image_to_matrix(fia_math_min(ia, 1))[1, 4], 1, tolerance = 1e-5)
+  expect_equal(fia_image_to_matrix(fia_math_min(ia, ib))[1, 1], -4, tolerance = 1e-5)
+  expect_equal(fia_image_to_matrix(fia_math_max(ia, 1))[1, 1], 1, tolerance = 1e-5)
+  expect_equal(fia_image_to_matrix(fia_math_max(ia, ib))[1, 1], 2, tolerance = 1e-5)
+  expect_equal(fia_image_to_matrix(fia_math_average(ia, 6))[1, 3], 5, tolerance = 1e-5)
+  expect_equal(fia_image_to_matrix(fia_math_average(ia, ib))[1, 3], 3, tolerance = 1e-5)
+  expect_equal(fia_image_to_matrix(fia_math_difference(ia, 1))[1, 1], 5, tolerance = 1e-5)
+  expect_equal(fia_image_to_matrix(fia_math_difference(ia, ib))[1, 1], 6, tolerance = 1e-5)
+  expect_equal(fia_image_to_matrix(fia_math_clamp(ia, 0, 10))[1, 1], 0, tolerance = 1e-5)
+  expect_equal(fia_image_to_matrix(fia_math_clamp(ia, 0, 10))[1, 4], 10, tolerance = 1e-5)
+
+  # Multi-channel RGB broadcasting (scalar + 1ch image -> preserves r, g, b names)
+  rgb_add <- fia_math_add(rgb_img, 10)
+  rgb_bc  <- fia_math_add(rgb_img, ib)
+  expect_equal(names(rgb_add), c("r", "g", "b"))
+  expect_equal(fia_image_to_matrix(rgb_add$r)[1, 3], 14, tolerance = 1e-5)
+  expect_equal(fia_image_to_matrix(rgb_add$g)[1, 3], 12, tolerance = 1e-5)
+  expect_equal(fia_image_to_matrix(rgb_bc$r)[1, 3], 6, tolerance = 1e-5)
+  fia_release(rgb_add, rgb_bc)
+
+  # Unary ops
+  expect_equal(fia_image_to_matrix(fia_math_abs(ia))[1, 1], 4, tolerance = 1e-5)
+  expect_equal(fia_image_to_matrix(fia_math_square(ia))[1, 1], 16, tolerance = 1e-5)
+  expect_equal(fia_image_to_matrix(fia_math_sqrt(ia))[1, 4], 4, tolerance = 1e-5)
+  expect_equal(fia_image_to_matrix(fia_math_sqrt(ia))[1, 1], 0, tolerance = 1e-5)
+  expect_equal(fia_image_to_matrix(fia_math_reciprocal(ia, div_zero = -5))[1, 2], -5, tolerance = 1e-5)
+  expect_equal(fia_image_to_matrix(fia_math_reciprocal(ia, div_zero = -5))[1, 3], 0.25, tolerance = 1e-5)
+  expect_equal(fia_image_to_matrix(fia_math_exp(ia))[1, 2], 1, tolerance = 1e-5)
+  expect_equal(fia_image_to_matrix(fia_math_log(ia, eps = 1))[1, 2], 0, tolerance = 1e-5)
+  expect_equal(fia_image_to_matrix(fia_math_pow(ib, 3))[1, 1], 8, tolerance = 1e-5)
+
+  # Type-aware gamma defaults:
+  # (a) Float32 image [10..50] defaults to actual [min=10, max=50]
+  f32_im <- fia_image_from_matrix(matrix(c(10, 20, 30, 50), nrow = 2, ncol = 2))
+  g_f32 <- fia_math_gamma(f32_im, gamma = 0.5)
+  # v=20 -> t=(20-10)/40=0.25 -> sqrt(0.25)=0.5 -> 10 + 0.5*40 = 30
+  expect_equal(fia_image_to_matrix(g_f32)[2, 1], 30, tolerance = 1e-4)
+
+  # (b) 8-bit PNG loaded via fia_read_image() defaults to [0, 255] (both f32 and u8 storage!)
+  cells_png <- fia_example_image("cells")
+  img_png <- fia_read_image(cells_png)
+  img_u8  <- fia_read_image(cells_png, dtype = "u8")
+  expect_equal(fia_meta(img_png)$bit_depth, 8L)
+  expect_equal(fia_meta(img_png$g)$bit_depth, 8L)
+  g_png <- fia_math_gamma(img_png$g, gamma = 0.5)
+  g_u8  <- fia_math_gamma(img_u8$g, gamma = 0.5)
+  raw_g <- fia_image_to_matrix(img_png$g)
+  exp_g <- 255 * sqrt(pmin(pmax(raw_g / 255, 0), 1))
+  expect_equal(fia_image_to_matrix(g_png), exp_g, tolerance = 1e-3)
+  expect_equal(fia_image_to_matrix(g_u8), exp_g, tolerance = 1e-3)
+
+  # (c) Explicit min_val/max_val override
+  g_exp <- fia_math_gamma(ia, gamma = 0.5, min_val = 0, max_val = 16)
+  expect_equal(fia_image_to_matrix(g_exp)[1, 3], 8, tolerance = 1e-4)
+  fia_release(f32_im, g_f32, img_png, img_u8, g_png, g_u8, g_exp)
+
+  # fia_math_set: whole image, fia_mask, invert, fia_labels, fia_roi, image value, per-channel RGB
+  m_sel <- fia_mask_from_matrix(matrix(c(1, 0, 1, 0, 0, 0, 0, 0), nrow = 2, ncol = 4, byrow = TRUE))
+  s_all <- fia_math_set(ia, 42)
+  s_in  <- fia_math_set(ia, 42, mask = m_sel)
+  s_out <- fia_math_set(ia, 7, mask = m_sel, invert = TRUE)
+  s_img <- fia_math_set(ia, ib, mask = m_sel)
+  s_rgb <- fia_math_set(rgb_img, c(10, 20, 30), mask = m_sel)
+  roi_box <- fia_roi_rect(0, 0, 2, 1)
+  s_roi <- fia_math_set(ia, 99, mask = roi_box)
+  expect_true(all(fia_image_to_matrix(s_all) == 42))
+  expect_equal(fia_image_to_matrix(s_in)[1, 1], 42)
+  expect_equal(fia_image_to_matrix(s_in)[1, 2], 0)
+  expect_equal(fia_image_to_matrix(s_out)[1, 1], -4)
+  expect_equal(fia_image_to_matrix(s_out)[1, 2], 7)
+  expect_equal(fia_image_to_matrix(s_img)[1, 1], 2)
+  expect_equal(fia_image_to_matrix(s_img)[1, 4], 16)
+  expect_equal(fia_image_to_matrix(s_rgb$r)[1, 1], 10)
+  expect_equal(fia_image_to_matrix(s_rgb$g)[1, 1], 20)
+  expect_equal(fia_image_to_matrix(s_rgb$b)[1, 1], 30)
+  expect_equal(fia_image_to_matrix(s_roi)[1, 1], 99)
+  fia_release(m_sel, s_all, s_in, s_out, s_img, s_rgb, s_roi)
+})
+
+test_that("NAMESPACE exports have zero internal *_cpp clutter and full category-first catalog", {
+  ex <- getNamespaceExports("rfia")
+  expect_equal(length(grep("_cpp$", ex)), 0L)
+  expect_true(all(c(
+    "fia_mask_erode", "fia_mask_dilate", "fia_mask_subtract", "fia_mask_to_rois",
+    "fia_math_add", "fia_math_gamma", "fia_math_sqrt", "fia_math_set",
+    "fia_thresh_fixed", "fia_thresh_otsu", "fia_thresh_otsu_value",
+    "fia_filter_gaussian", "fia_filter_gradient",
+    "fia_signal_profile", "fia_signal_baseline_als", "fia_signal_peaks_auc", "fia_signal_rescale",
+    "fia_measure_regions", "fia_measure_mean", "fia_measure_sharpness",
+    "fia_rois_to_mask", "fia_rois_to_labels"
+  ) %in% ex))
+  cat_dt <- fia_list_tools(all = TRUE)
+  expect_true(all(c("fia_mask_erode", "fia_math_gamma", "fia_math_set", "fia_rois_to_mask") %in% cat_dt$r_name))
 })

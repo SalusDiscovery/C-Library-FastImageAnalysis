@@ -51,21 +51,21 @@ feats <- fia_features() +
 
 wf <- fia_workflow("object_pipeline") +
   fia_step("g",       input$g) +
-  fia_step("blur",    fia_gaussian_blur_2d(g, sigma_x = 1.2)) +
-  fia_step("thresh",  fia_compute_otsu_threshold(blur) * 0.90) +
-  fia_step("raw_msk", fia_threshold_mask(blur, thresh)) +
-  fia_step("nobord",  fia_clear_border_mask(raw_msk)) +
-  fia_step("opened",  fia_morph_open_mask(nobord, radius = 2L, shape = "disk")) +
-  fia_step("closed",  fia_morph_close_mask(opened, radius = 3L, shape = "disk")) +
-  fia_step("mask",    fia_fill_holes_mask(closed)) +
-  fia_step("labels",  fia_watershed_distance_labels(mask, min_peak_distance = 12L, min_peak_height = 5.0)) +
+  fia_step("blur",    fia_filter_gaussian(g, sigma_x = 1.2)) +
+  fia_step("thresh",  fia_thresh_otsu_value(blur) * 0.90) +
+  fia_step("raw_msk", fia_thresh_fixed(blur, thresh)) +
+  fia_step("nobord",  fia_mask_clear_border(raw_msk)) +
+  fia_step("opened",  fia_mask_open(nobord, radius = 2L, shape = "disk")) +
+  fia_step("closed",  fia_mask_close(opened, radius = 3L, shape = "disk")) +
+  fia_step("mask",    fia_mask_fill_holes(closed)) +
+  fia_step("labels",  fia_mask_watershed_distance(mask, min_peak_distance = 12L, min_peak_height = 5.0)) +
   fia_step("tbl",     fia_measure_regions(input, labels, features = feats)) +
   fia_step("keep_id", tbl[area >= 150 & circularity >= 0.65]$label_id) +
-  fia_step("good",    fia_filter_labels(labels, keep_id, relabel = TRUE)) +
-  fia_step("rois",    fia_labels_to_rois(good)) +
-  fia_step("prof",    fia_extract_line_profile(g, p1 = c(20, 85), p2 = c(280, 85), band_width = 12)) +
-  fia_step("als",     fia_baseline_als(prof$signal, lambda = 1e4, p = 0.002)) +
-  fia_step("pks",     fia_find_peaks_window_auc(als$corrected, win_width = 21L))
+  fia_step("good",    fia_mask_filter(labels, keep_id, relabel = TRUE)) +
+  fia_step("rois",    fia_mask_to_rois(good)) +
+  fia_step("prof",    fia_signal_profile(g, p1 = c(20, 85), p2 = c(280, 85), band_width = 12)) +
+  fia_step("als",     fia_signal_baseline_als(prof$signal, lambda = 1e4, p = 0.002)) +
+  fia_step("pks",     fia_signal_peaks_auc(als$corrected, win_width = 21L))
 
 sample_png <- fia_example_image("cells")
 img <- fia_read_image(sample_png)
@@ -166,9 +166,9 @@ grDevices::dev.off()
 message("[rfia tutorial] 2/4 Capturing real screenshots of HTML5 viewers & interactive UIs...")
 
 vt_html <- fia_view_tools(header = "signal", wf = wf, open = FALSE)
-# Pre-select fia_baseline_als in the screenshot copy so the drill-down card is rich & relevant
+# Pre-select fia_signal_baseline_als in the screenshot copy so the drill-down card is rich & relevant
 vt_txt <- paste(readLines(vt_html, warn = FALSE), collapse = "\n")
-vt_txt <- sub("selectedTool: null,", 'selectedTool: "fia_baseline_als",', vt_txt, fixed = TRUE)
+vt_txt <- sub("selectedTool: null,", 'selectedTool: "fia_signal_baseline_als",', vt_txt, fixed = TRUE)
 vt_html2 <- file.path(work_dir, "view_tools_shot.html")
 writeLines(vt_txt, vt_html2, useBytes = TRUE)
 
@@ -644,7 +644,7 @@ remotes::install_github(
     <tr>
       <td><strong>3. Vector ROIs</strong></td>
       <td><code>fia_roi</code><br/><code>fia_roi_set</code></td>
-      <td>Points, lines, polylines, polygons, rects, circles, and ellipses. Convert seamlessly both ways via <code>fia_labels_to_rois()</code> and <code>fia_rois_to_labels()</code>.</td>
+      <td>Points, lines, polylines, polygons, rects, circles, and ellipses. Convert seamlessly both ways via <code>fia_mask_to_rois()</code> and <code>fia_rois_to_labels()</code>.</td>
     </tr>
     <tr>
       <td><strong>4. Tables, Matrices &amp; Vectors</strong></td>
@@ -672,27 +672,27 @@ feats &lt;- fia_features() +
 
 wf &lt;- fia_workflow(<span class="st">"object_pipeline"</span>) +
   fia_step(<span class="st">"g"</span>,       input$g) +
-  fia_step(<span class="st">"blur"</span>,    fia_gaussian_blur_2d(g, sigma_x = 1.2)) +
-  fia_step(<span class="st">"thresh"</span>,  fia_compute_otsu_threshold(blur) * 0.90) +       <span class="cm"># mid-workflow R math!</span>
-  fia_step(<span class="st">"raw_msk"</span>, fia_threshold_mask(blur, thresh)) +
-  fia_step(<span class="st">"nobord"</span>,  fia_clear_border_mask(raw_msk)) +
-  fia_step(<span class="st">"opened"</span>,  fia_morph_open_mask(nobord, radius = 2L, shape = <span class="st">"disk"</span>)) +
-  fia_step(<span class="st">"closed"</span>,  fia_morph_close_mask(opened, radius = 3L, shape = <span class="st">"disk"</span>)) +
-  fia_step(<span class="st">"mask"</span>,    fia_fill_holes_mask(closed)) +
-  fia_step(<span class="st">"labels"</span>,  fia_watershed_distance_labels(mask, min_peak_distance = 12L, min_peak_height = 5)) +
+  fia_step(<span class="st">"blur"</span>,    fia_filter_gaussian(g, sigma_x = 1.2)) +
+  fia_step(<span class="st">"thresh"</span>,  fia_thresh_otsu_value(blur) * 0.90) +       <span class="cm"># mid-workflow R math!</span>
+  fia_step(<span class="st">"raw_msk"</span>, fia_thresh_fixed(blur, thresh)) +
+  fia_step(<span class="st">"nobord"</span>,  fia_mask_clear_border(raw_msk)) +
+  fia_step(<span class="st">"opened"</span>,  fia_mask_open(nobord, radius = 2L, shape = <span class="st">"disk"</span>)) +
+  fia_step(<span class="st">"closed"</span>,  fia_mask_close(opened, radius = 3L, shape = <span class="st">"disk"</span>)) +
+  fia_step(<span class="st">"mask"</span>,    fia_mask_fill_holes(closed)) +
+  fia_step(<span class="st">"labels"</span>,  fia_mask_watershed_distance(mask, min_peak_distance = 12L, min_peak_height = 5)) +
   fia_step(<span class="st">"tbl"</span>,     fia_measure_regions(input, labels, features = feats)) +
   fia_step(<span class="st">"keep_id"</span>, tbl[area &gt;= 150 &amp; circularity &gt;= 0.65]$label_id) + <span class="cm"># R filter</span>
-  fia_step(<span class="st">"good"</span>,    fia_filter_labels(labels, keep_id, relabel = TRUE)) +
-  fia_step(<span class="st">"rois"</span>,    fia_labels_to_rois(good)) +
-  fia_step(<span class="st">"prof"</span>,    fia_extract_line_profile(g, c(20, 85), c(280, 85), band_width = 12)) +
-  fia_step(<span class="st">"als"</span>,     fia_baseline_als(prof$signal, lambda = 1e4, p = 0.002)) +
-  fia_step(<span class="st">"pks"</span>,     fia_find_peaks_window_auc(als$corrected, win_width = 21L))
+  fia_step(<span class="st">"good"</span>,    fia_mask_filter(labels, keep_id, relabel = TRUE)) +
+  fia_step(<span class="st">"rois"</span>,    fia_mask_to_rois(good)) +
+  fia_step(<span class="st">"prof"</span>,    fia_signal_profile(g, c(20, 85), c(280, 85), band_width = 12)) +
+  fia_step(<span class="st">"als"</span>,     fia_signal_baseline_als(prof$signal, lambda = 1e4, p = 0.002)) +
+  fia_step(<span class="st">"pks"</span>,     fia_signal_peaks_auc(als$corrected, win_width = 21L))
 
 img &lt;- fia_read_image(fia_example_image(<span class="st">"cells"</span>))
 res &lt;- fia_run(wf, img)
 
 <span class="cm"># Immutable edit + cached incremental re-run (upstream steps 1..14 reused instantly!)</span>
-wf2  &lt;- wf + fia_replace(<span class="st">"als"</span>, fia_baseline_als(prof$signal, lambda = 5e4, p = 0.005))
+wf2  &lt;- wf + fia_replace(<span class="st">"als"</span>, fia_signal_baseline_als(prof$signal, lambda = 5e4, p = 0.005))
 res2 &lt;- fia_run(wf2, prev_run = res)</code></pre>
 
 <div class="fig-grid">
@@ -716,7 +716,7 @@ res2 &lt;- fia_run(wf2, prev_run = res)</code></pre>
     <div class="ide-bar"><span>1. Direct Step &amp; $field Completion</span><span>wf$ &rarr; wf$prof$</span></div>
     <div class="ide-body">
       <div class="ide-line"><span class="cm"># After Cmd+Enter on wf &lt;- ...</span></div>
-      <div class="ide-line">fia_step(<span class="st">"als"</span>, fia_baseline_als(<span class="kw">wf$prof$</span><span class="ide-cursor"></span></div>
+      <div class="ide-line">fia_step(<span class="st">"als"</span>, fia_signal_baseline_als(<span class="kw">wf$prof$</span><span class="ide-cursor"></span></div>
       <div class="popup">
         <div class="pop-row sel"><span>signal</span><span class="pop-type">vec&lt;num&gt;</span></div>
         <div class="pop-row"><span>x</span><span class="pop-type">vec&lt;num&gt;</span></div>
@@ -731,7 +731,7 @@ res2 &lt;- fia_run(wf2, prev_run = res)</code></pre>
     <div class="ide-bar"><span>2. Type-Filter Menu (Dot Prefix)</span><span>wf$. &lt;Tab&gt;</span></div>
     <div class="ide-body">
       <div class="ide-line"><span class="cm"># Type wf$. then press Tab:</span></div>
-      <div class="ide-line">fia_step(<span class="st">"als"</span>, fia_baseline_als(<span class="kw">wf$.</span><span class="ide-cursor"></span></div>
+      <div class="ide-line">fia_step(<span class="st">"als"</span>, fia_signal_baseline_als(<span class="kw">wf$.</span><span class="ide-cursor"></span></div>
       <div class="popup">
         <div class="pop-row sel"><span>.for</span><span class="pop-type">filter by tool &amp; param</span></div>
         <div class="pop-row"><span>.next</span><span class="pop-type">compatible next tools</span></div>
@@ -746,7 +746,7 @@ res2 &lt;- fia_run(wf2, prev_run = res)</code></pre>
     <div class="ide-bar"><span>3. Currency-Filtered Completion</span><span>wf$.vec$prof$ &lt;Tab&gt;</span></div>
     <div class="ide-body">
       <div class="ide-line"><span class="cm"># Only vec&lt;num&gt; steps (prof, als) &amp; fields:</span></div>
-      <div class="ide-line">fia_baseline_als(<span class="kw">wf$.vec$prof$</span><span class="ide-cursor"></span></div>
+      <div class="ide-line">fia_signal_baseline_als(<span class="kw">wf$.vec$prof$</span><span class="ide-cursor"></span></div>
       <div class="popup">
         <div class="pop-row sel"><span>signal</span><span class="pop-type">vec&lt;num&gt;</span></div>
         <div class="pop-row"><span>x</span><span class="pop-type">vec&lt;num&gt;</span></div>
@@ -760,7 +760,7 @@ res2 &lt;- fia_run(wf2, prev_run = res)</code></pre>
     <div class="ide-bar"><span>4. Tool &amp; Param-Specific Wiring</span><span>wf$.for$...$x$ &lt;Tab&gt;</span></div>
     <div class="ide-body">
       <div class="ide-line"><span class="cm"># Exact matches for parameter x&lt;vec&lt;num&gt;&gt;:</span></div>
-      <div class="ide-line"><span class="kw">wf$.for$fia_baseline_als$x$prof$</span><span class="ide-cursor"></span></div>
+      <div class="ide-line"><span class="kw">wf$.for$fia_signal_baseline_als$x$prof$</span><span class="ide-cursor"></span></div>
       <div class="popup">
         <div class="pop-row sel"><span>signal</span><span class="pop-type">strips to prof$signal!</span></div>
         <div class="pop-row"><span>x</span><span class="pop-type">strips to prof$x!</span></div>
@@ -772,15 +772,15 @@ res2 &lt;- fia_run(wf2, prev_run = res)</code></pre>
 
 <div class="callout note">
   <strong class="ctitle">Everything You Tab-Complete Executes Directly (Zero Manual Cleanup)</strong>
-  Inside <code>fia_step()</code> and <code>fia_run_dt(keep = .(...))</code>, <code>rfia</code> automatically strips <code>wf$</code>, <code>wf$.&lt;currency&gt;$</code>, and <code>wf$.for$&lt;tool&gt;$&lt;param&gt;$</code> prefixes. So <code>wf$input$g</code>, <code>wf$.img$g</code>, <code>wf$.vec$prof$signal</code>, and <code>wf$.for$fia_baseline_als$x$prof$signal</code> all run identically to <code>input$g</code> / <code>g</code> / <code>prof$signal</code>! Nested C++ structs (like <code>wf$corr$left$p0_img</code>) Tab-complete multi-level too.
+  Inside <code>fia_step()</code> and <code>fia_run_dt(keep = .(...))</code>, <code>rfia</code> automatically strips <code>wf$</code>, <code>wf$.&lt;currency&gt;$</code>, and <code>wf$.for$&lt;tool&gt;$&lt;param&gt;$</code> prefixes. So <code>wf$input$g</code>, <code>wf$.img$g</code>, <code>wf$.vec$prof$signal</code>, and <code>wf$.for$fia_signal_baseline_als$x$prof$signal</code> all run identically to <code>input$g</code> / <code>g</code> / <code>prof$signal</code>! Nested C++ structs (like <code>wf$corr$left$p0_img</code>) Tab-complete multi-level too.
 </div>
 
 <h3 class="page-break">Interactive HTML5 Tool Browser (<code>fia_view_tools()</code>) &amp; Console Wiring Helpers</h3>
 <p>Pair live Tab-completion with <code>fia_view_tools(wf = wf)</code> (non-blocking HTML5 Viewer pane), <code>fia_get_params(wf, tool)</code> (console wiring card + copyable <code>fia_step()</code>), <code>fia_get_next(x)</code> (polymorphic downstream tool finder), and <code>fia_opts(tool)</code> (validated, Tab-completable JSON options):</p>
 
 <pre><code>fia_view_tools(wf = wf)                   <span class="cm"># HTML5 browser with clickable compatible wf outputs per param!</span>
-fia_get_params(wf, fia_baseline_als)      <span class="cm"># Console wiring card (bind p &lt;- ... for p$x$&lt;Tab&gt;)</span>
-fia_get_next(fia_extract_line_profile)    <span class="cm"># All tools accepting $signal&lt;vec&lt;num&gt;&gt; (add view = TRUE for HTML5)</span>
+fia_get_params(wf, fia_signal_baseline_als)      <span class="cm"># Console wiring card (bind p &lt;- ... for p$x$&lt;Tab&gt;)</span>
+fia_get_next(fia_signal_profile)    <span class="cm"># All tools accepting $signal&lt;vec&lt;num&gt;&gt; (add view = TRUE for HTML5)</span>
 cfg &lt;- fia_opts(fia_snap_blob_from_seed)  <span class="cm"># Pre-filled options list; Tab-complete with cfg$&lt;Tab&gt;</span></code></pre>
 
 <div class="fig-box dark">
@@ -1020,7 +1020,7 @@ fia_inspect(exp_dt)</code></pre>
     </tr>
     <tr>
       <td><strong>Regions &amp; Homographies</strong></td>
-      <td><code>fia_features() + fia_feat_*()</code><br/><code>fia_measure_regions(img, labels, feats)</code><br/><code>fia_labels_to_rois()</code> / <code>fia_rois_to_labels()</code><br/><code>fia_homography_from_quad(quad)</code><br/><code>fia_apply_homography(x, H)</code></td>
+      <td><code>fia_features() + fia_feat_*()</code><br/><code>fia_measure_regions(img, labels, feats)</code><br/><code>fia_mask_to_rois()</code> / <code>fia_rois_to_labels()</code><br/><code>fia_homography_from_quad(quad)</code><br/><code>fia_apply_homography(x, H)</code></td>
       <td>Parallel shape/intensity/moment/custom region feature tables; bidirectional ROI&harr;Label conversion; plain <code>3&times;3</code> homography matrices and polymorphic warping/mapping.</td>
     </tr>
     <tr>

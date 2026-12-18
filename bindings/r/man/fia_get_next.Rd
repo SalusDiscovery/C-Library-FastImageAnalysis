@@ -28,7 +28,7 @@ A \code{data.table} of compatible downstream tools with \code{r_name}, \code{hea
 \description{
 Polymorphic downstream discovery: pass any of:
 \itemize{
-\item A bare tool function or tool name (\code{fia_get_next(fia_extract_line_profile)}) -- inspects
+\item A bare tool function or tool name (\code{fia_get_next(fia_signal_profile)}) -- inspects
 both its return currency and all structural \verb{$fields} (e.g. \verb{$signal <vec<num>>}).
 \item A workflow step or field ref (\code{fia_get_next(wf$prof)} or \code{fia_get_next(wf$prof$signal)}).
 \item A \code{fia_workflow} (\code{fia_get_next(wf)}) -- inspects the most recent step.

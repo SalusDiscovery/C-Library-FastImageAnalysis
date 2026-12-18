@@ -7,7 +7,7 @@
 fia_tool_info(tool)
 }
 \arguments{
-\item{tool}{A tool name string (e.g. \code{"fia_extract_line_profile"}) or bare function (\code{fia_extract_line_profile}).}
+\item{tool}{A tool name string (e.g. \code{"fia_signal_profile"}) or bare function (\code{fia_signal_profile}).}
 }
 \value{
 Invisibly returns the catalog entry list for \code{tool}.

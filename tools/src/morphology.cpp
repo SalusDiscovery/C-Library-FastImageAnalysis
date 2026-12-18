@@ -462,6 +462,13 @@ MaskU8 maskXor(const MaskU8& a, const MaskU8& b) {
     return out;
 }
 
+MaskU8 maskSubtract(const MaskU8& a, const MaskU8& b) {
+    if (a.empty() || b.empty() || a.width != b.width || a.height != b.height) return {};
+    MaskU8 out(a.width, a.height, 0);
+    for (size_t i = 0; i < out.size(); ++i) out.data[i] = (a.data[i] && !b.data[i]) ? 1 : 0;
+    return out;
+}
+
 MaskU8 maskNot(const MaskU8& mask) {
     if (mask.empty()) return {};
     MaskU8 out(mask.width, mask.height, 0);
@@ -786,6 +793,533 @@ MaskU8 labelsToMask(const LabelImageI32& labels, int label_id) {
     } else {
         for (size_t i = 0; i < out.size(); ++i) out.data[i] = (labels.data[i] == label_id) ? 1 : 0;
     }
+    return out;
+}
+
+namespace {
+
+struct LabelBBox {
+    int min_x = 0;
+    int max_x = -1;
+    int min_y = 0;
+    int max_y = -1;
+};
+
+std::unordered_map<int32_t, LabelBBox> computeLabelBBoxes(const LabelImageI32& labels) {
+    std::unordered_map<int32_t, LabelBBox> boxes;
+    const int w = labels.width;
+    const int h = labels.height;
+    for (int y = 0; y < h; ++y) {
+        const int32_t* row = labels.row(y);
+        for (int x = 0; x < w; ++x) {
+            const int32_t v = row[x];
+            if (v <= 0) continue;
+            auto it = boxes.find(v);
+            if (it == boxes.end()) {
+                boxes[v] = {x, x, y, y};
+            } else {
+                LabelBBox& b = it->second;
+                if (x < b.min_x) b.min_x = x;
+                if (x > b.max_x) b.max_x = x;
+                if (y < b.min_y) b.min_y = y;
+                if (y > b.max_y) b.max_y = y;
+            }
+        }
+    }
+    return boxes;
+}
+
+int32_t maxLabelId(const LabelImageI32& labels) {
+    int32_t mx = 0;
+    for (int32_t v : labels.data) {
+        if (v > mx) mx = v;
+    }
+    return mx;
+}
+
+LabelImageI32 fillHolesLabelsImpl(const LabelImageI32& labels, int max_hole_area) {
+    if (labels.empty()) return {};
+    const int w = labels.width;
+    const int h = labels.height;
+    const size_t n = static_cast<size_t>(w) * static_cast<size_t>(h);
+    std::vector<uint8_t> visited(n, 0);
+    std::queue<int> q;
+
+    auto seedBorder = [&](int x, int y) {
+        const int idx = y * w + x;
+        if (labels.data[static_cast<size_t>(idx)] == 0 && !visited[static_cast<size_t>(idx)]) {
+            visited[static_cast<size_t>(idx)] = 1;
+            q.push(idx);
+        }
+    };
+    for (int x = 0; x < w; ++x) {
+        seedBorder(x, 0);
+        seedBorder(x, h - 1);
+    }
+    for (int y = 0; y < h; ++y) {
+        seedBorder(0, y);
+        seedBorder(w - 1, y);
+    }
+
+    static const int dx4[4] = {-1, 1, 0, 0};
+    static const int dy4[4] = {0, 0, -1, 1};
+    while (!q.empty()) {
+        const int idx = q.front();
+        q.pop();
+        const int cx = idx % w;
+        const int cy = idx / w;
+        for (int k = 0; k < 4; ++k) {
+            const int nx = cx + dx4[k];
+            const int ny = cy + dy4[k];
+            if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+            const int nidx = ny * w + nx;
+            if (labels.data[static_cast<size_t>(nidx)] == 0 && !visited[static_cast<size_t>(nidx)]) {
+                visited[static_cast<size_t>(nidx)] = 1;
+                q.push(nidx);
+            }
+        }
+    }
+
+    LabelImageI32 out = labels;
+    std::vector<int> comp;
+    std::unordered_map<int32_t, int> border_counts;
+    for (int y = 0; y < h; ++y) {
+        for (int x = 0; x < w; ++x) {
+            const int start = y * w + x;
+            if (labels.data[static_cast<size_t>(start)] != 0 || visited[static_cast<size_t>(start)]) {
+                continue;
+            }
+            comp.clear();
+            border_counts.clear();
+            visited[static_cast<size_t>(start)] = 1;
+            comp.push_back(start);
+            size_t head = 0;
+            while (head < comp.size()) {
+                const int idx = comp[head++];
+                const int cx = idx % w;
+                const int cy = idx / w;
+                for (int k = 0; k < 4; ++k) {
+                    const int nx = cx + dx4[k];
+                    const int ny = cy + dy4[k];
+                    if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+                    const int nidx = ny * w + nx;
+                    const int32_t nl = labels.data[static_cast<size_t>(nidx)];
+                    if (nl == 0) {
+                        if (!visited[static_cast<size_t>(nidx)]) {
+                            visited[static_cast<size_t>(nidx)] = 1;
+                            comp.push_back(nidx);
+                        }
+                    } else if (nl > 0) {
+                        border_counts[nl] += 1;
+                    }
+                }
+            }
+            if (max_hole_area >= 0 && static_cast<int>(comp.size()) > max_hole_area) {
+                continue;
+            }
+            int32_t best_lbl = 0;
+            int best_cnt = -1;
+            for (const auto& kv : border_counts) {
+                if (kv.second > best_cnt || (kv.second == best_cnt && kv.first < best_lbl)) {
+                    best_cnt = kv.second;
+                    best_lbl = kv.first;
+                }
+            }
+            if (best_lbl > 0) {
+                for (int idx : comp) {
+                    out.data[static_cast<size_t>(idx)] = best_lbl;
+                }
+            }
+        }
+    }
+    out.num_labels = maxLabelId(out);
+    return out;
+}
+
+} // namespace
+
+ImageF32 distanceTransformLabels(const LabelImageI32& labels) {
+    if (labels.empty()) return {};
+    const int w = labels.width;
+    const int h = labels.height;
+    ImageF32 out(w, h, 0.0f);
+    const auto boxes = computeLabelBBoxes(labels);
+    for (const auto& kv : boxes) {
+        const int32_t lbl = kv.first;
+        const LabelBBox& b = kv.second;
+        const int pad_l = (b.min_x > 0) ? 1 : 0;
+        const int pad_r = (b.max_x < w - 1) ? 1 : 0;
+        const int pad_t = (b.min_y > 0) ? 1 : 0;
+        const int pad_b = (b.max_y < h - 1) ? 1 : 0;
+        const int bw = (b.max_x - b.min_x + 1) + pad_l + pad_r;
+        const int bh = (b.max_y - b.min_y + 1) + pad_t + pad_b;
+        MaskU8 local(bw, bh, 0);
+        for (int y = b.min_y; y <= b.max_y; ++y) {
+            const int32_t* lrow = labels.row(y);
+            uint8_t* mrow = local.row(y - b.min_y + pad_t);
+            for (int x = b.min_x; x <= b.max_x; ++x) {
+                if (lrow[x] == lbl) mrow[x - b.min_x + pad_l] = 1;
+            }
+        }
+        ImageF32 dt = distanceTransformMask(local);
+        for (int y = b.min_y; y <= b.max_y; ++y) {
+            const int32_t* lrow = labels.row(y);
+            const float* drow = dt.row(y - b.min_y + pad_t);
+            float* orow = out.row(y);
+            for (int x = b.min_x; x <= b.max_x; ++x) {
+                if (lrow[x] == lbl) orow[x] = drow[x - b.min_x + pad_l];
+            }
+        }
+    }
+    return out;
+}
+
+LabelImageI32 dilateLabelsShape(const LabelImageI32& labels,
+                                int radius,
+                                StructElemShape shape,
+                                const MaskU8* restrict_mask) {
+    if (labels.empty() || radius <= 0) return labels;
+    if (shape == StructElemShape::Disk) {
+        return dilateLabels(labels, radius, restrict_mask);
+    }
+
+    const int w = labels.width;
+    const int h = labels.height;
+    const bool use_restrict = restrict_mask && !restrict_mask->empty() &&
+                              restrict_mask->width == w && restrict_mask->height == h;
+    LabelImageI32 out = labels;
+
+    if (shape == StructElemShape::Cross) {
+        for (int y = 0; y < h; ++y) {
+            for (int x = 0; x < w; ++x) {
+                const int idx = y * w + x;
+                if (labels.data[static_cast<size_t>(idx)] > 0) continue;
+                if (use_restrict && !restrict_mask->data[static_cast<size_t>(idx)]) continue;
+                int32_t found = 0;
+                for (int k = 1; k <= radius && found == 0; ++k) {
+                    if (x - k >= 0 && labels.at(x - k, y) > 0) found = labels.at(x - k, y);
+                    else if (x + k < w && labels.at(x + k, y) > 0) found = labels.at(x + k, y);
+                    else if (y - k >= 0 && labels.at(x, y - k) > 0) found = labels.at(x, y - k);
+                    else if (y + k < h && labels.at(x, y + k) > 0) found = labels.at(x, y + k);
+                }
+                if (found > 0) out.data[static_cast<size_t>(idx)] = found;
+            }
+        }
+        out.num_labels = maxLabelId(out);
+        return out;
+    }
+
+    // StructElemShape::Box — Voronoi dilation ordered by Chebyshev distance (tie-break by Euclidean d2).
+    struct BoxNode {
+        int cheb;
+        int d2;
+        int sx;
+        int sy;
+        int idx;
+        int32_t lbl;
+        bool operator>(const BoxNode& o) const {
+            if (cheb != o.cheb) return cheb > o.cheb;
+            return d2 > o.d2;
+        }
+    };
+    const int kInfCheb = radius + 1;
+    std::vector<int> best_cheb(static_cast<size_t>(w) * static_cast<size_t>(h), kInfCheb);
+    std::vector<int> best_d2(static_cast<size_t>(w) * static_cast<size_t>(h), 2 * radius * radius + 1);
+    std::priority_queue<BoxNode, std::vector<BoxNode>, std::greater<BoxNode>> pq;
+
+    static const int dx8[8] = {-1, 0, 1, -1, 1, -1, 0, 1};
+    static const int dy8[8] = {-1, -1, -1, 0, 0, 1, 1, 1};
+    for (int y = 0; y < h; ++y) {
+        for (int x = 0; x < w; ++x) {
+            const int idx = y * w + x;
+            const int32_t lbl = labels.data[static_cast<size_t>(idx)];
+            if (lbl <= 0) continue;
+            best_cheb[static_cast<size_t>(idx)] = 0;
+            best_d2[static_cast<size_t>(idx)] = 0;
+            bool on_border = false;
+            for (int k = 0; k < 8; ++k) {
+                const int nx = x + dx8[k];
+                const int ny = y + dy8[k];
+                if (nx >= 0 && nx < w && ny >= 0 && ny < h && labels.at(nx, ny) == 0) {
+                    on_border = true;
+                    break;
+                }
+            }
+            if (on_border) pq.push({0, 0, x, y, idx, lbl});
+        }
+    }
+
+    while (!pq.empty()) {
+        const BoxNode cur = pq.top();
+        pq.pop();
+        const size_t cidx = static_cast<size_t>(cur.idx);
+        if (cur.cheb > best_cheb[cidx] || (cur.cheb == best_cheb[cidx] && cur.d2 > best_d2[cidx])) {
+            continue;
+        }
+        const int cx = cur.idx % w;
+        const int cy = cur.idx / w;
+        for (int k = 0; k < 8; ++k) {
+            const int nx = cx + dx8[k];
+            const int ny = cy + dy8[k];
+            if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+            const int nidx = ny * w + nx;
+            const size_t ni = static_cast<size_t>(nidx);
+            if (labels.data[ni] > 0) continue;
+            if (use_restrict && !restrict_mask->data[ni]) continue;
+            const int adx = std::abs(nx - cur.sx);
+            const int ady = std::abs(ny - cur.sy);
+            const int cheb = std::max(adx, ady);
+            const int d2 = adx * adx + ady * ady;
+            if (cheb <= radius && (cheb < best_cheb[ni] || (cheb == best_cheb[ni] && d2 < best_d2[ni]))) {
+                best_cheb[ni] = cheb;
+                best_d2[ni] = d2;
+                out.data[ni] = cur.lbl;
+                pq.push({cheb, d2, cur.sx, cur.sy, nidx, cur.lbl});
+            }
+        }
+    }
+    out.num_labels = maxLabelId(out);
+    return out;
+}
+
+LabelImageI32 erodeLabels(const LabelImageI32& labels, int radius, StructElemShape shape) {
+    if (labels.empty() || radius <= 0) return labels;
+    const int w = labels.width;
+    const int h = labels.height;
+    LabelImageI32 out(w, h, 0);
+
+    // Fast exact O(sum bbox) Euclidean DT path for large Disk kernels
+    if (shape == StructElemShape::Disk && radius >= 3) {
+        const auto boxes = computeLabelBBoxes(labels);
+        const float r_thresh = static_cast<float>(radius) + 1e-4f;
+        for (const auto& kv : boxes) {
+            const int32_t lbl = kv.first;
+            const LabelBBox& b = kv.second;
+            const int bw = (b.max_x - b.min_x + 1) + 2;
+            const int bh = (b.max_y - b.min_y + 1) + 2;
+            MaskU8 local(bw, bh, 0);
+            for (int y = b.min_y; y <= b.max_y; ++y) {
+                const int32_t* lrow = labels.row(y);
+                uint8_t* mrow = local.row(y - b.min_y + 1);
+                for (int x = b.min_x; x <= b.max_x; ++x) {
+                    if (lrow[x] == lbl) mrow[x - b.min_x + 1] = 1;
+                }
+            }
+            ImageF32 dt = distanceTransformMask(local);
+            for (int y = b.min_y; y <= b.max_y; ++y) {
+                const int32_t* lrow = labels.row(y);
+                const float* drow = dt.row(y - b.min_y + 1);
+                int32_t* orow = out.row(y);
+                for (int x = b.min_x; x <= b.max_x; ++x) {
+                    if (lrow[x] == lbl && drow[x - b.min_x + 1] > r_thresh) {
+                        orow[x] = lbl;
+                    }
+                }
+            }
+        }
+        out.num_labels = maxLabelId(out);
+        return out;
+    }
+
+    const auto se = buildStructElem(radius, shape);
+    for (int y = 0; y < h; ++y) {
+        int32_t* orow = out.row(y);
+        for (int x = 0; x < w; ++x) {
+            const int32_t lbl = labels.at(x, y);
+            if (lbl <= 0) continue;
+            bool ok = true;
+            for (const auto& o : se) {
+                const int nx = x + o.dx;
+                const int ny = y + o.dy;
+                if (nx < 0 || nx >= w || ny < 0 || ny >= h || labels.at(nx, ny) != lbl) {
+                    ok = false;
+                    break;
+                }
+            }
+            if (ok) orow[x] = lbl;
+        }
+    }
+    out.num_labels = maxLabelId(out);
+    return out;
+}
+
+LabelImageI32 morphOpenLabels(const LabelImageI32& labels, int radius, StructElemShape shape) {
+    if (labels.empty() || radius <= 0) return labels;
+    LabelImageI32 eroded = erodeLabels(labels, radius, shape);
+    LabelImageI32 dilated = dilateLabelsShape(eroded, radius, shape);
+    LabelImageI32 out(labels.width, labels.height, 0);
+    for (size_t i = 0; i < out.size(); ++i) {
+        if (dilated.data[i] > 0 && dilated.data[i] == labels.data[i]) {
+            out.data[i] = dilated.data[i];
+        }
+    }
+    out.num_labels = maxLabelId(out);
+    return out;
+}
+
+LabelImageI32 morphCloseLabels(const LabelImageI32& labels, int radius, StructElemShape shape) {
+    if (labels.empty() || radius <= 0) return labels;
+    LabelImageI32 dilated = dilateLabelsShape(labels, radius, shape);
+    return erodeLabels(dilated, radius, shape);
+}
+
+LabelImageI32 morphGradientLabels(const LabelImageI32& labels, int radius, StructElemShape shape) {
+    if (labels.empty()) return {};
+    LabelImageI32 d = dilateLabelsShape(labels, radius, shape);
+    LabelImageI32 e = erodeLabels(labels, radius, shape);
+    LabelImageI32 out(labels.width, labels.height, 0);
+    for (size_t i = 0; i < out.size(); ++i) {
+        if (d.data[i] > 0 && e.data[i] != d.data[i]) {
+            out.data[i] = d.data[i];
+        }
+    }
+    out.num_labels = maxLabelId(out);
+    return out;
+}
+
+LabelImageI32 topHatLabels(const LabelImageI32& labels, int radius, StructElemShape shape) {
+    if (labels.empty()) return {};
+    LabelImageI32 op = morphOpenLabels(labels, radius, shape);
+    LabelImageI32 out(labels.width, labels.height, 0);
+    for (size_t i = 0; i < out.size(); ++i) {
+        if (labels.data[i] > 0 && op.data[i] == 0) {
+            out.data[i] = labels.data[i];
+        }
+    }
+    out.num_labels = maxLabelId(out);
+    return out;
+}
+
+LabelImageI32 blackHatLabels(const LabelImageI32& labels, int radius, StructElemShape shape) {
+    if (labels.empty()) return {};
+    LabelImageI32 cl = morphCloseLabels(labels, radius, shape);
+    LabelImageI32 out(labels.width, labels.height, 0);
+    for (size_t i = 0; i < out.size(); ++i) {
+        if (cl.data[i] > 0 && labels.data[i] == 0) {
+            out.data[i] = cl.data[i];
+        }
+    }
+    out.num_labels = maxLabelId(out);
+    return out;
+}
+
+LabelImageI32 fillHolesLabels(const LabelImageI32& labels) {
+    return fillHolesLabelsImpl(labels, -1);
+}
+
+LabelImageI32 removeSmallHolesLabels(const LabelImageI32& labels, int max_hole_area) {
+    if (labels.empty() || max_hole_area <= 0) return labels;
+    return fillHolesLabelsImpl(labels, max_hole_area);
+}
+
+LabelImageI32 clearBorderLabels(const LabelImageI32& labels) {
+    if (labels.empty()) return {};
+    const int w = labels.width;
+    const int h = labels.height;
+    std::unordered_set<int32_t> border_ids;
+    for (int x = 0; x < w; ++x) {
+        if (labels.at(x, 0) > 0) border_ids.insert(labels.at(x, 0));
+        if (labels.at(x, h - 1) > 0) border_ids.insert(labels.at(x, h - 1));
+    }
+    for (int y = 0; y < h; ++y) {
+        if (labels.at(0, y) > 0) border_ids.insert(labels.at(0, y));
+        if (labels.at(w - 1, y) > 0) border_ids.insert(labels.at(w - 1, y));
+    }
+    LabelImageI32 out(w, h, 0);
+    int32_t mx = 0;
+    for (size_t i = 0; i < out.size(); ++i) {
+        const int32_t v = labels.data[i];
+        if (v > 0 && !border_ids.count(v)) {
+            out.data[i] = v;
+            if (v > mx) mx = v;
+        }
+    }
+    out.num_labels = mx;
+    return out;
+}
+
+LabelImageI32 removeSmallObjectsLabels(const LabelImageI32& labels, int min_area) {
+    if (labels.empty() || min_area <= 1) return labels;
+    std::unordered_map<int32_t, int> counts;
+    for (int32_t v : labels.data) {
+        if (v > 0) counts[v] += 1;
+    }
+    LabelImageI32 out(labels.width, labels.height, 0);
+    int32_t mx = 0;
+    for (size_t i = 0; i < out.size(); ++i) {
+        const int32_t v = labels.data[i];
+        if (v > 0 && counts[v] >= min_area) {
+            out.data[i] = v;
+            if (v > mx) mx = v;
+        }
+    }
+    out.num_labels = mx;
+    return out;
+}
+
+LabelImageI32 labelsAndMask(const LabelImageI32& labels, const MaskU8& mask) {
+    if (labels.empty() || mask.empty() || labels.width != mask.width || labels.height != mask.height) {
+        return {};
+    }
+    LabelImageI32 out(labels.width, labels.height, 0);
+    int32_t mx = 0;
+    for (size_t i = 0; i < out.size(); ++i) {
+        const int32_t v = labels.data[i];
+        if (v > 0 && mask.data[i]) {
+            out.data[i] = v;
+            if (v > mx) mx = v;
+        }
+    }
+    out.num_labels = mx;
+    return out;
+}
+
+LabelImageI32 labelsSubtractMask(const LabelImageI32& labels, const MaskU8& mask) {
+    if (labels.empty() || mask.empty() || labels.width != mask.width || labels.height != mask.height) {
+        return {};
+    }
+    LabelImageI32 out(labels.width, labels.height, 0);
+    int32_t mx = 0;
+    for (size_t i = 0; i < out.size(); ++i) {
+        const int32_t v = labels.data[i];
+        if (v > 0 && !mask.data[i]) {
+            out.data[i] = v;
+            if (v > mx) mx = v;
+        }
+    }
+    out.num_labels = mx;
+    return out;
+}
+
+LabelImageI32 labelsOrLabels(const LabelImageI32& a, const LabelImageI32& b) {
+    if (a.empty() || b.empty() || a.width != b.width || a.height != b.height) return {};
+    LabelImageI32 out(a.width, a.height, 0);
+    int32_t mx = 0;
+    for (size_t i = 0; i < out.size(); ++i) {
+        const int32_t v = (a.data[i] > 0) ? a.data[i] : b.data[i];
+        if (v > 0) {
+            out.data[i] = v;
+            if (v > mx) mx = v;
+        }
+    }
+    out.num_labels = mx;
+    return out;
+}
+
+LabelImageI32 labelsXorLabels(const LabelImageI32& a, const LabelImageI32& b) {
+    if (a.empty() || b.empty() || a.width != b.width || a.height != b.height) return {};
+    LabelImageI32 out(a.width, a.height, 0);
+    int32_t mx = 0;
+    for (size_t i = 0; i < out.size(); ++i) {
+        const bool fa = a.data[i] > 0;
+        const bool fb = b.data[i] > 0;
+        if (fa != fb) {
+            const int32_t v = fa ? a.data[i] : b.data[i];
+            out.data[i] = v;
+            if (v > mx) mx = v;
+        }
+    }
+    out.num_labels = mx;
     return out;
 }
 

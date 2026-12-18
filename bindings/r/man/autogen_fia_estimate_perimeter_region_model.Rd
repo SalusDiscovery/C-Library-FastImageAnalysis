@@ -10,7 +10,7 @@ Auto-wrapped C++17 primitive fia::tools::estimatePerimeterRegionModel() from too
 fia_estimate_perimeter_region_model(field, poly_rect, params, H = NULL)
 }
 \arguments{
-  \item{field}{A precomputed \code{fia_grad_field} handle from \code{fia_compute_gradient_field_2d()}.}
+  \item{field}{A precomputed \code{fia_grad_field} handle from \code{fia_filter_gradient()}.}
   \item{poly_rect}{Point table/matrix with columns (x, y).}
   \item{params}{Named R \code{list} (or JSON string) overriding default \code{SnapEngineParams} fields; see Details.}
   \item{H}{A \code{fia_homography} 3x3 projective transform handle (optional; default NULL).}

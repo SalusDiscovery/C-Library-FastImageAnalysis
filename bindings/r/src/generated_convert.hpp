@@ -7,6 +7,7 @@
 #include "fia/tools/edge_snap.hpp"
 #include "fia/tools/filter.hpp"
 #include "fia/tools/geometry.hpp"
+#include "fia/tools/math.hpp"
 #include "fia/tools/morphology.hpp"
 #include "fia/tools/roi.hpp"
 #include "fia/tools/signal.hpp"

@@ -198,7 +198,17 @@ inline bool release_single_handle(SEXP x) {
 // ============================================================================
 
 inline Rcpp::List make_meta_list(int width, int height, const std::string& dtype,
-                                 const std::string& file_path = "") {
+                                 const std::string& file_path = "",
+                                 int bit_depth = 0) {
+    if (bit_depth > 0) {
+        return Rcpp::List::create(
+            Rcpp::Named("width") = width,
+            Rcpp::Named("height") = height,
+            Rcpp::Named("dtype") = dtype,
+            Rcpp::Named("bit_depth") = bit_depth,
+            Rcpp::Named("file_path") = file_path
+        );
+    }
     return Rcpp::List::create(
         Rcpp::Named("width") = width,
         Rcpp::Named("height") = height,
@@ -209,7 +219,8 @@ inline Rcpp::List make_meta_list(int width, int height, const std::string& dtype
 
 inline Rcpp::List wrap_fia_image_f32(fia::ImageF32&& img,
                                      const std::string& ch_name = "m",
-                                     const std::string& file_path = "") {
+                                     const std::string& file_path = "",
+                                     int bit_depth = 0) {
     const int w = img.width;
     const int h = img.height;
     SEXP ptr = PROTECT(wrap_raw_handle<fia::ImageF32>(std::move(img), "fia_channel_f32"));
@@ -217,7 +228,7 @@ inline Rcpp::List wrap_fia_image_f32(fia::ImageF32&& img,
     out[0] = ptr;
     out.attr("names") = Rcpp::CharacterVector::create(ch_name);
     out.attr("class") = Rcpp::CharacterVector::create("fia_image");
-    out.attr("meta") = make_meta_list(w, h, "f32", file_path);
+    out.attr("meta") = make_meta_list(w, h, "f32", file_path, bit_depth);
     UNPROTECT(1);
     return out;
 }
@@ -233,7 +244,7 @@ inline Rcpp::List wrap_fia_image_u8(fia::ImageU8&& img,
     out[0] = ptr;
     out.attr("names") = Rcpp::CharacterVector::create(ch_name);
     out.attr("class") = Rcpp::CharacterVector::create("fia_image");
-    out.attr("meta") = make_meta_list(w, h, dtype, file_path);
+    out.attr("meta") = make_meta_list(w, h, dtype, file_path, 8);
     UNPROTECT(1);
     return out;
 }

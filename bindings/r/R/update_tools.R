@@ -360,7 +360,7 @@ print.fia_opts <- function(x, ...) {
 #' Displays the C++ description, typed input parameters with defaults, expanded
 #' `opts<json>` keys/defaults (if any), and return `$field` names and currency types.
 #'
-#' @param tool A tool name string (e.g. `"fia_extract_line_profile"`) or bare function (`fia_extract_line_profile`).
+#' @param tool A tool name string (e.g. `"fia_signal_profile"`) or bare function (`fia_signal_profile`).
 #' @return Invisibly returns the catalog entry list for `tool`.
 #' @export
 fia_tool_info <- function(tool) {
@@ -758,7 +758,7 @@ print.fia_filtered_steps <- function(x, ...) {
   }
   v <- val_getter()
   if (is.character(v) && length(v) == 1L) return(v)
-  stop("Pass a bare fia_* tool function or tool name string (e.g., fia_baseline_als)")
+  stop("Pass a bare fia_* tool function or tool name string (e.g., fia_signal_baseline_als)")
 }
 
 .fia_match_param_outputs <- function(wf_outs, p) {
@@ -779,7 +779,7 @@ print.fia_filtered_steps <- function(x, ...) {
 #' and matches them by 5-currency type against every parameter of `tool`.
 #'
 #' Prints a parameter-by-parameter wiring card plus a ready-to-copy `fia_step(...)` template.
-#' When assigned to a variable (`p <- fia_get_params(wf, fia_baseline_als)`), supports
+#' When assigned to a variable (`p <- fia_get_params(wf, fia_signal_baseline_als)`), supports
 #' native RStudio `$` Tab-completion: `p$<Tab>` lists parameter names, and `p$x$<Tab>`
 #' lists ONLY the compatible workflow steps and `$fields` for parameter `x`.
 #'
@@ -787,7 +787,7 @@ print.fia_filtered_steps <- function(x, ...) {
 #' `fia_get_params()` by typing `wf$.for$<tool>$<param>$<Tab>` or `wf$.vec$<Tab>`!
 #'
 #' @param wf A `fia_workflow` (or `fia_run_result`) object.
-#' @param tool A bare `fia_*` tool function (e.g. `fia_baseline_als`) or tool name string.
+#' @param tool A bare `fia_*` tool function (e.g. `fia_signal_baseline_als`) or tool name string.
 #' @param param Optional single parameter name string to return only that parameter's matches.
 #' @return A `fia_param_suggestions` object (or `fia_filtered_steps` when `param` is supplied).
 #' @export
@@ -879,7 +879,7 @@ print.fia_param_suggestions <- function(x, ...) {
 #' Discover Compatible Downstream Tools for Any Tool, Step Output, Workflow, or Object
 #'
 #' Polymorphic downstream discovery: pass any of:
-#' - A bare tool function or tool name (`fia_get_next(fia_extract_line_profile)`) -- inspects
+#' - A bare tool function or tool name (`fia_get_next(fia_signal_profile)`) -- inspects
 #'   both its return currency and all structural `$fields` (e.g. `$signal <vec<num>>`).
 #' - A workflow step or field ref (`fia_get_next(wf$prof)` or `fia_get_next(wf$prof$signal)`).
 #' - A `fia_workflow` (`fia_get_next(wf)`) -- inspects the most recent step.

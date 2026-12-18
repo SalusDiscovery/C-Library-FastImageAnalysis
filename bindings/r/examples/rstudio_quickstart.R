@@ -79,16 +79,16 @@ print(img)                  # Unified fia_image [r, g, b], metadata in fia_meta(
 print(fia_meta(img))
 
 g    <- img$g               # 1-channel fia_image (zero copy, still in C++!)
-blur <- g |> fia_gaussian_blur_2d(sigma_x = 1.0)
+blur <- g |> fia_filter_gaussian(sigma_x = 1.0)
 mask <- blur |>
-  fia_threshold_mask(60) |>
-  fia_fill_holes_mask() |>
-  fia_clear_border_mask() |>
-  fia_remove_small_objects_mask(min_area = 40L)
+  fia_thresh_fixed(60) |>
+  fia_mask_fill_holes() |>
+  fia_mask_clear_border() |>
+  fia_mask_remove_small_objects(min_area = 40L)
 
 # Split the two touching disks via Euclidean distance transform + watershed!
-labels <- fia_watershed_distance_labels(mask, min_peak_distance = 12L, min_peak_height = 5.0)
-rois   <- fia_labels_to_rois(labels)
+labels <- fia_mask_watershed_distance(mask, min_peak_distance = 12L, min_peak_height = 5.0)
+rois   <- fia_mask_to_rois(labels)
 print(labels)
 print(rois)
 
@@ -121,18 +121,18 @@ cat("\n=== 3. Composable DAG Workflow + Mid-Workflow R Math + Cached Re-Run ===\
 # ------------------------------------------------------------------------------
 wf <- fia_workflow("multi_object_demo") +
   fia_step("g",      input$g) +
-  fia_step("blur",   fia_gaussian_blur_2d(g, sigma_x = 1.0)) +
-  fia_step("thresh", fia_compute_otsu_threshold(blur) * 0.55) +  # Pure R math mid-workflow!
-  fia_step("mask",   fia_threshold_mask(blur, thresh) |>
-                       fia_fill_holes_mask() |>
-                       fia_clear_border_mask() |>
-                       fia_remove_small_objects_mask(min_area = 40L)) +
-  fia_step("labels", fia_watershed_distance_labels(mask, min_peak_distance = 12L, min_peak_height = 5.0)) +
+  fia_step("blur",   fia_filter_gaussian(g, sigma_x = 1.0)) +
+  fia_step("thresh", fia_thresh_otsu_value(blur) * 0.55) +  # Pure R math mid-workflow!
+  fia_step("mask",   fia_thresh_fixed(blur, thresh) |>
+                       fia_mask_fill_holes() |>
+                       fia_mask_clear_border() |>
+                       fia_mask_remove_small_objects(min_area = 40L)) +
+  fia_step("labels", fia_mask_watershed_distance(mask, min_peak_distance = 12L, min_peak_height = 5.0)) +
   fia_step("tbl",    fia_measure_regions(input, labels, features = feats)) +
-  fia_step("rois",   fia_labels_to_rois(labels)) +
-  fia_step("prof",   fia_extract_line_profile(g, p1 = c(10, 65), p2 = c(225, 65), band_width = 10)) +
-  fia_step("als",    fia_baseline_als(prof$signal, lambda = 1e4, p = 0.002)) +
-  fia_step("pks",    fia_find_peaks_window_auc(als$corrected, win_width = 15L))
+  fia_step("rois",   fia_mask_to_rois(labels)) +
+  fia_step("prof",   fia_signal_profile(g, p1 = c(10, 65), p2 = c(225, 65), band_width = 10)) +
+  fia_step("als",    fia_signal_baseline_als(prof$signal, lambda = 1e4, p = 0.002)) +
+  fia_step("pks",    fia_signal_peaks_auc(als$corrected, win_width = 15L))
 
 print(wf)
 
@@ -140,7 +140,7 @@ res1 <- fia_run(wf, img)
 print(res1)
 
 # Swap ONLY the "als" step -> reuses g, blur, thresh, mask, labels, tbl, rois, prof from cache!
-wf2  <- wf + fia_replace("als", fia_baseline_als(prof$signal, lambda = 5e4, p = 0.005))
+wf2  <- wf + fia_replace("als", fia_signal_baseline_als(prof$signal, lambda = 5e4, p = 0.005))
 res2 <- fia_run(wf2, prev_run = res1)
 print(res2)
 
@@ -265,8 +265,8 @@ loop_means <- numeric(length(loop_files))
 for (i in seq_along(loop_files)) {
   loop_means[i] <- fia_with_scope({
     im <- fia_read_image(loop_files[i])
-    b  <- fia_gaussian_blur_2d(im$g, sigma_x = 1.5)
-    fia_region_mean(b, NULL)
+    b  <- fia_filter_gaussian(im$g, sigma_x = 1.5)
+    fia_measure_mean(b, NULL)
   })
 }
 cat("After 10-image scoped loop -> live C++ handles:", fia_mem_stats()$live_handles,

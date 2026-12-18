@@ -6,6 +6,7 @@
     "edge_snap.hpp",
     "filter.hpp",
     "geometry.hpp",
+    "math.hpp",
     "morphology.hpp",
     "roi.hpp",
     "signal.hpp",
@@ -2887,7 +2888,7 @@
       ]
     },
     {
-      "r_name": "fia_compute_laplacian_variance",
+      "r_name": "fia_measure_sharpness",
       "cpp_name": "fia::tools::computeLaplacianVariance",
       "header": "color.hpp",
       "type": "workflow",
@@ -2920,7 +2921,7 @@
       ]
     },
     {
-      "r_name": "fia_compute_saturation_fraction",
+      "r_name": "fia_measure_saturation",
       "cpp_name": "fia::tools::computeSaturationFraction",
       "header": "color.hpp",
       "type": "workflow",
@@ -3517,7 +3518,7 @@
       ]
     },
     {
-      "r_name": "fia_box_filter",
+      "r_name": "fia_filter_box",
       "cpp_name": "fia::tools::boxFilter",
       "header": "filter.hpp",
       "type": "workflow",
@@ -3558,7 +3559,7 @@
       ]
     },
     {
-      "r_name": "fia_stripe_matched_filter",
+      "r_name": "fia_filter_stripe_matched",
       "cpp_name": "fia::tools::stripeMatchedFilter",
       "header": "filter.hpp",
       "type": "workflow",
@@ -3607,7 +3608,7 @@
       ]
     },
     {
-      "r_name": "fia_gaussian_blur_2d",
+      "r_name": "fia_filter_gaussian",
       "cpp_name": "fia::tools::gaussianBlur2D",
       "header": "filter.hpp",
       "type": "workflow",
@@ -3664,7 +3665,7 @@
       ]
     },
     {
-      "r_name": "fia_fast_gaussian_blur_2d",
+      "r_name": "fia_filter_gaussian_fast",
       "cpp_name": "fia::tools::fastGaussianBlur2D",
       "header": "filter.hpp",
       "type": "workflow",
@@ -3705,7 +3706,7 @@
       ]
     },
     {
-      "r_name": "fia_find_local_maxima_2d",
+      "r_name": "fia_filter_local_maxima",
       "cpp_name": "fia::tools::findLocalMaxima2D",
       "header": "filter.hpp",
       "type": "workflow",
@@ -3776,7 +3777,7 @@
       ]
     },
     {
-      "r_name": "fia_compute_otsu_threshold",
+      "r_name": "fia_thresh_otsu_value",
       "cpp_name": "fia::tools::computeOtsuThreshold",
       "header": "filter.hpp",
       "type": "workflow",
@@ -4130,7 +4131,7 @@
       ]
     },
     {
-      "r_name": "fia_detect_dark_ridges_multi_scale",
+      "r_name": "fia_filter_dark_ridges",
       "cpp_name": "fia::tools::detectDarkRidgesMultiScale",
       "header": "filter.hpp",
       "type": "workflow",
@@ -4238,7 +4239,7 @@
       ]
     },
     {
-      "r_name": "fia_compute_gradient_field_2d",
+      "r_name": "fia_filter_gradient",
       "cpp_name": "fia::tools::computeGradientField2D",
       "header": "filter.hpp",
       "type": "low_level",
@@ -4698,7 +4699,7 @@
       ]
     },
     {
-      "r_name": "fia_resample_linear_1d",
+      "r_name": "fia_signal_resample",
       "cpp_name": "fia::tools::resampleLinear1D",
       "header": "geometry.hpp",
       "type": "workflow",
@@ -4731,7 +4732,7 @@
       ]
     },
     {
-      "r_name": "fia_threshold_mask",
+      "r_name": "fia_thresh_fixed",
       "cpp_name": "fia::tools::thresholdMask",
       "header": "morphology.hpp",
       "type": "workflow",
@@ -4772,7 +4773,7 @@
       ]
     },
     {
-      "r_name": "fia_threshold_band_mask",
+      "r_name": "fia_thresh_band",
       "cpp_name": "fia::tools::thresholdBandMask",
       "header": "morphology.hpp",
       "type": "workflow",
@@ -4821,7 +4822,7 @@
       ]
     },
     {
-      "r_name": "fia_threshold_otsu_mask",
+      "r_name": "fia_thresh_otsu",
       "cpp_name": "fia::tools::thresholdOtsuMask",
       "header": "morphology.hpp",
       "type": "workflow",
@@ -4878,7 +4879,7 @@
       ]
     },
     {
-      "r_name": "fia_adaptive_threshold_mask",
+      "r_name": "fia_thresh_adaptive",
       "cpp_name": "fia::tools::adaptiveThresholdMask",
       "header": "morphology.hpp",
       "type": "workflow",
@@ -4935,7 +4936,7 @@
       ]
     },
     {
-      "r_name": "fia_hysteresis_threshold_mask",
+      "r_name": "fia_thresh_hysteresis",
       "cpp_name": "fia::tools::hysteresisThresholdMask",
       "header": "morphology.hpp",
       "type": "workflow",
@@ -4984,969 +4985,7 @@
       ]
     },
     {
-      "r_name": "fia_erode_mask",
-      "cpp_name": "fia::tools::erodeMask",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "mask<fia_mask>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
-      "params": [
-        "mask",
-        "radius",
-        "shape"
-      ],
-      "params_detailed": [
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "radius",
-          "type": "int",
-          "cpp_type": "int",
-          "default": "1",
-          "required": false
-        },
-        {
-          "name": "shape",
-          "type": "\"disk\"|\"box\"|\"cross\"",
-          "cpp_type": "StructElemShape",
-          "default": "\"disk\"",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_dilate_mask",
-      "cpp_name": "fia::tools::dilateMask",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "mask<fia_mask>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
-      "params": [
-        "mask",
-        "radius",
-        "shape"
-      ],
-      "params_detailed": [
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "radius",
-          "type": "int",
-          "cpp_type": "int",
-          "default": "1",
-          "required": false
-        },
-        {
-          "name": "shape",
-          "type": "\"disk\"|\"box\"|\"cross\"",
-          "cpp_type": "StructElemShape",
-          "default": "\"disk\"",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_morph_open_mask",
-      "cpp_name": "fia::tools::morphOpenMask",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "mask<fia_mask>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
-      "params": [
-        "mask",
-        "radius",
-        "shape"
-      ],
-      "params_detailed": [
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "radius",
-          "type": "int",
-          "cpp_type": "int",
-          "default": "1",
-          "required": false
-        },
-        {
-          "name": "shape",
-          "type": "\"disk\"|\"box\"|\"cross\"",
-          "cpp_type": "StructElemShape",
-          "default": "\"disk\"",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_morph_close_mask",
-      "cpp_name": "fia::tools::morphCloseMask",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "mask<fia_mask>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
-      "params": [
-        "mask",
-        "radius",
-        "shape"
-      ],
-      "params_detailed": [
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "radius",
-          "type": "int",
-          "cpp_type": "int",
-          "default": "1",
-          "required": false
-        },
-        {
-          "name": "shape",
-          "type": "\"disk\"|\"box\"|\"cross\"",
-          "cpp_type": "StructElemShape",
-          "default": "\"disk\"",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_morph_gradient_mask",
-      "cpp_name": "fia::tools::morphGradientMask",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "mask<fia_mask>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
-      "params": [
-        "mask",
-        "radius",
-        "shape"
-      ],
-      "params_detailed": [
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "radius",
-          "type": "int",
-          "cpp_type": "int",
-          "default": "1",
-          "required": false
-        },
-        {
-          "name": "shape",
-          "type": "\"disk\"|\"box\"|\"cross\"",
-          "cpp_type": "StructElemShape",
-          "default": "\"disk\"",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_top_hat_mask",
-      "cpp_name": "fia::tools::topHatMask",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "mask<fia_mask>, radius<int = 3>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
-      "params": [
-        "mask",
-        "radius",
-        "shape"
-      ],
-      "params_detailed": [
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "radius",
-          "type": "int",
-          "cpp_type": "int",
-          "default": "3",
-          "required": false
-        },
-        {
-          "name": "shape",
-          "type": "\"disk\"|\"box\"|\"cross\"",
-          "cpp_type": "StructElemShape",
-          "default": "\"disk\"",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_black_hat_mask",
-      "cpp_name": "fia::tools::blackHatMask",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "mask<fia_mask>, radius<int = 3>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
-      "params": [
-        "mask",
-        "radius",
-        "shape"
-      ],
-      "params_detailed": [
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "radius",
-          "type": "int",
-          "cpp_type": "int",
-          "default": "3",
-          "required": false
-        },
-        {
-          "name": "shape",
-          "type": "\"disk\"|\"box\"|\"cross\"",
-          "cpp_type": "StructElemShape",
-          "default": "\"disk\"",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_fill_holes_mask",
-      "cpp_name": "fia::tools::fillHolesMask",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "mask<fia_mask>",
-      "params": [
-        "mask"
-      ],
-      "params_detailed": [
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        }
-      ]
-    },
-    {
-      "r_name": "fia_clear_border_mask",
-      "cpp_name": "fia::tools::clearBorderMask",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "mask<fia_mask>, eight_connected<lgl = TRUE>",
-      "params": [
-        "mask",
-        "eight_connected"
-      ],
-      "params_detailed": [
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "eight_connected",
-          "type": "lgl",
-          "cpp_type": "bool",
-          "default": "TRUE",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_remove_small_objects_mask",
-      "cpp_name": "fia::tools::removeSmallObjectsMask",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "mask<fia_mask>, min_area<int = 20>, eight_connected<lgl = TRUE>",
-      "params": [
-        "mask",
-        "min_area",
-        "eight_connected"
-      ],
-      "params_detailed": [
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "min_area",
-          "type": "int",
-          "cpp_type": "int",
-          "default": "20",
-          "required": false
-        },
-        {
-          "name": "eight_connected",
-          "type": "lgl",
-          "cpp_type": "bool",
-          "default": "TRUE",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_remove_small_holes_mask",
-      "cpp_name": "fia::tools::removeSmallHolesMask",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "mask<fia_mask>, max_hole_area<int = 20>",
-      "params": [
-        "mask",
-        "max_hole_area"
-      ],
-      "params_detailed": [
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "max_hole_area",
-          "type": "int",
-          "cpp_type": "int",
-          "default": "20",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_mask_and",
-      "cpp_name": "fia::tools::maskAnd",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "a<fia_mask>, b<fia_mask>",
-      "params": [
-        "a",
-        "b"
-      ],
-      "params_detailed": [
-        {
-          "name": "a",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "b",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        }
-      ]
-    },
-    {
-      "r_name": "fia_mask_or",
-      "cpp_name": "fia::tools::maskOr",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "a<fia_mask>, b<fia_mask>",
-      "params": [
-        "a",
-        "b"
-      ],
-      "params_detailed": [
-        {
-          "name": "a",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "b",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        }
-      ]
-    },
-    {
-      "r_name": "fia_mask_xor",
-      "cpp_name": "fia::tools::maskXor",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "a<fia_mask>, b<fia_mask>",
-      "params": [
-        "a",
-        "b"
-      ],
-      "params_detailed": [
-        {
-          "name": "a",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "b",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        }
-      ]
-    },
-    {
-      "r_name": "fia_mask_not",
-      "cpp_name": "fia::tools::maskNot",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "mask<fia_mask>",
-      "params": [
-        "mask"
-      ],
-      "params_detailed": [
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        }
-      ]
-    },
-    {
-      "r_name": "fia_distance_transform_mask",
-      "cpp_name": "fia::tools::distanceTransformMask",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "Exact O(W * H) 2D Euclidean distance to nearest background pixel (Felzenszwalb-Huttenlocher).",
-      "return_type": "ImageF32",
-      "return_tag": "fia_image(1ch)",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "mask<fia_mask>",
-      "params": [
-        "mask"
-      ],
-      "params_detailed": [
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        }
-      ]
-    },
-    {
-      "r_name": "fia_watershed_distance_labels",
-      "cpp_name": "fia::tools::watershedDistanceLabels",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "Distance-transform seeded Meyer watershed to split touching foreground objects.",
-      "return_type": "LabelImageI32",
-      "return_tag": "fia_labels",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "mask<fia_mask>, min_peak_distance<int = 5>, min_peak_height<num = 2.0>, eight_connected<lgl = TRUE>",
-      "params": [
-        "mask",
-        "min_peak_distance",
-        "min_peak_height",
-        "eight_connected"
-      ],
-      "params_detailed": [
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "min_peak_distance",
-          "type": "int",
-          "cpp_type": "int",
-          "default": "5",
-          "required": false
-        },
-        {
-          "name": "min_peak_height",
-          "type": "num",
-          "cpp_type": "float",
-          "default": "2.0",
-          "required": false
-        },
-        {
-          "name": "eight_connected",
-          "type": "lgl",
-          "cpp_type": "bool",
-          "default": "TRUE",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_watershed_seeded_labels",
-      "cpp_name": "fia::tools::watershedSeededLabels",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "General marker-seeded watershed within `mask` using optional `elevation` (higher = flooded earlier when invert_elevation=true, e.g. distance transform; lower = flooded earlier when false).",
-      "return_type": "LabelImageI32",
-      "return_tag": "fia_labels",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "mask<fia_mask>, seeds<fia_labels>, elevation<fia_image(1ch) = NULL>, invert_elevation<lgl = TRUE>, eight_connected<lgl = TRUE>",
-      "params": [
-        "mask",
-        "seeds",
-        "elevation",
-        "invert_elevation",
-        "eight_connected"
-      ],
-      "params_detailed": [
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "seeds",
-          "type": "fia_labels",
-          "cpp_type": "const LabelImageI32&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "elevation",
-          "type": "fia_image(1ch)",
-          "cpp_type": "const ImageF32*",
-          "default": "NULL",
-          "required": false
-        },
-        {
-          "name": "invert_elevation",
-          "type": "lgl",
-          "cpp_type": "bool",
-          "default": "TRUE",
-          "required": false
-        },
-        {
-          "name": "eight_connected",
-          "type": "lgl",
-          "cpp_type": "bool",
-          "default": "TRUE",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_label_connected_components",
-      "cpp_name": "fia::tools::labelConnectedComponents",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "LabelImageI32",
-      "return_tag": "fia_labels",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "mask<fia_mask>, eight_connected<lgl = TRUE>, min_area<int = 1>",
-      "params": [
-        "mask",
-        "eight_connected",
-        "min_area"
-      ],
-      "params_detailed": [
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "eight_connected",
-          "type": "lgl",
-          "cpp_type": "bool",
-          "default": "TRUE",
-          "required": false
-        },
-        {
-          "name": "min_area",
-          "type": "int",
-          "cpp_type": "int",
-          "default": "1",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_filter_labels",
-      "cpp_name": "fia::tools::filterLabels",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "LabelImageI32",
-      "return_tag": "fia_labels",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_labels",
-      "inputs_sig": "labels<fia_labels>, keep_ids<vec<int>>, relabel<lgl = FALSE>",
-      "params": [
-        "labels",
-        "keep_ids",
-        "relabel"
-      ],
-      "params_detailed": [
-        {
-          "name": "labels",
-          "type": "fia_labels",
-          "cpp_type": "const LabelImageI32&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "keep_ids",
-          "type": "vec<int>",
-          "cpp_type": "const std::vector<int>&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "relabel",
-          "type": "lgl",
-          "cpp_type": "bool",
-          "default": "FALSE",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_relabel_sequential",
-      "cpp_name": "fia::tools::relabelSequential",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "LabelImageI32",
-      "return_tag": "fia_labels",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_labels",
-      "inputs_sig": "labels<fia_labels>",
-      "params": [
-        "labels"
-      ],
-      "params_detailed": [
-        {
-          "name": "labels",
-          "type": "fia_labels",
-          "cpp_type": "const LabelImageI32&",
-          "default": null,
-          "required": true
-        }
-      ]
-    },
-    {
-      "r_name": "fia_dilate_labels",
-      "cpp_name": "fia::tools::dilateLabels",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "Voronoi-style non-overlapping dilation of label IDs up to Euclidean `radius` pixels.",
-      "return_type": "LabelImageI32",
-      "return_tag": "fia_labels",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_labels",
-      "inputs_sig": "labels<fia_labels>, radius<int = 1>, restrict_mask<fia_mask = NULL>",
-      "params": [
-        "labels",
-        "radius",
-        "restrict_mask"
-      ],
-      "params_detailed": [
-        {
-          "name": "labels",
-          "type": "fia_labels",
-          "cpp_type": "const LabelImageI32&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "radius",
-          "type": "int",
-          "cpp_type": "int",
-          "default": "1",
-          "required": false
-        },
-        {
-          "name": "restrict_mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8*",
-          "default": "NULL",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_labels_to_mask",
-      "cpp_name": "fia::tools::labelsToMask",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "Convert a LabelImageI32 to a MaskU8 (label_id <= 0 selects all foreground labels > 0).",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_labels",
-      "inputs_sig": "labels<fia_labels>, label_id<int = 0>",
-      "params": [
-        "labels",
-        "label_id"
-      ],
-      "params_detailed": [
-        {
-          "name": "labels",
-          "type": "fia_labels",
-          "cpp_type": "const LabelImageI32&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "label_id",
-          "type": "int",
-          "cpp_type": "int",
-          "default": "0",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_labels_to_rois",
-      "cpp_name": "fia::tools::labelsToRois",
-      "header": "roi.hpp",
-      "type": "workflow",
-      "doc": "Trace outer boundary contours of each label ID in `labels` as Polygon ROIs.",
-      "return_type": "std::vector<Roi>",
-      "return_tag": "fia_roi_set",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_labels",
-      "inputs_sig": "labels<fia_labels>, simplify<lgl = TRUE>",
-      "params": [
-        "labels",
-        "simplify"
-      ],
-      "params_detailed": [
-        {
-          "name": "labels",
-          "type": "fia_labels",
-          "cpp_type": "const LabelImageI32&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "simplify",
-          "type": "lgl",
-          "cpp_type": "bool",
-          "default": "TRUE",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_extract_masked_pixels",
-      "cpp_name": "fia::tools::extractMaskedPixels",
-      "header": "roi.hpp",
-      "type": "workflow",
-      "doc": "Extract raw float32 pixel values inside `label_id` (or all foreground labels > 0 when label_id <= 0).",
-      "return_type": "std::vector<float>",
-      "return_tag": "vec<num>",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, labels<fia_labels>, label_id<int = 0>",
-      "params": [
-        "img",
-        "labels",
-        "label_id"
-      ],
-      "params_detailed": [
-        {
-          "name": "img",
-          "type": "fia_image(1ch)",
-          "cpp_type": "const ImageF32&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "labels",
-          "type": "fia_labels",
-          "cpp_type": "const LabelImageI32&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "label_id",
-          "type": "int",
-          "cpp_type": "int",
-          "default": "0",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_extract_mask_pixels",
-      "cpp_name": "fia::tools::extractMaskPixels",
-      "header": "roi.hpp",
-      "type": "workflow",
-      "doc": "Extract raw float32 pixel values where mask == 1.",
-      "return_type": "std::vector<float>",
-      "return_tag": "vec<num>",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, mask<fia_mask>",
-      "params": [
-        "img",
-        "mask"
-      ],
-      "params_detailed": [
-        {
-          "name": "img",
-          "type": "fia_image(1ch)",
-          "cpp_type": "const ImageF32&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        }
-      ]
-    },
-    {
-      "r_name": "fia_extract_line_profile",
+      "r_name": "fia_signal_profile",
       "cpp_name": "fia::tools::extractLineProfile",
       "header": "signal.hpp",
       "type": "workflow",
@@ -6049,7 +5088,7 @@
       ]
     },
     {
-      "r_name": "fia_roll_gaussian_1d",
+      "r_name": "fia_signal_roll_gaussian",
       "cpp_name": "fia::tools::rollGaussian1D",
       "header": "signal.hpp",
       "type": "workflow",
@@ -6082,7 +5121,7 @@
       ]
     },
     {
-      "r_name": "fia_rolling_median_1d",
+      "r_name": "fia_signal_roll_median",
       "cpp_name": "fia::tools::rollingMedian1D",
       "header": "signal.hpp",
       "type": "workflow",
@@ -6115,7 +5154,7 @@
       ]
     },
     {
-      "r_name": "fia_suppress_noise",
+      "r_name": "fia_signal_suppress_noise",
       "cpp_name": "fia::tools::suppressNoise",
       "header": "signal.hpp",
       "type": "workflow",
@@ -6164,7 +5203,7 @@
       ]
     },
     {
-      "r_name": "fia_suppress_noise2",
+      "r_name": "fia_signal_suppress_noise2",
       "cpp_name": "fia::tools::suppressNoise2",
       "header": "signal.hpp",
       "type": "workflow",
@@ -6213,7 +5252,7 @@
       ]
     },
     {
-      "r_name": "fia_baseline_als",
+      "r_name": "fia_signal_baseline_als",
       "cpp_name": "fia::tools::baselineALS",
       "header": "signal.hpp",
       "type": "workflow",
@@ -6315,7 +5354,7 @@
       ]
     },
     {
-      "r_name": "fia_refine_peak_parabolic_1d",
+      "r_name": "fia_signal_refine_peak",
       "cpp_name": "fia::tools::refinePeakParabolic1D",
       "header": "signal.hpp",
       "type": "workflow",
@@ -6377,7 +5416,7 @@
       ]
     },
     {
-      "r_name": "fia_find_max_peak_in_window_1d",
+      "r_name": "fia_signal_max_peak_in_window",
       "cpp_name": "fia::tools::findMaxPeakInWindow1D",
       "header": "signal.hpp",
       "type": "workflow",
@@ -6447,7 +5486,7 @@
       ]
     },
     {
-      "r_name": "fia_trapezoid_auc",
+      "r_name": "fia_signal_auc",
       "cpp_name": "fia::tools::trapezoidAUC",
       "header": "signal.hpp",
       "type": "workflow",
@@ -6496,7 +5535,7 @@
       ]
     },
     {
-      "r_name": "fia_compute_ranks",
+      "r_name": "fia_signal_ranks",
       "cpp_name": "fia::tools::computeRanks",
       "header": "signal.hpp",
       "type": "workflow",
@@ -6521,7 +5560,7 @@
       ]
     },
     {
-      "r_name": "fia_normalize_min_max",
+      "r_name": "fia_signal_normalize",
       "cpp_name": "fia::tools::normalizeMinMax",
       "header": "signal.hpp",
       "type": "workflow",
@@ -6546,7 +5585,7 @@
       ]
     },
     {
-      "r_name": "fia_med_mad",
+      "r_name": "fia_signal_med_mad",
       "cpp_name": "fia::tools::medMAD",
       "header": "signal.hpp",
       "type": "workflow",
@@ -6586,7 +5625,7 @@
       ]
     },
     {
-      "r_name": "fia_quantile_mean",
+      "r_name": "fia_signal_quantile_mean",
       "cpp_name": "fia::tools::quantileMean",
       "header": "signal.hpp",
       "type": "workflow",
@@ -6627,7 +5666,7 @@
       ]
     },
     {
-      "r_name": "fia_quantile_median",
+      "r_name": "fia_signal_quantile_median",
       "cpp_name": "fia::tools::quantileMedian",
       "header": "signal.hpp",
       "type": "workflow",
@@ -6668,7 +5707,7 @@
       ]
     },
     {
-      "r_name": "fia_weighted_quantile",
+      "r_name": "fia_signal_weighted_quantile",
       "cpp_name": "fia::tools::weightedQuantile",
       "header": "signal.hpp",
       "type": "workflow",
@@ -6709,7 +5748,7 @@
       ]
     },
     {
-      "r_name": "fia_estimate_background_mad",
+      "r_name": "fia_signal_bg_mad",
       "cpp_name": "fia::tools::estimateBackgroundMAD",
       "header": "signal.hpp",
       "type": "workflow",
@@ -6750,7 +5789,7 @@
       ]
     },
     {
-      "r_name": "fia_get_weighted_bg",
+      "r_name": "fia_signal_weighted_bg",
       "cpp_name": "fia::tools::getWeightedBG",
       "header": "signal.hpp",
       "type": "workflow",
@@ -6784,7 +5823,7 @@
       ]
     },
     {
-      "r_name": "fia_weighted_mean_subtraction",
+      "r_name": "fia_signal_baseline_wms",
       "cpp_name": "fia::tools::weightedMeanSubtraction",
       "header": "signal.hpp",
       "type": "workflow",
@@ -6856,7 +5895,7 @@
       ]
     },
     {
-      "r_name": "fia_rolling_mean_1d",
+      "r_name": "fia_signal_roll_mean",
       "cpp_name": "fia::tools::rollingMean1D",
       "header": "signal.hpp",
       "type": "workflow",
@@ -6897,7 +5936,7 @@
       ]
     },
     {
-      "r_name": "fia_rolling_min_1d",
+      "r_name": "fia_signal_roll_min",
       "cpp_name": "fia::tools::rollingMin1D",
       "header": "signal.hpp",
       "type": "workflow",
@@ -6938,7 +5977,7 @@
       ]
     },
     {
-      "r_name": "fia_rolling_max_1d",
+      "r_name": "fia_signal_roll_max",
       "cpp_name": "fia::tools::rollingMax1D",
       "header": "signal.hpp",
       "type": "workflow",
@@ -6979,7 +6018,7 @@
       ]
     },
     {
-      "r_name": "fia_rolling_sd_1d",
+      "r_name": "fia_signal_roll_sd",
       "cpp_name": "fia::tools::rollingSD1D",
       "header": "signal.hpp",
       "type": "workflow",
@@ -7020,7 +6059,7 @@
       ]
     },
     {
-      "r_name": "fia_rolling_rank_1d",
+      "r_name": "fia_signal_roll_rank",
       "cpp_name": "fia::tools::rollingRank1D",
       "header": "signal.hpp",
       "type": "workflow",
@@ -7061,7 +6100,7 @@
       ]
     },
     {
-      "r_name": "fia_derivative_1d",
+      "r_name": "fia_signal_derivative",
       "cpp_name": "fia::tools::derivative1D",
       "header": "signal.hpp",
       "type": "workflow",
@@ -7094,7 +6133,7 @@
       ]
     },
     {
-      "r_name": "fia_auc_diff",
+      "r_name": "fia_signal_auc_diff",
       "cpp_name": "fia::tools::aucDiff",
       "header": "signal.hpp",
       "type": "workflow",
@@ -7135,7 +6174,7 @@
       ]
     },
     {
-      "r_name": "fia_rolling_auc_diff",
+      "r_name": "fia_signal_roll_auc_diff",
       "cpp_name": "fia::tools::rollingAUCDiff",
       "header": "signal.hpp",
       "type": "workflow",
@@ -7168,7 +6207,7 @@
       ]
     },
     {
-      "r_name": "fia_find_peaks_1d",
+      "r_name": "fia_signal_peaks",
       "cpp_name": "fia::tools::findPeaks1D",
       "header": "signal.hpp",
       "type": "workflow",
@@ -7255,7 +6294,7 @@
       ]
     },
     {
-      "r_name": "fia_calculate_peak_aucs",
+      "r_name": "fia_signal_peak_aucs",
       "cpp_name": "fia::tools::calculatePeakAUCs",
       "header": "signal.hpp",
       "type": "workflow",
@@ -7378,7 +6417,7 @@
       ]
     },
     {
-      "r_name": "fia_eval_window_auc",
+      "r_name": "fia_signal_window_auc",
       "cpp_name": "fia::tools::evalWindowAUC",
       "header": "signal.hpp",
       "type": "workflow",
@@ -7520,7 +6559,7 @@
       ]
     },
     {
-      "r_name": "fia_find_peaks_window_auc",
+      "r_name": "fia_signal_peaks_auc",
       "cpp_name": "fia::tools::findPeaksWindowAUC",
       "header": "signal.hpp",
       "type": "workflow",
@@ -7654,7 +6693,7 @@
       ]
     },
     {
-      "r_name": "fia_student_t_quantile",
+      "r_name": "fia_signal_student_t_quantile",
       "cpp_name": "fia::tools::studentTQuantile",
       "header": "signal.hpp",
       "type": "low_level",
@@ -7687,7 +6726,7 @@
       ]
     },
     {
-      "r_name": "fia_grubbs_upper_critical_value",
+      "r_name": "fia_signal_grubbs_critical",
       "cpp_name": "fia::tools::grubbsUpperCriticalValue",
       "header": "signal.hpp",
       "type": "low_level",
@@ -7720,7 +6759,7 @@
       ]
     },
     {
-      "r_name": "fia_detect_upper_outliers_esd",
+      "r_name": "fia_signal_outliers_esd",
       "cpp_name": "fia::tools::detectUpperOutliersESD",
       "header": "signal.hpp",
       "type": "workflow",
@@ -7785,7 +6824,7 @@
       ]
     },
     {
-      "r_name": "fia_find_first_up_crossing",
+      "r_name": "fia_signal_first_up_crossing",
       "cpp_name": "fia::tools::findFirstUpCrossing",
       "header": "signal.hpp",
       "type": "workflow",
@@ -7834,7 +6873,7 @@
       ]
     },
     {
-      "r_name": "fia_find_first_reliable_up_crossing",
+      "r_name": "fia_signal_first_reliable_up_crossing",
       "cpp_name": "fia::tools::findFirstReliableUpCrossing",
       "header": "signal.hpp",
       "type": "workflow",
@@ -7891,7 +6930,7 @@
       ]
     },
     {
-      "r_name": "fia_find_first_down_crossing",
+      "r_name": "fia_signal_first_down_crossing",
       "cpp_name": "fia::tools::findFirstDownCrossing",
       "header": "signal.hpp",
       "type": "workflow",
@@ -9061,7 +8100,7 @@
       ]
     },
     {
-      "r_name": "fia_region_mean",
+      "r_name": "fia_measure_mean",
       "cpp_name": "fia::tools::computeRegionMean",
       "header": "roi.hpp",
       "type": "workflow",
@@ -9070,7 +8109,7 @@
       "return_tag": "num",
       "return_fields": [],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, region<fia_mask|fia_roi|NULL = NULL>",
+      "inputs_sig": "img<fia_image(1ch)>, region<fia_mask|fia_labels|fia_roi|NULL = NULL>",
       "params": [
         "img",
         "region"
@@ -9084,14 +8123,14 @@
         },
         {
           "name": "region",
-          "type": "fia_mask|fia_roi|NULL",
+          "type": "fia_mask|fia_labels|fia_roi|NULL",
           "default": "NULL",
           "required": false
         }
       ]
     },
     {
-      "r_name": "fia_region_sum",
+      "r_name": "fia_measure_sum",
       "cpp_name": "fia::tools::computeRegionSum",
       "header": "roi.hpp",
       "type": "workflow",
@@ -9100,7 +8139,7 @@
       "return_tag": "num",
       "return_fields": [],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, region<fia_mask|fia_roi|NULL = NULL>",
+      "inputs_sig": "img<fia_image(1ch)>, region<fia_mask|fia_labels|fia_roi|NULL = NULL>",
       "params": [
         "img",
         "region"
@@ -9114,14 +8153,14 @@
         },
         {
           "name": "region",
-          "type": "fia_mask|fia_roi|NULL",
+          "type": "fia_mask|fia_labels|fia_roi|NULL",
           "default": "NULL",
           "required": false
         }
       ]
     },
     {
-      "r_name": "fia_region_median",
+      "r_name": "fia_measure_median",
       "cpp_name": "fia::tools::computeRegionMedian",
       "header": "roi.hpp",
       "type": "workflow",
@@ -9130,7 +8169,7 @@
       "return_tag": "num",
       "return_fields": [],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, region<fia_mask|fia_roi|NULL = NULL>",
+      "inputs_sig": "img<fia_image(1ch)>, region<fia_mask|fia_labels|fia_roi|NULL = NULL>",
       "params": [
         "img",
         "region"
@@ -9144,8 +8183,1449 @@
         },
         {
           "name": "region",
-          "type": "fia_mask|fia_roi|NULL",
+          "type": "fia_mask|fia_labels|fia_roi|NULL",
           "default": "NULL",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_erode",
+      "cpp_name": "fia::tools::erodeMask / erodeLabels",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Morphological erosion on a binary fia_mask or per-label fia_labels (preserves input class).",
+      "return_type": "fia_mask|fia_labels",
+      "return_tag": "fia_mask|fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "x<fia_mask|fia_labels>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
+      "params": [
+        "x",
+        "radius",
+        "shape"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "default": "1",
+          "required": false
+        },
+        {
+          "name": "shape",
+          "type": "\"disk\"|\"box\"|\"cross\"",
+          "default": "\"disk\"",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_dilate",
+      "cpp_name": "fia::tools::dilateMask / dilateLabelsShape",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Morphological dilation on fia_mask or non-overlapping Voronoi dilation on fia_labels.",
+      "return_type": "fia_mask|fia_labels",
+      "return_tag": "fia_mask|fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "x<fia_mask|fia_labels>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">, restrict_mask<fia_mask|fia_labels|NULL = NULL>",
+      "params": [
+        "x",
+        "radius",
+        "shape",
+        "restrict_mask"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "default": "1",
+          "required": false
+        },
+        {
+          "name": "shape",
+          "type": "\"disk\"|\"box\"|\"cross\"",
+          "default": "\"disk\"",
+          "required": false
+        },
+        {
+          "name": "restrict_mask",
+          "type": "fia_mask|fia_labels|NULL",
+          "default": "NULL",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_open",
+      "cpp_name": "fia::tools::morphOpenMask / morphOpenLabels",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Morphological opening (erode then dilate) on fia_mask or per-label fia_labels.",
+      "return_type": "fia_mask|fia_labels",
+      "return_tag": "fia_mask|fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "x<fia_mask|fia_labels>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
+      "params": [
+        "x",
+        "radius",
+        "shape"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "default": "1",
+          "required": false
+        },
+        {
+          "name": "shape",
+          "type": "\"disk\"|\"box\"|\"cross\"",
+          "default": "\"disk\"",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_close",
+      "cpp_name": "fia::tools::morphCloseMask / morphCloseLabels",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Morphological closing (dilate then erode) on fia_mask or per-label fia_labels.",
+      "return_type": "fia_mask|fia_labels",
+      "return_tag": "fia_mask|fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "x<fia_mask|fia_labels>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
+      "params": [
+        "x",
+        "radius",
+        "shape"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "default": "1",
+          "required": false
+        },
+        {
+          "name": "shape",
+          "type": "\"disk\"|\"box\"|\"cross\"",
+          "default": "\"disk\"",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_gradient",
+      "cpp_name": "fia::tools::morphGradientMask / morphGradientLabels",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Morphological gradient (boundary ring) on fia_mask or label-ID-preserving fia_labels.",
+      "return_type": "fia_mask|fia_labels",
+      "return_tag": "fia_mask|fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "x<fia_mask|fia_labels>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
+      "params": [
+        "x",
+        "radius",
+        "shape"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "default": "1",
+          "required": false
+        },
+        {
+          "name": "shape",
+          "type": "\"disk\"|\"box\"|\"cross\"",
+          "default": "\"disk\"",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_top_hat",
+      "cpp_name": "fia::tools::topHatMask / topHatLabels",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Morphological top-hat (x - open(x)) on fia_mask or fia_labels.",
+      "return_type": "fia_mask|fia_labels",
+      "return_tag": "fia_mask|fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "x<fia_mask|fia_labels>, radius<int = 3>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
+      "params": [
+        "x",
+        "radius",
+        "shape"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "default": "3",
+          "required": false
+        },
+        {
+          "name": "shape",
+          "type": "\"disk\"|\"box\"|\"cross\"",
+          "default": "\"disk\"",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_black_hat",
+      "cpp_name": "fia::tools::blackHatMask / blackHatLabels",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Morphological black-hat (close(x) - x) on fia_mask or fia_labels.",
+      "return_type": "fia_mask|fia_labels",
+      "return_tag": "fia_mask|fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "x<fia_mask|fia_labels>, radius<int = 3>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
+      "params": [
+        "x",
+        "radius",
+        "shape"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "default": "3",
+          "required": false
+        },
+        {
+          "name": "shape",
+          "type": "\"disk\"|\"box\"|\"cross\"",
+          "default": "\"disk\"",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_fill_holes",
+      "cpp_name": "fia::tools::fillHolesMask / fillHolesLabels",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Fill all enclosed interior holes in a fia_mask or fia_labels (preserving enclosing label IDs).",
+      "return_type": "fia_mask|fia_labels",
+      "return_tag": "fia_mask|fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "x<fia_mask|fia_labels>",
+      "params": [
+        "x"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_clear_border",
+      "cpp_name": "fia::tools::clearBorderMask / clearBorderLabels",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Remove border-touching foreground components or label IDs from a fia_mask or fia_labels.",
+      "return_type": "fia_mask|fia_labels",
+      "return_tag": "fia_mask|fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "x<fia_mask|fia_labels>, eight_connected<lgl = TRUE>",
+      "params": [
+        "x",
+        "eight_connected"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "eight_connected",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_remove_small_objects",
+      "cpp_name": "fia::tools::removeSmallObjectsMask / removeSmallObjectsLabels",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Remove foreground objects or label IDs with pixel area < min_area.",
+      "return_type": "fia_mask|fia_labels",
+      "return_tag": "fia_mask|fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "x<fia_mask|fia_labels>, min_area<int = 20>, eight_connected<lgl = TRUE>",
+      "params": [
+        "x",
+        "min_area",
+        "eight_connected"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "min_area",
+          "type": "int",
+          "default": "20",
+          "required": false
+        },
+        {
+          "name": "eight_connected",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_remove_small_holes",
+      "cpp_name": "fia::tools::removeSmallHolesMask / removeSmallHolesLabels",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Fill enclosed holes with area <= max_hole_area in a fia_mask or fia_labels.",
+      "return_type": "fia_mask|fia_labels",
+      "return_tag": "fia_mask|fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "x<fia_mask|fia_labels>, max_hole_area<int = 20>",
+      "params": [
+        "x",
+        "max_hole_area"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "max_hole_area",
+          "type": "int",
+          "default": "20",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_and",
+      "cpp_name": "fia::tools::maskAnd / labelsAndMask",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise intersection / clipping (a & b) on fia_mask or fia_labels (preserves class of a).",
+      "return_type": "fia_mask|fia_labels",
+      "return_tag": "fia_mask|fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "a<fia_mask|fia_labels>, b<fia_mask|fia_labels>",
+      "params": [
+        "a",
+        "b"
+      ],
+      "params_detailed": [
+        {
+          "name": "a",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "b",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_or",
+      "cpp_name": "fia::tools::maskOr / labelsOrLabels",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise union (a | b) on fia_mask or fia_labels (preserves class of a).",
+      "return_type": "fia_mask|fia_labels",
+      "return_tag": "fia_mask|fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "a<fia_mask|fia_labels>, b<fia_mask|fia_labels>",
+      "params": [
+        "a",
+        "b"
+      ],
+      "params_detailed": [
+        {
+          "name": "a",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "b",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_xor",
+      "cpp_name": "fia::tools::maskXor / labelsXorLabels",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise symmetric difference (a ^ b) on fia_mask or fia_labels.",
+      "return_type": "fia_mask|fia_labels",
+      "return_tag": "fia_mask|fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "a<fia_mask|fia_labels>, b<fia_mask|fia_labels>",
+      "params": [
+        "a",
+        "b"
+      ],
+      "params_detailed": [
+        {
+          "name": "a",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "b",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_subtract",
+      "cpp_name": "fia::tools::maskSubtract / labelsSubtractMask",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise set difference (a & !b) removing b from a (preserves class and label IDs of a).",
+      "return_type": "fia_mask|fia_labels",
+      "return_tag": "fia_mask|fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "a<fia_mask|fia_labels>, b<fia_mask|fia_labels>",
+      "params": [
+        "a",
+        "b"
+      ],
+      "params_detailed": [
+        {
+          "name": "a",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "b",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_not",
+      "cpp_name": "fia::tools::maskNot",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise logical inversion (!x) returning a binary fia_mask.",
+      "return_type": "fia_mask",
+      "return_tag": "fia_mask",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "x<fia_mask|fia_labels>",
+      "params": [
+        "x"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_distance_transform",
+      "cpp_name": "fia::tools::distanceTransformMask / distanceTransformLabels",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Exact 2D Euclidean distance transform of a fia_mask or per-label fia_labels.",
+      "return_type": "fia_image(1ch)",
+      "return_tag": "fia_image(1ch)",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "x<fia_mask|fia_labels>",
+      "params": [
+        "x"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_connected",
+      "cpp_name": "fia::tools::labelConnectedComponents",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Label connected foreground components into sequential integer IDs 1..K (fia_labels).",
+      "return_type": "fia_labels",
+      "return_tag": "fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "x<fia_mask|fia_labels>, eight_connected<lgl = TRUE>, min_area<int = 1>",
+      "params": [
+        "x",
+        "eight_connected",
+        "min_area"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "eight_connected",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false
+        },
+        {
+          "name": "min_area",
+          "type": "int",
+          "default": "1",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_watershed_distance",
+      "cpp_name": "fia::tools::watershedDistanceLabels",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Distance-transform seeded Meyer watershed splitting touching objects into fia_labels.",
+      "return_type": "fia_labels",
+      "return_tag": "fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "x<fia_mask|fia_labels>, min_peak_distance<int = 5>, min_peak_height<num = 2>, eight_connected<lgl = TRUE>",
+      "params": [
+        "x",
+        "min_peak_distance",
+        "min_peak_height",
+        "eight_connected"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "min_peak_distance",
+          "type": "int",
+          "default": "5",
+          "required": false
+        },
+        {
+          "name": "min_peak_height",
+          "type": "num",
+          "default": "2",
+          "required": false
+        },
+        {
+          "name": "eight_connected",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_watershed_seeded",
+      "cpp_name": "fia::tools::watershedSeededLabels",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Marker-seeded Meyer watershed flooding foreground x from seed labels.",
+      "return_type": "fia_labels",
+      "return_tag": "fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "x<fia_mask|fia_labels>, seeds<fia_labels|fia_mask>, elevation<fia_image(1ch)|NULL = NULL>, invert_elevation<lgl = TRUE>, eight_connected<lgl = TRUE>",
+      "params": [
+        "x",
+        "seeds",
+        "elevation",
+        "invert_elevation",
+        "eight_connected"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "seeds",
+          "type": "fia_labels|fia_mask",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "elevation",
+          "type": "fia_image(1ch)|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "invert_elevation",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false
+        },
+        {
+          "name": "eight_connected",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_filter",
+      "cpp_name": "fia::tools::filterLabels",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Retain only selected integer label IDs from a fia_labels map.",
+      "return_type": "fia_labels",
+      "return_tag": "fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_labels",
+      "inputs_sig": "x<fia_labels>, keep_ids<vec<int>>, relabel<lgl = FALSE>",
+      "params": [
+        "x",
+        "keep_ids",
+        "relabel"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "keep_ids",
+          "type": "vec<int>",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "relabel",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_relabel",
+      "cpp_name": "fia::tools::relabelSequential",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Relabel a fia_labels sequentially 1..K (or label connected components of a fia_mask).",
+      "return_type": "fia_labels",
+      "return_tag": "fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_labels|fia_mask",
+      "inputs_sig": "x<fia_labels|fia_mask>",
+      "params": [
+        "x"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_labels|fia_mask",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_to_binary",
+      "cpp_name": "fia::tools::labelsToMask",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Convert a fia_labels (all labels or one label_id) to a binary fia_mask.",
+      "return_type": "fia_mask",
+      "return_tag": "fia_mask",
+      "return_fields": [],
+      "primary_input_type": "fia_labels|fia_mask",
+      "inputs_sig": "x<fia_labels|fia_mask>, label_id<int = 0>",
+      "params": [
+        "x",
+        "label_id"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_labels|fia_mask",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "label_id",
+          "type": "int",
+          "default": "0",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_to_rois",
+      "cpp_name": "fia::tools::labelsToRois",
+      "header": "roi.hpp",
+      "type": "workflow",
+      "doc": "Trace outer vector polygon ROIs from a fia_labels or fia_mask into a fia_roi_set.",
+      "return_type": "fia_roi_set",
+      "return_tag": "fia_roi_set",
+      "return_fields": [],
+      "primary_input_type": "fia_labels|fia_mask",
+      "inputs_sig": "x<fia_labels|fia_mask>, simplify<lgl = TRUE>",
+      "params": [
+        "x",
+        "simplify"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_labels|fia_mask",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "simplify",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_pixels",
+      "cpp_name": "fia::tools::extractMaskPixels / extractMaskedPixels",
+      "header": "roi.hpp",
+      "type": "workflow",
+      "doc": "Extract raw foreground pixel values inside a fia_mask, fia_labels, or fia_roi.",
+      "return_type": "vec<num>",
+      "return_tag": "vec<num>",
+      "return_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, x<fia_mask|fia_labels|fia_roi|fia_roi_set>, label_id<int = 0>",
+      "params": [
+        "img",
+        "x",
+        "label_id"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels|fia_roi|fia_roi_set",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "label_id",
+          "type": "int",
+          "default": "0",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_from_matrix",
+      "cpp_name": "wrap_io::fia_mask_from_matrix",
+      "header": "io",
+      "type": "workflow",
+      "doc": "Create a binary fia_mask from an R numeric/logical matrix (> 0 becomes 1).",
+      "return_type": "fia_mask",
+      "return_tag": "fia_mask",
+      "return_fields": [],
+      "primary_input_type": "matrix<num>",
+      "inputs_sig": "mat<matrix<num>>",
+      "params": [
+        "mat"
+      ],
+      "params_detailed": [
+        {
+          "name": "mat",
+          "type": "matrix<num>",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_labels_from_matrix",
+      "cpp_name": "wrap_io::fia_mask_labels_from_matrix",
+      "header": "io",
+      "type": "workflow",
+      "doc": "Create an integer fia_labels map from an R integer matrix (0 = bg, 1..N = IDs).",
+      "return_type": "fia_labels",
+      "return_tag": "fia_labels",
+      "return_fields": [],
+      "primary_input_type": "matrix<int>",
+      "inputs_sig": "mat<matrix<int>>",
+      "params": [
+        "mat"
+      ],
+      "params_detailed": [
+        {
+          "name": "mat",
+          "type": "matrix<int>",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_add",
+      "cpp_name": "fia::tools::mathAddScalar / mathAddImage",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise image addition (img + b) with a scalar or another fia_image (1ch or RGB).",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>, b<num|fia_image>",
+      "params": [
+        "img",
+        "b"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "b",
+          "type": "num|fia_image",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_subtract",
+      "cpp_name": "fia::tools::mathSubtractScalar / mathSubtractImage",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise image subtraction (img - b) with a scalar or another fia_image.",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>, b<num|fia_image>",
+      "params": [
+        "img",
+        "b"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "b",
+          "type": "num|fia_image",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_multiply",
+      "cpp_name": "fia::tools::mathMultiplyScalar / mathMultiplyImage",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise image multiplication (img * b) with a scalar or another fia_image.",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>, b<num|fia_image>",
+      "params": [
+        "img",
+        "b"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "b",
+          "type": "num|fia_image",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_divide",
+      "cpp_name": "fia::tools::mathDivideScalar / mathDivideImage",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise safe image division (img / b) substituting div_zero where b == 0.",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>, b<num|fia_image>, div_zero<num = 0>",
+      "params": [
+        "img",
+        "b",
+        "div_zero"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "b",
+          "type": "num|fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "div_zero",
+          "type": "num",
+          "default": "0",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_min",
+      "cpp_name": "fia::tools::mathMinScalar / mathMinImage",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise minimum min(img, b) against a scalar or another fia_image.",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>, b<num|fia_image>",
+      "params": [
+        "img",
+        "b"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "b",
+          "type": "num|fia_image",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_max",
+      "cpp_name": "fia::tools::mathMaxScalar / mathMaxImage",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise maximum max(img, b) against a scalar or another fia_image.",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>, b<num|fia_image>",
+      "params": [
+        "img",
+        "b"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "b",
+          "type": "num|fia_image",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_average",
+      "cpp_name": "fia::tools::mathAverageScalar / mathAverageImage",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise average 0.5 * (img + b) with a scalar or another fia_image.",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>, b<num|fia_image>",
+      "params": [
+        "img",
+        "b"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "b",
+          "type": "num|fia_image",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_difference",
+      "cpp_name": "fia::tools::mathDifferenceScalar / mathDifferenceImage",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise absolute difference |img - b| with a scalar or another fia_image.",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>, b<num|fia_image>",
+      "params": [
+        "img",
+        "b"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "b",
+          "type": "num|fia_image",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_clamp",
+      "cpp_name": "fia::tools::mathClamp",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Clamp pixel values of img into [lo, hi].",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>, lo<num>, hi<num>",
+      "params": [
+        "img",
+        "lo",
+        "hi"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "lo",
+          "type": "num",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "hi",
+          "type": "num",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_abs",
+      "cpp_name": "fia::tools::mathAbs",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise absolute value |img|.",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>",
+      "params": [
+        "img"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_gamma",
+      "cpp_name": "fia::tools::mathGamma",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise gamma transform (defaults to [0, 255] for 8-bit, [0, 65535] for 16-bit, or [min, max] for float32).",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>, gamma<num>, min_val<num = NULL>, max_val<num = NULL>",
+      "params": [
+        "img",
+        "gamma",
+        "min_val",
+        "max_val"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "gamma",
+          "type": "num",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "min_val",
+          "type": "num",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "max_val",
+          "type": "num",
+          "default": "NULL",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_exp",
+      "cpp_name": "fia::tools::mathExp",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise exponential exp(img).",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>",
+      "params": [
+        "img"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_log",
+      "cpp_name": "fia::tools::mathLog",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise natural logarithm log(max(img, eps)).",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>, eps<num = 0>",
+      "params": [
+        "img",
+        "eps"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "eps",
+          "type": "num",
+          "default": "0",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_square",
+      "cpp_name": "fia::tools::mathSquare",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise square (img^2).",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>",
+      "params": [
+        "img"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_sqrt",
+      "cpp_name": "fia::tools::mathSqrt",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise square root sqrt(max(img, 0)).",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>",
+      "params": [
+        "img"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_reciprocal",
+      "cpp_name": "fia::tools::mathReciprocal",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise safe reciprocal (1 / img) substituting div_zero where img == 0.",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>, div_zero<num = 0>",
+      "params": [
+        "img",
+        "div_zero"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "div_zero",
+          "type": "num",
+          "default": "0",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_pow",
+      "cpp_name": "fia::tools::mathPow",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise power (img^exponent).",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>, exponent<num>",
+      "params": [
+        "img",
+        "exponent"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "exponent",
+          "type": "num",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_set",
+      "cpp_name": "fia::tools::mathSetScalar / mathSetImage",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Set pixel values everywhere (mask = NULL) or inside/outside a fia_mask, fia_labels, or fia_roi to a scalar or image.",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>, value<num|fia_image>, mask<fia_mask|fia_labels|fia_roi|fia_roi_set|NULL = NULL>, invert<lgl = FALSE>",
+      "params": [
+        "img",
+        "value",
+        "mask",
+        "invert"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "value",
+          "type": "num|fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "mask",
+          "type": "fia_mask|fia_labels|fia_roi|fia_roi_set|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "invert",
+          "type": "lgl",
+          "default": "FALSE",
           "required": false
         }
       ]
@@ -9192,7 +9672,7 @@
       ]
     },
     {
-      "r_name": "fia_adjust_intensity",
+      "r_name": "fia_signal_rescale",
       "cpp_name": "fia::tools::adjustIntensity",
       "header": "color.hpp",
       "type": "workflow",
@@ -11787,7 +12267,7 @@
       ]
     },
     {
-      "r_name": "fia_roi_to_mask",
+      "r_name": "fia_rois_to_mask",
       "cpp_name": "fia::tools::roiToMask",
       "header": "roi.hpp",
       "type": "workflow",
@@ -11796,16 +12276,16 @@
       "return_tag": "fia_mask",
       "return_fields": [],
       "primary_input_type": "fia_roi|fia_roi_set",
-      "inputs_sig": "roi<fia_roi|fia_roi_set>, width<int|fia_image|fia_mask|fia_labels|vec<int>|list = NULL>, height<int = NULL>, dim<fia_image|fia_mask|fia_labels|vec<int>|list = NULL>",
+      "inputs_sig": "rois<fia_roi|fia_roi_set>, width<int|fia_image|fia_mask|fia_labels|vec<int>|list = NULL>, height<int = NULL>, dim<fia_image|fia_mask|fia_labels|vec<int>|list = NULL>",
       "params": [
-        "roi",
+        "rois",
         "width",
         "height",
         "dim"
       ],
       "params_detailed": [
         {
-          "name": "roi",
+          "name": "rois",
           "type": "fia_roi|fia_roi_set",
           "default": null,
           "required": true
@@ -12327,7 +12807,7 @@
       ]
     },
     {
-      "r_name": "fia_compute_laplacian_variance",
+      "r_name": "fia_measure_sharpness",
       "cpp_name": "fia::tools::computeLaplacianVariance",
       "header": "color.hpp",
       "type": "workflow",
@@ -12360,7 +12840,7 @@
       ]
     },
     {
-      "r_name": "fia_compute_saturation_fraction",
+      "r_name": "fia_measure_saturation",
       "cpp_name": "fia::tools::computeSaturationFraction",
       "header": "color.hpp",
       "type": "workflow",
@@ -12957,7 +13437,7 @@
       ]
     },
     {
-      "r_name": "fia_box_filter",
+      "r_name": "fia_filter_box",
       "cpp_name": "fia::tools::boxFilter",
       "header": "filter.hpp",
       "type": "workflow",
@@ -12998,7 +13478,7 @@
       ]
     },
     {
-      "r_name": "fia_stripe_matched_filter",
+      "r_name": "fia_filter_stripe_matched",
       "cpp_name": "fia::tools::stripeMatchedFilter",
       "header": "filter.hpp",
       "type": "workflow",
@@ -13047,7 +13527,7 @@
       ]
     },
     {
-      "r_name": "fia_gaussian_blur_2d",
+      "r_name": "fia_filter_gaussian",
       "cpp_name": "fia::tools::gaussianBlur2D",
       "header": "filter.hpp",
       "type": "workflow",
@@ -13104,7 +13584,7 @@
       ]
     },
     {
-      "r_name": "fia_fast_gaussian_blur_2d",
+      "r_name": "fia_filter_gaussian_fast",
       "cpp_name": "fia::tools::fastGaussianBlur2D",
       "header": "filter.hpp",
       "type": "workflow",
@@ -13145,7 +13625,7 @@
       ]
     },
     {
-      "r_name": "fia_find_local_maxima_2d",
+      "r_name": "fia_filter_local_maxima",
       "cpp_name": "fia::tools::findLocalMaxima2D",
       "header": "filter.hpp",
       "type": "workflow",
@@ -13216,7 +13696,7 @@
       ]
     },
     {
-      "r_name": "fia_compute_otsu_threshold",
+      "r_name": "fia_thresh_otsu_value",
       "cpp_name": "fia::tools::computeOtsuThreshold",
       "header": "filter.hpp",
       "type": "workflow",
@@ -13570,7 +14050,7 @@
       ]
     },
     {
-      "r_name": "fia_detect_dark_ridges_multi_scale",
+      "r_name": "fia_filter_dark_ridges",
       "cpp_name": "fia::tools::detectDarkRidgesMultiScale",
       "header": "filter.hpp",
       "type": "workflow",
@@ -13678,7 +14158,7 @@
       ]
     },
     {
-      "r_name": "fia_compute_gradient_field_2d",
+      "r_name": "fia_filter_gradient",
       "cpp_name": "fia::tools::computeGradientField2D",
       "header": "filter.hpp",
       "type": "low_level",
@@ -14138,7 +14618,7 @@
       ]
     },
     {
-      "r_name": "fia_resample_linear_1d",
+      "r_name": "fia_signal_resample",
       "cpp_name": "fia::tools::resampleLinear1D",
       "header": "geometry.hpp",
       "type": "workflow",
@@ -14171,7 +14651,7 @@
       ]
     },
     {
-      "r_name": "fia_threshold_mask",
+      "r_name": "fia_thresh_fixed",
       "cpp_name": "fia::tools::thresholdMask",
       "header": "morphology.hpp",
       "type": "workflow",
@@ -14212,7 +14692,7 @@
       ]
     },
     {
-      "r_name": "fia_threshold_band_mask",
+      "r_name": "fia_thresh_band",
       "cpp_name": "fia::tools::thresholdBandMask",
       "header": "morphology.hpp",
       "type": "workflow",
@@ -14261,7 +14741,7 @@
       ]
     },
     {
-      "r_name": "fia_threshold_otsu_mask",
+      "r_name": "fia_thresh_otsu",
       "cpp_name": "fia::tools::thresholdOtsuMask",
       "header": "morphology.hpp",
       "type": "workflow",
@@ -14318,7 +14798,7 @@
       ]
     },
     {
-      "r_name": "fia_adaptive_threshold_mask",
+      "r_name": "fia_thresh_adaptive",
       "cpp_name": "fia::tools::adaptiveThresholdMask",
       "header": "morphology.hpp",
       "type": "workflow",
@@ -14375,7 +14855,7 @@
       ]
     },
     {
-      "r_name": "fia_hysteresis_threshold_mask",
+      "r_name": "fia_thresh_hysteresis",
       "cpp_name": "fia::tools::hysteresisThresholdMask",
       "header": "morphology.hpp",
       "type": "workflow",
@@ -14424,969 +14904,7 @@
       ]
     },
     {
-      "r_name": "fia_erode_mask",
-      "cpp_name": "fia::tools::erodeMask",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "mask<fia_mask>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
-      "params": [
-        "mask",
-        "radius",
-        "shape"
-      ],
-      "params_detailed": [
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "radius",
-          "type": "int",
-          "cpp_type": "int",
-          "default": "1",
-          "required": false
-        },
-        {
-          "name": "shape",
-          "type": "\"disk\"|\"box\"|\"cross\"",
-          "cpp_type": "StructElemShape",
-          "default": "\"disk\"",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_dilate_mask",
-      "cpp_name": "fia::tools::dilateMask",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "mask<fia_mask>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
-      "params": [
-        "mask",
-        "radius",
-        "shape"
-      ],
-      "params_detailed": [
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "radius",
-          "type": "int",
-          "cpp_type": "int",
-          "default": "1",
-          "required": false
-        },
-        {
-          "name": "shape",
-          "type": "\"disk\"|\"box\"|\"cross\"",
-          "cpp_type": "StructElemShape",
-          "default": "\"disk\"",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_morph_open_mask",
-      "cpp_name": "fia::tools::morphOpenMask",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "mask<fia_mask>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
-      "params": [
-        "mask",
-        "radius",
-        "shape"
-      ],
-      "params_detailed": [
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "radius",
-          "type": "int",
-          "cpp_type": "int",
-          "default": "1",
-          "required": false
-        },
-        {
-          "name": "shape",
-          "type": "\"disk\"|\"box\"|\"cross\"",
-          "cpp_type": "StructElemShape",
-          "default": "\"disk\"",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_morph_close_mask",
-      "cpp_name": "fia::tools::morphCloseMask",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "mask<fia_mask>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
-      "params": [
-        "mask",
-        "radius",
-        "shape"
-      ],
-      "params_detailed": [
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "radius",
-          "type": "int",
-          "cpp_type": "int",
-          "default": "1",
-          "required": false
-        },
-        {
-          "name": "shape",
-          "type": "\"disk\"|\"box\"|\"cross\"",
-          "cpp_type": "StructElemShape",
-          "default": "\"disk\"",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_morph_gradient_mask",
-      "cpp_name": "fia::tools::morphGradientMask",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "mask<fia_mask>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
-      "params": [
-        "mask",
-        "radius",
-        "shape"
-      ],
-      "params_detailed": [
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "radius",
-          "type": "int",
-          "cpp_type": "int",
-          "default": "1",
-          "required": false
-        },
-        {
-          "name": "shape",
-          "type": "\"disk\"|\"box\"|\"cross\"",
-          "cpp_type": "StructElemShape",
-          "default": "\"disk\"",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_top_hat_mask",
-      "cpp_name": "fia::tools::topHatMask",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "mask<fia_mask>, radius<int = 3>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
-      "params": [
-        "mask",
-        "radius",
-        "shape"
-      ],
-      "params_detailed": [
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "radius",
-          "type": "int",
-          "cpp_type": "int",
-          "default": "3",
-          "required": false
-        },
-        {
-          "name": "shape",
-          "type": "\"disk\"|\"box\"|\"cross\"",
-          "cpp_type": "StructElemShape",
-          "default": "\"disk\"",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_black_hat_mask",
-      "cpp_name": "fia::tools::blackHatMask",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "mask<fia_mask>, radius<int = 3>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
-      "params": [
-        "mask",
-        "radius",
-        "shape"
-      ],
-      "params_detailed": [
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "radius",
-          "type": "int",
-          "cpp_type": "int",
-          "default": "3",
-          "required": false
-        },
-        {
-          "name": "shape",
-          "type": "\"disk\"|\"box\"|\"cross\"",
-          "cpp_type": "StructElemShape",
-          "default": "\"disk\"",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_fill_holes_mask",
-      "cpp_name": "fia::tools::fillHolesMask",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "mask<fia_mask>",
-      "params": [
-        "mask"
-      ],
-      "params_detailed": [
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        }
-      ]
-    },
-    {
-      "r_name": "fia_clear_border_mask",
-      "cpp_name": "fia::tools::clearBorderMask",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "mask<fia_mask>, eight_connected<lgl = TRUE>",
-      "params": [
-        "mask",
-        "eight_connected"
-      ],
-      "params_detailed": [
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "eight_connected",
-          "type": "lgl",
-          "cpp_type": "bool",
-          "default": "TRUE",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_remove_small_objects_mask",
-      "cpp_name": "fia::tools::removeSmallObjectsMask",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "mask<fia_mask>, min_area<int = 20>, eight_connected<lgl = TRUE>",
-      "params": [
-        "mask",
-        "min_area",
-        "eight_connected"
-      ],
-      "params_detailed": [
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "min_area",
-          "type": "int",
-          "cpp_type": "int",
-          "default": "20",
-          "required": false
-        },
-        {
-          "name": "eight_connected",
-          "type": "lgl",
-          "cpp_type": "bool",
-          "default": "TRUE",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_remove_small_holes_mask",
-      "cpp_name": "fia::tools::removeSmallHolesMask",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "mask<fia_mask>, max_hole_area<int = 20>",
-      "params": [
-        "mask",
-        "max_hole_area"
-      ],
-      "params_detailed": [
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "max_hole_area",
-          "type": "int",
-          "cpp_type": "int",
-          "default": "20",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_mask_and",
-      "cpp_name": "fia::tools::maskAnd",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "a<fia_mask>, b<fia_mask>",
-      "params": [
-        "a",
-        "b"
-      ],
-      "params_detailed": [
-        {
-          "name": "a",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "b",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        }
-      ]
-    },
-    {
-      "r_name": "fia_mask_or",
-      "cpp_name": "fia::tools::maskOr",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "a<fia_mask>, b<fia_mask>",
-      "params": [
-        "a",
-        "b"
-      ],
-      "params_detailed": [
-        {
-          "name": "a",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "b",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        }
-      ]
-    },
-    {
-      "r_name": "fia_mask_xor",
-      "cpp_name": "fia::tools::maskXor",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "a<fia_mask>, b<fia_mask>",
-      "params": [
-        "a",
-        "b"
-      ],
-      "params_detailed": [
-        {
-          "name": "a",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "b",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        }
-      ]
-    },
-    {
-      "r_name": "fia_mask_not",
-      "cpp_name": "fia::tools::maskNot",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "mask<fia_mask>",
-      "params": [
-        "mask"
-      ],
-      "params_detailed": [
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        }
-      ]
-    },
-    {
-      "r_name": "fia_distance_transform_mask",
-      "cpp_name": "fia::tools::distanceTransformMask",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "Exact O(W * H) 2D Euclidean distance to nearest background pixel (Felzenszwalb-Huttenlocher).",
-      "return_type": "ImageF32",
-      "return_tag": "fia_image(1ch)",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "mask<fia_mask>",
-      "params": [
-        "mask"
-      ],
-      "params_detailed": [
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        }
-      ]
-    },
-    {
-      "r_name": "fia_watershed_distance_labels",
-      "cpp_name": "fia::tools::watershedDistanceLabels",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "Distance-transform seeded Meyer watershed to split touching foreground objects.",
-      "return_type": "LabelImageI32",
-      "return_tag": "fia_labels",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "mask<fia_mask>, min_peak_distance<int = 5>, min_peak_height<num = 2.0>, eight_connected<lgl = TRUE>",
-      "params": [
-        "mask",
-        "min_peak_distance",
-        "min_peak_height",
-        "eight_connected"
-      ],
-      "params_detailed": [
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "min_peak_distance",
-          "type": "int",
-          "cpp_type": "int",
-          "default": "5",
-          "required": false
-        },
-        {
-          "name": "min_peak_height",
-          "type": "num",
-          "cpp_type": "float",
-          "default": "2.0",
-          "required": false
-        },
-        {
-          "name": "eight_connected",
-          "type": "lgl",
-          "cpp_type": "bool",
-          "default": "TRUE",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_watershed_seeded_labels",
-      "cpp_name": "fia::tools::watershedSeededLabels",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "General marker-seeded watershed within `mask` using optional `elevation` (higher = flooded earlier when invert_elevation=true, e.g. distance transform; lower = flooded earlier when false).",
-      "return_type": "LabelImageI32",
-      "return_tag": "fia_labels",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "mask<fia_mask>, seeds<fia_labels>, elevation<fia_image(1ch) = NULL>, invert_elevation<lgl = TRUE>, eight_connected<lgl = TRUE>",
-      "params": [
-        "mask",
-        "seeds",
-        "elevation",
-        "invert_elevation",
-        "eight_connected"
-      ],
-      "params_detailed": [
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "seeds",
-          "type": "fia_labels",
-          "cpp_type": "const LabelImageI32&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "elevation",
-          "type": "fia_image(1ch)",
-          "cpp_type": "const ImageF32*",
-          "default": "NULL",
-          "required": false
-        },
-        {
-          "name": "invert_elevation",
-          "type": "lgl",
-          "cpp_type": "bool",
-          "default": "TRUE",
-          "required": false
-        },
-        {
-          "name": "eight_connected",
-          "type": "lgl",
-          "cpp_type": "bool",
-          "default": "TRUE",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_label_connected_components",
-      "cpp_name": "fia::tools::labelConnectedComponents",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "LabelImageI32",
-      "return_tag": "fia_labels",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_mask",
-      "inputs_sig": "mask<fia_mask>, eight_connected<lgl = TRUE>, min_area<int = 1>",
-      "params": [
-        "mask",
-        "eight_connected",
-        "min_area"
-      ],
-      "params_detailed": [
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "eight_connected",
-          "type": "lgl",
-          "cpp_type": "bool",
-          "default": "TRUE",
-          "required": false
-        },
-        {
-          "name": "min_area",
-          "type": "int",
-          "cpp_type": "int",
-          "default": "1",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_filter_labels",
-      "cpp_name": "fia::tools::filterLabels",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "LabelImageI32",
-      "return_tag": "fia_labels",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_labels",
-      "inputs_sig": "labels<fia_labels>, keep_ids<vec<int>>, relabel<lgl = FALSE>",
-      "params": [
-        "labels",
-        "keep_ids",
-        "relabel"
-      ],
-      "params_detailed": [
-        {
-          "name": "labels",
-          "type": "fia_labels",
-          "cpp_type": "const LabelImageI32&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "keep_ids",
-          "type": "vec<int>",
-          "cpp_type": "const std::vector<int>&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "relabel",
-          "type": "lgl",
-          "cpp_type": "bool",
-          "default": "FALSE",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_relabel_sequential",
-      "cpp_name": "fia::tools::relabelSequential",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "",
-      "return_type": "LabelImageI32",
-      "return_tag": "fia_labels",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_labels",
-      "inputs_sig": "labels<fia_labels>",
-      "params": [
-        "labels"
-      ],
-      "params_detailed": [
-        {
-          "name": "labels",
-          "type": "fia_labels",
-          "cpp_type": "const LabelImageI32&",
-          "default": null,
-          "required": true
-        }
-      ]
-    },
-    {
-      "r_name": "fia_dilate_labels",
-      "cpp_name": "fia::tools::dilateLabels",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "Voronoi-style non-overlapping dilation of label IDs up to Euclidean `radius` pixels.",
-      "return_type": "LabelImageI32",
-      "return_tag": "fia_labels",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_labels",
-      "inputs_sig": "labels<fia_labels>, radius<int = 1>, restrict_mask<fia_mask = NULL>",
-      "params": [
-        "labels",
-        "radius",
-        "restrict_mask"
-      ],
-      "params_detailed": [
-        {
-          "name": "labels",
-          "type": "fia_labels",
-          "cpp_type": "const LabelImageI32&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "radius",
-          "type": "int",
-          "cpp_type": "int",
-          "default": "1",
-          "required": false
-        },
-        {
-          "name": "restrict_mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8*",
-          "default": "NULL",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_labels_to_mask",
-      "cpp_name": "fia::tools::labelsToMask",
-      "header": "morphology.hpp",
-      "type": "workflow",
-      "doc": "Convert a LabelImageI32 to a MaskU8 (label_id <= 0 selects all foreground labels > 0).",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_labels",
-      "inputs_sig": "labels<fia_labels>, label_id<int = 0>",
-      "params": [
-        "labels",
-        "label_id"
-      ],
-      "params_detailed": [
-        {
-          "name": "labels",
-          "type": "fia_labels",
-          "cpp_type": "const LabelImageI32&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "label_id",
-          "type": "int",
-          "cpp_type": "int",
-          "default": "0",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_labels_to_rois",
-      "cpp_name": "fia::tools::labelsToRois",
-      "header": "roi.hpp",
-      "type": "workflow",
-      "doc": "Trace outer boundary contours of each label ID in `labels` as Polygon ROIs.",
-      "return_type": "std::vector<Roi>",
-      "return_tag": "fia_roi_set",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_labels",
-      "inputs_sig": "labels<fia_labels>, simplify<lgl = TRUE>",
-      "params": [
-        "labels",
-        "simplify"
-      ],
-      "params_detailed": [
-        {
-          "name": "labels",
-          "type": "fia_labels",
-          "cpp_type": "const LabelImageI32&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "simplify",
-          "type": "lgl",
-          "cpp_type": "bool",
-          "default": "TRUE",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_extract_masked_pixels",
-      "cpp_name": "fia::tools::extractMaskedPixels",
-      "header": "roi.hpp",
-      "type": "workflow",
-      "doc": "Extract raw float32 pixel values inside `label_id` (or all foreground labels > 0 when label_id <= 0).",
-      "return_type": "std::vector<float>",
-      "return_tag": "vec<num>",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, labels<fia_labels>, label_id<int = 0>",
-      "params": [
-        "img",
-        "labels",
-        "label_id"
-      ],
-      "params_detailed": [
-        {
-          "name": "img",
-          "type": "fia_image(1ch)",
-          "cpp_type": "const ImageF32&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "labels",
-          "type": "fia_labels",
-          "cpp_type": "const LabelImageI32&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "label_id",
-          "type": "int",
-          "cpp_type": "int",
-          "default": "0",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_extract_mask_pixels",
-      "cpp_name": "fia::tools::extractMaskPixels",
-      "header": "roi.hpp",
-      "type": "workflow",
-      "doc": "Extract raw float32 pixel values where mask == 1.",
-      "return_type": "std::vector<float>",
-      "return_tag": "vec<num>",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, mask<fia_mask>",
-      "params": [
-        "img",
-        "mask"
-      ],
-      "params_detailed": [
-        {
-          "name": "img",
-          "type": "fia_image(1ch)",
-          "cpp_type": "const ImageF32&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "mask",
-          "type": "fia_mask",
-          "cpp_type": "const MaskU8&",
-          "default": null,
-          "required": true
-        }
-      ]
-    },
-    {
-      "r_name": "fia_extract_line_profile",
+      "r_name": "fia_signal_profile",
       "cpp_name": "fia::tools::extractLineProfile",
       "header": "signal.hpp",
       "type": "workflow",
@@ -15489,7 +15007,7 @@
       ]
     },
     {
-      "r_name": "fia_roll_gaussian_1d",
+      "r_name": "fia_signal_roll_gaussian",
       "cpp_name": "fia::tools::rollGaussian1D",
       "header": "signal.hpp",
       "type": "workflow",
@@ -15522,7 +15040,7 @@
       ]
     },
     {
-      "r_name": "fia_rolling_median_1d",
+      "r_name": "fia_signal_roll_median",
       "cpp_name": "fia::tools::rollingMedian1D",
       "header": "signal.hpp",
       "type": "workflow",
@@ -15555,7 +15073,7 @@
       ]
     },
     {
-      "r_name": "fia_suppress_noise",
+      "r_name": "fia_signal_suppress_noise",
       "cpp_name": "fia::tools::suppressNoise",
       "header": "signal.hpp",
       "type": "workflow",
@@ -15604,7 +15122,7 @@
       ]
     },
     {
-      "r_name": "fia_suppress_noise2",
+      "r_name": "fia_signal_suppress_noise2",
       "cpp_name": "fia::tools::suppressNoise2",
       "header": "signal.hpp",
       "type": "workflow",
@@ -15653,7 +15171,7 @@
       ]
     },
     {
-      "r_name": "fia_baseline_als",
+      "r_name": "fia_signal_baseline_als",
       "cpp_name": "fia::tools::baselineALS",
       "header": "signal.hpp",
       "type": "workflow",
@@ -15755,7 +15273,7 @@
       ]
     },
     {
-      "r_name": "fia_refine_peak_parabolic_1d",
+      "r_name": "fia_signal_refine_peak",
       "cpp_name": "fia::tools::refinePeakParabolic1D",
       "header": "signal.hpp",
       "type": "workflow",
@@ -15817,7 +15335,7 @@
       ]
     },
     {
-      "r_name": "fia_find_max_peak_in_window_1d",
+      "r_name": "fia_signal_max_peak_in_window",
       "cpp_name": "fia::tools::findMaxPeakInWindow1D",
       "header": "signal.hpp",
       "type": "workflow",
@@ -15887,7 +15405,7 @@
       ]
     },
     {
-      "r_name": "fia_trapezoid_auc",
+      "r_name": "fia_signal_auc",
       "cpp_name": "fia::tools::trapezoidAUC",
       "header": "signal.hpp",
       "type": "workflow",
@@ -15936,7 +15454,7 @@
       ]
     },
     {
-      "r_name": "fia_compute_ranks",
+      "r_name": "fia_signal_ranks",
       "cpp_name": "fia::tools::computeRanks",
       "header": "signal.hpp",
       "type": "workflow",
@@ -15961,7 +15479,7 @@
       ]
     },
     {
-      "r_name": "fia_normalize_min_max",
+      "r_name": "fia_signal_normalize",
       "cpp_name": "fia::tools::normalizeMinMax",
       "header": "signal.hpp",
       "type": "workflow",
@@ -15986,7 +15504,7 @@
       ]
     },
     {
-      "r_name": "fia_med_mad",
+      "r_name": "fia_signal_med_mad",
       "cpp_name": "fia::tools::medMAD",
       "header": "signal.hpp",
       "type": "workflow",
@@ -16026,7 +15544,7 @@
       ]
     },
     {
-      "r_name": "fia_quantile_mean",
+      "r_name": "fia_signal_quantile_mean",
       "cpp_name": "fia::tools::quantileMean",
       "header": "signal.hpp",
       "type": "workflow",
@@ -16067,7 +15585,7 @@
       ]
     },
     {
-      "r_name": "fia_quantile_median",
+      "r_name": "fia_signal_quantile_median",
       "cpp_name": "fia::tools::quantileMedian",
       "header": "signal.hpp",
       "type": "workflow",
@@ -16108,7 +15626,7 @@
       ]
     },
     {
-      "r_name": "fia_weighted_quantile",
+      "r_name": "fia_signal_weighted_quantile",
       "cpp_name": "fia::tools::weightedQuantile",
       "header": "signal.hpp",
       "type": "workflow",
@@ -16149,7 +15667,7 @@
       ]
     },
     {
-      "r_name": "fia_estimate_background_mad",
+      "r_name": "fia_signal_bg_mad",
       "cpp_name": "fia::tools::estimateBackgroundMAD",
       "header": "signal.hpp",
       "type": "workflow",
@@ -16190,7 +15708,7 @@
       ]
     },
     {
-      "r_name": "fia_get_weighted_bg",
+      "r_name": "fia_signal_weighted_bg",
       "cpp_name": "fia::tools::getWeightedBG",
       "header": "signal.hpp",
       "type": "workflow",
@@ -16224,7 +15742,7 @@
       ]
     },
     {
-      "r_name": "fia_weighted_mean_subtraction",
+      "r_name": "fia_signal_baseline_wms",
       "cpp_name": "fia::tools::weightedMeanSubtraction",
       "header": "signal.hpp",
       "type": "workflow",
@@ -16296,7 +15814,7 @@
       ]
     },
     {
-      "r_name": "fia_rolling_mean_1d",
+      "r_name": "fia_signal_roll_mean",
       "cpp_name": "fia::tools::rollingMean1D",
       "header": "signal.hpp",
       "type": "workflow",
@@ -16337,7 +15855,7 @@
       ]
     },
     {
-      "r_name": "fia_rolling_min_1d",
+      "r_name": "fia_signal_roll_min",
       "cpp_name": "fia::tools::rollingMin1D",
       "header": "signal.hpp",
       "type": "workflow",
@@ -16378,7 +15896,7 @@
       ]
     },
     {
-      "r_name": "fia_rolling_max_1d",
+      "r_name": "fia_signal_roll_max",
       "cpp_name": "fia::tools::rollingMax1D",
       "header": "signal.hpp",
       "type": "workflow",
@@ -16419,7 +15937,7 @@
       ]
     },
     {
-      "r_name": "fia_rolling_sd_1d",
+      "r_name": "fia_signal_roll_sd",
       "cpp_name": "fia::tools::rollingSD1D",
       "header": "signal.hpp",
       "type": "workflow",
@@ -16460,7 +15978,7 @@
       ]
     },
     {
-      "r_name": "fia_rolling_rank_1d",
+      "r_name": "fia_signal_roll_rank",
       "cpp_name": "fia::tools::rollingRank1D",
       "header": "signal.hpp",
       "type": "workflow",
@@ -16501,7 +16019,7 @@
       ]
     },
     {
-      "r_name": "fia_derivative_1d",
+      "r_name": "fia_signal_derivative",
       "cpp_name": "fia::tools::derivative1D",
       "header": "signal.hpp",
       "type": "workflow",
@@ -16534,7 +16052,7 @@
       ]
     },
     {
-      "r_name": "fia_auc_diff",
+      "r_name": "fia_signal_auc_diff",
       "cpp_name": "fia::tools::aucDiff",
       "header": "signal.hpp",
       "type": "workflow",
@@ -16575,7 +16093,7 @@
       ]
     },
     {
-      "r_name": "fia_rolling_auc_diff",
+      "r_name": "fia_signal_roll_auc_diff",
       "cpp_name": "fia::tools::rollingAUCDiff",
       "header": "signal.hpp",
       "type": "workflow",
@@ -16608,7 +16126,7 @@
       ]
     },
     {
-      "r_name": "fia_find_peaks_1d",
+      "r_name": "fia_signal_peaks",
       "cpp_name": "fia::tools::findPeaks1D",
       "header": "signal.hpp",
       "type": "workflow",
@@ -16695,7 +16213,7 @@
       ]
     },
     {
-      "r_name": "fia_calculate_peak_aucs",
+      "r_name": "fia_signal_peak_aucs",
       "cpp_name": "fia::tools::calculatePeakAUCs",
       "header": "signal.hpp",
       "type": "workflow",
@@ -16818,7 +16336,7 @@
       ]
     },
     {
-      "r_name": "fia_eval_window_auc",
+      "r_name": "fia_signal_window_auc",
       "cpp_name": "fia::tools::evalWindowAUC",
       "header": "signal.hpp",
       "type": "workflow",
@@ -16960,7 +16478,7 @@
       ]
     },
     {
-      "r_name": "fia_find_peaks_window_auc",
+      "r_name": "fia_signal_peaks_auc",
       "cpp_name": "fia::tools::findPeaksWindowAUC",
       "header": "signal.hpp",
       "type": "workflow",
@@ -17094,7 +16612,7 @@
       ]
     },
     {
-      "r_name": "fia_student_t_quantile",
+      "r_name": "fia_signal_student_t_quantile",
       "cpp_name": "fia::tools::studentTQuantile",
       "header": "signal.hpp",
       "type": "low_level",
@@ -17127,7 +16645,7 @@
       ]
     },
     {
-      "r_name": "fia_grubbs_upper_critical_value",
+      "r_name": "fia_signal_grubbs_critical",
       "cpp_name": "fia::tools::grubbsUpperCriticalValue",
       "header": "signal.hpp",
       "type": "low_level",
@@ -17160,7 +16678,7 @@
       ]
     },
     {
-      "r_name": "fia_detect_upper_outliers_esd",
+      "r_name": "fia_signal_outliers_esd",
       "cpp_name": "fia::tools::detectUpperOutliersESD",
       "header": "signal.hpp",
       "type": "workflow",
@@ -17225,7 +16743,7 @@
       ]
     },
     {
-      "r_name": "fia_find_first_up_crossing",
+      "r_name": "fia_signal_first_up_crossing",
       "cpp_name": "fia::tools::findFirstUpCrossing",
       "header": "signal.hpp",
       "type": "workflow",
@@ -17274,7 +16792,7 @@
       ]
     },
     {
-      "r_name": "fia_find_first_reliable_up_crossing",
+      "r_name": "fia_signal_first_reliable_up_crossing",
       "cpp_name": "fia::tools::findFirstReliableUpCrossing",
       "header": "signal.hpp",
       "type": "workflow",
@@ -17331,7 +16849,7 @@
       ]
     },
     {
-      "r_name": "fia_find_first_down_crossing",
+      "r_name": "fia_signal_first_down_crossing",
       "cpp_name": "fia::tools::findFirstDownCrossing",
       "header": "signal.hpp",
       "type": "workflow",
@@ -18499,7 +18017,7 @@
       ]
     },
     {
-      "r_name": "fia_region_mean",
+      "r_name": "fia_measure_mean",
       "cpp_name": "fia::tools::computeRegionMean",
       "header": "roi.hpp",
       "type": "workflow",
@@ -18508,7 +18026,7 @@
       "return_tag": "num",
       "return_fields": [],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, region<fia_mask|fia_roi|NULL = NULL>",
+      "inputs_sig": "img<fia_image(1ch)>, region<fia_mask|fia_labels|fia_roi|NULL = NULL>",
       "params": [
         "img",
         "region"
@@ -18522,14 +18040,14 @@
         },
         {
           "name": "region",
-          "type": "fia_mask|fia_roi|NULL",
+          "type": "fia_mask|fia_labels|fia_roi|NULL",
           "default": "NULL",
           "required": false
         }
       ]
     },
     {
-      "r_name": "fia_region_sum",
+      "r_name": "fia_measure_sum",
       "cpp_name": "fia::tools::computeRegionSum",
       "header": "roi.hpp",
       "type": "workflow",
@@ -18538,7 +18056,7 @@
       "return_tag": "num",
       "return_fields": [],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, region<fia_mask|fia_roi|NULL = NULL>",
+      "inputs_sig": "img<fia_image(1ch)>, region<fia_mask|fia_labels|fia_roi|NULL = NULL>",
       "params": [
         "img",
         "region"
@@ -18552,14 +18070,14 @@
         },
         {
           "name": "region",
-          "type": "fia_mask|fia_roi|NULL",
+          "type": "fia_mask|fia_labels|fia_roi|NULL",
           "default": "NULL",
           "required": false
         }
       ]
     },
     {
-      "r_name": "fia_region_median",
+      "r_name": "fia_measure_median",
       "cpp_name": "fia::tools::computeRegionMedian",
       "header": "roi.hpp",
       "type": "workflow",
@@ -18568,7 +18086,7 @@
       "return_tag": "num",
       "return_fields": [],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, region<fia_mask|fia_roi|NULL = NULL>",
+      "inputs_sig": "img<fia_image(1ch)>, region<fia_mask|fia_labels|fia_roi|NULL = NULL>",
       "params": [
         "img",
         "region"
@@ -18582,8 +18100,1449 @@
         },
         {
           "name": "region",
-          "type": "fia_mask|fia_roi|NULL",
+          "type": "fia_mask|fia_labels|fia_roi|NULL",
           "default": "NULL",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_erode",
+      "cpp_name": "fia::tools::erodeMask / erodeLabels",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Morphological erosion on a binary fia_mask or per-label fia_labels (preserves input class).",
+      "return_type": "fia_mask|fia_labels",
+      "return_tag": "fia_mask|fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "x<fia_mask|fia_labels>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
+      "params": [
+        "x",
+        "radius",
+        "shape"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "default": "1",
+          "required": false
+        },
+        {
+          "name": "shape",
+          "type": "\"disk\"|\"box\"|\"cross\"",
+          "default": "\"disk\"",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_dilate",
+      "cpp_name": "fia::tools::dilateMask / dilateLabelsShape",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Morphological dilation on fia_mask or non-overlapping Voronoi dilation on fia_labels.",
+      "return_type": "fia_mask|fia_labels",
+      "return_tag": "fia_mask|fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "x<fia_mask|fia_labels>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">, restrict_mask<fia_mask|fia_labels|NULL = NULL>",
+      "params": [
+        "x",
+        "radius",
+        "shape",
+        "restrict_mask"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "default": "1",
+          "required": false
+        },
+        {
+          "name": "shape",
+          "type": "\"disk\"|\"box\"|\"cross\"",
+          "default": "\"disk\"",
+          "required": false
+        },
+        {
+          "name": "restrict_mask",
+          "type": "fia_mask|fia_labels|NULL",
+          "default": "NULL",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_open",
+      "cpp_name": "fia::tools::morphOpenMask / morphOpenLabels",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Morphological opening (erode then dilate) on fia_mask or per-label fia_labels.",
+      "return_type": "fia_mask|fia_labels",
+      "return_tag": "fia_mask|fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "x<fia_mask|fia_labels>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
+      "params": [
+        "x",
+        "radius",
+        "shape"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "default": "1",
+          "required": false
+        },
+        {
+          "name": "shape",
+          "type": "\"disk\"|\"box\"|\"cross\"",
+          "default": "\"disk\"",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_close",
+      "cpp_name": "fia::tools::morphCloseMask / morphCloseLabels",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Morphological closing (dilate then erode) on fia_mask or per-label fia_labels.",
+      "return_type": "fia_mask|fia_labels",
+      "return_tag": "fia_mask|fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "x<fia_mask|fia_labels>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
+      "params": [
+        "x",
+        "radius",
+        "shape"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "default": "1",
+          "required": false
+        },
+        {
+          "name": "shape",
+          "type": "\"disk\"|\"box\"|\"cross\"",
+          "default": "\"disk\"",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_gradient",
+      "cpp_name": "fia::tools::morphGradientMask / morphGradientLabels",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Morphological gradient (boundary ring) on fia_mask or label-ID-preserving fia_labels.",
+      "return_type": "fia_mask|fia_labels",
+      "return_tag": "fia_mask|fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "x<fia_mask|fia_labels>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
+      "params": [
+        "x",
+        "radius",
+        "shape"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "default": "1",
+          "required": false
+        },
+        {
+          "name": "shape",
+          "type": "\"disk\"|\"box\"|\"cross\"",
+          "default": "\"disk\"",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_top_hat",
+      "cpp_name": "fia::tools::topHatMask / topHatLabels",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Morphological top-hat (x - open(x)) on fia_mask or fia_labels.",
+      "return_type": "fia_mask|fia_labels",
+      "return_tag": "fia_mask|fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "x<fia_mask|fia_labels>, radius<int = 3>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
+      "params": [
+        "x",
+        "radius",
+        "shape"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "default": "3",
+          "required": false
+        },
+        {
+          "name": "shape",
+          "type": "\"disk\"|\"box\"|\"cross\"",
+          "default": "\"disk\"",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_black_hat",
+      "cpp_name": "fia::tools::blackHatMask / blackHatLabels",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Morphological black-hat (close(x) - x) on fia_mask or fia_labels.",
+      "return_type": "fia_mask|fia_labels",
+      "return_tag": "fia_mask|fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "x<fia_mask|fia_labels>, radius<int = 3>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
+      "params": [
+        "x",
+        "radius",
+        "shape"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "default": "3",
+          "required": false
+        },
+        {
+          "name": "shape",
+          "type": "\"disk\"|\"box\"|\"cross\"",
+          "default": "\"disk\"",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_fill_holes",
+      "cpp_name": "fia::tools::fillHolesMask / fillHolesLabels",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Fill all enclosed interior holes in a fia_mask or fia_labels (preserving enclosing label IDs).",
+      "return_type": "fia_mask|fia_labels",
+      "return_tag": "fia_mask|fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "x<fia_mask|fia_labels>",
+      "params": [
+        "x"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_clear_border",
+      "cpp_name": "fia::tools::clearBorderMask / clearBorderLabels",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Remove border-touching foreground components or label IDs from a fia_mask or fia_labels.",
+      "return_type": "fia_mask|fia_labels",
+      "return_tag": "fia_mask|fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "x<fia_mask|fia_labels>, eight_connected<lgl = TRUE>",
+      "params": [
+        "x",
+        "eight_connected"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "eight_connected",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_remove_small_objects",
+      "cpp_name": "fia::tools::removeSmallObjectsMask / removeSmallObjectsLabels",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Remove foreground objects or label IDs with pixel area < min_area.",
+      "return_type": "fia_mask|fia_labels",
+      "return_tag": "fia_mask|fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "x<fia_mask|fia_labels>, min_area<int = 20>, eight_connected<lgl = TRUE>",
+      "params": [
+        "x",
+        "min_area",
+        "eight_connected"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "min_area",
+          "type": "int",
+          "default": "20",
+          "required": false
+        },
+        {
+          "name": "eight_connected",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_remove_small_holes",
+      "cpp_name": "fia::tools::removeSmallHolesMask / removeSmallHolesLabels",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Fill enclosed holes with area <= max_hole_area in a fia_mask or fia_labels.",
+      "return_type": "fia_mask|fia_labels",
+      "return_tag": "fia_mask|fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "x<fia_mask|fia_labels>, max_hole_area<int = 20>",
+      "params": [
+        "x",
+        "max_hole_area"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "max_hole_area",
+          "type": "int",
+          "default": "20",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_and",
+      "cpp_name": "fia::tools::maskAnd / labelsAndMask",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise intersection / clipping (a & b) on fia_mask or fia_labels (preserves class of a).",
+      "return_type": "fia_mask|fia_labels",
+      "return_tag": "fia_mask|fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "a<fia_mask|fia_labels>, b<fia_mask|fia_labels>",
+      "params": [
+        "a",
+        "b"
+      ],
+      "params_detailed": [
+        {
+          "name": "a",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "b",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_or",
+      "cpp_name": "fia::tools::maskOr / labelsOrLabels",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise union (a | b) on fia_mask or fia_labels (preserves class of a).",
+      "return_type": "fia_mask|fia_labels",
+      "return_tag": "fia_mask|fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "a<fia_mask|fia_labels>, b<fia_mask|fia_labels>",
+      "params": [
+        "a",
+        "b"
+      ],
+      "params_detailed": [
+        {
+          "name": "a",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "b",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_xor",
+      "cpp_name": "fia::tools::maskXor / labelsXorLabels",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise symmetric difference (a ^ b) on fia_mask or fia_labels.",
+      "return_type": "fia_mask|fia_labels",
+      "return_tag": "fia_mask|fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "a<fia_mask|fia_labels>, b<fia_mask|fia_labels>",
+      "params": [
+        "a",
+        "b"
+      ],
+      "params_detailed": [
+        {
+          "name": "a",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "b",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_subtract",
+      "cpp_name": "fia::tools::maskSubtract / labelsSubtractMask",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise set difference (a & !b) removing b from a (preserves class and label IDs of a).",
+      "return_type": "fia_mask|fia_labels",
+      "return_tag": "fia_mask|fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "a<fia_mask|fia_labels>, b<fia_mask|fia_labels>",
+      "params": [
+        "a",
+        "b"
+      ],
+      "params_detailed": [
+        {
+          "name": "a",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "b",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_not",
+      "cpp_name": "fia::tools::maskNot",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise logical inversion (!x) returning a binary fia_mask.",
+      "return_type": "fia_mask",
+      "return_tag": "fia_mask",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "x<fia_mask|fia_labels>",
+      "params": [
+        "x"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_distance_transform",
+      "cpp_name": "fia::tools::distanceTransformMask / distanceTransformLabels",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Exact 2D Euclidean distance transform of a fia_mask or per-label fia_labels.",
+      "return_type": "fia_image(1ch)",
+      "return_tag": "fia_image(1ch)",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "x<fia_mask|fia_labels>",
+      "params": [
+        "x"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_connected",
+      "cpp_name": "fia::tools::labelConnectedComponents",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Label connected foreground components into sequential integer IDs 1..K (fia_labels).",
+      "return_type": "fia_labels",
+      "return_tag": "fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "x<fia_mask|fia_labels>, eight_connected<lgl = TRUE>, min_area<int = 1>",
+      "params": [
+        "x",
+        "eight_connected",
+        "min_area"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "eight_connected",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false
+        },
+        {
+          "name": "min_area",
+          "type": "int",
+          "default": "1",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_watershed_distance",
+      "cpp_name": "fia::tools::watershedDistanceLabels",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Distance-transform seeded Meyer watershed splitting touching objects into fia_labels.",
+      "return_type": "fia_labels",
+      "return_tag": "fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "x<fia_mask|fia_labels>, min_peak_distance<int = 5>, min_peak_height<num = 2>, eight_connected<lgl = TRUE>",
+      "params": [
+        "x",
+        "min_peak_distance",
+        "min_peak_height",
+        "eight_connected"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "min_peak_distance",
+          "type": "int",
+          "default": "5",
+          "required": false
+        },
+        {
+          "name": "min_peak_height",
+          "type": "num",
+          "default": "2",
+          "required": false
+        },
+        {
+          "name": "eight_connected",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_watershed_seeded",
+      "cpp_name": "fia::tools::watershedSeededLabels",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Marker-seeded Meyer watershed flooding foreground x from seed labels.",
+      "return_type": "fia_labels",
+      "return_tag": "fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_mask|fia_labels",
+      "inputs_sig": "x<fia_mask|fia_labels>, seeds<fia_labels|fia_mask>, elevation<fia_image(1ch)|NULL = NULL>, invert_elevation<lgl = TRUE>, eight_connected<lgl = TRUE>",
+      "params": [
+        "x",
+        "seeds",
+        "elevation",
+        "invert_elevation",
+        "eight_connected"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "seeds",
+          "type": "fia_labels|fia_mask",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "elevation",
+          "type": "fia_image(1ch)|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "invert_elevation",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false
+        },
+        {
+          "name": "eight_connected",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_filter",
+      "cpp_name": "fia::tools::filterLabels",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Retain only selected integer label IDs from a fia_labels map.",
+      "return_type": "fia_labels",
+      "return_tag": "fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_labels",
+      "inputs_sig": "x<fia_labels>, keep_ids<vec<int>>, relabel<lgl = FALSE>",
+      "params": [
+        "x",
+        "keep_ids",
+        "relabel"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "keep_ids",
+          "type": "vec<int>",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "relabel",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_relabel",
+      "cpp_name": "fia::tools::relabelSequential",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Relabel a fia_labels sequentially 1..K (or label connected components of a fia_mask).",
+      "return_type": "fia_labels",
+      "return_tag": "fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_labels|fia_mask",
+      "inputs_sig": "x<fia_labels|fia_mask>",
+      "params": [
+        "x"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_labels|fia_mask",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_to_binary",
+      "cpp_name": "fia::tools::labelsToMask",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Convert a fia_labels (all labels or one label_id) to a binary fia_mask.",
+      "return_type": "fia_mask",
+      "return_tag": "fia_mask",
+      "return_fields": [],
+      "primary_input_type": "fia_labels|fia_mask",
+      "inputs_sig": "x<fia_labels|fia_mask>, label_id<int = 0>",
+      "params": [
+        "x",
+        "label_id"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_labels|fia_mask",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "label_id",
+          "type": "int",
+          "default": "0",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_to_rois",
+      "cpp_name": "fia::tools::labelsToRois",
+      "header": "roi.hpp",
+      "type": "workflow",
+      "doc": "Trace outer vector polygon ROIs from a fia_labels or fia_mask into a fia_roi_set.",
+      "return_type": "fia_roi_set",
+      "return_tag": "fia_roi_set",
+      "return_fields": [],
+      "primary_input_type": "fia_labels|fia_mask",
+      "inputs_sig": "x<fia_labels|fia_mask>, simplify<lgl = TRUE>",
+      "params": [
+        "x",
+        "simplify"
+      ],
+      "params_detailed": [
+        {
+          "name": "x",
+          "type": "fia_labels|fia_mask",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "simplify",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_pixels",
+      "cpp_name": "fia::tools::extractMaskPixels / extractMaskedPixels",
+      "header": "roi.hpp",
+      "type": "workflow",
+      "doc": "Extract raw foreground pixel values inside a fia_mask, fia_labels, or fia_roi.",
+      "return_type": "vec<num>",
+      "return_tag": "vec<num>",
+      "return_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, x<fia_mask|fia_labels|fia_roi|fia_roi_set>, label_id<int = 0>",
+      "params": [
+        "img",
+        "x",
+        "label_id"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "x",
+          "type": "fia_mask|fia_labels|fia_roi|fia_roi_set",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "label_id",
+          "type": "int",
+          "default": "0",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_from_matrix",
+      "cpp_name": "wrap_io::fia_mask_from_matrix",
+      "header": "io",
+      "type": "workflow",
+      "doc": "Create a binary fia_mask from an R numeric/logical matrix (> 0 becomes 1).",
+      "return_type": "fia_mask",
+      "return_tag": "fia_mask",
+      "return_fields": [],
+      "primary_input_type": "matrix<num>",
+      "inputs_sig": "mat<matrix<num>>",
+      "params": [
+        "mat"
+      ],
+      "params_detailed": [
+        {
+          "name": "mat",
+          "type": "matrix<num>",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_mask_labels_from_matrix",
+      "cpp_name": "wrap_io::fia_mask_labels_from_matrix",
+      "header": "io",
+      "type": "workflow",
+      "doc": "Create an integer fia_labels map from an R integer matrix (0 = bg, 1..N = IDs).",
+      "return_type": "fia_labels",
+      "return_tag": "fia_labels",
+      "return_fields": [],
+      "primary_input_type": "matrix<int>",
+      "inputs_sig": "mat<matrix<int>>",
+      "params": [
+        "mat"
+      ],
+      "params_detailed": [
+        {
+          "name": "mat",
+          "type": "matrix<int>",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_add",
+      "cpp_name": "fia::tools::mathAddScalar / mathAddImage",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise image addition (img + b) with a scalar or another fia_image (1ch or RGB).",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>, b<num|fia_image>",
+      "params": [
+        "img",
+        "b"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "b",
+          "type": "num|fia_image",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_subtract",
+      "cpp_name": "fia::tools::mathSubtractScalar / mathSubtractImage",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise image subtraction (img - b) with a scalar or another fia_image.",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>, b<num|fia_image>",
+      "params": [
+        "img",
+        "b"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "b",
+          "type": "num|fia_image",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_multiply",
+      "cpp_name": "fia::tools::mathMultiplyScalar / mathMultiplyImage",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise image multiplication (img * b) with a scalar or another fia_image.",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>, b<num|fia_image>",
+      "params": [
+        "img",
+        "b"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "b",
+          "type": "num|fia_image",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_divide",
+      "cpp_name": "fia::tools::mathDivideScalar / mathDivideImage",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise safe image division (img / b) substituting div_zero where b == 0.",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>, b<num|fia_image>, div_zero<num = 0>",
+      "params": [
+        "img",
+        "b",
+        "div_zero"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "b",
+          "type": "num|fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "div_zero",
+          "type": "num",
+          "default": "0",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_min",
+      "cpp_name": "fia::tools::mathMinScalar / mathMinImage",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise minimum min(img, b) against a scalar or another fia_image.",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>, b<num|fia_image>",
+      "params": [
+        "img",
+        "b"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "b",
+          "type": "num|fia_image",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_max",
+      "cpp_name": "fia::tools::mathMaxScalar / mathMaxImage",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise maximum max(img, b) against a scalar or another fia_image.",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>, b<num|fia_image>",
+      "params": [
+        "img",
+        "b"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "b",
+          "type": "num|fia_image",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_average",
+      "cpp_name": "fia::tools::mathAverageScalar / mathAverageImage",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise average 0.5 * (img + b) with a scalar or another fia_image.",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>, b<num|fia_image>",
+      "params": [
+        "img",
+        "b"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "b",
+          "type": "num|fia_image",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_difference",
+      "cpp_name": "fia::tools::mathDifferenceScalar / mathDifferenceImage",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise absolute difference |img - b| with a scalar or another fia_image.",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>, b<num|fia_image>",
+      "params": [
+        "img",
+        "b"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "b",
+          "type": "num|fia_image",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_clamp",
+      "cpp_name": "fia::tools::mathClamp",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Clamp pixel values of img into [lo, hi].",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>, lo<num>, hi<num>",
+      "params": [
+        "img",
+        "lo",
+        "hi"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "lo",
+          "type": "num",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "hi",
+          "type": "num",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_abs",
+      "cpp_name": "fia::tools::mathAbs",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise absolute value |img|.",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>",
+      "params": [
+        "img"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_gamma",
+      "cpp_name": "fia::tools::mathGamma",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise gamma transform (defaults to [0, 255] for 8-bit, [0, 65535] for 16-bit, or [min, max] for float32).",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>, gamma<num>, min_val<num = NULL>, max_val<num = NULL>",
+      "params": [
+        "img",
+        "gamma",
+        "min_val",
+        "max_val"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "gamma",
+          "type": "num",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "min_val",
+          "type": "num",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "max_val",
+          "type": "num",
+          "default": "NULL",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_exp",
+      "cpp_name": "fia::tools::mathExp",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise exponential exp(img).",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>",
+      "params": [
+        "img"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_log",
+      "cpp_name": "fia::tools::mathLog",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise natural logarithm log(max(img, eps)).",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>, eps<num = 0>",
+      "params": [
+        "img",
+        "eps"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "eps",
+          "type": "num",
+          "default": "0",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_square",
+      "cpp_name": "fia::tools::mathSquare",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise square (img^2).",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>",
+      "params": [
+        "img"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_sqrt",
+      "cpp_name": "fia::tools::mathSqrt",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise square root sqrt(max(img, 0)).",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>",
+      "params": [
+        "img"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_reciprocal",
+      "cpp_name": "fia::tools::mathReciprocal",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise safe reciprocal (1 / img) substituting div_zero where img == 0.",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>, div_zero<num = 0>",
+      "params": [
+        "img",
+        "div_zero"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "div_zero",
+          "type": "num",
+          "default": "0",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_pow",
+      "cpp_name": "fia::tools::mathPow",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Pixelwise power (img^exponent).",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>, exponent<num>",
+      "params": [
+        "img",
+        "exponent"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "exponent",
+          "type": "num",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_set",
+      "cpp_name": "fia::tools::mathSetScalar / mathSetImage",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Set pixel values everywhere (mask = NULL) or inside/outside a fia_mask, fia_labels, or fia_roi to a scalar or image.",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>, value<num|fia_image>, mask<fia_mask|fia_labels|fia_roi|fia_roi_set|NULL = NULL>, invert<lgl = FALSE>",
+      "params": [
+        "img",
+        "value",
+        "mask",
+        "invert"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "value",
+          "type": "num|fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "mask",
+          "type": "fia_mask|fia_labels|fia_roi|fia_roi_set|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "invert",
+          "type": "lgl",
+          "default": "FALSE",
           "required": false
         }
       ]
@@ -18630,7 +19589,7 @@
       ]
     },
     {
-      "r_name": "fia_adjust_intensity",
+      "r_name": "fia_signal_rescale",
       "cpp_name": "fia::tools::adjustIntensity",
       "header": "color.hpp",
       "type": "workflow",
@@ -21225,7 +22184,7 @@
       ]
     },
     {
-      "r_name": "fia_roi_to_mask",
+      "r_name": "fia_rois_to_mask",
       "cpp_name": "fia::tools::roiToMask",
       "header": "roi.hpp",
       "type": "workflow",
@@ -21234,16 +22193,16 @@
       "return_tag": "fia_mask",
       "return_fields": [],
       "primary_input_type": "fia_roi|fia_roi_set",
-      "inputs_sig": "roi<fia_roi|fia_roi_set>, width<int|fia_image|fia_mask|fia_labels|vec<int>|list = NULL>, height<int = NULL>, dim<fia_image|fia_mask|fia_labels|vec<int>|list = NULL>",
+      "inputs_sig": "rois<fia_roi|fia_roi_set>, width<int|fia_image|fia_mask|fia_labels|vec<int>|list = NULL>, height<int = NULL>, dim<fia_image|fia_mask|fia_labels|vec<int>|list = NULL>",
       "params": [
-        "roi",
+        "rois",
         "width",
         "height",
         "dim"
       ],
       "params_detailed": [
         {
-          "name": "roi",
+          "name": "rois",
           "type": "fia_roi|fia_roi_set",
           "default": null,
           "required": true

@@ -10,7 +10,7 @@ Auto-wrapped C++17 primitive fia::tools::estimateDiskRegionModel() from tools/in
 fia_estimate_disk_region_model(field, center_rect, disk_radius, params, H = NULL)
 }
 \arguments{
-  \item{field}{A precomputed \code{fia_grad_field} handle from \code{fia_compute_gradient_field_2d()}.}
+  \item{field}{A precomputed \code{fia_grad_field} handle from \code{fia_filter_gradient()}.}
   \item{center_rect}{Point coordinates \code{c(x, y)} or \code{list(x = ..., y = ...)} in (0, 0) upper-left pixel space.}
   \item{disk_radius}{Numeric scalar.}
   \item{params}{Named R \code{list} (or JSON string) overriding default \code{SnapEngineParams} fields; see Details.}

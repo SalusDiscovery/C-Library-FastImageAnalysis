@@ -44,7 +44,7 @@ fia_snap_blob_from_seed <- function(img,
   if (!missing(max_radius)) ov$max_radius <- max_radius
   if (!missing(handle_spacing)) ov$handle_spacing <- handle_spacing
   if (!missing(grad_sigma)) ov$grad_sigma <- grad_sigma
-  fia_snap_blob_from_seed_cpp(img, seed, .merge_snap_opts(opts, ov))
+  rfia_cpp_snap_blob_from_seed(img, seed, .merge_snap_opts(opts, ov))
 }
 
 #' Snap a Smooth Closed Blob Boundary Starting from a Circle ROI
@@ -72,7 +72,7 @@ fia_snap_blob_from_circle <- function(img,
   if (!missing(polarity)) ov$polarity <- polarity
   if (!missing(handle_spacing)) ov$handle_spacing <- handle_spacing
   if (!missing(grad_sigma)) ov$grad_sigma <- grad_sigma
-  fia_snap_blob_from_circle_cpp(img, center, radius, .merge_snap_opts(opts, ov))
+  rfia_cpp_snap_blob_from_circle(img, center, radius, .merge_snap_opts(opts, ov))
 }
 
 #' Snap a Smooth Closed Blob Boundary Starting from an Initial Closed Contour
@@ -98,7 +98,7 @@ fia_snap_blob_from_contour <- function(img,
   if (!missing(polarity)) ov$polarity <- polarity
   if (!missing(handle_spacing)) ov$handle_spacing <- handle_spacing
   if (!missing(grad_sigma)) ov$grad_sigma <- grad_sigma
-  fia_snap_blob_from_contour_cpp(img, init_contour, .merge_snap_opts(opts, ov))
+  rfia_cpp_snap_blob_from_contour(img, init_contour, .merge_snap_opts(opts, ov))
 }
 
 #' Snap a Smooth Closed Blob Boundary Starting from a Bounding Box ROI
@@ -124,7 +124,7 @@ fia_snap_blob_from_box <- function(img,
   if (!missing(polarity)) ov$polarity <- polarity
   if (!missing(handle_spacing)) ov$handle_spacing <- handle_spacing
   if (!missing(grad_sigma)) ov$grad_sigma <- grad_sigma
-  fia_snap_blob_from_box_cpp(img, roi, .merge_snap_opts(opts, ov))
+  rfia_cpp_snap_blob_from_box(img, roi, .merge_snap_opts(opts, ov))
 }
 
 #' Snap an Exact 3-DOF Circle `(cx, cy, R)` Outward or Inward onto a Circular Object
@@ -151,7 +151,7 @@ fia_snap_circle <- function(img,
   if (!missing(polarity)) ov$polarity <- polarity
   if (!missing(max_radius)) ov$max_radius <- max_radius
   if (!missing(grad_sigma)) ov$grad_sigma <- grad_sigma
-  fia_snap_circle_cpp(img, center, radius, outward, .merge_snap_opts(opts, ov))
+  rfia_cpp_snap_circle(img, center, radius, outward, .merge_snap_opts(opts, ov))
 }
 
 # ============================================================================
@@ -187,7 +187,7 @@ fia_snap_single_edge <- function(img,
     # Respect explicit max_offset inside opts if user didn't pass top-level max_offset
     if (missing(max_offset)) ov$max_offset <- NULL
   }
-  fia_snap_single_edge_cpp(img, guess_p0, guess_p1, as.integer(search_dir), .merge_snap_opts(opts, ov))
+  rfia_cpp_snap_single_edge(img, guess_p0, guess_p1, as.integer(search_dir), .merge_snap_opts(opts, ov))
 }
 
 #' Snap Two Opposing Corridor Walls Outward from a Centerline Guess
@@ -217,7 +217,7 @@ fia_snap_corridor_edges <- function(img,
   if (!missing(parallel)) ov$parallel <- parallel
   if (!missing(nearest_edge)) ov$nearest_edge <- nearest_edge
   if (!is.null(opts) && missing(max_offset)) ov$max_offset <- NULL
-  fia_snap_corridor_edges_cpp(img, guess_p0, guess_p1, .merge_snap_opts(opts, ov))
+  rfia_cpp_snap_corridor_edges(img, guess_p0, guess_p1, .merge_snap_opts(opts, ov))
 }
 
 #' Snap Four Sides of a Quad, Parallelogram, or Rectangle onto Image Edges
@@ -254,7 +254,7 @@ fia_snap_four_side_edges <- function(img,
   } else {
     NULL
   }
-  fia_snap_four_side_edges_cpp(img, guess, constraint, c1, c2, span_frac)
+  rfia_cpp_snap_four_side_edges(img, guess, constraint, c1, c2, span_frac)
 }
 
 #' Snap an 8-DOF Free Quadrilateral onto Image Edges

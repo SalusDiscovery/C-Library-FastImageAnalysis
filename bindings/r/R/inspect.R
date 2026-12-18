@@ -32,7 +32,7 @@
     }
     if (n_ch >= 3L) {
       # Emit RGB composite first, followed by every named channel!
-      pk_rgb <- fia_pack_for_viewer_cpp(obj, as.integer(max_dim))
+      pk_rgb <- rfia_cpp_pack_for_viewer(obj, as.integer(max_dim))
       entries[[length(entries) + 1L]] <- list(
         name = paste0(name, " (RGB)"),
         channel = "rgb",
@@ -48,7 +48,7 @@
     }
     for (ci in seq_len(n_ch)) {
       cname <- if (nzchar(nms[ci])) nms[ci] else paste0("ch", ci)
-      pk <- fia_pack_for_viewer_cpp(obj[ci], as.integer(max_dim))
+      pk <- rfia_cpp_pack_for_viewer(obj[ci], as.integer(max_dim))
       entries[[length(entries) + 1L]] <- list(
         name = paste0(name, "$", cname),
         channel = cname,
@@ -65,7 +65,7 @@
     return(entries)
   }
 
-  pk <- fia_pack_for_viewer_cpp(obj, as.integer(max_dim))
+  pk <- rfia_cpp_pack_for_viewer(obj, as.integer(max_dim))
   entries[[1L]] <- list(
     name = name,
     kind = pk$kind,

@@ -5,6 +5,7 @@
 #include "fia/tools/edge_snap.hpp"
 #include "fia/tools/filter.hpp"
 #include "fia/tools/geometry.hpp"
+#include "fia/tools/math.hpp"
 #include "fia/tools/morphology.hpp"
 #include "fia/tools/result.hpp"
 #include "fia/tools/roi.hpp"
@@ -1675,6 +1676,148 @@ void testMorphologyRoiAndParallelMeasure() {
     EXPECT_TRUE(traced[0].points.size() >= 8);
 }
 
+void testLabelMorphologyAndImageMath() {
+    using namespace fia::tools;
+
+    // 1. Multi-label morphology tests: two adjacent squares (label 1 & label 2) + small speck (label 3) + border obj (label 4)
+    fia::LabelImageI32 lbl(40, 40, 0);
+    for (int y = 8; y <= 18; ++y) {
+        for (int x = 6; x <= 16; ++x) lbl.at(x, y) = 1;
+        for (int x = 17; x <= 27; ++x) lbl.at(x, y) = 2; // touches label 1!
+    }
+    // Add interior 1x1 hole inside label 1 and 2x2 hole inside label 2
+    lbl.at(11, 13) = 0;
+    lbl.at(22, 12) = 0; lbl.at(23, 12) = 0; lbl.at(22, 13) = 0; lbl.at(23, 13) = 0;
+    // Small object (label 3, area 4)
+    lbl.at(30, 30) = 3; lbl.at(31, 30) = 3; lbl.at(30, 31) = 3; lbl.at(31, 31) = 3;
+    // Border object (label 4)
+    lbl.at(0, 2) = 4; lbl.at(1, 2) = 4;
+    lbl.num_labels = 4;
+
+    // fillHolesLabels fills both holes with their respective enclosing label IDs!
+    auto filled = fillHolesLabels(lbl);
+    EXPECT_TRUE(filled.at(11, 13) == 1);
+    EXPECT_TRUE(filled.at(22, 12) == 2 && filled.at(23, 13) == 2);
+    EXPECT_TRUE(filled.at(5, 5) == 0);
+
+    // removeSmallHolesLabels(max=2) fills the 1px hole in label 1, leaves 4px hole in label 2
+    auto rsh = removeSmallHolesLabels(lbl, 2);
+    EXPECT_TRUE(rsh.at(11, 13) == 1);
+    EXPECT_TRUE(rsh.at(22, 12) == 0);
+
+    // clearBorderLabels removes label 4 only
+    auto cb = clearBorderLabels(filled);
+    EXPECT_TRUE(cb.at(0, 2) == 0 && cb.at(1, 2) == 0);
+    EXPECT_TRUE(cb.at(11, 13) == 1 && cb.at(22, 12) == 2 && cb.at(30, 30) == 3);
+
+    // removeSmallObjectsLabels(min=10) removes label 3 & 4
+    auto rso = removeSmallObjectsLabels(filled, 10);
+    EXPECT_TRUE(rso.at(30, 30) == 0 && rso.at(0, 2) == 0);
+    EXPECT_TRUE(rso.at(11, 13) == 1 && rso.at(22, 12) == 2);
+
+    // erodeLabels (both small r=1 and fast DT r=3 Disk) never leaks across label 1 / 2 seam
+    auto er1 = erodeLabels(rso, 1, StructElemShape::Disk);
+    EXPECT_TRUE(er1.at(16, 13) == 0); // seam pixel of label 1 eroded!
+    EXPECT_TRUE(er1.at(17, 13) == 0); // seam pixel of label 2 eroded!
+    EXPECT_TRUE(er1.at(11, 13) == 1 && er1.at(22, 13) == 2);
+
+    auto er3 = erodeLabels(rso, 3, StructElemShape::Disk);
+    EXPECT_TRUE(er3.at(11, 13) == 1 && er3.at(22, 13) == 2);
+    EXPECT_TRUE(er3.at(14, 13) == 0 && er3.at(19, 13) == 0);
+
+    // morphOpenLabels / morphCloseLabels / morphGradientLabels / topHatLabels / blackHatLabels
+    auto op = morphOpenLabels(rso, 1, StructElemShape::Disk);
+    EXPECT_TRUE(op.at(11, 13) == 1 && op.at(22, 13) == 2);
+    auto cl = morphCloseLabels(lbl, 2, StructElemShape::Box);
+    EXPECT_TRUE(cl.at(11, 13) == 1);
+    auto gr = morphGradientLabels(rso, 1, StructElemShape::Disk);
+    EXPECT_TRUE(gr.at(16, 13) == 1 && gr.at(17, 13) == 2 && gr.at(11, 13) == 0);
+    auto th = topHatLabels(rso, 1, StructElemShape::Disk);
+    EXPECT_TRUE(th.at(11, 13) == 0);
+    auto bh = blackHatLabels(lbl, 2, StructElemShape::Box);
+    EXPECT_TRUE(bh.at(11, 13) == 1);
+
+    // distanceTransformLabels: center of 11x11 square (x=6..16, y=8..18 -> center (11,13)) has dist 6 to outside
+    auto dt_lbl = distanceTransformLabels(rso);
+    EXPECT_NEAR(dt_lbl.at(11, 13), 6.0, 1e-4);
+    EXPECT_NEAR(dt_lbl.at(16, 13), 1.0, 1e-4);
+    EXPECT_NEAR(dt_lbl.at(0, 0), 0.0, 1e-4);
+
+    // dilateLabelsShape Box & Cross
+    auto dbox = dilateLabelsShape(rso, 2, StructElemShape::Box);
+    EXPECT_TRUE(dbox.at(4, 6) == 1 && dbox.at(29, 20) == 2);
+    auto dcross = dilateLabelsShape(rso, 2, StructElemShape::Cross);
+    EXPECT_TRUE(dcross.at(4, 8) == 1 && dcross.at(4, 6) == 0);
+
+    // maskSubtract & label boolean helpers
+    fia::MaskU8 half(40, 40, 0);
+    for (int y = 0; y < 40; ++y)
+        for (int x = 0; x < 20; ++x) half.at(x, y) = 1;
+    auto clipped = labelsAndMask(rso, half);
+    EXPECT_TRUE(clipped.at(11, 13) == 1 && clipped.at(22, 13) == 0);
+    auto subbed = labelsSubtractMask(rso, half);
+    EXPECT_TRUE(subbed.at(11, 13) == 0 && subbed.at(22, 13) == 2);
+    auto reunited = labelsOrLabels(clipped, subbed);
+    EXPECT_TRUE(reunited.at(11, 13) == 1 && reunited.at(22, 13) == 2);
+    auto xored = labelsXorLabels(rso, clipped);
+    EXPECT_TRUE(xored.at(11, 13) == 0 && xored.at(22, 13) == 2);
+
+    // 2. C++17 Image Math tests (math.hpp)
+    fia::ImageF32 a(4, 3, 0.0f);
+    fia::ImageF32 b(4, 3, 2.0f);
+    a.at(0, 0) = -4.0f; a.at(1, 0) = 0.0f; a.at(2, 0) = 4.0f; a.at(3, 0) = 16.0f;
+    b.at(1, 0) = 0.0f; // test divide-by-zero safety
+
+    EXPECT_NEAR(mathAddScalar(a, 5.0f).at(0, 0), 1.0, 1e-5);
+    EXPECT_NEAR(mathAddImage(a, b).at(2, 0), 6.0, 1e-5);
+    EXPECT_NEAR(mathSubtractScalar(a, 2.0f).at(2, 0), 2.0, 1e-5);
+    EXPECT_NEAR(mathSubtractImage(a, b).at(2, 0), 2.0, 1e-5);
+    EXPECT_NEAR(mathMultiplyScalar(a, 3.0f).at(2, 0), 12.0, 1e-5);
+    EXPECT_NEAR(mathMultiplyImage(a, b).at(2, 0), 8.0, 1e-5);
+    EXPECT_NEAR(mathDivideScalar(a, 2.0f).at(3, 0), 8.0, 1e-5);
+    EXPECT_NEAR(mathDivideScalar(a, 0.0f, -1.0f).at(3, 0), -1.0, 1e-5);
+    EXPECT_NEAR(mathDivideImage(a, b, 99.0f).at(1, 0), 99.0, 1e-5);
+    EXPECT_NEAR(mathDivideImage(a, b, 99.0f).at(3, 0), 8.0, 1e-5);
+    EXPECT_NEAR(mathMinScalar(a, 1.0f).at(3, 0), 1.0, 1e-5);
+    EXPECT_NEAR(mathMinImage(a, b).at(0, 0), -4.0, 1e-5);
+    EXPECT_NEAR(mathMaxScalar(a, 1.0f).at(0, 0), 1.0, 1e-5);
+    EXPECT_NEAR(mathMaxImage(a, b).at(0, 0), 2.0, 1e-5);
+    EXPECT_NEAR(mathAverageScalar(a, 6.0f).at(2, 0), 5.0, 1e-5);
+    EXPECT_NEAR(mathAverageImage(a, b).at(2, 0), 3.0, 1e-5);
+    EXPECT_NEAR(mathDifferenceScalar(a, 1.0f).at(0, 0), 5.0, 1e-5);
+    EXPECT_NEAR(mathDifferenceImage(a, b).at(0, 0), 6.0, 1e-5);
+    EXPECT_NEAR(mathClamp(a, 0.0f, 10.0f).at(0, 0), 0.0, 1e-5);
+    EXPECT_NEAR(mathClamp(a, 0.0f, 10.0f).at(3, 0), 10.0, 1e-5);
+    EXPECT_NEAR(mathAbs(a).at(0, 0), 4.0, 1e-5);
+    EXPECT_NEAR(mathSquare(a).at(0, 0), 16.0, 1e-5);
+    EXPECT_NEAR(mathSqrt(a).at(3, 0), 4.0, 1e-5);
+    EXPECT_NEAR(mathSqrt(a).at(0, 0), 0.0, 1e-5);
+    EXPECT_NEAR(mathReciprocal(a, -9.0f).at(1, 0), -9.0, 1e-5);
+    EXPECT_NEAR(mathReciprocal(a, -9.0f).at(2, 0), 0.25, 1e-5);
+    EXPECT_NEAR(mathExp(a).at(1, 0), 1.0, 1e-5);
+    EXPECT_NEAR(mathLog(a, 1.0f).at(1, 0), 0.0, 1e-5);
+    EXPECT_NEAR(mathPow(b, 3.0f).at(0, 0), 8.0, 1e-5);
+
+    // Gamma: explicit [0, 16] with gamma=0.5 -> 4 -> 0 + sqrt(4/16)*16 = 8
+    EXPECT_NEAR(mathGamma(a, 0.5f, 0.0f, 16.0f).at(2, 0), 8.0, 1e-4);
+    // Gamma: auto NaN bounds on [-4, 16] with gamma=1.0 -> identity
+    EXPECT_NEAR(mathGamma(a, 1.0f).at(2, 0), 4.0, 1e-4);
+
+    // mathSetScalar & mathSetImage with mask & invert
+    fia::MaskU8 m(4, 3, 0);
+    m.at(0, 0) = 1; m.at(2, 0) = 1;
+    auto s1 = mathSetScalar(a, 42.0f, &m, false);
+    EXPECT_NEAR(s1.at(0, 0), 42.0, 1e-5);
+    EXPECT_NEAR(s1.at(1, 0), 0.0, 1e-5);
+    EXPECT_NEAR(s1.at(2, 0), 42.0, 1e-5);
+    auto s2 = mathSetScalar(a, 7.0f, &m, true);
+    EXPECT_NEAR(s2.at(0, 0), -4.0, 1e-5);
+    EXPECT_NEAR(s2.at(1, 0), 7.0, 1e-5);
+    auto s3 = mathSetImage(a, b, &m, false);
+    EXPECT_NEAR(s3.at(0, 0), 2.0, 1e-5);
+    EXPECT_NEAR(s3.at(3, 0), 16.0, 1e-5);
+}
+
 } // namespace
 
 int main() {
@@ -1689,6 +1832,7 @@ int main() {
     testEdgeSnapAllThreeMethodsAndQuadRect();
     testBlobSnapClosedSplinesAndTargetShapes();
     testMorphologyRoiAndParallelMeasure();
+    testLabelMorphologyAndImageMath();
 
     if (g_failures == 0) {
         std::cout << "[PASS] All fia::tools unit tests passed!\n";

@@ -157,7 +157,7 @@ fia_workflow <- function(name = "workflow") {
       return()
     }
 
-    # Binary comparison or arithmetic ops (e.g., `area >= 150`, `fia_compute_otsu_threshold(blur) * 0.90`)
+    # Binary comparison or arithmetic ops (e.g., `area >= 150`, `fia_thresh_otsu_value(blur) * 0.90`)
     if (fn_bare %in% c("*", "/", "+", "-", "^", ">=", "<=", ">", "<", "==", "!=") && length(node) == 3L) {
       lhs <- node[[2L]]; rhs <- node[[3L]]
       lhs_lit <- .is_atomic_literal_node(lhs)
@@ -380,7 +380,7 @@ fia_workflow <- function(name = "workflow") {
 
 # Strip optional `wf$`, `wf$.<currency>$`, and `wf$.for$<tool>$<param>$` prefixes so
 # any RStudio Tab-completed reference (`wf$prof$signal`, `wf$.vec$prof$signal`,
-# `wf$.for$fia_baseline_als$x$prof$signal`, `wf$input$g`) executes identically to bare `prof$signal` / `input$g`!
+# `wf$.for$fia_signal_baseline_als$x$prof$signal`, `wf$input$g`) executes identically to bare `prof$signal` / `input$g`!
 .strip_wf_prefix <- function(expr, step_ids, eval_env) {
   if (is.call(expr)) {
     chain <- .unwrap_dollar_chain(expr)
@@ -416,7 +416,7 @@ fia_workflow <- function(name = "workflow") {
 #' Inside `expr`, refer to the workflow's input as `input` (or named inputs like `img1`, `img2`),
 #' any earlier step by its bare name (`green`, `mask`, `fid`), any sub-output via `$` (`fid$corners_img`,
 #' `prof$signal`, `als$corrected` -- or `wf$prof$signal`, `wf$.vec$prof$signal`,
-#' `wf$.for$fia_baseline_als$x$prof$signal` using RStudio `$` tab-completion!), or the
+#' `wf$.for$fia_signal_baseline_als$x$prof$signal` using RStudio `$` tab-completion!), or the
 #' immediately preceding step via `.`.
 #'
 #' @param id Unique character name for this step (e.g., `"green"`, `"mask"`, `"tbl"`).
@@ -996,7 +996,7 @@ fia_run <- function(wf, ...,
   release_if_unkept <- function(obj) {
     if (is.null(obj)) return()
     if (typeof(obj) == "externalptr" && inherits(obj, "fia_handle")) {
-      if (!(format(obj) %in% retained_ptrs)) fia_release_handle_cpp(obj)
+      if (!(format(obj) %in% retained_ptrs)) rfia_cpp_release_handle(obj)
     } else if (is.list(obj)) {
       for (el in unclass(obj)) release_if_unkept(el)
     }
@@ -1332,7 +1332,7 @@ fia_run_dt <- function(wf, ..., keep = "all",
       release_p <- function(obj) {
         if (is.null(obj)) return()
         if (typeof(obj) == "externalptr" && inherits(obj, "fia_handle")) {
-          if (!(format(obj) %in% keep_addrs)) fia_release_handle_cpp(obj)
+          if (!(format(obj) %in% keep_addrs)) rfia_cpp_release_handle(obj)
         } else if (is.list(obj)) {
           if (inherits(obj, "fia_run_result")) release_p(attr(obj, "inputs"))
           for (el in unclass(obj)) release_p(el)
