@@ -11655,9 +11655,9 @@
       "cpp_name": "rfia::fia_get_user_roi",
       "header": "roi.hpp",
       "type": "workflow",
-      "doc": "Interactively create, edit, or C++-snap vector ROIs on an image inside RStudio (cached per sample unless force = TRUE).",
-      "return_type": "fia_roi|fia_roi_set",
-      "return_tag": "fia_roi|fia_roi_set",
+      "doc": "Interactively create, edit, or C++-snap one or more vector ROIs on an image inside RStudio; omit img to compose multi-slot specs with + and *.",
+      "return_type": "fia_roi|fia_roi_set|fia_roi_spec",
+      "return_tag": "fia_roi|fia_roi_set|fia_roi_spec",
       "return_fields": [
         {
           "name": "kind",
@@ -11706,35 +11706,38 @@
         }
       ],
       "primary_input_type": "fia_image",
-      "inputs_sig": "img<fia_image>, name<chr = \"roi\">, type<\"polygon\"|\"point\"|\"line\"|\"polyline\"|\"quad\"|\"rect\"|\"circle\"|\"ellipse\"|\"any\"|\"snap\"|\"snap.blob\"|\"snap.circle\"|\"snap.edge\"|\"snap.corridor\"|\"snap.quad\"|\"snap.rect\"|\"snap.parallelogram\" = \"polygon\">, multi<lgl = FALSE>, roi<fia_roi|fia_roi_set = NULL>, force<lgl = FALSE>, sample_id<chr = NULL>, roi_dir<chr = NULL>, save<lgl = TRUE>, snap_channel<chr = NULL>",
+      "inputs_sig": "img<fia_image?>, name<chr|fia_roi_spec = \"roi\">, type<\"polygon\"|\"point\"|\"line\"|\"polyline\"|\"quad\"|\"rect\"|\"circle\"|\"ellipse\"|\"any\"|\"snap\"|\"snap.blob\"|\"snap.blob_circle\"|\"snap.blob_box\"|\"snap.blob_contour\"|\"snap.circle\"|\"snap.edge\"|\"snap.corridor\"|\"snap.quad\"|\"snap.rect\"|\"snap.parallelogram\" = \"polygon\">, multi<lgl = FALSE>, outward<lgl = NULL>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = NULL>, roi<fia_roi|fia_roi_set = NULL>, force<lgl|vec<chr> = FALSE>, sample_id<chr = NULL>, roi_dir<chr = NULL>, save<lgl = TRUE>, snap_channel<chr = NULL>, spec<fia_roi_spec = NULL>",
       "params": [
         "img",
         "name",
         "type",
         "multi",
+        "outward",
+        "polarity",
         "roi",
         "force",
         "sample_id",
         "roi_dir",
         "save",
-        "snap_channel"
+        "snap_channel",
+        "spec"
       ],
       "params_detailed": [
         {
           "name": "img",
           "type": "fia_image",
           "default": null,
-          "required": true
+          "required": false
         },
         {
           "name": "name",
-          "type": "chr",
+          "type": "chr|fia_roi_spec",
           "default": "\"roi\"",
           "required": false
         },
         {
           "name": "type",
-          "type": "\"polygon\"|\"point\"|\"line\"|\"polyline\"|\"quad\"|\"rect\"|\"circle\"|\"ellipse\"|\"any\"|\"snap\"|\"snap.blob\"|\"snap.circle\"|\"snap.edge\"|\"snap.corridor\"|\"snap.quad\"|\"snap.rect\"|\"snap.parallelogram\"",
+          "type": "\"polygon\"|\"point\"|\"line\"|\"polyline\"|\"quad\"|\"rect\"|\"circle\"|\"ellipse\"|\"any\"|\"snap\"|\"snap.blob\"|\"snap.blob_circle\"|\"snap.blob_box\"|\"snap.blob_contour\"|\"snap.circle\"|\"snap.edge\"|\"snap.corridor\"|\"snap.quad\"|\"snap.rect\"|\"snap.parallelogram\"",
           "default": "\"polygon\"",
           "required": false
         },
@@ -11745,6 +11748,18 @@
           "required": false
         },
         {
+          "name": "outward",
+          "type": "lgl",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "polarity",
+          "type": "\"start_any\"|\"start_light\"|\"start_dark\"",
+          "default": "NULL",
+          "required": false
+        },
+        {
           "name": "roi",
           "type": "fia_roi|fia_roi_set",
           "default": "NULL",
@@ -11752,7 +11767,7 @@
         },
         {
           "name": "force",
-          "type": "lgl",
+          "type": "lgl|vec<chr>",
           "default": "FALSE",
           "required": false
         },
@@ -11776,6 +11791,77 @@
         },
         {
           "name": "snap_channel",
+          "type": "chr",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "spec",
+          "type": "fia_roi_spec",
+          "default": "NULL",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_roi_spec",
+      "cpp_name": "rfia::fia_roi_spec",
+      "header": "roi.hpp",
+      "type": "workflow",
+      "doc": "Build a composable multi-slot ROI specification supporting + concatenation and n * spec replication for fia_get_user_roi(img, spec).",
+      "return_type": "fia_roi_spec",
+      "return_tag": "fia_roi_spec",
+      "return_fields": [],
+      "primary_input_type": "chr",
+      "inputs_sig": "name<chr = NULL>, type<\"polygon\"|\"point\"|\"line\"|\"polyline\"|\"quad\"|\"rect\"|\"circle\"|\"ellipse\"|\"any\"|\"snap\"|\"snap.blob\"|\"snap.blob_circle\"|\"snap.blob_box\"|\"snap.blob_contour\"|\"snap.circle\"|\"snap.edge\"|\"snap.corridor\"|\"snap.quad\"|\"snap.rect\"|\"snap.parallelogram\" = \"polygon\">, multi<lgl = FALSE>, outward<lgl = NULL>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = NULL>, snap_channel<chr = NULL>, prompt<chr = NULL>",
+      "params": [
+        "name",
+        "type",
+        "multi",
+        "outward",
+        "polarity",
+        "snap_channel",
+        "prompt"
+      ],
+      "params_detailed": [
+        {
+          "name": "name",
+          "type": "chr",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "type",
+          "type": "\"polygon\"|\"point\"|\"line\"|\"polyline\"|\"quad\"|\"rect\"|\"circle\"|\"ellipse\"|\"any\"|\"snap\"|\"snap.blob\"|\"snap.blob_circle\"|\"snap.blob_box\"|\"snap.blob_contour\"|\"snap.circle\"|\"snap.edge\"|\"snap.corridor\"|\"snap.quad\"|\"snap.rect\"|\"snap.parallelogram\"",
+          "default": "\"polygon\"",
+          "required": false
+        },
+        {
+          "name": "multi",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false
+        },
+        {
+          "name": "outward",
+          "type": "lgl",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "polarity",
+          "type": "\"start_any\"|\"start_light\"|\"start_dark\"",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "snap_channel",
+          "type": "chr",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "prompt",
           "type": "chr",
           "default": "NULL",
           "required": false
@@ -21001,9 +21087,9 @@
       "cpp_name": "rfia::fia_get_user_roi",
       "header": "roi.hpp",
       "type": "workflow",
-      "doc": "Interactively create, edit, or C++-snap vector ROIs on an image inside RStudio (cached per sample unless force = TRUE).",
-      "return_type": "fia_roi|fia_roi_set",
-      "return_tag": "fia_roi|fia_roi_set",
+      "doc": "Interactively create, edit, or C++-snap one or more vector ROIs on an image inside RStudio; omit img to compose multi-slot specs with + and *.",
+      "return_type": "fia_roi|fia_roi_set|fia_roi_spec",
+      "return_tag": "fia_roi|fia_roi_set|fia_roi_spec",
       "return_fields": [
         {
           "name": "kind",
@@ -21052,35 +21138,38 @@
         }
       ],
       "primary_input_type": "fia_image",
-      "inputs_sig": "img<fia_image>, name<chr = \"roi\">, type<\"polygon\"|\"point\"|\"line\"|\"polyline\"|\"quad\"|\"rect\"|\"circle\"|\"ellipse\"|\"any\"|\"snap\"|\"snap.blob\"|\"snap.circle\"|\"snap.edge\"|\"snap.corridor\"|\"snap.quad\"|\"snap.rect\"|\"snap.parallelogram\" = \"polygon\">, multi<lgl = FALSE>, roi<fia_roi|fia_roi_set = NULL>, force<lgl = FALSE>, sample_id<chr = NULL>, roi_dir<chr = NULL>, save<lgl = TRUE>, snap_channel<chr = NULL>",
+      "inputs_sig": "img<fia_image?>, name<chr|fia_roi_spec = \"roi\">, type<\"polygon\"|\"point\"|\"line\"|\"polyline\"|\"quad\"|\"rect\"|\"circle\"|\"ellipse\"|\"any\"|\"snap\"|\"snap.blob\"|\"snap.blob_circle\"|\"snap.blob_box\"|\"snap.blob_contour\"|\"snap.circle\"|\"snap.edge\"|\"snap.corridor\"|\"snap.quad\"|\"snap.rect\"|\"snap.parallelogram\" = \"polygon\">, multi<lgl = FALSE>, outward<lgl = NULL>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = NULL>, roi<fia_roi|fia_roi_set = NULL>, force<lgl|vec<chr> = FALSE>, sample_id<chr = NULL>, roi_dir<chr = NULL>, save<lgl = TRUE>, snap_channel<chr = NULL>, spec<fia_roi_spec = NULL>",
       "params": [
         "img",
         "name",
         "type",
         "multi",
+        "outward",
+        "polarity",
         "roi",
         "force",
         "sample_id",
         "roi_dir",
         "save",
-        "snap_channel"
+        "snap_channel",
+        "spec"
       ],
       "params_detailed": [
         {
           "name": "img",
           "type": "fia_image",
           "default": null,
-          "required": true
+          "required": false
         },
         {
           "name": "name",
-          "type": "chr",
+          "type": "chr|fia_roi_spec",
           "default": "\"roi\"",
           "required": false
         },
         {
           "name": "type",
-          "type": "\"polygon\"|\"point\"|\"line\"|\"polyline\"|\"quad\"|\"rect\"|\"circle\"|\"ellipse\"|\"any\"|\"snap\"|\"snap.blob\"|\"snap.circle\"|\"snap.edge\"|\"snap.corridor\"|\"snap.quad\"|\"snap.rect\"|\"snap.parallelogram\"",
+          "type": "\"polygon\"|\"point\"|\"line\"|\"polyline\"|\"quad\"|\"rect\"|\"circle\"|\"ellipse\"|\"any\"|\"snap\"|\"snap.blob\"|\"snap.blob_circle\"|\"snap.blob_box\"|\"snap.blob_contour\"|\"snap.circle\"|\"snap.edge\"|\"snap.corridor\"|\"snap.quad\"|\"snap.rect\"|\"snap.parallelogram\"",
           "default": "\"polygon\"",
           "required": false
         },
@@ -21091,6 +21180,18 @@
           "required": false
         },
         {
+          "name": "outward",
+          "type": "lgl",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "polarity",
+          "type": "\"start_any\"|\"start_light\"|\"start_dark\"",
+          "default": "NULL",
+          "required": false
+        },
+        {
           "name": "roi",
           "type": "fia_roi|fia_roi_set",
           "default": "NULL",
@@ -21098,7 +21199,7 @@
         },
         {
           "name": "force",
-          "type": "lgl",
+          "type": "lgl|vec<chr>",
           "default": "FALSE",
           "required": false
         },
@@ -21122,6 +21223,77 @@
         },
         {
           "name": "snap_channel",
+          "type": "chr",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "spec",
+          "type": "fia_roi_spec",
+          "default": "NULL",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_roi_spec",
+      "cpp_name": "rfia::fia_roi_spec",
+      "header": "roi.hpp",
+      "type": "workflow",
+      "doc": "Build a composable multi-slot ROI specification supporting + concatenation and n * spec replication for fia_get_user_roi(img, spec).",
+      "return_type": "fia_roi_spec",
+      "return_tag": "fia_roi_spec",
+      "return_fields": [],
+      "primary_input_type": "chr",
+      "inputs_sig": "name<chr = NULL>, type<\"polygon\"|\"point\"|\"line\"|\"polyline\"|\"quad\"|\"rect\"|\"circle\"|\"ellipse\"|\"any\"|\"snap\"|\"snap.blob\"|\"snap.blob_circle\"|\"snap.blob_box\"|\"snap.blob_contour\"|\"snap.circle\"|\"snap.edge\"|\"snap.corridor\"|\"snap.quad\"|\"snap.rect\"|\"snap.parallelogram\" = \"polygon\">, multi<lgl = FALSE>, outward<lgl = NULL>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = NULL>, snap_channel<chr = NULL>, prompt<chr = NULL>",
+      "params": [
+        "name",
+        "type",
+        "multi",
+        "outward",
+        "polarity",
+        "snap_channel",
+        "prompt"
+      ],
+      "params_detailed": [
+        {
+          "name": "name",
+          "type": "chr",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "type",
+          "type": "\"polygon\"|\"point\"|\"line\"|\"polyline\"|\"quad\"|\"rect\"|\"circle\"|\"ellipse\"|\"any\"|\"snap\"|\"snap.blob\"|\"snap.blob_circle\"|\"snap.blob_box\"|\"snap.blob_contour\"|\"snap.circle\"|\"snap.edge\"|\"snap.corridor\"|\"snap.quad\"|\"snap.rect\"|\"snap.parallelogram\"",
+          "default": "\"polygon\"",
+          "required": false
+        },
+        {
+          "name": "multi",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false
+        },
+        {
+          "name": "outward",
+          "type": "lgl",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "polarity",
+          "type": "\"start_any\"|\"start_light\"|\"start_dark\"",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "snap_channel",
+          "type": "chr",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "prompt",
           "type": "chr",
           "default": "NULL",
           "required": false

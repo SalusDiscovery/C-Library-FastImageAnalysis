@@ -160,7 +160,7 @@ in RStudio after adding a step immediately puts the entire workflow's step and
       \item \code{\link{fia_list_tools}()} -- compact \code{data.table} in the R console (defaults to \code{type = "workflow"}; filter by \code{header}, \code{accepts}, \code{returns}, or \code{all = TRUE}).
       \item \code{\link{fia_view_tools}()} -- non-blocking HTML5 interactive browser in RStudio's \strong{Viewer pane} with live search, category/header/currency filters, drill-down wiring cards, expandable \code{opts<json>} default tables, clickable \code{-> Next tools} chaining buttons, and 1-click Copy buttons. Pass \code{fia_view_tools(wf = wf)} to see clickable compatible outputs from \code{wf} next to every parameter of every tool!
       \item \code{\link{fia_tool_info}(fia_snap_blob_from_seed)} -- console wiring card for a single tool.
-      \item \code{\link{fia_tutorial}()} -- opens the bundled 10-page illustrated PDF tutorial (with clickable Table of Contents and screenshots) in your system default PDF viewer.
+      \item \code{\link{fia_tutorial}()} -- opens the bundled 12-page illustrated PDF tutorial (with clickable Table of Contents and screenshots) in your system default PDF viewer.
     }
   \item \strong{Referencing Previous Step Outputs via \code{wf$<Tab>}:}
     \itemize{
@@ -272,10 +272,15 @@ images are never rotated 90 degrees.
     In snap mode, clicking a guess snaps live in C++, dragging guess handles or tweaking
     any parameter / \code{opts<json>} updates the snapped ROI in real time, and
     \strong{Copy R Call} copies the exact \code{fia_snap_*()} call for automated workflows!
+    Compose multi-slot ROI templates with \code{+} and \code{n *}
+    (\code{spec <- fia_get_user_roi("well", type = "snap.circle", outward = FALSE, polarity = "start_dark") + 6 * fia_get_user_roi("spot", type = "snap.blob", outward = TRUE, polarity = "start_dark"); rois <- fia_get_user_roi(img, spec)})
+    to annotate all slots in one window with a top slot indexer, muted cross-slot context
+    overlays, and a named \code{fia_roi_set} return (\code{rois$well}, \code{rois$spot_1}, ...).
     Prompts \strong{only} when no ROI exists yet for \code{(sample_id, name)} or when
-    \code{force = TRUE}, caching per sample to \code{<roi_dir>/<sample_id>/<name>.roi.json}
-    across \code{data.table} \code{\link{fia_run_dt}()} groups (\code{\link{fia_read_roi}()} /
-    \code{\link{fia_write_roi}()}).
+    \code{force = TRUE} (or \code{force = c("spot_2")}), caching per sample to
+    \code{<roi_dir>/<sample_id>/<name>.roi.json} across \code{data.table}
+    \code{\link{fia_run_dt}()} groups (\code{\link{fia_read_roi}()} /
+    \code{\link{fia_write_roi}()}, \code{\link{fia_roi_spec}()}).
   \item \strong{Image Folder Organization & Interactive File Picker (\code{\link{fia_image_table}()} & \code{\link{fia_get_user_files}()}):}
     Turn any folder of images into a filtered, grouped, and sorted \code{data.table}
     (\code{folder}, \code{filename}, \code{<grp cols>}, \code{sample_id}, \code{path})

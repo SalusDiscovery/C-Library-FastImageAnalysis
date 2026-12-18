@@ -8,9 +8,12 @@ fia_get_user_roi(
   img,
   name = "roi",
   type = c("polygon", "point", "line", "polyline", "quad", "rect", "circle", "ellipse",
-    "any", "snap", "snap.blob", "snap.circle", "snap.edge", "snap.corridor", "snap.quad",
-    "snap.rect", "snap.parallelogram"),
+    "any", "snap", "snap.blob", "snap.blob_circle", "snap.blob_box", "snap.blob_contour",
+    "snap.circle", "snap.edge", "snap.corridor", "snap.quad", "snap.rect",
+    "snap.parallelogram"),
   multi = FALSE,
+  outward = NULL,
+  polarity = NULL,
   roi = NULL,
   force = FALSE,
   sample_id = NULL,
@@ -22,13 +25,17 @@ fia_get_user_roi(
   max_dim = 1024L,
   viewer = getOption("rfia.viewer", "window"),
   snap_channel = NULL,
+  spec = NULL,
   ...
 )
 }
 \arguments{
-\item{img}{A \code{fia_image}, \code{fia_mask}, \code{fia_labels}, \code{fia_file_ref}, or image file path.}
+\item{img}{A \code{fia_image}, \code{fia_mask}, \code{fia_labels}, \code{fia_file_ref}, or image file path.
+Omit \code{img} (or pass a slot name with no \code{name} argument) to create a composable
+\code{fia_roi_spec} blueprint instead of opening the editor immediately.}
 
-\item{name}{Character name for this ROI (used as label and \verb{<name>.roi.json} cache filename).}
+\item{name}{Character name for this ROI (used as label and \verb{<name>.roi.json} cache filename),
+OR a composable \code{fia_roi_spec} created with \code{fia_get_user_roi(...) + n * fia_get_user_roi(...)}.}
 
 \item{type}{Manual geometry type(s) (\code{"polygon"}, \code{"point"}/\code{"pt"}, \code{"line"}, \code{"polyline"},
 \code{"quad"}, \code{"rect"}/\code{"box"}, \code{"circle"}, \code{"ellipse"}, \code{"any"}) and/or live C++ snap type(s)
@@ -39,11 +46,20 @@ fia_get_user_roi(
 \item{multi}{Logical; if \code{FALSE} (default) returns a single \code{fia_roi}; if \code{TRUE} allows
 creating multiple ROIs and returns a \code{fia_roi_set}.}
 
+\item{outward}{Optional logical for closed-shape snap modes (\code{snap.circle}, \code{snap.blob},
+\code{snap.blob_circle}, \code{snap.blob_box}, \code{snap.blob_contour}): \code{TRUE} expands outward from
+an interior seed/shape; \code{FALSE} cinches inward from an enclosing shape. When \code{FALSE}
+on \code{snap.blob} without an explicit \code{blob_init}, automatically selects \code{blob_init = "circle"}.}
+
+\item{polarity}{Optional contrast polarity for snap modes: \code{"start_any"}, \code{"start_light"}
+(light -> dark), or \code{"start_dark"} (dark -> light).}
+
 \item{roi}{Optional pre-existing \code{fia_roi} or \code{fia_roi_set} (e.g., from a \code{data.table} column).
 Returned immediately without prompting when \code{force = FALSE}.}
 
-\item{force}{Logical; if \code{TRUE}, always opens the editor (pre-populated with any existing ROI's
-draggable handles and snap settings) so the user can edit and overwrite the cached ROI.}
+\item{force}{Logical (\code{TRUE}/\code{FALSE}), OR in multi-slot mode a character vector of specific
+slot names to force re-editing (e.g., \code{force = c("spot_2", "spot_5")}). Pre-populates all
+existing ROIs' draggable handles and snap settings so you can refine without redrawing.}
 
 \item{sample_id}{Optional sample identifier. Automatically inherited from \code{fia_run()} /
 \code{fia_run_dt()}'s \code{by = .(sample_id, ...)} group (or derived from \code{img}'s filename stem).}
@@ -52,7 +68,8 @@ draggable handles and snap settings) so the user can edit and overwrite the cach
 else \code{file.path(out_dir, "rois")} when running inside \code{fia_run(..., out_dir = ...)},
 else \code{file.path(getwd(), "rfia_rois")}. Set \code{save = FALSE} to disable disk caching.}
 
-\item{save}{Logical; if \code{TRUE} (default), caches saved ROIs to \verb{<roi_dir>/<sample_id>/<name>.roi.json}.}
+\item{save}{Logical; if \code{TRUE} (default), caches saved ROIs to \verb{<roi_dir>/<sample_id>/<name>.roi.json}
+(one JSON file per slot in multi-slot mode).}
 
 \item{overlays}{Optional guide overlay(s) (\code{fia_roi}, \code{fia_roi_set}, snap result, or named list)
 displayed as read-only reference lines while annotating.}
@@ -70,15 +87,18 @@ window), \code{"dialog"} (auto-closing RStudio modal dialog), \code{"pane"}, or 
 \item{snap_channel}{Optional default channel name for snapping on multi-channel images
 (e.g., \code{"g"}, \code{"r"}, \code{"b"}, \code{"luma"}). Defaults to \code{"g"} for RGB or the sole channel for mono.}
 
-\item{...}{Optional named snap parameter defaults pre-populated in the Snap UI (e.g.,
-\code{polarity = "start_light"}, \code{outward = TRUE}, \code{max_radius = 80}, \code{handle_spacing = 10},
-\code{grad_sigma = 1.4}, \code{search_dir = 1L}, \code{max_offset = 30}, \code{max_angle_deg = 12},
-\code{parallel = TRUE}, \code{nearest_edge = TRUE}, \code{constraint = "rectangle"}, \code{span_frac = 0.72},
-\code{opts = fia_opts(fia_snap_circle)}).}
+\item{spec}{Optional \code{fia_roi_spec} blueprint (alternative to passing \code{spec} as the second
+positional argument \code{fia_get_user_roi(img, spec)}).}
+
+\item{...}{Optional additional named snap parameter defaults pre-populated in the Snap UI (e.g.,
+\code{max_radius = 80}, \code{handle_spacing = 10}, \code{grad_sigma = 1.4}, \code{search_dir = 1L},
+\code{max_offset = 30}, \code{max_angle_deg = 12}, \code{parallel = TRUE}, \code{nearest_edge = TRUE},
+\code{constraint = "rectangle"}, \code{span_frac = 0.72}, \code{opts = fia_opts(fia_snap_circle)}).}
 }
 \value{
-A \code{fia_roi} (when \code{multi = FALSE}) or \code{fia_roi_set} (when \code{multi = TRUE}). When
-created with a Snap tool, \code{attr(roi, "snap")} stores \code{tool}, \code{channel}, \code{guess}, \code{params},
+A \code{fia_roi_spec} (when called without \code{img}), a \code{fia_roi} (single slot, \code{multi = FALSE}),
+or a \code{fia_roi_set} (single slot with \code{multi = TRUE}, or named \code{fia_roi_set} in multi-slot mode).
+When created with a Snap tool, \code{attr(roi, "snap")} stores \code{tool}, \code{channel}, \code{guess}, \code{params},
 \code{opts}, \code{r_call}, and solver \code{metrics}.
 }
 \description{
@@ -101,4 +121,15 @@ mode, clicking/dragging a guess immediately runs the C++ snap solver (~2-4 ms) a
 shows the final snapped ROI live; dragging the guess handle, clicking \strong{Redefine Guess},
 or adjusting any parameter updates the snapped result in real time, and \strong{Copy R Call}
 copies the exact reproducible \verb{fia_snap_*()} call for automated workflows!
+
+\strong{Composable Multi-Slot ROI Specifications (\code{+} and \code{*}):}
+Omit \code{img} (or use \code{fia_roi_spec()}) to build a lazy ROI blueprint, compose multiple
+slots with \code{+}, and replicate identical slots with \code{n * ...}, then execute all slots
+in a single RStudio window with a top slot indexer and muted cross-slot overlays:
+
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{spec <- fia_get_user_roi("well", type = "snap.circle", outward = FALSE, polarity = "start_dark") +
+  6 * fia_get_user_roi("spot", type = "snap.blob", outward = TRUE, polarity = "start_dark")
+rois <- fia_get_user_roi(img, spec)
+# Returns a named fia_roi_set: rois$well, rois$spot_1, ..., rois$spot_6
+}\if{html}{\out{</div>}}
 }

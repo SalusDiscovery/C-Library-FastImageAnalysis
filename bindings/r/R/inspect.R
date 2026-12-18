@@ -24,25 +24,34 @@
 
   entries <- list()
 
-  if (inherits(obj, "fia_image") && length(obj) >= 3L) {
-    # Emit BOTH RGB composite AND individual channels!
-    pk_rgb <- fia_pack_for_viewer_cpp(obj, as.integer(max_dim))
-    entries[[length(entries) + 1L]] <- list(
-      name = paste0(name, " (RGB)"),
-      kind = pk_rgb$kind,
-      width = pk_rgb$width,
-      height = pk_rgb$height,
-      orig_width = pk_rgb$orig_width,
-      orig_height = pk_rgb$orig_height,
-      min = 0,
-      max = 255,
-      b64 = .base64_encode(pk_rgb$bytes)
-    )
-    for (ci in seq_along(obj)) {
-      cname <- names(obj)[ci]
+  if (inherits(obj, "fia_image")) {
+    n_ch <- length(obj)
+    nms <- names(obj)
+    if (is.null(nms) || length(nms) != n_ch) {
+      nms <- if (n_ch == 1L) "m" else paste0("ch", seq_len(n_ch))
+    }
+    if (n_ch >= 3L) {
+      # Emit RGB composite first, followed by every named channel!
+      pk_rgb <- fia_pack_for_viewer_cpp(obj, as.integer(max_dim))
+      entries[[length(entries) + 1L]] <- list(
+        name = paste0(name, " (RGB)"),
+        channel = "rgb",
+        kind = pk_rgb$kind,
+        width = pk_rgb$width,
+        height = pk_rgb$height,
+        orig_width = pk_rgb$orig_width,
+        orig_height = pk_rgb$orig_height,
+        min = 0,
+        max = 255,
+        b64 = .base64_encode(pk_rgb$bytes)
+      )
+    }
+    for (ci in seq_len(n_ch)) {
+      cname <- if (nzchar(nms[ci])) nms[ci] else paste0("ch", ci)
       pk <- fia_pack_for_viewer_cpp(obj[ci], as.integer(max_dim))
       entries[[length(entries) + 1L]] <- list(
         name = paste0(name, "$", cname),
+        channel = cname,
         kind = pk$kind,
         width = pk$width,
         height = pk$height,
@@ -518,6 +527,7 @@
 <script>
 const DATA = ', data_json, ';
 ', .fia_display_window_js(), '
+', .fia_window_lifecycle_js(), '
 const OV_PALETTE = ["#38bdf8", "#facc15", "#22c55e", "#f472b6", "#fb923c", "#a78bfa", "#ef4444"];
 
 const state = {
@@ -1553,6 +1563,7 @@ function renderParamPanel() {
     listEl.appendChild(grp);
   }
   updateLiveButtons();
+  fiaConnectLifecycle(LIVE.token);
 }
 
 function applyStepPatches(stepsMap) {
@@ -1700,6 +1711,7 @@ function initLiveTuning() {
     }
   });
   updateLiveButtons();
+  fiaConnectLifecycle(LIVE.token);
 }
 
 // Controls & Mouse Interactions (shared Display Window & Zoom/Pan bindings)

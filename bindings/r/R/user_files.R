@@ -430,6 +430,7 @@
 
 <script>
 const INIT = ', data_json, ';
+', .fia_window_lifecycle_js(), '
 const st = {
   dir: INIT.dir || ".",
   parentDir: null,
@@ -770,8 +771,8 @@ async function submitSave() {
       headers: { "Content-Type": "application/json", "X-FIA-Token": INIT.token },
       body: JSON.stringify({ spec: buildPayload(), excluded_paths: excluded })
     });
-    showDone("File List Ready!", "Returning " + selectedCount() + " files to R. You can close this window.", false);
-    setTimeout(() => { try { window.close(); } catch (e) {} }, 250);
+    showDone("File List Saved!", "Returning " + selectedCount() + " files to R. Closing window...", false);
+    fiaCloseWindowSoon(520, "doneSub");
   } catch (err) {
     st.submitted = false; updateSaveBtn(); showError(String(err));
   }
@@ -787,8 +788,8 @@ async function submitCancel() {
       body: "{}"
     });
   } catch (e) {}
-  showDone("Cancelled", "Returning to R. You can close this window.", true);
-  setTimeout(() => { try { window.close(); } catch (e) {} }, 250);
+  showDone("Cancelled", "Closing window...", true);
+  fiaCloseWindowSoon(220, "doneSub");
 }
 
 // Bindings
@@ -852,6 +853,7 @@ window.addEventListener("keydown", e => {
 renderGrpEditor();
 renderRepEditor();
 runPreview();
+fiaConnectLifecycle(INIT.token, { isSubmitted: () => st.submitted });
 </script>
 </body>
 </html>')
@@ -1009,91 +1011,55 @@ fia_get_user_files <- function(name = "files",
 
   html <- .render_user_files_html(init_data, title = sprintf("rfia Files: %s", name))
 
-  done <- FALSE
-  res_status <- "cancelled"
-  res_payload <- NULL
-
-  app <- list(
-    call = function(req) {
-      method <- req$REQUEST_METHOD %||% "GET"
-      path <- req$PATH_INFO %||% "/"
-      if (method == "GET" && (path == "/" || path == "/index.html")) {
+  srv_res <- .fia_run_modal_server(
+    html = html,
+    token = token,
+    title = sprintf("rfia Files: %s", name),
+    wait_msg = sprintf("fia_get_user_files(): Waiting for file selection '%s' (press Esc or close window to cancel)...", name),
+    viewer = viewer,
+    width = 1180L,
+    height = 760L,
+    api_handler = function(path, req) {
+      if (!(path %in% c("/api/preview", "/api/browse", "/api/thumb"))) return(NULL)
+      body_raw <- req$rook.input$read_lines()
+      body_txt <- paste(body_raw, collapse = "\n")
+      if (path == "/api/preview") {
+        p_obj <- tryCatch(jsonlite::fromJSON(body_txt, simplifyVector = FALSE), error = function(e) list())
+        out <- .fia_preview_user_files(p_obj)
         return(list(
           status = 200L,
-          headers = list("Content-Type" = "text/html; charset=utf-8", "Cache-Control" = "no-store"),
-          body = html
+          headers = list("Content-Type" = "application/json; charset=utf-8", "Cache-Control" = "no-store"),
+          body = as.character(jsonlite::toJSON(out, auto_unbox = TRUE, null = "null", na = "null"))
         ))
       }
-      if (method == "POST" && path %in% c("/api/preview", "/api/browse", "/api/thumb", "/api/save", "/api/cancel")) {
-        hdr_tok <- req$HTTP_X_FIA_TOKEN %||% ""
-        if (!identical(hdr_tok, token)) {
-          return(list(status = 403L, headers = list("Content-Type" = "application/json"), body = '{"ok":false}'))
-        }
-        body_raw <- req$rook.input$read_lines()
-        body_txt <- paste(body_raw, collapse = "\n")
-        if (path == "/api/preview") {
-          p_obj <- tryCatch(jsonlite::fromJSON(body_txt, simplifyVector = FALSE), error = function(e) list())
-          out <- .fia_preview_user_files(p_obj)
-          return(list(
-            status = 200L,
-            headers = list("Content-Type" = "application/json; charset=utf-8", "Cache-Control" = "no-store"),
-            body = as.character(jsonlite::toJSON(out, auto_unbox = TRUE, null = "null", na = "null"))
-          ))
-        }
-        if (path == "/api/browse") {
-          p_obj <- tryCatch(jsonlite::fromJSON(body_txt, simplifyVector = FALSE), error = function(e) list())
-          chosen <- .fia_native_choose_dir(p_obj$dir %||% ".")
-          out <- list(ok = !is.null(chosen), dir = chosen)
-          return(list(
-            status = 200L,
-            headers = list("Content-Type" = "application/json; charset=utf-8"),
-            body = as.character(jsonlite::toJSON(out, auto_unbox = TRUE, null = "null"))
-          ))
-        }
-        if (path == "/api/thumb") {
-          p_obj <- tryCatch(jsonlite::fromJSON(body_txt, simplifyVector = FALSE), error = function(e) list())
-          tp <- as.character(p_obj$path %||% "")
-          out <- tryCatch({
-            if (!nzchar(tp) || !file.exists(tp)) stop("File not found")
-            imgs <- .serialize_image_entry("thumb", tp, max_dim = 240L)
-            list(ok = TRUE, image = imgs[[1L]])
-          }, error = function(e) list(ok = FALSE, error = conditionMessage(e)))
-          return(list(
-            status = 200L,
-            headers = list("Content-Type" = "application/json; charset=utf-8"),
-            body = as.character(jsonlite::toJSON(out, auto_unbox = TRUE, null = "null"))
-          ))
-        }
-        if (path == "/api/save") {
-          res_payload <<- jsonlite::fromJSON(body_txt, simplifyVector = FALSE)
-          res_status <<- "saved"
-        } else {
-          res_status <<- "cancelled"
-        }
-        done <<- TRUE
-        return(list(status = 200L, headers = list("Content-Type" = "application/json"), body = '{"ok":true}'))
+      if (path == "/api/browse") {
+        p_obj <- tryCatch(jsonlite::fromJSON(body_txt, simplifyVector = FALSE), error = function(e) list())
+        chosen <- .fia_native_choose_dir(p_obj$dir %||% ".")
+        out <- list(ok = !is.null(chosen), dir = chosen)
+        return(list(
+          status = 200L,
+          headers = list("Content-Type" = "application/json; charset=utf-8"),
+          body = as.character(jsonlite::toJSON(out, auto_unbox = TRUE, null = "null"))
+        ))
       }
-      list(status = 404L, headers = list("Content-Type" = "text/plain"), body = "Not found")
+      p_obj <- tryCatch(jsonlite::fromJSON(body_txt, simplifyVector = FALSE), error = function(e) list())
+      tp <- as.character(p_obj$path %||% "")
+      out <- tryCatch({
+        if (!nzchar(tp) || !file.exists(tp)) stop("File not found")
+        imgs <- .serialize_image_entry("thumb", tp, max_dim = 240L)
+        list(ok = TRUE, image = imgs[[1L]])
+      }, error = function(e) list(ok = FALSE, error = conditionMessage(e)))
+      list(
+        status = 200L,
+        headers = list("Content-Type" = "application/json; charset=utf-8"),
+        body = as.character(jsonlite::toJSON(out, auto_unbox = TRUE, null = "null"))
+      )
     }
   )
 
-  port <- httpuv::randomPort(min = 10000L, max = 49151L, host = "127.0.0.1")
-  srv <- httpuv::startServer("127.0.0.1", port, app)
-  on.exit(tryCatch(httpuv::stopServer(srv), error = function(e) NULL), add = TRUE)
-
-  url <- sprintf("http://127.0.0.1:%d/", port)
-  message(sprintf("fia_get_user_files(): Waiting for file selection '%s' (press Esc to cancel)...", name))
-  .fia_open_viewer(url, viewer = viewer, title = sprintf("rfia Files: %s", name),
-                   width = 1180L, height = 760L, is_url = TRUE)
-
-  while (!done) {
-    httpuv::service(50L)
-  }
-  for (k in 1:4) httpuv::service(25L)
-
-  if (identical(res_status, "saved")) {
-    final_spec <- .fia_spec_from_ui_payload(res_payload$spec %||% list())
-    excl <- as.character(unlist(res_payload$excluded_paths %||% list(), use.names = FALSE))
+  if (identical(srv_res$status, "saved")) {
+    final_spec <- .fia_spec_from_ui_payload(srv_res$payload$spec %||% list())
+    excl <- as.character(unlist(srv_res$payload$excluded_paths %||% list(), use.names = FALSE))
     dt_out <- .fia_eval_files_spec(final_spec, excluded_paths = excl)
     if (isTRUE(save) && !is.null(cache_path)) {
       .fia_write_files_cache(dt_out, cache_path)
@@ -1105,6 +1071,9 @@ fia_get_user_files <- function(name = "files",
   if (!is.null(existing_dt)) {
     message(sprintf("fia_get_user_files(): Cancelled -- keeping existing file table '%s'.", name))
     return(existing_dt)
+  }
+  if (identical(srv_res$status, "closed")) {
+    stop("File picker window closed by user")
   }
   stop("File selection cancelled by user")
 }

@@ -33,12 +33,12 @@
         <button class="btn" id="btnFull">Full</button>
         <button class="btn" id="btn255">0-255</button>
       </div>
-      <div class="row-ctrl"><span>Gamma</span><span id="gammaVal">1.00</span></div>
-      <input id="gammaSlider" type="range" min="0.2" max="3.0" step="0.05" value="1.0" />
+      <div class="row-ctrl"><span>Gamma</span><span id="gammaVal" title="Click to reset gamma to 1.00" style="cursor:pointer;">1.00</span></div>
+      <input id="gammaSlider" type="range" min="0.2" max="3.0" step="0.05" value="1.0" title="Double-click to reset to 1.00" />
       <div class="row-ctrl">
         <span>Colormap</span>
         <select id="cmapSel">
-          <option value="gray">Grayscale</option>
+          <option value="gray">Gray / RGB</option>
           <option value="viridis">Viridis</option>
           <option value="magma">Magma</option>
           <option value="turbo">Turbo</option>
@@ -97,7 +97,18 @@ function getDecoded(imgEntry) {
 }
 
 function computeAutoWindow(arr, kind) {
-  if (kind === "rgb8" || kind === "mask" || kind === "labels") return [0, 255];
+  if (kind === "mask" || kind === "labels") return [0, 255];
+  if (!arr || arr.length === 0) return [0, 255];
+  if (kind === "rgb8") {
+    const step = Math.max(1, Math.floor(arr.length / 30000));
+    const samp = [];
+    for (let i = 0; i < arr.length; i += step) samp.push(arr[i]);
+    if (samp.length === 0) return [0, 255];
+    samp.sort((a, b) => a - b);
+    const lo = samp[Math.floor(samp.length * 0.01)];
+    const hi = samp[Math.min(samp.length - 1, Math.floor(samp.length * 0.99))];
+    return hi > lo ? [lo, hi] : [0, 255];
+  }
   const step = Math.max(1, Math.floor(arr.length / 20000));
   const samp = [];
   for (let i = 0; i < arr.length; i += step) if (Number.isFinite(arr[i])) samp.push(arr[i]);
@@ -106,6 +117,29 @@ function computeAutoWindow(arr, kind) {
   const lo = samp[Math.floor(samp.length * 0.01)];
   const hi = samp[Math.min(samp.length - 1, Math.floor(samp.length * 0.99))];
   return hi > lo ? [lo, hi] : [samp[0], samp[samp.length - 1] + 1e-6];
+}
+
+function computeEntryDataRange(entry) {
+  if (!entry) return [0, 255];
+  if (entry.kind === "f32") {
+    const lo = Number.isFinite(Number(entry.min)) ? Number(entry.min) : 0;
+    const hi = Number.isFinite(Number(entry.max)) ? Number(entry.max) : (lo + 1);
+    return [lo, hi > lo ? hi : lo + 1];
+  }
+  if (entry.kind === "rgb8") {
+    const arr = getDecoded(entry);
+    if (arr && arr.length > 0) {
+      let lo = 255, hi = 0;
+      const step = Math.max(1, Math.floor(arr.length / 60000));
+      for (let i = 0; i < arr.length; i += step) {
+        if (arr[i] < lo) lo = arr[i];
+        if (arr[i] > hi) hi = arr[i];
+      }
+      if (hi > lo) return [lo, hi];
+    }
+    return [0, 255];
+  }
+  return [0, 255];
 }
 
 function fiaDrawHistogram(arr, kind, dispState) {
@@ -140,8 +174,8 @@ function fiaDrawHistogram(arr, kind, dispState) {
     const h = Math.log1p(counts[b]) / Math.log1p(maxC) * (hc.height - 4);
     ctx.fillRect(b * bw, hc.height - h, Math.max(1, bw - 0.5), h);
   }
-  const xLo = (dispState.vmin - dmin) / dspan * hc.width;
-  const xHi = (dispState.vmax - dmin) / dspan * hc.width;
+  const xLo = Math.max(0.5, Math.min(hc.width - 0.5, (dispState.vmin - dmin) / dspan * hc.width));
+  const xHi = Math.max(0.5, Math.min(hc.width - 0.5, (dispState.vmax - dmin) / dspan * hc.width));
   ctx.strokeStyle = "#facc15"; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(xLo, 0); ctx.lineTo(xLo, hc.height); ctx.moveTo(xHi, 0); ctx.lineTo(xHi, hc.height); ctx.stroke();
 }
@@ -155,20 +189,41 @@ function fiaRenderEntryToOffscreen(entry, dispState) {
   const imgData = octx.createImageData(w, h);
   const d = imgData.data;
   const n = w * h;
+  const cmapName = dispState.cmap || "gray";
+  const lut = CMAPS[cmapName] || CMAPS.gray;
+
   if (entry.kind === "rgb8") {
     const lo = dispState.vmin, span = Math.max(dispState.vmax - lo, 1e-6), g = dispState.gamma;
-    for (let i = 0; i < n; i++) {
-      for (let c = 0; c < 3; c++) {
-        let t = Math.max(0, Math.min(1, (arr[i*3+c] - lo) / span));
-        if (g !== 1.0) t = Math.pow(t, g);
-        d[i*4+c] = Math.round(t * 255);
+    if (cmapName === "gray") {
+      for (let i = 0; i < n; i++) {
+        for (let c = 0; c < 3; c++) {
+          let t = Math.max(0, Math.min(1, (arr[i*3+c] - lo) / span));
+          if (g !== 1.0) t = Math.pow(t, g);
+          d[i*4+c] = Math.round(t * 255);
+        }
+        d[i*4+3] = 255;
       }
-      d[i*4+3] = 255;
+    } else if (cmapName === "red" || cmapName === "green" || cmapName === "blue") {
+      const ch = cmapName === "red" ? 0 : (cmapName === "green" ? 1 : 2);
+      for (let i = 0; i < n; i++) {
+        let t = Math.max(0, Math.min(1, (arr[i*3+ch] - lo) / span));
+        if (g !== 1.0) t = Math.pow(t, g);
+        const ci = Math.min(255, Math.max(0, Math.round(t * 255))) * 3;
+        d[i*4] = lut[ci]; d[i*4+1] = lut[ci+1]; d[i*4+2] = lut[ci+2]; d[i*4+3] = 255;
+      }
+    } else {
+      for (let i = 0; i < n; i++) {
+        const lum = 0.2126 * arr[i*3] + 0.7152 * arr[i*3+1] + 0.0722 * arr[i*3+2];
+        let t = Math.max(0, Math.min(1, (lum - lo) / span));
+        if (g !== 1.0) t = Math.pow(t, g);
+        const ci = Math.min(255, Math.max(0, Math.round(t * 255))) * 3;
+        d[i*4] = lut[ci]; d[i*4+1] = lut[ci+1]; d[i*4+2] = lut[ci+2]; d[i*4+3] = 255;
+      }
     }
   } else if (entry.kind === "mask") {
     for (let i = 0; i < n; i++) {
-      const v = arr[i] ? 255 : 0;
-      d[i*4] = v; d[i*4+1] = v; d[i*4+2] = v; d[i*4+3] = 255;
+      const ci = arr[i] ? (255 * 3) : 0;
+      d[i*4] = lut[ci]; d[i*4+1] = lut[ci+1]; d[i*4+2] = lut[ci+2]; d[i*4+3] = 255;
     }
   } else if (entry.kind === "labels") {
     for (let i = 0; i < n; i++) {
@@ -181,7 +236,6 @@ function fiaRenderEntryToOffscreen(entry, dispState) {
       }
     }
   } else {
-    const lut = CMAPS[dispState.cmap] || CMAPS.gray;
     const lo = dispState.vmin, span = Math.max(dispState.vmax - lo, 1e-9), g = dispState.gamma;
     for (let i = 0; i < n; i++) {
       let t = Math.max(0, Math.min(1, (arr[i] - lo) / span));
@@ -192,14 +246,37 @@ function fiaRenderEntryToOffscreen(entry, dispState) {
   }
   octx.putImageData(imgData, 0, 0);
   fiaDrawHistogram(arr, entry.kind, dispState);
+  fiaUpdateDisplayControlEnabled(entry);
+}
+
+function fiaUpdateDisplayControlEnabled(entry) {
+  const k = entry ? entry.kind : "f32";
+  const disWin = (k === "mask" || k === "labels");
+  const disCmap = (k === "labels");
+  for (const id of ["minNum", "maxNum", "minSlider", "maxSlider", "btnAuto", "btnFull", "btn255", "gammaSlider"]) {
+    const el = document.getElementById(id);
+    if (el) el.disabled = disWin;
+  }
+  const cm = document.getElementById("cmapSel");
+  if (cm) cm.disabled = disCmap;
 }
 
 function fiaSyncDisplaySliders(dispState) {
   const dmin = dispState.dataMin, dspan = Math.max(dispState.dataMax - dmin, 1e-9);
-  document.getElementById("minNum").value = Number(dispState.vmin.toPrecision(5));
-  document.getElementById("maxNum").value = Number(dispState.vmax.toPrecision(5));
-  document.getElementById("minSlider").value = Math.max(0, Math.min(1000, Math.round((dispState.vmin - dmin) / dspan * 1000)));
-  document.getElementById("maxSlider").value = Math.max(0, Math.min(1000, Math.round((dispState.vmax - dmin) / dspan * 1000)));
+  const minNum = document.getElementById("minNum");
+  const maxNum = document.getElementById("maxNum");
+  const minSl = document.getElementById("minSlider");
+  const maxSl = document.getElementById("maxSlider");
+  const gSl = document.getElementById("gammaSlider");
+  const gVal = document.getElementById("gammaVal");
+  const cmSel = document.getElementById("cmapSel");
+  if (minNum) minNum.value = Number(dispState.vmin.toPrecision(5));
+  if (maxNum) maxNum.value = Number(dispState.vmax.toPrecision(5));
+  if (minSl) minSl.value = Math.max(0, Math.min(1000, Math.round((dispState.vmin - dmin) / dspan * 1000)));
+  if (maxSl) maxSl.value = Math.max(0, Math.min(1000, Math.round((dispState.vmax - dmin) / dspan * 1000)));
+  if (gSl) gSl.value = String(dispState.gamma);
+  if (gVal) gVal.textContent = Number(dispState.gamma).toFixed(2);
+  if (cmSel) cmSel.value = dispState.cmap || "gray";
 }
 
 function fiaBindDisplayControls(opts) {
@@ -211,31 +288,85 @@ function fiaBindDisplayControls(opts) {
   const wrapEl = document.getElementById("canvasWrap");
 
   document.getElementById("minSlider").oninput = e => {
-    dispState.vmin = dispState.dataMin + (e.target.value / 1000) * Math.max(dispState.dataMax - dispState.dataMin, 1e-9);
-    if (dispState.vmin >= dispState.vmax) dispState.vmax = dispState.vmin + 1e-6;
-    document.getElementById("minNum").value = Number(dispState.vmin.toPrecision(5));
+    const dspan = Math.max(dispState.dataMax - dispState.dataMin, 1e-9);
+    dispState.vmin = dispState.dataMin + (Number(e.target.value) / 1000) * dspan;
+    if (dispState.vmin >= dispState.vmax) {
+      dispState.vmax = Math.min(dispState.dataMax, dispState.vmin + Math.max(1e-6, dspan * 0.002));
+      if (dispState.vmin >= dispState.vmax) dispState.vmin = dispState.vmax - 1e-6;
+    }
+    fiaSyncDisplaySliders(dispState);
     onDisplayUpdate();
   };
   document.getElementById("maxSlider").oninput = e => {
-    dispState.vmax = dispState.dataMin + (e.target.value / 1000) * Math.max(dispState.dataMax - dispState.dataMin, 1e-9);
-    if (dispState.vmax <= dispState.vmin) dispState.vmin = dispState.vmax - 1e-6;
-    document.getElementById("maxNum").value = Number(dispState.vmax.toPrecision(5));
+    const dspan = Math.max(dispState.dataMax - dispState.dataMin, 1e-9);
+    dispState.vmax = dispState.dataMin + (Number(e.target.value) / 1000) * dspan;
+    if (dispState.vmax <= dispState.vmin) {
+      dispState.vmin = Math.max(dispState.dataMin, dispState.vmax - Math.max(1e-6, dspan * 0.002));
+      if (dispState.vmax <= dispState.vmin) dispState.vmax = dispState.vmin + 1e-6;
+    }
+    fiaSyncDisplaySliders(dispState);
     onDisplayUpdate();
   };
-  document.getElementById("minNum").onchange = e => { dispState.vmin = parseFloat(e.target.value); fiaSyncDisplaySliders(dispState); onDisplayUpdate(); };
-  document.getElementById("maxNum").onchange = e => { dispState.vmax = parseFloat(e.target.value); fiaSyncDisplaySliders(dispState); onDisplayUpdate(); };
+  document.getElementById("minNum").onchange = e => {
+    const v = parseFloat(e.target.value);
+    if (!Number.isFinite(v)) { fiaSyncDisplaySliders(dispState); return; }
+    dispState.vmin = v;
+    if (dispState.vmin < dispState.dataMin) dispState.dataMin = dispState.vmin;
+    if (dispState.vmin >= dispState.vmax) {
+      dispState.vmax = dispState.vmin + 1e-3;
+      if (dispState.vmax > dispState.dataMax) dispState.dataMax = dispState.vmax;
+    }
+    fiaSyncDisplaySliders(dispState);
+    onDisplayUpdate();
+  };
+  document.getElementById("maxNum").onchange = e => {
+    const v = parseFloat(e.target.value);
+    if (!Number.isFinite(v)) { fiaSyncDisplaySliders(dispState); return; }
+    dispState.vmax = v;
+    if (dispState.vmax > dispState.dataMax) dispState.dataMax = dispState.vmax;
+    if (dispState.vmax <= dispState.vmin) {
+      dispState.vmin = dispState.vmax - 1e-3;
+      if (dispState.vmin < dispState.dataMin) dispState.dataMin = dispState.vmin;
+    }
+    fiaSyncDisplaySliders(dispState);
+    onDisplayUpdate();
+  };
   document.getElementById("btnAuto").onclick = () => {
     const entry = getEntry(); if (!entry) return;
+    const [dlo, dhi] = entry.kind === "rgb8" ? [0, 255] : computeEntryDataRange(entry);
+    dispState.dataMin = dlo; dispState.dataMax = dhi;
     [dispState.vmin, dispState.vmax] = computeAutoWindow(getDecoded(entry), entry.kind);
     fiaSyncDisplaySliders(dispState); onDisplayUpdate();
   };
-  document.getElementById("btnFull").onclick = () => { dispState.vmin = dispState.dataMin; dispState.vmax = dispState.dataMax; fiaSyncDisplaySliders(dispState); onDisplayUpdate(); };
-  document.getElementById("btn255").onclick = () => { dispState.vmin = 0; dispState.vmax = 255; fiaSyncDisplaySliders(dispState); onDisplayUpdate(); };
+  document.getElementById("btnFull").onclick = () => {
+    const entry = getEntry(); if (!entry) return;
+    const [rlo, rhi] = computeEntryDataRange(entry);
+    dispState.dataMin = entry.kind === "rgb8" ? 0 : rlo;
+    dispState.dataMax = entry.kind === "rgb8" ? 255 : rhi;
+    dispState.vmin = rlo; dispState.vmax = rhi;
+    fiaSyncDisplaySliders(dispState); onDisplayUpdate();
+  };
+  document.getElementById("btn255").onclick = () => {
+    const entry = getEntry();
+    const [rlo, rhi] = entry ? computeEntryDataRange(entry) : [0, 255];
+    dispState.dataMin = Math.min(0, rlo);
+    dispState.dataMax = Math.max(255, rhi);
+    dispState.vmin = 0; dispState.vmax = 255;
+    fiaSyncDisplaySliders(dispState); onDisplayUpdate();
+  };
   document.getElementById("gammaSlider").oninput = e => {
     dispState.gamma = parseFloat(e.target.value);
     document.getElementById("gammaVal").textContent = dispState.gamma.toFixed(2);
     onDisplayUpdate();
   };
+  const resetGamma = () => {
+    dispState.gamma = 1.0;
+    fiaSyncDisplaySliders(dispState);
+    onDisplayUpdate();
+  };
+  document.getElementById("gammaSlider").ondblclick = resetGamma;
+  const gValEl = document.getElementById("gammaVal");
+  if (gValEl) gValEl.onclick = resetGamma;
   document.getElementById("cmapSel").onchange = e => { dispState.cmap = e.target.value; onDisplayUpdate(); };
 
   const btnFit = document.getElementById("btnFit");
@@ -256,10 +387,12 @@ function fiaBindDisplayControls(opts) {
   }
   function zoomByCenter(factor) {
     if (!wrapEl) return;
+    const nextZoom = Math.max(0.05, Math.min(64, dispState.zoom * factor));
+    const effFactor = nextZoom / Math.max(1e-6, dispState.zoom);
     const cx = wrapEl.clientWidth / 2, cy = wrapEl.clientHeight / 2;
-    dispState.panX = cx - (cx - dispState.panX) * factor;
-    dispState.panY = cy - (cy - dispState.panY) * factor;
-    dispState.zoom *= factor;
+    dispState.panX = cx - (cx - dispState.panX) * effFactor;
+    dispState.panY = cy - (cy - dispState.panY) * effFactor;
+    dispState.zoom = nextZoom;
     dispState.needsFit = false;
     onDraw();
   }
@@ -267,6 +400,70 @@ function fiaBindDisplayControls(opts) {
   if (btnIn) btnIn.onclick = () => zoomByCenter(1.3);
   const btnOut = document.getElementById("btnZoomOut");
   if (btnOut) btnOut.onclick = () => zoomByCenter(1 / 1.3);
+}
+'
+}
+
+# Shared browser-side WebSocket + pagehide/beforeunload window-close lifecycle
+# + brief "Saved!" auto-close helper reused by fia_get_user_roi(), fia_get_user_files(),
+# fia_inspect(), and fia_view_tools().
+.fia_window_lifecycle_js <- function() {
+  '
+let _fiaLifecycleWs = null;
+let _fiaLifecyclePing = null;
+let _fiaCloseBeaconSent = false;
+
+function fiaConnectLifecycle(token, opts) {
+  opts = opts || {};
+  if (!token || location.protocol === "file:") return;
+  const isSubmitted = typeof opts.isSubmitted === "function" ? opts.isSubmitted : () => false;
+
+  try {
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    const ws = new WebSocket(proto + "//" + location.host + "/ws?token=" + encodeURIComponent(token));
+    _fiaLifecycleWs = ws;
+    ws.onopen = () => {
+      if (_fiaLifecyclePing) clearInterval(_fiaLifecyclePing);
+      _fiaLifecyclePing = setInterval(() => {
+        if (ws.readyState === 1) {
+          try { ws.send("ping"); } catch (e) {}
+        }
+      }, 4000);
+    };
+    ws.onclose = () => {
+      if (_fiaLifecyclePing) { clearInterval(_fiaLifecyclePing); _fiaLifecyclePing = null; }
+    };
+  } catch (e) {}
+
+  const sendCloseBeacon = () => {
+    if (_fiaCloseBeaconSent || isSubmitted()) return;
+    _fiaCloseBeaconSent = true;
+    const url = "/api/close?token=" + encodeURIComponent(token);
+    try {
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon(url, "{}");
+      } else {
+        fetch(url, { method: "POST", keepalive: true, body: "{}" }).catch(() => {});
+      }
+    } catch (e) {}
+  };
+  window.addEventListener("pagehide", sendCloseBeacon);
+  window.addEventListener("beforeunload", sendCloseBeacon);
+}
+
+function fiaCloseWindowSoon(delayMs, subElId) {
+  const wait = Number.isFinite(delayMs) ? delayMs : 550;
+  setTimeout(() => {
+    try {
+      if (_fiaLifecyclePing) { clearInterval(_fiaLifecyclePing); _fiaLifecyclePing = null; }
+      if (_fiaLifecycleWs && _fiaLifecycleWs.readyState <= 1) _fiaLifecycleWs.close(1000, "done");
+    } catch (e) {}
+    try { window.close(); } catch (e) {}
+    setTimeout(() => {
+      const el = subElId ? document.getElementById(subElId) : null;
+      if (el) el.textContent = "Returning to R. You may close this tab if it did not close automatically.";
+    }, 650);
+  }, wait);
 }
 '
 }

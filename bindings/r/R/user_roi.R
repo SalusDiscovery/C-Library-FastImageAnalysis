@@ -131,7 +131,7 @@
 
 .fia_roi_to_editor_items <- function(existing_roi) {
   if (is.null(existing_roi)) return(list())
-  raw_list <- if (inherits(existing_roi, "fia_roi_set")) unclass(existing_roi) else list(existing_roi)
+  raw_list <- if (inherits(existing_roi, "fia_roi_set")) unname(unclass(existing_roi)) else list(existing_roi)
   lapply(raw_list, function(r) {
     p <- .fia_roi_to_plain(r)
     if (identical(p$kind, "polygon") && identical(p$role, "quad") && length(p$points) == 4L) {
@@ -139,6 +139,299 @@
     }
     p
   })
+}
+
+# ============================================================================
+# Composable Multi-Slot ROI Specification DSL (`fia_roi_spec`, `+`, `*`)
+# ============================================================================
+
+.default_slot_name <- function(allowed_types) {
+  if (length(allowed_types) == 1L) {
+    base <- sub("^snap\\.", "", allowed_types[1L])
+    return(.sanitize_roi_token(base, "roi"))
+  }
+  "roi"
+}
+
+.dedupe_slot_names <- function(slots) {
+  n <- length(slots)
+  if (n <= 1L) return(slots)
+  nms <- vapply(slots, function(s) as.character(s$name)[1L], character(1))
+  if (!anyDuplicated(nms)) return(slots)
+
+  # Identify any name occurring more than once and number all occurrences sequentially
+  counts <- table(nms)
+  dup_names <- names(counts)[counts > 1L]
+  used <- character(0)
+  out <- slots
+  # Reserve unique non-duplicated names first
+  for (i in seq_len(n)) {
+    if (!(nms[i] %in% dup_names)) used <- c(used, nms[i])
+  }
+  counters <- list()
+  for (i in seq_len(n)) {
+    nm <- nms[i]
+    if (nm %in% dup_names) {
+      base <- sub("_[0-9]+$", "", nm)
+      if (!nzchar(base)) base <- nm
+      k <- as.integer(counters[[base]] %||% 0L) + 1L
+      cand <- paste0(base, "_", k)
+      while (cand %in% used) {
+        k <- k + 1L
+        cand <- paste0(base, "_", k)
+      }
+      counters[[base]] <- k
+      used <- c(used, cand)
+      out[[i]]$name <- cand
+      if (is.null(out[[i]]$group) || !nzchar(out[[i]]$group)) {
+        out[[i]]$group <- base
+      }
+    }
+  }
+  out
+}
+
+#' Build a Composable Multi-Slot Interactive ROI Specification
+#'
+#' Creates a lazy 1-slot `fia_roi_spec` blueprint that can be combined with `+`
+#' and replicated with `n * spec` (or `spec * n`) before passing to
+#' `fia_get_user_roi(img, spec)`! Calling `fia_get_user_roi(...)` without an
+#' image creates the exact same `fia_roi_spec` object directly:
+#'
+#' ```r
+#' spec <- fia_get_user_roi("well", type = "snap.circle", outward = FALSE, polarity = "start_dark") +
+#'   6 * fia_get_user_roi("spot", type = "snap.blob", outward = TRUE, polarity = "start_dark")
+#' rois <- fia_get_user_roi(img, spec)
+#' ```
+#'
+#' @param name Optional character name for this ROI slot. When omitted, derived
+#'   automatically from `type` (e.g., `"snap.circle"` -> `"circle"`, `"snap.blob"` -> `"blob"`).
+#' @param type Manual geometry type(s) and/or live C++ snap type(s) (same choices as
+#'   `fia_get_user_roi()`).
+#' @param multi Logical; whether this single slot allows multiple ROIs (default `FALSE`).
+#' @param outward Optional logical for closed-shape snap modes (`snap.circle`, `snap.blob`,
+#'   `snap.blob_circle`, `snap.blob_box`, `snap.blob_contour`): `TRUE` expands outward from
+#'   an interior seed/shape; `FALSE` cinches inward from an enclosing shape. When `FALSE`
+#'   on `snap.blob` without an explicit `blob_init`, automatically selects `blob_init = "circle"`.
+#' @param polarity Optional contrast polarity for snap modes: `"start_any"`, `"start_light"`
+#'   (light -> dark along search direction), or `"start_dark"` (dark -> light).
+#' @param snap_channel Optional default channel for snapping on multi-channel images.
+#' @param prompt Optional instruction string displayed in the editor header when this slot is active.
+#' @param ... Optional additional snap parameter defaults pre-populated when this slot is selected
+#'   (e.g., `max_radius = 120`, `handle_spacing = 10`, `grad_sigma = 1.2`, `opts = ...`).
+#' @return A `fia_roi_spec` object supporting `+` concatenation and `*` integer replication.
+#' @export
+fia_roi_spec <- function(name = NULL,
+                         type = c("polygon", "point", "line", "polyline", "quad", "rect", "circle", "ellipse", "any",
+                                  "snap", "snap.blob", "snap.blob_circle", "snap.blob_box", "snap.blob_contour",
+                                  "snap.circle", "snap.edge", "snap.corridor", "snap.quad",
+                                  "snap.rect", "snap.parallelogram"),
+                         multi = FALSE,
+                         outward = NULL,
+                         polarity = NULL,
+                         snap_channel = NULL,
+                         prompt = NULL,
+                         ...) {
+  parsed_t <- if (missing(type)) list(tools = "polygon", hints = list()) else .normalize_roi_types(type)
+  allowed_types <- parsed_t$tools
+  dots <- list(...)
+  snap_defaults <- .parse_snap_defaults(dots, snap_channel = snap_channel,
+                                        outward = outward, polarity = polarity)
+  for (hk in names(parsed_t$hints)) {
+    if (!(hk %in% names(dots))) snap_defaults[[hk]] <- parsed_t$hints[[hk]]
+  }
+  nm <- if (is.null(name) || length(name) == 0L || is.na(name[1L]) || !nzchar(as.character(name)[1L])) {
+    .default_slot_name(allowed_types)
+  } else {
+    as.character(name)[1L]
+  }
+  slot <- list(
+    name = nm,
+    group = nm,
+    types = allowed_types,
+    multi = isTRUE(multi),
+    snap_channel = snap_channel,
+    prompt = as.character(prompt %||% ""),
+    snap_defaults = snap_defaults
+  )
+  structure(list(slots = list(slot)), class = "fia_roi_spec")
+}
+
+#' @export
+print.fia_roi_spec <- function(x, ...) {
+  slots <- x$slots %||% list()
+  cat(sprintf("<fia_roi_spec: %d slot%s>\n", length(slots), if (length(slots) == 1L) "" else "s"))
+  max_w <- if (length(slots) > 0L) max(nchar(vapply(slots, function(s) s$name, character(1)))) else 4L
+  for (i in seq_along(slots)) {
+    s <- slots[[i]]
+    t_str <- paste(s$types, collapse = ",")
+    if (length(s$types) > 3L) t_str <- paste0(paste(s$types[1:2], collapse = ","), ",+", length(s$types) - 2L)
+    sd <- s$snap_defaults %||% list()
+    sd_keys <- setdiff(names(sd), "opts")
+    p_parts <- character(0)
+    for (k in sd_keys) {
+      v <- sd[[k]]
+      if (!is.null(v)) p_parts <- c(p_parts, paste0(k, "=", as.character(v)[1L]))
+    }
+    if (is.list(sd$opts) && length(sd$opts) > 0L) {
+      p_parts <- c(p_parts, sprintf("opts(%d)", length(sd$opts)))
+    }
+    p_str <- if (length(p_parts) > 0L) paste0("  (", paste(p_parts, collapse = ", "), ")") else ""
+    m_str <- if (isTRUE(s$multi)) " [multi]" else ""
+    cat(sprintf("  %2d. %-*s  [%s]%s%s\n", i, max_w, s$name, t_str, m_str, p_str))
+  }
+  cat("Run with: fia_get_user_roi(img, spec)\n")
+  invisible(x)
+}
+
+#' @export
+Ops.fia_roi_spec <- function(e1, e2) {
+  op <- .Generic
+  if (identical(op, "+")) {
+    if (!inherits(e1, "fia_roi_spec") || !inherits(e2, "fia_roi_spec")) {
+      stop("Can only add two `fia_roi_spec` objects (created with `fia_get_user_roi(...)` or `fia_roi_spec(...)`).")
+    }
+    combined <- .dedupe_slot_names(c(e1$slots, e2$slots))
+    return(structure(list(slots = combined), class = "fia_roi_spec"))
+  }
+  if (identical(op, "*")) {
+    if (inherits(e1, "fia_roi_spec") && is.numeric(e2)) {
+      sp <- e1; k <- e2
+    } else if (is.numeric(e1) && inherits(e2, "fia_roi_spec")) {
+      sp <- e2; k <- e1
+    } else {
+      stop("`fia_roi_spec` multiplication requires a positive integer count (e.g., `6 * fia_get_user_roi(...)`).")
+    }
+    if (length(k) != 1L || is.na(k) || !is.finite(k) || k < 1 || k != floor(k)) {
+      stop("Multiplication count for `fia_roi_spec` must be a single positive integer >= 1.")
+    }
+    k <- as.integer(k)
+    if (k == 1L) return(sp)
+    out_slots <- list()
+    for (rep_i in seq_len(k)) {
+      for (s in sp$slots) {
+        s_new <- s
+        s_new$name <- paste0(s$name, "_", rep_i)
+        s_new$group <- s$group %||% s$name
+        out_slots[[length(out_slots) + 1L]] <- s_new
+      }
+    }
+    out_slots <- .dedupe_slot_names(out_slots)
+    return(structure(list(slots = out_slots), class = "fia_roi_spec"))
+  }
+  stop("Unsupported operator '", op, "' for `fia_roi_spec`. Supported operators: `+` and `*`.")
+}
+
+.combine_slot_rois <- function(per_slot, slots) {
+  items <- list()
+  nms <- character(0)
+  next_id <- 1L
+  for (i in seq_along(slots)) {
+    sn <- slots[[i]]$name
+    val <- per_slot[[sn]]
+    if (is.null(val)) next
+    if (inherits(val, "fia_roi")) {
+      r <- val
+      r$id <- next_id
+      if (!nzchar(r$label %||% "")) r$label <- sn
+      items[[length(items) + 1L]] <- r
+      nms <- c(nms, sn)
+      next_id <- next_id + 1L
+    } else if (inherits(val, "fia_roi_set")) {
+      sub_list <- unname(unclass(val))
+      for (j in seq_along(sub_list)) {
+        r <- sub_list[[j]]
+        r$id <- next_id
+        sub_nm <- if (length(sub_list) == 1L) sn else paste0(sn, "_", j)
+        if (!nzchar(r$label %||% "")) r$label <- sub_nm
+        items[[length(items) + 1L]] <- r
+        nms <- c(nms, sub_nm)
+        next_id <- next_id + 1L
+      }
+    }
+  }
+  if (length(items) > 0L) names(items) <- nms
+  fia_roi_set(items)
+}
+
+.fia_slots_from_editor_payload <- function(payload, slots, allow_empty = FALSE) {
+  raw_slots <- payload$slots
+  if (!is.list(raw_slots) || length(raw_slots) == 0L) {
+    if (isTRUE(allow_empty)) {
+      return(list(per_slot = list(), combined = fia_roi_set(list())))
+    }
+    stop("No multi-slot ROI geometry received from editor")
+  }
+  by_name <- list()
+  for (rs in raw_slots) {
+    nm <- as.character(rs$name %||% "")
+    if (nzchar(nm)) by_name[[nm]] <- rs
+  }
+  per_slot <- list()
+  for (i in seq_along(slots)) {
+    s <- slots[[i]]
+    rs <- by_name[[s$name]]
+    if (is.null(rs) && i <= length(raw_slots)) rs <- raw_slots[[i]]
+    its <- if (is.list(rs)) rs$items else list()
+    if (is.null(its) || length(its) == 0L) {
+      if (!isTRUE(allow_empty)) {
+        stop("Slot '", s$name, "' has no ROI geometry")
+      }
+      per_slot[[s$name]] <- NULL
+    } else {
+      per_slot[[s$name]] <- .fia_roi_from_editor_payload(
+        list(items = its),
+        name = s$name,
+        multi = isTRUE(s$multi),
+        allow_empty = allow_empty
+      )
+    }
+  }
+  list(per_slot = per_slot, combined = .combine_slot_rois(per_slot, slots))
+}
+
+.resolve_roi_context <- function(img, sample_id, roi_dir, save, caller_env) {
+  fia_ctx <- .find_fia_ctx(caller_env)
+  eff_sid <- NULL
+  if (!is.null(sample_id) && nzchar(as.character(sample_id)[1L])) {
+    eff_sid <- as.character(sample_id)[1L]
+  } else if (!is.null(fia_ctx) && !is.null(fia_ctx$sample_id) && nzchar(fia_ctx$sample_id)) {
+    eff_sid <- fia_ctx$sample_id
+  } else if (exists("sample_id", envir = caller_env, inherits = FALSE)) {
+    sv <- get("sample_id", envir = caller_env, inherits = FALSE)
+    if ((is.character(sv) || is.numeric(sv) || is.factor(sv)) && length(sv) == 1L && !is.na(sv) && nzchar(as.character(sv))) {
+      eff_sid <- as.character(sv)
+    }
+  }
+  if (is.null(eff_sid)) {
+    fp <- NULL
+    if (is.character(img) && length(img) == 1L) {
+      fp <- img
+    } else if (inherits(img, "fia_file_ref") && !is.null(img$path)) {
+      fp <- img$path
+    } else if (inherits(img, "fia_image") || inherits(img, "fia_mask") || inherits(img, "fia_labels")) {
+      m <- fia_meta(img)
+      if (!is.null(m$file_path) && nzchar(m$file_path)) fp <- m$file_path
+    }
+    eff_sid <- if (!is.null(fp) && nzchar(fp)) tools::file_path_sans_ext(basename(fp)) else "sample_001"
+  }
+
+  eff_roi_dir <- roi_dir
+  if (is.null(eff_roi_dir)) eff_roi_dir <- getOption("rfia.roi_dir", NULL)
+  if (is.null(eff_roi_dir) && !is.null(fia_ctx) && !is.null(fia_ctx$out_dir)) {
+    eff_roi_dir <- file.path(fia_ctx$out_dir, "rois")
+  }
+  if (is.null(eff_roi_dir) && isTRUE(save)) {
+    eff_roi_dir <- file.path(getwd(), "rfia_rois")
+  }
+  list(sample_id = eff_sid, roi_dir = eff_roi_dir)
+}
+
+.is_spec_name_arg <- function(x) {
+  is.character(x) && length(x) == 1L && !is.na(x) && nzchar(x) &&
+    !file.exists(x) &&
+    !grepl("[/\\\\]", x) &&
+    !grepl("\\.(png|tif|tiff|jpg|jpeg|bmp|gif|webp)$", x, ignore.case = TRUE)
 }
 
 .render_user_roi_html <- function(editor_data, title = "rfia ROI Editor") {
@@ -177,6 +470,26 @@
   .pill { background: #1e293b; color: #cbd5e1; border: 1px solid #475569; border-radius: 12px;
           padding: 2px 9px; cursor: pointer; font-size: 11px; }
   .pill.active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+  .slot-bar { background: #111b2e; border-bottom: 1px solid #334155; padding: 5px 10px;
+              display: none; align-items: center; gap: 6px; font-size: 12px; }
+  .slot-bar.vis { display: flex; }
+  .slot-pills { display: flex; align-items: center; gap: 5px; overflow-x: auto; flex: 1; padding: 1px 0; }
+  .slot-pill { background: #1e293b; color: #cbd5e1; border: 1px solid #475569; border-radius: 13px;
+               padding: 3px 10px; cursor: pointer; font-size: 11.5px; white-space: nowrap;
+               display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .slot-pill:hover { background: #334155; }
+  .slot-pill.done { border-color: #10b981; color: #a7f3d0; background: #0f2922; }
+  .slot-pill.active { background: #0284c7; border-color: #38bdf8; color: #fff; font-weight: 700;
+                      box-shadow: 0 0 0 2px rgba(56,189,248,0.28); }
+  .slot-pill.active.done { background: #047857; border-color: #34d399; color: #fff;
+                           box-shadow: 0 0 0 2px rgba(52,211,153,0.3); }
+  .slot-prog { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
+               color: #93c5fd; background: #0f172a; border: 1px solid #334155; border-radius: 5px;
+               padding: 2px 7px; white-space: nowrap; }
+  .slot-opt { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: #94a3b8;
+              cursor: pointer; white-space: nowrap; }
+  .btn-group-apply { background: #1e3a5f; color: #bae6fd; border-color: #0284c7; font-size: 11px; padding: 3px 7px; }
+  .btn-group-apply:hover:not(:disabled) { background: #0284c7; color: #fff; }
   .main { flex: 1; display: flex; overflow: hidden; min-height: 0; }
   .canvas-col { flex: 1; display: flex; flex-direction: column; min-width: 0; }
   .canvas-wrap { flex: 1; position: relative; overflow: hidden; background: #020617; cursor: crosshair; min-height: 120px; }
@@ -246,6 +559,16 @@
     <button id="btnSave" class="btn btn-save" disabled title="Save ROI and continue workflow (Enter)">&#10003; Save ROI (Enter)</button>
   </div>
 </div>
+<div id="slotBar" class="slot-bar">
+  <button id="btnPrevSlot" class="btn" style="padding:2px 7px;" title="Previous ROI slot (Shift+Tab)">&#9664;</button>
+  <div id="slotPills" class="slot-pills"></div>
+  <button id="btnNextSlot" class="btn" style="padding:2px 7px;" title="Next ROI slot (Tab)">&#9654;</button>
+  <span id="slotProgress" class="slot-prog">0 / 0</span>
+  <label class="slot-opt" title="Display ROIs from other slots in muted lavender for context">
+    <input id="chkShowOthers" type="checkbox" checked />
+    <span>Show others</span>
+  </label>
+</div>
 <div class="bar">
   <div id="toolBar" class="bar-group"></div>
   <div style="flex:1;"></div>
@@ -280,6 +603,7 @@
         <button id="btnRedefineSide" class="btn" style="flex:1; font-size:11px; padding:3px 6px;" disabled>Redefine Guess</button>
         <button id="btnToManual" class="btn" style="flex:1; font-size:11px; padding:3px 6px;" disabled title="Convert snapped ROI into manually editable handles">Edit Vertices</button>
       </div>
+      <button id="btnApplyGroup" class="btn btn-group-apply" style="display:none; width:100%;" title="Copy these snap parameters to all sibling slots in the same group"></button>
       <div class="adv-box">
         <div id="advToggle" class="adv-hdr">
           <span id="advTitle">&#9656; Advanced opts&lt;json&gt;</span>
@@ -310,6 +634,7 @@
 <script>
 const CFG = ', data_json, ';
 ', .fia_display_window_js(), '
+', .fia_window_lifecycle_js(), '
 const PALETTE = ["#22c55e", "#facc15", "#38bdf8", "#f472b6", "#fb923c", "#a78bfa", "#ef4444"];
 const TOOL_LABELS = {
   polygon: "Polygon", point: "Point", line: "Line", polyline: "Polyline",
@@ -336,19 +661,40 @@ const TOOL_HINTS = {
 function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
 function isSnapTool(t) { return typeof t === "string" && t.startsWith("snap."); }
 
-const SNAP_DEFS = Object.assign({
+const BASE_SNAP_DEFS = {
   channel: (CFG.channels && CFG.channels[0]) || "m",
   polarity: "start_any", outward: true, max_radius: 150, handle_spacing: 12, grad_sigma: 1.1,
   search_dir: 1, max_offset: 25, max_angle_deg: 10, parallel: false, nearest_edge: true,
   constraint: "free_quad", span_frac: 0.72, blob_init: "seed", opts: {}
-}, CFG.snap_defaults || {});
+};
+
+const SLOTS = (Array.isArray(CFG.slots) && CFG.slots.length > 0) ? CFG.slots : [{
+  name: CFG.name || "roi",
+  group: CFG.name || "roi",
+  types: CFG.types || ["polygon"],
+  multi: !!CFG.multi,
+  prompt: CFG.prompt || "",
+  snap_defaults: CFG.snap_defaults || {},
+  initial_items: CFG.initial_items || []
+}];
+const IS_MULTI_SLOT = SLOTS.length > 1;
+
+function slotSnapDefs(slot) {
+  const s = slot || SLOTS[0];
+  return Object.assign(deepClone(BASE_SNAP_DEFS), deepClone(s.snap_defaults || {}), {
+    opts: deepClone((s.snap_defaults && s.snap_defaults.opts) || {})
+  });
+}
 
 const st = {
+  slotIdx: Math.max(0, Math.min(SLOTS.length - 1, Number(CFG.initial_slot_idx || 0))),
+  slotStates: [],
+  showOtherSlots: true,
   imgIdx: 0,
   zoom: 1, panX: 0, panY: 0, needsFit: true,
   vmin: 0, vmax: 255, dataMin: 0, dataMax: 255, gamma: 1.0, cmap: "gray",
   offscreen: document.createElement("canvas"),
-  tool: (CFG.types && CFG.types[0]) || "polygon",
+  tool: (SLOTS[0].types && SLOTS[0].types[0]) || "polygon",
   rois: [],
   selectedIdx: -1,
   draft: null,
@@ -362,11 +708,123 @@ const st = {
   histPos: -1,
   guideVis: {},
   submitted: false,
-  snapParams: deepClone(SNAP_DEFS),
+  snapParams: slotSnapDefs(SLOTS[0]),
   advOpen: false,
   snapTimer: null,
   snapSeq: 0
 };
+
+function activeSlot() { return SLOTS[st.slotIdx] || SLOTS[0]; }
+function activeSlotTypes() { return activeSlot().types || ["polygon"]; }
+function activeSlotName() { return activeSlot().name || "roi"; }
+function activeSlotMulti() { return !!activeSlot().multi; }
+
+function slotRois(i) {
+  if (i === st.slotIdx) return st.rois;
+  return (st.slotStates[i] && st.slotStates[i].rois) ? st.slotStates[i].rois : [];
+}
+function slotIsDone(i) {
+  return slotRois(i).some(isValidRoi);
+}
+function countDoneSlots() {
+  let c = 0;
+  for (let i = 0; i < SLOTS.length; i++) if (slotIsDone(i)) c++;
+  return c;
+}
+function saveCurrentSlotState() {
+  if (!st.slotStates[st.slotIdx]) return;
+  st.slotStates[st.slotIdx] = {
+    rois: st.rois,
+    selectedIdx: st.selectedIdx,
+    tool: st.tool,
+    snapParams: deepClone(st.snapParams),
+    history: st.history,
+    histPos: st.histPos
+  };
+}
+function renderSlotBar() {
+  const bar = document.getElementById("slotBar");
+  if (!bar) return;
+  if (!IS_MULTI_SLOT) { bar.classList.remove("vis"); return; }
+  bar.classList.add("vis");
+  const pills = document.getElementById("slotPills");
+  pills.innerHTML = "";
+  SLOTS.forEach((s, i) => {
+    const done = slotIsDone(i);
+    const active = (i === st.slotIdx);
+    const b = document.createElement("button");
+    b.className = "slot-pill" + (active ? " active" : "") + (done ? " done" : "");
+    const icon = done ? "&#10003;" : (active ? "&#9679;" : "&#9675;");
+    b.innerHTML = "<span>" + icon + "</span><span>" + (i + 1) + ": " + s.name + "</span>";
+    b.title = "Slot " + (i + 1) + "/" + SLOTS.length + ": " + s.name + " [" + (s.types || []).join(", ") + "]";
+    b.onclick = () => switchSlot(i);
+    pills.appendChild(b);
+  });
+  const doneN = countDoneSlots();
+  document.getElementById("slotProgress").textContent = doneN + " / " + SLOTS.length + " done";
+  const activeEl = pills.querySelector(".slot-pill.active");
+  if (activeEl && activeEl.scrollIntoView) {
+    try { activeEl.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" }); } catch (e) {}
+  }
+}
+function buildToolBarForSlot(slot) {
+  const tb = document.getElementById("toolBar");
+  tb.innerHTML = "";
+  for (const t of (slot.types || ["polygon"])) {
+    const b = document.createElement("button");
+    b.className = "btn" + (isSnapTool(t) ? " btn-snap" : "");
+    b.dataset.tool = t;
+    b.textContent = TOOL_LABELS[t] || t;
+    b.onclick = () => setTool(t);
+    tb.appendChild(b);
+  }
+}
+function switchSlot(idx) {
+  const target = ((idx % SLOTS.length) + SLOTS.length) % SLOTS.length;
+  if (st.snapTimer) { clearTimeout(st.snapTimer); st.snapTimer = null; }
+  st.snapSeq++;
+  st.draft = null;
+  st.drag = null;
+  st.redefineIdx = -1;
+  saveCurrentSlotState();
+
+  st.slotIdx = target;
+  const slot = activeSlot();
+  const ss = st.slotStates[target];
+  st.rois = ss.rois;
+  st.selectedIdx = ss.selectedIdx;
+  st.tool = ss.tool;
+  st.snapParams = deepClone(ss.snapParams);
+  st.history = ss.history;
+  st.histPos = ss.histPos;
+
+  if (IS_MULTI_SLOT) {
+    document.getElementById("ctxBadge").textContent =
+      "Sample: " + CFG.sample_id + "  |  Slot " + (target + 1) + "/" + SLOTS.length + ": " + slot.name + (slot.multi ? " (multi)" : "");
+  } else {
+    document.getElementById("ctxBadge").textContent =
+      "Sample: " + CFG.sample_id + "  |  ROI: " + slot.name + (slot.multi ? " (multi)" : "");
+  }
+  document.getElementById("promptTxt").textContent = slot.prompt || CFG.prompt || "";
+  buildToolBarForSlot(slot);
+  document.querySelectorAll("#toolBar button").forEach(b => b.classList.toggle("active", b.dataset.tool === st.tool));
+  document.getElementById("hintBar").textContent = TOOL_HINTS[st.tool] || "";
+  syncSnapPanelFromSelection();
+  renderRoiList();
+  renderSlotBar();
+  updateButtons();
+  drawCanvas();
+}
+function goNextIncompleteSlot() {
+  for (let off = 1; off < SLOTS.length; off++) {
+    const cand = (st.slotIdx + off) % SLOTS.length;
+    if (!slotIsDone(cand)) {
+      switchSlot(cand);
+      return true;
+    }
+  }
+  return false;
+}
 
 function showToast(msg) {
   const t = document.getElementById("toastMsg");
@@ -423,12 +881,15 @@ function optsGroupForTool(tool) {
   return "edge";
 }
 
-function normalizeLoadedRoi(r, idx) {
+function normalizeLoadedRoi(r, idx, slot) {
+  const s = slot || activeSlot();
+  const sName = (s && s.name) || "roi";
+  const sMulti = !!(s && s.multi);
   const pts = (r.points || []).map(p => ({ x: Number(p.x ?? p[0] ?? 0), y: Number(p.y ?? p[1] ?? 0) }));
   return {
     id: r.id || (idx + 1),
     kind: r.kind || "polygon",
-    label: r.label || (CFG.multi ? (CFG.name + "_" + (idx + 1)) : CFG.name),
+    label: r.label || (sMulti ? (sName + "_" + (idx + 1)) : sName),
     role: r.role || (r.kind === "quad" ? "quad" : ""),
     color: r.color || PALETTE[idx % PALETTE.length],
     dashed: !!r.dashed,
@@ -450,6 +911,8 @@ function pushHistory() {
   st.history.push(snap);
   if (st.history.length > 80) st.history.shift();
   st.histPos = st.history.length - 1;
+  saveCurrentSlotState();
+  renderSlotBar();
   updateButtons();
 }
 function undo() {
@@ -458,7 +921,8 @@ function undo() {
   const snap = deepClone(st.history[st.histPos]);
   st.rois = snap.rois; st.selectedIdx = snap.selectedIdx; st.draft = snap.draft;
   st.redefineIdx = -1;
-  syncSnapPanelFromSelection(); renderRoiList(); updateButtons(); drawCanvas();
+  saveCurrentSlotState();
+  syncSnapPanelFromSelection(); renderRoiList(); renderSlotBar(); updateButtons(); drawCanvas();
 }
 function redo() {
   if (st.histPos >= st.history.length - 1) return;
@@ -466,7 +930,8 @@ function redo() {
   const snap = deepClone(st.history[st.histPos]);
   st.rois = snap.rois; st.selectedIdx = snap.selectedIdx; st.draft = snap.draft;
   st.redefineIdx = -1;
-  syncSnapPanelFromSelection(); renderRoiList(); updateButtons(); drawCanvas();
+  saveCurrentSlotState();
+  syncSnapPanelFromSelection(); renderRoiList(); renderSlotBar(); updateButtons(); drawCanvas();
 }
 
 function isValidRoi(r) {
@@ -803,6 +1268,81 @@ function drawOneRoi(ctx, r, isSelected, isDraft) {
   ctx.restore();
 }
 
+function roiAnchorPoint(r) {
+  if (r.kind === "point" || r.kind === "circle" || r.kind === "ellipse") return { x: r.x, y: r.y };
+  if (r.kind === "rect") return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  if (r.points && r.points.length > 0) {
+    let sx = 0, sy = 0;
+    for (const p of r.points) { sx += p.x; sy += p.y; }
+    return { x: sx / r.points.length, y: sy / r.points.length };
+  }
+  return { x: r.x || 0, y: r.y || 0 };
+}
+
+function drawMutedOtherSlotRoi(ctx, r, slotName, slotNum) {
+  const col = "#a78bfa";
+  ctx.save();
+  ctx.strokeStyle = col;
+  ctx.fillStyle = col;
+  ctx.globalAlpha = 0.62;
+  ctx.lineWidth = 1.6 / st.zoom;
+  ctx.setLineDash([5 / st.zoom, 3 / st.zoom]);
+
+  if (r.kind === "point") {
+    const rad = 4 / st.zoom;
+    ctx.beginPath(); ctx.arc(r.x, r.y, rad, 0, Math.PI * 2); ctx.fill();
+  } else if (r.kind === "line" && r.points && r.points.length >= 2) {
+    ctx.beginPath(); ctx.moveTo(r.points[0].x, r.points[0].y); ctx.lineTo(r.points[1].x, r.points[1].y); ctx.stroke();
+  } else if (r.kind === "polyline" || r.kind === "polygon" || r.kind === "quad") {
+    const pts = r.points || [];
+    if (pts.length >= 2) {
+      ctx.beginPath();
+      if (r.kind === "quad" && pts.length === 4) {
+        const ord = [0, 1, 3, 2];
+        ctx.moveTo(pts[ord[0]].x, pts[ord[0]].y);
+        for (let k = 1; k < 4; k++) ctx.lineTo(pts[ord[k]].x, pts[ord[k]].y);
+        ctx.closePath();
+      } else {
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        if (r.kind === "polygon" || r.kind === "quad") ctx.closePath();
+      }
+      if (r.kind === "polygon" || r.kind === "quad") {
+        ctx.save(); ctx.globalAlpha = 0.08; ctx.fill(); ctx.restore();
+      }
+      ctx.stroke();
+    }
+  } else if (r.kind === "rect") {
+    ctx.save(); ctx.globalAlpha = 0.08; ctx.fillRect(r.x, r.y, r.width, r.height); ctx.restore();
+    ctx.strokeRect(r.x, r.y, r.width, r.height);
+  } else if (r.kind === "circle") {
+    ctx.beginPath(); ctx.arc(r.x, r.y, r.rx, 0, Math.PI * 2);
+    ctx.save(); ctx.globalAlpha = 0.07; ctx.fill(); ctx.restore();
+    ctx.stroke();
+  } else if (r.kind === "ellipse") {
+    ctx.beginPath();
+    ctx.ellipse(r.x, r.y, Math.max(0.5, r.rx), Math.max(0.5, r.ry), (r.angle_deg || 0) * Math.PI / 180, 0, Math.PI * 2);
+    ctx.save(); ctx.globalAlpha = 0.07; ctx.fill(); ctx.restore();
+    ctx.stroke();
+  }
+
+  // Subtle non-intrusive slot label tag at anchor point
+  const anc = roiAnchorPoint(r);
+  const tag = slotNum + ": " + (r.label || slotName);
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 0.85;
+  const fpx = Math.max(8, 10.5 / st.zoom);
+  ctx.font = "600 " + fpx + "px ui-monospace, SFMono-Regular, Menlo, monospace";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.strokeStyle = "rgba(2,6,23,0.9)";
+  ctx.lineWidth = 2.6 / st.zoom;
+  ctx.strokeText(tag, anc.x, anc.y);
+  ctx.fillStyle = "#c4b5fd";
+  ctx.fillText(tag, anc.x, anc.y);
+  ctx.restore();
+}
+
 function drawCanvas() {
   const wrap = document.getElementById("canvasWrap");
   const canvas = document.getElementById("roiCanvas");
@@ -841,6 +1381,17 @@ function drawCanvas() {
         ctx.stroke();
       }
       ctx.restore();
+    }
+  }
+
+  // Aggregated view of all OTHER slots in muted lavender (read-only context)
+  if (IS_MULTI_SLOT && st.showOtherSlots) {
+    for (let si = 0; si < SLOTS.length; si++) {
+      if (si === st.slotIdx) continue;
+      const otherRois = slotRois(si);
+      for (const or of otherRois) {
+        if (isValidRoi(or)) drawMutedOtherSlotRoi(ctx, or, SLOTS[si].name, si + 1);
+      }
     }
   }
 
@@ -909,22 +1460,25 @@ async function runLiveSnap(targetIdx, mode, guessObj, commitHistory = true) {
   }
 
   let roiObj;
+  const curSlot = activeSlot();
+  const sName = activeSlotName();
+  const sMulti = activeSlotMulti();
   const existing = (targetIdx >= 0 && targetIdx < st.rois.length) ? st.rois[targetIdx] : null;
   const baseId = existing ? existing.id : (st.rois.length + 1);
-  const baseLbl = existing ? existing.label : (CFG.multi ? (CFG.name + "_" + baseId) : CFG.name);
+  const baseLbl = existing ? existing.label : (sMulti ? (sName + "_" + baseId) : sName);
   const baseCol = existing ? existing.color : PALETTE[(baseId - 1) % PALETTE.length];
 
   if (res.valid && res.roi) {
-    roiObj = normalizeLoadedRoi(Object.assign({ id: baseId, label: baseLbl, color: baseCol }, res.roi, { snap: res.snap }), baseId - 1);
+    roiObj = normalizeLoadedRoi(Object.assign({ id: baseId, label: baseLbl, color: baseCol }, res.roi, { snap: res.snap }), baseId - 1, curSlot);
   } else {
     // Keep guess visible with invalid flag so user can immediately tweak polarity/range/handle!
-    roiObj = normalizeLoadedRoi(Object.assign({ id: baseId, label: baseLbl, color: "#fb7185" }, guessObj, { snap: res.snap }), baseId - 1);
+    roiObj = normalizeLoadedRoi(Object.assign({ id: baseId, label: baseLbl, color: "#fb7185" }, guessObj, { snap: res.snap }), baseId - 1, curSlot);
   }
 
   if (existing) {
     st.rois[targetIdx] = roiObj;
     st.selectedIdx = targetIdx;
-  } else if (!CFG.multi) {
+  } else if (!sMulti) {
     st.rois = [roiObj];
     st.selectedIdx = 0;
   } else {
@@ -933,6 +1487,7 @@ async function runLiveSnap(targetIdx, mode, guessObj, commitHistory = true) {
   }
   st.redefineIdx = -1;
   if (commitHistory) pushHistory();
+  else { saveCurrentSlotState(); renderSlotBar(); }
   renderSnapStatus();
   renderRoiList();
   updateButtons();
@@ -1107,16 +1662,43 @@ function renderSnapPanel() {
     r.appendChild(s); r.appendChild(cb); box.appendChild(r);
   };
 
-  if (CFG.channels && CFG.channels.length > 1) {
-    addSelect("Channel", "channel", CFG.channels.map(c => [c, c]));
+  if (CFG.channels && CFG.channels.length >= 1) {
+    const r = document.createElement("div"); r.className = "row-ctrl";
+    const s = document.createElement("span"); s.textContent = "Channel";
+    const sel = document.createElement("select");
+    for (const c of CFG.channels) {
+      const o = document.createElement("option"); o.value = c; o.textContent = c;
+      if (String(st.snapParams.channel) === String(c)) o.selected = true;
+      sel.appendChild(o);
+    }
+    if (CFG.channels.length === 1) sel.disabled = true;
+    sel.onchange = () => { st.snapParams.channel = sel.value; scheduleResnapSelected(true); };
+    r.appendChild(s); r.appendChild(sel); box.appendChild(r);
   }
 
   if (activeSnapTool === "snap.blob") {
-    addSelect("Init", "blob_init", [["seed","Seed (point)"],["circle","Circle"],["box","Box"],["contour","Contour"]], () => {
+    addSelect("Init", "blob_init", [["seed","Seed (point)"],["circle","Circle"],["box","Box"],["contour","Contour"]], v => {
       st.draft = null;
+      if (v === "seed") st.snapParams.outward = true;
       renderSnapPanel();
     });
-    if (st.snapParams.blob_init !== "seed") addCheck("Outward (unchecked = inward)", "outward");
+    const outRow = document.createElement("label");
+    outRow.className = "row-ctrl"; outRow.style.cursor = "pointer";
+    outRow.title = "Checked = expand outward from inside; unchecked = cinch inward from enclosing Circle/Box/Contour";
+    const outLbl = document.createElement("span"); outLbl.textContent = "Outward (unchecked = inward)";
+    const outCb = document.createElement("input"); outCb.type = "checkbox"; outCb.checked = !!st.snapParams.outward;
+    outCb.onchange = () => {
+      st.snapParams.outward = outCb.checked;
+      if (!outCb.checked && st.snapParams.blob_init === "seed") {
+        st.snapParams.blob_init = "circle";
+        st.draft = null;
+        showToast("Switched Init to Circle for inward cinching");
+        renderSnapPanel();
+      } else {
+        scheduleResnapSelected(true);
+      }
+    };
+    outRow.appendChild(outLbl); outRow.appendChild(outCb); box.appendChild(outRow);
     addSelect("Polarity", "polarity", [["start_any","start_any"],["start_light","start_light"],["start_dark","start_dark"]]);
     if (st.snapParams.blob_init === "seed") addNum("Max Radius", "max_radius", 10, 500, 5);
     addNum("Handle Spacing", "handle_spacing", 3, 40, 1);
@@ -1149,6 +1731,19 @@ function renderSnapPanel() {
     addNum("Span Frac", "span_frac", 0.3, 0.95, 0.02);
   }
 
+  // Show "Apply params to other <group> slots" button when sibling slots share this group!
+  const grpBtn = document.getElementById("btnApplyGroup");
+  if (grpBtn) {
+    const curGrp = activeSlot().group || activeSlotName();
+    const sibCount = IS_MULTI_SLOT ? SLOTS.filter((s, i) => i !== st.slotIdx && (s.group || s.name) === curGrp).length : 0;
+    if (sibCount > 0) {
+      grpBtn.style.display = "block";
+      grpBtn.textContent = "Apply params to " + sibCount + " other [" + curGrp + "] slot" + (sibCount === 1 ? "" : "s");
+    } else {
+      grpBtn.style.display = "none";
+    }
+  }
+
   renderAdvOptsDrawer(activeSnapTool);
   renderSnapStatus();
 }
@@ -1157,7 +1752,7 @@ function syncSnapPanelFromSelection() {
   const sr = getSelectedSnappedRoi();
   if (sr && sr.snap) {
     const p = sr.snap.params || {};
-    st.snapParams = Object.assign(deepClone(SNAP_DEFS), p, {
+    st.snapParams = Object.assign(slotSnapDefs(activeSlot()), p, {
       channel: sr.snap.channel || st.snapParams.channel,
       opts: deepClone(sr.snap.opts || {})
     });
@@ -1165,7 +1760,7 @@ function syncSnapPanelFromSelection() {
       st.snapParams.blob_init = sr.snap.mode.replace("blob_", "");
     }
     const t = toolForSnapMode(sr.snap.mode);
-    if (t && CFG.types.includes(t)) {
+    if (t && activeSlotTypes().includes(t)) {
       st.tool = t;
       document.querySelectorAll("#toolBar button").forEach(b => b.classList.toggle("active", b.dataset.tool === t));
     }
@@ -1247,12 +1842,14 @@ function commitNewRoi(roi) {
     runLiveSnap(targetIdx, mode, guessObj, true);
     return;
   }
-  if (!CFG.multi) {
+  if (!activeSlotMulti()) {
+    roi.id = 1;
+    roi.label = activeSlotName();
     st.rois = [roi];
     st.selectedIdx = 0;
   } else {
     roi.id = st.rois.length + 1;
-    roi.label = CFG.name + "_" + roi.id;
+    roi.label = activeSlotName() + "_" + roi.id;
     roi.color = PALETTE[(roi.id - 1) % PALETTE.length];
     st.rois.push(roi);
     st.selectedIdx = st.rois.length - 1;
@@ -1270,8 +1867,17 @@ function finishDraftIfValid() {
 function updateButtons() {
   document.getElementById("btnUndo").disabled = st.histPos <= 0;
   document.getElementById("btnRedo").disabled = st.histPos >= st.history.length - 1;
-  const canSave = CFG.allow_empty || st.rois.some(isValidRoi) || (st.draft && !st.draft._snapMode && isValidRoi(st.draft));
-  document.getElementById("btnSave").disabled = !canSave || st.submitted;
+  const saveBtn = document.getElementById("btnSave");
+  if (IS_MULTI_SLOT) {
+    const doneN = countDoneSlots();
+    const canSave = CFG.allow_empty || (doneN === SLOTS.length);
+    saveBtn.disabled = !canSave || st.submitted;
+    saveBtn.innerHTML = "&#10003; Save All (" + doneN + "/" + SLOTS.length + ") (Enter)";
+  } else {
+    const canSave = CFG.allow_empty || st.rois.some(isValidRoi) || (st.draft && !st.draft._snapMode && isValidRoi(st.draft));
+    saveBtn.disabled = !canSave || st.submitted;
+    saveBtn.innerHTML = "&#10003; Save ROI (Enter)";
+  }
   const fBtn = document.getElementById("btnFinishPoly");
   if (st.draft && (st.draft.kind === "polyline" || st.draft.kind === "polygon") && isValidRoi(st.draft)) {
     fBtn.style.display = "inline-block";
@@ -1297,7 +1903,7 @@ function startRedefineGuess() {
   st.redefineIdx = st.selectedIdx;
   st.draft = null;
   const t = toolForSnapMode(sr.snap.mode);
-  if (t && CFG.types.includes(t)) {
+  if (t && activeSlotTypes().includes(t)) {
     st.tool = t;
     document.querySelectorAll("#toolBar button").forEach(b => b.classList.toggle("active", b.dataset.tool === t));
   }
@@ -1315,18 +1921,38 @@ function showDone(title, sub, isCancel) {
 async function submitSave() {
   if (st.submitted) return;
   if (st.draft && !st.draft._snapMode && isValidRoi(st.draft)) finishDraftIfValid();
-  const valid = st.rois.filter(isValidRoi);
-  if (valid.length === 0 && !CFG.allow_empty) return;
+  saveCurrentSlotState();
+
+  let payload;
+  if (IS_MULTI_SLOT) {
+    if (!CFG.allow_empty && countDoneSlots() < SLOTS.length) {
+      goNextIncompleteSlot();
+      return;
+    }
+    payload = {
+      multi_slot: true,
+      slots: SLOTS.map((s, i) => ({
+        name: s.name,
+        items: slotRois(i).filter(isValidRoi)
+      }))
+    };
+  } else {
+    const valid = st.rois.filter(isValidRoi);
+    if (valid.length === 0 && !CFG.allow_empty) return;
+    payload = { items: valid };
+  }
+
   st.submitted = true;
   updateButtons();
   try {
     await fetch("/api/save", {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-FIA-Token": CFG.token },
-      body: JSON.stringify({ items: valid })
+      body: JSON.stringify(payload)
     });
-    showDone("ROI Saved!", "Returning to R workflow. You can close this window.", false);
-    setTimeout(() => { try { window.close(); } catch (e) {} }, 250);
+    showDone(IS_MULTI_SLOT ? ("Saved " + SLOTS.length + " ROIs!") : "ROI Saved!",
+             "Closing window...", false);
+    fiaCloseWindowSoon(520, "doneSub");
   } catch (err) {
     st.submitted = false;
     updateButtons();
@@ -1345,8 +1971,8 @@ async function submitCancel() {
       body: "{}"
     });
   } catch (e) {}
-  showDone("Cancelled", "Returning to R. You can close this window.", true);
-  setTimeout(() => { try { window.close(); } catch (e) {} }, 250);
+  showDone("Cancelled", "Closing window...", true);
+  fiaCloseWindowSoon(220, "doneSub");
 }
 
 // Mouse & keyboard interactions
@@ -1435,7 +2061,7 @@ wrap.addEventListener("mousedown", e => {
   const base = {
     id: st.rois.length + 1,
     kind: gesture === "circle_or_point" ? "circle" : gesture,
-    label: CFG.name, role: st.tool === "quad" ? "quad" : "",
+    label: activeSlotName(), role: st.tool === "quad" ? "quad" : "",
     color: col, dashed: !!snapMode, x: ix, y: iy, width: 0, height: 0, rx: 0, ry: 0, angle_deg: 0, points: [],
     _snapMode: snapMode
   };
@@ -1647,11 +2273,20 @@ window.addEventListener("keydown", e => {
     }
     return;
   }
+  if (e.key === "Tab" && IS_MULTI_SLOT) {
+    e.preventDefault();
+    switchSlot(st.slotIdx + (e.shiftKey ? -1 : 1));
+    return;
+  }
   if (e.key === "Enter") {
     e.preventDefault();
     if (st.draft && (st.draft.kind === "polyline" || st.draft.kind === "polygon") && isValidRoi(st.draft)) {
       finishDraftIfValid();
-    } else { submitSave(); }
+    } else if (IS_MULTI_SLOT && slotIsDone(st.slotIdx) && countDoneSlots() < SLOTS.length) {
+      goNextIncompleteSlot();
+    } else {
+      submitSave();
+    }
     return;
   }
   if (e.key === "Escape") {
@@ -1699,6 +2334,22 @@ document.getElementById("btnResetOpts").onclick = e => {
   scheduleResnapSelected(true);
 };
 
+document.getElementById("btnPrevSlot").onclick = () => { if (IS_MULTI_SLOT) switchSlot(st.slotIdx - 1); };
+document.getElementById("btnNextSlot").onclick = () => { if (IS_MULTI_SLOT) switchSlot(st.slotIdx + 1); };
+document.getElementById("chkShowOthers").onchange = e => { st.showOtherSlots = !!e.target.checked; drawCanvas(); };
+document.getElementById("btnApplyGroup").onclick = () => {
+  const curGrp = activeSlot().group || activeSlotName();
+  let nUpdated = 0;
+  for (let i = 0; i < SLOTS.length; i++) {
+    if (i === st.slotIdx) continue;
+    if ((SLOTS[i].group || SLOTS[i].name) === curGrp && st.slotStates[i]) {
+      st.slotStates[i].snapParams = deepClone(st.snapParams);
+      nUpdated++;
+    }
+  }
+  if (nUpdated > 0) showToast("Applied snap params to " + nUpdated + " other [" + curGrp + "] slot" + (nUpdated === 1 ? "" : "s") + "!");
+};
+
 // Shared Display Window & Zoom/Pan controls (from viewer_shared.R!)
 fiaBindDisplayControls({
   state: st,
@@ -1711,7 +2362,7 @@ fiaBindDisplayControls({
 function loadImageIdx(idx) {
   st.imgIdx = idx;
   const subBar = document.getElementById("imgSubBar");
-  if (CFG.images.length > 1) {
+  if (CFG.images && CFG.images.length >= 1) {
     subBar.style.display = "flex";
     subBar.innerHTML = "";
     CFG.images.forEach((im, i) => {
@@ -1721,29 +2372,49 @@ function loadImageIdx(idx) {
       b.onclick = () => loadImageIdx(i);
       subBar.appendChild(b);
     });
+  } else {
+    subBar.style.display = "none";
   }
   const entry = activeEntry();
   const arr = getDecoded(entry);
-  st.dataMin = entry.kind === "f32" ? entry.min : 0;
-  st.dataMax = entry.kind === "f32" ? (entry.max > entry.min ? entry.max : entry.min + 1) : 255;
+  const [dlo, dhi] = entry.kind === "rgb8" ? [0, 255] : computeEntryDataRange(entry);
+  st.dataMin = dlo;
+  st.dataMax = dhi;
   [st.vmin, st.vmax] = computeAutoWindow(arr, entry.kind);
   fiaSyncDisplaySliders(st);
   updateImageOffscreen();
 }
 
 function initEditor() {
-  document.getElementById("ctxBadge").textContent = "Sample: " + CFG.sample_id + "  |  ROI: " + CFG.name + (CFG.multi ? " (multi)" : "");
-  document.getElementById("promptTxt").textContent = CFG.prompt || "";
-
-  const tb = document.getElementById("toolBar");
-  for (const t of CFG.types) {
-    const b = document.createElement("button");
-    b.className = "btn" + (isSnapTool(t) ? " btn-snap" : "");
-    b.dataset.tool = t;
-    b.textContent = TOOL_LABELS[t] || t;
-    b.onclick = () => setTool(t);
-    tb.appendChild(b);
-  }
+  // Initialize per-slot state array from SLOTS
+  st.slotStates = SLOTS.map(slot => {
+    const rois = (slot.initial_items || []).map((r, i) => normalizeLoadedRoi(r, i, slot));
+    let tool = (slot.types && slot.types[0]) || "polygon";
+    let sp = slotSnapDefs(slot);
+    if (rois.length > 0) {
+      const r0 = rois[0];
+      if (r0.snap && r0.snap.mode) {
+        const t = toolForSnapMode(r0.snap.mode);
+        if (t && (slot.types || []).includes(t)) tool = t;
+        sp = Object.assign(sp, r0.snap.params || {}, {
+          channel: r0.snap.channel || sp.channel,
+          opts: deepClone(r0.snap.opts || {})
+        });
+        if (r0.snap.mode.startsWith("blob_")) sp.blob_init = r0.snap.mode.replace("blob_", "");
+      } else if ((slot.types || []).includes(r0.kind)) {
+        tool = r0.kind;
+      }
+    }
+    const initHist = [deepClone({ rois, selectedIdx: rois.length > 0 ? 0 : -1, draft: null })];
+    return {
+      rois,
+      selectedIdx: rois.length > 0 ? 0 : -1,
+      tool,
+      snapParams: sp,
+      history: initHist,
+      histPos: 0
+    };
+  });
 
   if (CFG.overlays && CFG.overlays.length > 0) {
     document.getElementById("guideSec").style.display = "flex";
@@ -1759,25 +2430,17 @@ function initEditor() {
     }
   }
 
-  if (CFG.initial_items && CFG.initial_items.length > 0) {
-    st.rois = CFG.initial_items.map((r, i) => normalizeLoadedRoi(r, i));
-    st.selectedIdx = 0;
-    const r0 = st.rois[0];
-    if (r0.snap && r0.snap.mode) {
-      const t = toolForSnapMode(r0.snap.mode);
-      if (t && CFG.types.includes(t)) st.tool = t;
-    } else if (CFG.types.includes(r0.kind)) {
-      st.tool = r0.kind;
-    }
-  }
-
-  setTool(st.tool);
-  syncSnapPanelFromSelection();
-  pushHistory();
-  renderRoiList();
+  // Activate starting slot
+  const startIdx = Math.max(0, Math.min(SLOTS.length - 1, Number(CFG.initial_slot_idx || 0)));
+  st.slotIdx = startIdx;
+  const ss0 = st.slotStates[startIdx];
+  st.rois = ss0.rois; st.selectedIdx = ss0.selectedIdx; st.tool = ss0.tool;
+  st.snapParams = deepClone(ss0.snapParams); st.history = ss0.history; st.histPos = ss0.histPos;
+  switchSlot(startIdx);
   loadImageIdx(0);
   fitView();
   requestAnimationFrame(() => { if (st.needsFit) fitView(); });
+  fiaConnectLifecycle(CFG.token, { isSubmitted: () => st.submitted });
 }
 
 window.addEventListener("resize", () => { if (st.needsFit) fitView(); else drawCanvas(); });
@@ -1810,8 +2473,23 @@ initEditor();
 #' or adjusting any parameter updates the snapped result in real time, and **Copy R Call**
 #' copies the exact reproducible `fia_snap_*()` call for automated workflows!
 #'
+#' **Composable Multi-Slot ROI Specifications (`+` and `*`):**
+#' Omit `img` (or use `fia_roi_spec()`) to build a lazy ROI blueprint, compose multiple
+#' slots with `+`, and replicate identical slots with `n * ...`, then execute all slots
+#' in a single RStudio window with a top slot indexer and muted cross-slot overlays:
+#'
+#' ```r
+#' spec <- fia_get_user_roi("well", type = "snap.circle", outward = FALSE, polarity = "start_dark") +
+#'   6 * fia_get_user_roi("spot", type = "snap.blob", outward = TRUE, polarity = "start_dark")
+#' rois <- fia_get_user_roi(img, spec)
+#' # Returns a named fia_roi_set: rois$well, rois$spot_1, ..., rois$spot_6
+#' ```
+#'
 #' @param img A `fia_image`, `fia_mask`, `fia_labels`, `fia_file_ref`, or image file path.
-#' @param name Character name for this ROI (used as label and `<name>.roi.json` cache filename).
+#'   Omit `img` (or pass a slot name with no `name` argument) to create a composable
+#'   `fia_roi_spec` blueprint instead of opening the editor immediately.
+#' @param name Character name for this ROI (used as label and `<name>.roi.json` cache filename),
+#'   OR a composable `fia_roi_spec` created with `fia_get_user_roi(...) + n * fia_get_user_roi(...)`.
 #' @param type Manual geometry type(s) (`"polygon"`, `"point"`/`"pt"`, `"line"`, `"polyline"`,
 #'   `"quad"`, `"rect"`/`"box"`, `"circle"`, `"ellipse"`, `"any"`) and/or live C++ snap type(s)
 #'   (`"snap"`, `"snap.blob"`, `"snap.blob_circle"`, `"snap.blob_box"`, `"snap.blob_contour"`,
@@ -1821,14 +2499,16 @@ initEditor();
 #'   creating multiple ROIs and returns a `fia_roi_set`.
 #' @param roi Optional pre-existing `fia_roi` or `fia_roi_set` (e.g., from a `data.table` column).
 #'   Returned immediately without prompting when `force = FALSE`.
-#' @param force Logical; if `TRUE`, always opens the editor (pre-populated with any existing ROI's
-#'   draggable handles and snap settings) so the user can edit and overwrite the cached ROI.
+#' @param force Logical (`TRUE`/`FALSE`), OR in multi-slot mode a character vector of specific
+#'   slot names to force re-editing (e.g., `force = c("spot_2", "spot_5")`). Pre-populates all
+#'   existing ROIs' draggable handles and snap settings so you can refine without redrawing.
 #' @param sample_id Optional sample identifier. Automatically inherited from `fia_run()` /
 #'   `fia_run_dt()`'s `by = .(sample_id, ...)` group (or derived from `img`'s filename stem).
 #' @param roi_dir Directory for JSON ROI persistence. Defaults to `getOption("rfia.roi_dir")`,
 #'   else `file.path(out_dir, "rois")` when running inside `fia_run(..., out_dir = ...)`,
 #'   else `file.path(getwd(), "rfia_rois")`. Set `save = FALSE` to disable disk caching.
-#' @param save Logical; if `TRUE` (default), caches saved ROIs to `<roi_dir>/<sample_id>/<name>.roi.json`.
+#' @param save Logical; if `TRUE` (default), caches saved ROIs to `<roi_dir>/<sample_id>/<name>.roi.json`
+#'   (one JSON file per slot in multi-slot mode).
 #' @param overlays Optional guide overlay(s) (`fia_roi`, `fia_roi_set`, snap result, or named list)
 #'   displayed as read-only reference lines while annotating.
 #' @param prompt Optional instruction string displayed in the editor header bar.
@@ -1837,23 +2517,34 @@ initEditor();
 #' @param max_dim Max canvas resolution for displaying `img` (default `1024`).
 #' @param viewer Where to open the editor: `"window"` (default -- RStudio's resizable internal
 #'   window), `"dialog"` (auto-closing RStudio modal dialog), `"pane"`, or `"browser"`.
+#' @param outward Optional logical for closed-shape snap modes (`snap.circle`, `snap.blob`,
+#'   `snap.blob_circle`, `snap.blob_box`, `snap.blob_contour`): `TRUE` expands outward from
+#'   an interior seed/shape; `FALSE` cinches inward from an enclosing shape. When `FALSE`
+#'   on `snap.blob` without an explicit `blob_init`, automatically selects `blob_init = "circle"`.
+#' @param polarity Optional contrast polarity for snap modes: `"start_any"`, `"start_light"`
+#'   (light -> dark), or `"start_dark"` (dark -> light).
 #' @param snap_channel Optional default channel name for snapping on multi-channel images
 #'   (e.g., `"g"`, `"r"`, `"b"`, `"luma"`). Defaults to `"g"` for RGB or the sole channel for mono.
-#' @param ... Optional named snap parameter defaults pre-populated in the Snap UI (e.g.,
-#'   `polarity = "start_light"`, `outward = TRUE`, `max_radius = 80`, `handle_spacing = 10`,
-#'   `grad_sigma = 1.4`, `search_dir = 1L`, `max_offset = 30`, `max_angle_deg = 12`,
-#'   `parallel = TRUE`, `nearest_edge = TRUE`, `constraint = "rectangle"`, `span_frac = 0.72`,
-#'   `opts = fia_opts(fia_snap_circle)`).
-#' @return A `fia_roi` (when `multi = FALSE`) or `fia_roi_set` (when `multi = TRUE`). When
-#'   created with a Snap tool, `attr(roi, "snap")` stores `tool`, `channel`, `guess`, `params`,
+#' @param spec Optional `fia_roi_spec` blueprint (alternative to passing `spec` as the second
+#'   positional argument `fia_get_user_roi(img, spec)`).
+#' @param ... Optional additional named snap parameter defaults pre-populated in the Snap UI (e.g.,
+#'   `max_radius = 80`, `handle_spacing = 10`, `grad_sigma = 1.4`, `search_dir = 1L`,
+#'   `max_offset = 30`, `max_angle_deg = 12`, `parallel = TRUE`, `nearest_edge = TRUE`,
+#'   `constraint = "rectangle"`, `span_frac = 0.72`, `opts = fia_opts(fia_snap_circle)`).
+#' @return A `fia_roi_spec` (when called without `img`), a `fia_roi` (single slot, `multi = FALSE`),
+#'   or a `fia_roi_set` (single slot with `multi = TRUE`, or named `fia_roi_set` in multi-slot mode).
+#'   When created with a Snap tool, `attr(roi, "snap")` stores `tool`, `channel`, `guess`, `params`,
 #'   `opts`, `r_call`, and solver `metrics`.
 #' @export
 fia_get_user_roi <- function(img,
                              name = "roi",
                              type = c("polygon", "point", "line", "polyline", "quad", "rect", "circle", "ellipse", "any",
-                                      "snap", "snap.blob", "snap.circle", "snap.edge", "snap.corridor", "snap.quad",
+                                      "snap", "snap.blob", "snap.blob_circle", "snap.blob_box", "snap.blob_contour",
+                                      "snap.circle", "snap.edge", "snap.corridor", "snap.quad",
                                       "snap.rect", "snap.parallelogram"),
                              multi = FALSE,
+                             outward = NULL,
+                             polarity = NULL,
                              roi = NULL,
                              force = FALSE,
                              sample_id = NULL,
@@ -1865,14 +2556,56 @@ fia_get_user_roi <- function(img,
                              max_dim = 1024L,
                              viewer = getOption("rfia.viewer", "window"),
                              snap_channel = NULL,
+                             spec = NULL,
                              ...) {
   caller_env <- parent.frame()
+
+  # Mode A: Lazy composable `fia_roi_spec` creation (no image supplied)
+  if (missing(img)) {
+    slot_nm <- if (missing(name)) NULL else name
+    if (missing(type)) {
+      return(fia_roi_spec(name = slot_nm, multi = multi, outward = outward, polarity = polarity,
+                          snap_channel = snap_channel, prompt = prompt, ...))
+    }
+    return(fia_roi_spec(name = slot_nm, type = type, multi = multi, outward = outward, polarity = polarity,
+                        snap_channel = snap_channel, prompt = prompt, ...))
+  }
+  if (missing(name) && is.null(spec) && .is_spec_name_arg(img)) {
+    if (missing(type)) {
+      return(fia_roi_spec(name = img, multi = multi, outward = outward, polarity = polarity,
+                          snap_channel = snap_channel, prompt = prompt, ...))
+    }
+    return(fia_roi_spec(name = img, type = type, multi = multi, outward = outward, polarity = polarity,
+                        snap_channel = snap_channel, prompt = prompt, ...))
+  }
+
+  # Mode B: Multi-slot execution when a `fia_roi_spec` is passed as `name` or `spec`
+  if (inherits(name, "fia_roi_spec")) {
+    spec <- name
+  }
+  if (!is.null(spec)) {
+    if (!inherits(spec, "fia_roi_spec")) {
+      stop("`spec` must be a `fia_roi_spec` object created with `fia_get_user_roi(...)` or `fia_roi_spec(...)`.")
+    }
+    slots <- spec$slots %||% list()
+    if (length(slots) == 0L) stop("`spec` contains 0 ROI slots.")
+    return(.run_user_roi_multi_slot(
+      img = img, slots = slots, roi = roi, force = force,
+      sample_id = sample_id, roi_dir = roi_dir, save = save,
+      overlays = overlays, prompt = prompt, allow_empty = allow_empty,
+      max_dim = max_dim, viewer = viewer, snap_channel = snap_channel,
+      caller_env = caller_env
+    ))
+  }
+
+  # Mode C: Classic single-slot execution
   if (!is.character(name) || length(name) != 1L || !nzchar(name)) {
-    stop("`name` must be a non-empty character string")
+    stop("`name` must be a non-empty character string or a `fia_roi_spec`")
   }
   parsed_t <- if (missing(type)) list(tools = "polygon", hints = list()) else .normalize_roi_types(type)
   allowed_types <- parsed_t$tools
-  snap_defaults <- .parse_snap_defaults(list(...), snap_channel = snap_channel)
+  snap_defaults <- .parse_snap_defaults(list(...), snap_channel = snap_channel,
+                                        outward = outward, polarity = polarity)
   for (hk in names(parsed_t$hints)) {
     # Apply type submode hint (e.g. snap.rect -> constraint="rectangle") unless overridden in ...
     if (!(hk %in% names(list(...)))) snap_defaults[[hk]] <- parsed_t$hints[[hk]]
@@ -1892,39 +2625,9 @@ fia_get_user_roi <- function(img,
   }
 
   # Resolve execution context (sample_id + roi_dir)
-  fia_ctx <- .find_fia_ctx(caller_env)
-  eff_sid <- NULL
-  if (!is.null(sample_id) && nzchar(as.character(sample_id)[1L])) {
-    eff_sid <- as.character(sample_id)[1L]
-  } else if (!is.null(fia_ctx) && !is.null(fia_ctx$sample_id) && nzchar(fia_ctx$sample_id)) {
-    eff_sid <- fia_ctx$sample_id
-  } else if (exists("sample_id", envir = caller_env, inherits = FALSE)) {
-    sv <- get("sample_id", envir = caller_env, inherits = FALSE)
-    if ((is.character(sv) || is.numeric(sv) || is.factor(sv)) && length(sv) == 1L && !is.na(sv) && nzchar(as.character(sv))) {
-      eff_sid <- as.character(sv)
-    }
-  }
-  if (is.null(eff_sid)) {
-    fp <- NULL
-    if (is.character(img) && length(img) == 1L) {
-      fp <- img
-    } else if (inherits(img, "fia_file_ref") && !is.null(img$path)) {
-      fp <- img$path
-    } else if (inherits(img, "fia_image") || inherits(img, "fia_mask") || inherits(img, "fia_labels")) {
-      m <- fia_meta(img)
-      if (!is.null(m$file_path) && nzchar(m$file_path)) fp <- m$file_path
-    }
-    eff_sid <- if (!is.null(fp) && nzchar(fp)) tools::file_path_sans_ext(basename(fp)) else "sample_001"
-  }
-
-  eff_roi_dir <- roi_dir
-  if (is.null(eff_roi_dir)) eff_roi_dir <- getOption("rfia.roi_dir", NULL)
-  if (is.null(eff_roi_dir) && !is.null(fia_ctx) && !is.null(fia_ctx$out_dir)) {
-    eff_roi_dir <- file.path(fia_ctx$out_dir, "rois")
-  }
-  if (is.null(eff_roi_dir) && isTRUE(save)) {
-    eff_roi_dir <- file.path(getwd(), "rfia_rois")
-  }
+  ctx <- .resolve_roi_context(img, sample_id, roi_dir, save, caller_env)
+  eff_sid <- ctx$sample_id
+  eff_roi_dir <- ctx$roi_dir
 
   roi_path <- if (isTRUE(save) && !is.null(eff_roi_dir) && nzchar(eff_roi_dir)) {
     file.path(eff_roi_dir, .sanitize_roi_token(eff_sid, "sample_001"),
@@ -1964,21 +2667,7 @@ fia_get_user_roi <- function(img,
   has_snap <- any(grepl("^snap\\.", allowed_types))
   snap_opts_schemas <- if (has_snap) .fia_get_snap_opts_schemas() else list(blob = list(), edge = list())
 
-  guide_ovs <- list()
-  if (!is.null(overlays)) {
-    if (inherits(overlays, "fia_roi") || inherits(overlays, "fia_roi_set") ||
-        inherits(overlays, "fia_blob_snap_result") || inherits(overlays, "fia_four_side_edge_result") ||
-        inherits(overlays, "fia_single_edge_result") || inherits(overlays, "fia_corridor_edge_result")) {
-      pr <- .extract_overlay_primitives("guide", overlays)
-      if (length(pr) > 0L) guide_ovs[[1L]] <- list(name = "guide", primitives = pr)
-    } else if (is.list(overlays)) {
-      nms <- names(overlays) %||% paste0("guide_", seq_along(overlays))
-      for (i in seq_along(overlays)) {
-        pr <- .extract_overlay_primitives(nms[i], overlays[[i]])
-        if (length(pr) > 0L) guide_ovs[[length(guide_ovs) + 1L]] <- list(name = nms[i], primitives = pr)
-      }
-    }
-  }
+  guide_ovs <- .prepare_guide_overlays(overlays)
 
   token <- .fia_random_token()
   editor_data <- list(
@@ -1998,72 +2687,15 @@ fia_get_user_roi <- function(img,
   )
   html <- .render_user_roi_html(editor_data, title = sprintf("rfia ROI: %s (%s)", name, eff_sid))
 
-  done <- FALSE
-  res_status <- "cancelled"
-  res_payload <- NULL
-
-  app <- list(
-    call = function(req) {
-      method <- req$REQUEST_METHOD %||% "GET"
-      path <- req$PATH_INFO %||% "/"
-      if (method == "GET" && (path == "/" || path == "/index.html")) {
-        return(list(
-          status = 200L,
-          headers = list("Content-Type" = "text/html; charset=utf-8", "Cache-Control" = "no-store"),
-          body = html
-        ))
-      }
-      if (method == "POST" && path %in% c("/api/save", "/api/cancel", "/api/snap")) {
-        hdr_tok <- req$HTTP_X_FIA_TOKEN %||% ""
-        if (!identical(hdr_tok, token)) {
-          return(list(status = 403L, headers = list("Content-Type" = "application/json"), body = '{"ok":false}'))
-        }
-        if (path == "/api/snap") {
-          body_raw <- req$rook.input$read_lines()
-          body_txt <- paste(body_raw, collapse = "\n")
-          resp_obj <- tryCatch({
-            req_obj <- jsonlite::fromJSON(body_txt, simplifyVector = FALSE)
-            .fia_exec_snap_request(img_obj, req_obj)
-          }, error = function(e) {
-            list(ok = FALSE, error = conditionMessage(e))
-          })
-          return(list(
-            status = 200L,
-            headers = list("Content-Type" = "application/json; charset=utf-8", "Cache-Control" = "no-store"),
-            body = as.character(jsonlite::toJSON(resp_obj, auto_unbox = TRUE, null = "null", na = "null"))
-          ))
-        }
-        if (path == "/api/save") {
-          body_raw <- req$rook.input$read_lines()
-          body_txt <- paste(body_raw, collapse = "\n")
-          res_payload <<- jsonlite::fromJSON(body_txt, simplifyVector = FALSE)
-          res_status <<- "saved"
-        } else {
-          res_status <<- "cancelled"
-        }
-        done <<- TRUE
-        return(list(status = 200L, headers = list("Content-Type" = "application/json"), body = '{"ok":true}'))
-      }
-      list(status = 404L, headers = list("Content-Type" = "text/plain"), body = "Not found")
-    }
+  srv_res <- .run_user_roi_server(
+    html = html, img_obj = img_obj, token = token,
+    title = sprintf("rfia ROI: %s (%s)", name, eff_sid),
+    wait_msg = sprintf("fia_get_user_roi(): Waiting for ROI '%s' on sample '%s' (press Esc to cancel)...", name, eff_sid),
+    viewer = viewer
   )
 
-  port <- httpuv::randomPort(min = 10000L, max = 49151L, host = "127.0.0.1")
-  srv <- httpuv::startServer("127.0.0.1", port, app)
-  on.exit(tryCatch(httpuv::stopServer(srv), error = function(e) NULL), add = TRUE)
-
-  url <- sprintf("http://127.0.0.1:%d/", port)
-  message(sprintf("fia_get_user_roi(): Waiting for ROI '%s' on sample '%s' (press Esc to cancel)...", name, eff_sid))
-  .fia_open_viewer(url, viewer = viewer, title = sprintf("rfia ROI: %s (%s)", name, eff_sid),
-                   width = 1180L, height = 780L, is_url = TRUE)
-
-  while (!done) {
-    httpuv::service(50L)
-  }
-  for (k in 1:4) httpuv::service(25L)
-
-  if (identical(res_status, "saved")) {
-    out_roi <- .fia_roi_from_editor_payload(res_payload, name = name, multi = multi, allow_empty = allow_empty)
+  if (identical(srv_res$status, "saved")) {
+    out_roi <- .fia_roi_from_editor_payload(srv_res$payload, name = name, multi = multi, allow_empty = allow_empty)
     if (isTRUE(save) && !is.null(roi_path) && !is.null(out_roi)) {
       fia_write_roi(out_roi, roi_path)
     }
@@ -2076,6 +2708,213 @@ fia_get_user_roi <- function(img,
   }
   if (isTRUE(allow_empty)) {
     return(if (isTRUE(multi)) fia_roi_set(list()) else NULL)
+  }
+  if (identical(srv_res$status, "closed")) {
+    stop("ROI editor window closed by user")
+  }
+  stop("ROI selection cancelled by user")
+}
+
+.prepare_guide_overlays <- function(overlays) {
+  guide_ovs <- list()
+  if (!is.null(overlays)) {
+    if (inherits(overlays, "fia_roi") || inherits(overlays, "fia_roi_set") ||
+        inherits(overlays, "fia_blob_snap_result") || inherits(overlays, "fia_four_side_edge_result") ||
+        inherits(overlays, "fia_single_edge_result") || inherits(overlays, "fia_corridor_edge_result")) {
+      pr <- .extract_overlay_primitives("guide", overlays)
+      if (length(pr) > 0L) guide_ovs[[1L]] <- list(name = "guide", primitives = pr)
+    } else if (is.list(overlays)) {
+      nms <- names(overlays) %||% paste0("guide_", seq_along(overlays))
+      for (i in seq_along(overlays)) {
+        pr <- .extract_overlay_primitives(nms[i], overlays[[i]])
+        if (length(pr) > 0L) guide_ovs[[length(guide_ovs) + 1L]] <- list(name = nms[i], primitives = pr)
+      }
+    }
+  }
+  guide_ovs
+}
+
+.run_user_roi_server <- function(html, img_obj, token, title, wait_msg, viewer) {
+  .fia_run_modal_server(
+    html = html,
+    token = token,
+    title = title,
+    wait_msg = wait_msg,
+    viewer = viewer,
+    width = 1220L,
+    height = 800L,
+    api_handler = function(path, req) {
+      if (identical(path, "/api/snap")) {
+        body_raw <- req$rook.input$read_lines()
+        body_txt <- paste(body_raw, collapse = "\n")
+        resp_obj <- tryCatch({
+          req_obj <- jsonlite::fromJSON(body_txt, simplifyVector = FALSE)
+          .fia_exec_snap_request(img_obj, req_obj)
+        }, error = function(e) {
+          list(ok = FALSE, error = conditionMessage(e))
+        })
+        return(list(
+          status = 200L,
+          headers = list("Content-Type" = "application/json; charset=utf-8", "Cache-Control" = "no-store"),
+          body = as.character(jsonlite::toJSON(resp_obj, auto_unbox = TRUE, null = "null", na = "null"))
+        ))
+      }
+      NULL
+    }
+  )
+}
+
+.run_user_roi_multi_slot <- function(img, slots, roi = NULL, force = FALSE,
+                                     sample_id = NULL, roi_dir = NULL, save = TRUE,
+                                     overlays = NULL, prompt = NULL, allow_empty = FALSE,
+                                     max_dim = 1024L, viewer = getOption("rfia.viewer", "window"),
+                                     snap_channel = NULL, caller_env = parent.frame()) {
+  # Unwrap length-1 data.table list-column wrapper if present
+  if (is.list(roi) && !inherits(roi, "fia_roi") && !inherits(roi, "fia_roi_set") &&
+      length(roi) == 1L && (inherits(roi[[1L]], "fia_roi_set") || is.list(roi[[1L]]))) {
+    roi <- roi[[1L]]
+  }
+
+  ctx <- .resolve_roi_context(img, sample_id, roi_dir, save, caller_env)
+  eff_sid <- ctx$sample_id
+  eff_roi_dir <- ctx$roi_dir
+
+  slot_names <- vapply(slots, function(s) s$name, character(1))
+  slot_paths <- setNames(vector("list", length(slots)), slot_names)
+  if (isTRUE(save) && !is.null(eff_roi_dir) && nzchar(eff_roi_dir)) {
+    sid_tok <- .sanitize_roi_token(eff_sid, "sample_001")
+    for (sn in slot_names) {
+      slot_paths[[sn]] <- file.path(eff_roi_dir, sid_tok, paste0(.sanitize_roi_token(sn, "roi"), ".roi.json"))
+    }
+  }
+
+  # Match any pre-supplied `roi` (named fia_roi_set or list) + disk caches per slot
+  existing_slots <- setNames(vector("list", length(slots)), slot_names)
+  if (!is.null(roi)) {
+    if (inherits(roi, "fia_roi") && length(slots) == 1L) {
+      existing_slots[[1L]] <- roi
+    } else if (inherits(roi, "fia_roi_set") || is.list(roi)) {
+      r_nms <- names(roi)
+      for (i in seq_along(slots)) {
+        sn <- slot_names[i]
+        if (!is.null(r_nms) && sn %in% r_nms) {
+          val <- roi[[sn]]
+          if (inherits(val, "fia_roi") || inherits(val, "fia_roi_set")) existing_slots[[sn]] <- val
+        } else if (is.null(r_nms) && length(roi) == length(slots)) {
+          val <- roi[[i]]
+          if (inherits(val, "fia_roi") || inherits(val, "fia_roi_set")) existing_slots[[sn]] <- val
+        }
+      }
+    }
+  }
+  for (sn in slot_names) {
+    if (is.null(existing_slots[[sn]]) && !is.null(slot_paths[[sn]]) && file.exists(slot_paths[[sn]])) {
+      existing_slots[[sn]] <- fia_read_roi(slot_paths[[sn]])
+    }
+  }
+
+  force_all <- isTRUE(force)
+  force_names <- if (is.character(force)) force else character(0)
+  missing_idx <- which(vapply(existing_slots, is.null, logical(1)))
+  forced_idx <- if (force_all) seq_along(slots) else which(slot_names %in% force_names)
+
+  # 1. Zero-popup fast path: every slot already exists and none forced!
+  if (length(missing_idx) == 0L && length(forced_idx) == 0L) {
+    return(.combine_slot_rois(existing_slots, slots))
+  }
+
+  # 2. Launch unified multi-slot interactive HTML5 Canvas editor
+  if (!requireNamespace("httpuv", quietly = TRUE)) {
+    stop("The `httpuv` package is required for interactive fia_get_user_roi(). Install it via install.packages('httpuv').")
+  }
+
+  owned_img <- FALSE
+  img_obj <- img
+  if (is.character(img_obj) && length(img_obj) == 1L && file.exists(img_obj)) {
+    img_obj <- fia_read_image(img_obj)
+    owned_img <- TRUE
+  } else if (inherits(img_obj, "fia_file_ref")) {
+    img_obj <- fia_load(img_obj)
+    owned_img <- TRUE
+  }
+  on.exit(if (owned_img && !is.null(img_obj)) fia_release(img_obj), add = TRUE)
+
+  img_entries <- .serialize_image_entry("image", img_obj, max_dim = max_dim)
+  channels <- .fia_snap_channel_list(img_obj)
+  has_snap <- any(vapply(slots, function(s) any(grepl("^snap\\.", s$types)), logical(1)))
+  snap_opts_schemas <- if (has_snap) .fia_get_snap_opts_schemas() else list(blob = list(), edge = list())
+  guide_ovs <- .prepare_guide_overlays(overlays)
+
+  slot_payloads <- lapply(seq_along(slots), function(i) {
+    s <- slots[[i]]
+    sd <- s$snap_defaults %||% list()
+    ch <- sd$channel %||% s$snap_channel %||% snap_channel %||% channels[1L]
+    if (!(ch %in% channels)) ch <- channels[1L]
+    sd$channel <- ch
+    list(
+      name = s$name,
+      group = s$group %||% s$name,
+      types = as.list(s$types),
+      multi = isTRUE(s$multi),
+      prompt = if (nzchar(s$prompt %||% "")) s$prompt else as.character(prompt %||% ""),
+      snap_defaults = sd,
+      initial_items = .fia_roi_to_editor_items(existing_slots[[s$name]])
+    )
+  })
+
+  initial_slot_idx <- if (length(missing_idx) > 0L) missing_idx[1L] - 1L else forced_idx[1L] - 1L
+  token <- .fia_random_token()
+  s0 <- slot_payloads[[initial_slot_idx + 1L]]
+  editor_data <- list(
+    token = token,
+    name = s0$name,
+    sample_id = eff_sid,
+    types = s0$types,
+    multi = s0$multi,
+    allow_empty = isTRUE(allow_empty),
+    prompt = as.character(prompt %||% ""),
+    images = img_entries,
+    channels = as.list(channels),
+    snap_defaults = s0$snap_defaults,
+    snap_opts_schemas = snap_opts_schemas,
+    overlays = guide_ovs,
+    initial_items = s0$initial_items,
+    slots = slot_payloads,
+    initial_slot_idx = as.integer(initial_slot_idx)
+  )
+
+  win_title <- sprintf("rfia ROIs (%d slots): %s", length(slots), eff_sid)
+  html <- .render_user_roi_html(editor_data, title = win_title)
+  srv_res <- .run_user_roi_server(
+    html = html, img_obj = img_obj, token = token,
+    title = win_title,
+    wait_msg = sprintf("fia_get_user_roi(): Waiting for %d ROI slots (%s) on sample '%s' (press Esc to cancel)...",
+                       length(slots), paste(slot_names, collapse = ", "), eff_sid),
+    viewer = viewer
+  )
+
+  if (identical(srv_res$status, "saved")) {
+    parsed <- .fia_slots_from_editor_payload(srv_res$payload, slots = slots, allow_empty = allow_empty)
+    if (isTRUE(save)) {
+      for (sn in slot_names) {
+        val <- parsed$per_slot[[sn]]
+        if (!is.null(val) && !is.null(slot_paths[[sn]])) {
+          fia_write_roi(val, slot_paths[[sn]])
+        }
+      }
+    }
+    return(parsed$combined)
+  }
+
+  if (length(missing_idx) == 0L) {
+    message(sprintf("fia_get_user_roi(): Cancelled edit -- keeping existing %d ROIs for '%s'.", length(slots), eff_sid))
+    return(.combine_slot_rois(existing_slots, slots))
+  }
+  if (isTRUE(allow_empty)) {
+    return(fia_roi_set(list()))
+  }
+  if (identical(srv_res$status, "closed")) {
+    stop("ROI editor window closed by user")
   }
   stop("ROI selection cancelled by user")
 }

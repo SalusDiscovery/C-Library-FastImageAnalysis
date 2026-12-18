@@ -90,7 +90,13 @@ print.fia_roi <- function(x, ...) {
 print.fia_roi_set <- function(x, ...) {
   kinds <- table(vapply(x, function(r) r$kind %||% "unknown", character(1)))
   ks <- paste(sprintf("%s=%d", names(kinds), as.integer(kinds)), collapse = ", ")
-  cat(sprintf("<fia_roi_set> %d ROIs (%s)\n", length(x), ks))
+  nms <- names(x)
+  nm_str <- ""
+  if (!is.null(nms) && any(nzchar(nms))) {
+    show_nms <- if (length(nms) > 6L) c(nms[1:6], "...") else nms
+    nm_str <- paste0(" [", paste(show_nms, collapse = ", "), "]")
+  }
+  cat(sprintf("<fia_roi_set> %d ROIs (%s)%s\n", length(x), ks, nm_str))
   invisible(x)
 }
 
@@ -176,13 +182,17 @@ fia_write_roi <- function(roi, path) {
     stop("`roi` must be a `fia_roi` or `fia_roi_set`")
   }
   is_set <- inherits(roi, "fia_roi_set")
-  items <- if (is_set) lapply(unclass(roi), .fia_roi_to_plain) else list(.fia_roi_to_plain(roi))
+  item_names <- if (is_set) names(roi) else NULL
+  items <- if (is_set) lapply(unname(unclass(roi)), .fia_roi_to_plain) else list(.fia_roi_to_plain(roi))
   payload <- list(
     schema = "rfia_roi_v1",
     is_set = is_set,
     saved_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%S%z"),
     items = items
   )
+  if (!is.null(item_names) && length(item_names) == length(items) && any(nzchar(item_names))) {
+    payload$item_names <- as.list(as.character(item_names))
+  }
   dir.create(dirname(path), showWarnings = FALSE, recursive = TRUE)
   txt <- jsonlite::toJSON(payload, auto_unbox = TRUE, pretty = TRUE, digits = NA, null = "null")
   writeLines(as.character(txt), path, useBytes = TRUE)
@@ -206,6 +216,9 @@ fia_read_roi <- function(path) {
   if (!is.list(raw)) stop("Invalid ROI JSON file: ", path)
   if (is.list(raw$items)) {
     rois <- lapply(raw$items, .fia_roi_from_plain)
+    if (!is.null(raw$item_names) && length(raw$item_names) == length(rois)) {
+      names(rois) <- as.character(unlist(raw$item_names, use.names = FALSE))
+    }
     if (isTRUE(raw$is_set) || length(rois) != 1L) {
       return(fia_roi_set(rois))
     }

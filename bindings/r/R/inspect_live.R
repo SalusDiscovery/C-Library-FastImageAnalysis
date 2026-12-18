@@ -67,9 +67,176 @@ fia_inspect_stop <- function(quiet = FALSE) {
   invisible(stopped)
 }
 
+.fia_extract_query_token <- function(qs) {
+  if (is.null(qs) || !nzchar(qs)) return("")
+  m <- regmatches(qs, regexpr("(?:^|[?&])token=([^&]+)", qs, perl = TRUE))
+  if (length(m) == 0L || !nzchar(m)) return("")
+  utils::URLdecode(sub("^(?:[?&])?token=", "", m))
+}
+
+.fia_inject_static_lifecycle <- function(html_str, token) {
+  snip <- paste0(
+    "<script>",
+    .fia_window_lifecycle_js(),
+    "fiaConnectLifecycle(",
+    as.character(jsonlite::toJSON(token, auto_unbox = TRUE)),
+    ");</script></body>"
+  )
+  if (grepl("</body>", html_str, fixed = TRUE)) {
+    sub("</body>", snip, html_str, fixed = TRUE)
+  } else {
+    paste0(html_str, snip)
+  }
+}
+
+.fia_schedule_server_autostop <- function(srv, slot, get_ws_count, delay = 2.0) {
+  if (!requireNamespace("later", quietly = TRUE)) return(invisible(NULL))
+  later::later(function() {
+    if (get_ws_count() > 0L) return()
+    cur <- if (exists(slot, envir = .fia_live_state, inherits = FALSE)) {
+      get(slot, envir = .fia_live_state, inherits = FALSE)
+    } else NULL
+    if (identical(cur, srv)) {
+      tryCatch(httpuv::stopServer(srv), error = function(e) NULL)
+      assign(slot, NULL, envir = .fia_live_state)
+      if (identical(slot, "server")) assign("url", NULL, envir = .fia_live_state)
+    }
+  }, delay = delay)
+  invisible(NULL)
+}
+
+# Shared blocking modal httpuv server for interactive pickers (fia_get_user_roi(),
+# fia_get_user_files()). Uses WebSocket onClose + pagehide/beforeunload beacon so
+# closing the RStudio window with the red X ALWAYS stops the R loop cleanly (~0.55s
+# grace period for Cmd+R reload), and keeps the server alive briefly after /api/save
+# so the "Saved!" message displays and window.close() fires cleanly!
+.fia_run_modal_server <- function(html, token, title, wait_msg,
+                                  viewer = getOption("rfia.viewer", "window"),
+                                  width = 1220L, height = 800L,
+                                  api_handler = NULL,
+                                  disconnect_grace = 0.55,
+                                  close_wait_max = 0.95) {
+  done <- FALSE
+  res_status <- "cancelled"
+  res_payload <- NULL
+  ws_count <- 0L
+  disconnect_at <- NA_real_
+
+  check_req_token <- function(req) {
+    hdr_tok <- req$HTTP_X_FIA_TOKEN %||% ""
+    if (identical(hdr_tok, token)) return(TRUE)
+    identical(.fia_extract_query_token(req$QUERY_STRING %||% ""), token)
+  }
+
+  app <- list(
+    call = function(req) {
+      method <- toupper(req$REQUEST_METHOD %||% "GET")
+      path <- req$PATH_INFO %||% "/"
+      if (method == "GET" && (path == "/" || path == "/index.html")) {
+        return(list(
+          status = 200L,
+          headers = list("Content-Type" = "text/html; charset=utf-8", "Cache-Control" = "no-store"),
+          body = html
+        ))
+      }
+      if (method == "POST" && path == "/api/close") {
+        if (!check_req_token(req)) {
+          return(list(status = 403L, headers = list("Content-Type" = "application/json"), body = '{"ok":false}'))
+        }
+        if (!done) {
+          if (ws_count == 0L) {
+            res_status <<- "closed"
+            done <<- TRUE
+          } else if (is.na(disconnect_at)) {
+            disconnect_at <<- proc.time()[3]
+          }
+        }
+        return(list(status = 200L, headers = list("Content-Type" = "application/json"), body = '{"ok":true}'))
+      }
+      if (method == "POST" && path %in% c("/api/save", "/api/cancel")) {
+        if (!check_req_token(req)) {
+          return(list(status = 403L, headers = list("Content-Type" = "application/json"), body = '{"ok":false}'))
+        }
+        if (path == "/api/save") {
+          body_raw <- req$rook.input$read_lines()
+          body_txt <- paste(body_raw, collapse = "\n")
+          res_payload <<- jsonlite::fromJSON(body_txt, simplifyVector = FALSE)
+          res_status <<- "saved"
+        } else {
+          res_status <<- "cancelled"
+        }
+        done <<- TRUE
+        return(list(status = 200L, headers = list("Content-Type" = "application/json"), body = '{"ok":true}'))
+      }
+      if (method == "POST" && is.function(api_handler)) {
+        if (!check_req_token(req)) {
+          return(list(status = 403L, headers = list("Content-Type" = "application/json"), body = '{"ok":false}'))
+        }
+        resp <- api_handler(path, req)
+        if (!is.null(resp)) return(resp)
+      }
+      list(status = 404L, headers = list("Content-Type" = "text/plain"), body = "Not found")
+    },
+    onWSOpen = function(ws) {
+      qs_tok <- .fia_extract_query_token(ws$request$QUERY_STRING %||% "")
+      if (!identical(qs_tok, token)) {
+        tryCatch(ws$close(), error = function(e) NULL)
+        return()
+      }
+      ws_count <<- ws_count + 1L
+      disconnect_at <<- NA_real_
+      ws$onMessage(function(binary, message) {
+        invisible(NULL)
+      })
+      ws$onClose(function() {
+        ws_count <<- max(0L, ws_count - 1L)
+        if (ws_count == 0L && !done) {
+          disconnect_at <<- proc.time()[3]
+        }
+      })
+    }
+  )
+
+  port <- httpuv::randomPort(min = 10000L, max = 49151L, host = "127.0.0.1")
+  srv <- httpuv::startServer("127.0.0.1", port, app)
+  on.exit(tryCatch(httpuv::stopServer(srv), error = function(e) NULL), add = TRUE)
+
+  url <- sprintf("http://127.0.0.1:%d/", port)
+  if (!is.null(wait_msg) && nzchar(wait_msg)) message(wait_msg)
+  if (!is.null(viewer)) {
+    .fia_open_viewer(url, viewer = viewer, title = title,
+                     width = as.integer(width), height = as.integer(height), is_url = TRUE)
+  }
+
+  while (!done) {
+    httpuv::service(50L)
+    if (!is.na(disconnect_at) && ws_count == 0L) {
+      if ((proc.time()[3] - disconnect_at) >= disconnect_grace) {
+        res_status <- "closed"
+        done <- TRUE
+      }
+    }
+  }
+
+  # Keep server alive briefly after save/cancel so the browser shows the brief
+  # "Saved!" banner and executes window.close() cleanly (exits immediately once WS closes!).
+  if (res_status %in% c("saved", "cancelled")) {
+    t_end <- proc.time()[3] + close_wait_max
+    while (proc.time()[3] < t_end) {
+      httpuv::service(25L)
+      if (ws_count == 0L && (proc.time()[3] > (t_end - close_wait_max + 0.08))) break
+    }
+  } else {
+    for (k in 1:2) httpuv::service(20L)
+  }
+
+  list(status = res_status, payload = res_payload)
+}
+
 # Serve a single static HTML string on a managed localhost httpuv slot so RStudio's
 # internal pop-up window (`getOption("shiny.launch.browser")`) opens without ever
-# jumping out to Chrome/Firefox or blocking the R console.
+# jumping out to Chrome/Firefox or blocking the R console. Auto-stops cleanly when
+# the RStudio window is closed!
 .fia_serve_static_html <- function(html_str, slot = "static_server") {
   prev <- if (exists(slot, envir = .fia_live_state, inherits = FALSE)) {
     get(slot, envir = .fia_live_state, inherits = FALSE)
@@ -78,15 +245,41 @@ fia_inspect_stop <- function(quiet = FALSE) {
     tryCatch(httpuv::stopServer(prev), error = function(e) NULL)
     assign(slot, NULL, envir = .fia_live_state)
   }
+  tok <- .fia_random_token()
+  html_wrapped <- .fia_inject_static_lifecycle(html_str, tok)
   html_key <- paste0(slot, "_html")
-  assign(html_key, html_str, envir = .fia_live_state)
+  assign(html_key, html_wrapped, envir = .fia_live_state)
+  ws_count <- 0L
+  srv <- NULL
   app <- list(
     call = function(req) {
+      method <- toupper(req$REQUEST_METHOD %||% "GET")
+      path <- req$PATH_INFO %||% "/"
+      if (method == "POST" && path == "/api/close") {
+        if (identical(.fia_extract_query_token(req$QUERY_STRING %||% ""), tok)) {
+          .fia_schedule_server_autostop(srv, slot, function() ws_count, delay = 1.2)
+        }
+        return(list(status = 200L, headers = list("Content-Type" = "application/json"), body = '{"ok":true}'))
+      }
       list(
         status = 200L,
         headers = list("Content-Type" = "text/html; charset=utf-8", "Cache-Control" = "no-store"),
         body = get(html_key, envir = .fia_live_state, inherits = FALSE)
       )
+    },
+    onWSOpen = function(ws) {
+      if (!identical(.fia_extract_query_token(ws$request$QUERY_STRING %||% ""), tok)) {
+        tryCatch(ws$close(), error = function(e) NULL)
+        return()
+      }
+      ws_count <<- ws_count + 1L
+      ws$onMessage(function(binary, message) invisible(NULL))
+      ws$onClose(function() {
+        ws_count <<- max(0L, ws_count - 1L)
+        if (ws_count == 0L) {
+          .fia_schedule_server_autostop(srv, slot, function() ws_count, delay = 2.0)
+        }
+      })
     }
   )
   port <- httpuv::randomPort(min = 10000L, max = 49151L, host = "127.0.0.1")
@@ -425,6 +618,8 @@ fia_inspect_result <- function() {
     )
   }
 
+  ws_count <- 0L
+  srv <- NULL
   app <- list(
     call = function(req) {
       path <- req$PATH_INFO %||% "/"
@@ -436,6 +631,15 @@ fia_inspect_result <- function() {
           headers = list("Content-Type" = "text/html; charset=utf-8", "Cache-Control" = "no-store"),
           body = get("html_page", envir = .fia_live_state, inherits = FALSE)
         ))
+      }
+
+      if (method == "POST" && path == "/api/close") {
+        hdr_tok <- req$HTTP_X_FIA_TOKEN %||% ""
+        qs_tok <- .fia_extract_query_token(req$QUERY_STRING %||% "")
+        if (identical(hdr_tok, tok) || identical(qs_tok, tok)) {
+          .fia_schedule_server_autostop(srv, "server", function() ws_count, delay = 1.5)
+        }
+        return(json_resp(list(ok = TRUE)))
       }
 
       if (method == "POST" && path %in% c("/api/update", "/api/reset")) {
@@ -454,6 +658,20 @@ fia_inspect_result <- function() {
       }
 
       list(status = 404L, headers = list("Content-Type" = "text/plain"), body = "Not found")
+    },
+    onWSOpen = function(ws) {
+      if (!identical(.fia_extract_query_token(ws$request$QUERY_STRING %||% ""), tok)) {
+        tryCatch(ws$close(), error = function(e) NULL)
+        return()
+      }
+      ws_count <<- ws_count + 1L
+      ws$onMessage(function(binary, message) invisible(NULL))
+      ws$onClose(function() {
+        ws_count <<- max(0L, ws_count - 1L)
+        if (ws_count == 0L) {
+          .fia_schedule_server_autostop(srv, "server", function() ws_count, delay = 2.0)
+        }
+      })
     }
   )
 

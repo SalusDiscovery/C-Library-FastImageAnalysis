@@ -31,7 +31,7 @@
   stop("Invalid snap `blob_init`: '", val, "'. Expected 'seed', 'circle', 'box', or 'contour'.")
 }
 
-.parse_snap_defaults <- function(dot_args, snap_channel = NULL) {
+.parse_snap_defaults <- function(dot_args, snap_channel = NULL, outward = NULL, polarity = NULL) {
   valid_keys <- c(
     "polarity", "outward", "max_radius", "handle_spacing", "grad_sigma",
     "search_dir", "max_offset", "max_angle_deg", "parallel", "nearest_edge",
@@ -56,35 +56,44 @@
   if (!is.null(snap_channel) && nzchar(as.character(snap_channel)[1L])) {
     defs$channel <- as.character(snap_channel)[1L]
   }
-  if (length(dot_args) == 0L) return(defs)
-  nms <- names(dot_args)
-  if (is.null(nms) || any(!nzchar(nms))) {
-    stop("Extra snap default arguments passed via `...` to fia_get_user_roi() must be named (e.g., polarity = 'start_light').")
-  }
-  bad <- setdiff(nms, valid_keys)
-  if (length(bad) > 0L) {
-    stop("Unknown snap parameter(s) in fia_get_user_roi(): ", paste(bad, collapse = ", "),
-         ". Valid snap defaults: ", paste(valid_keys, collapse = ", "))
-  }
-  for (k in nms) {
-    v <- dot_args[[k]]
-    if (is.null(v)) next
-    if (k == "polarity") defs$polarity <- .normalize_snap_polarity(v)
-    else if (k == "constraint") defs$constraint <- .normalize_snap_constraint(v)
-    else if (k == "blob_init") defs$blob_init <- .normalize_snap_blob_init(v)
-    else if (k %in% c("outward", "parallel", "nearest_edge")) defs[[k]] <- isTRUE(as.logical(v)[1L])
-    else if (k == "search_dir") defs$search_dir <- if (as.numeric(v)[1L] < 0) -1L else 1L
-    else if (k == "opts") {
-      defs$opts <- if (is.character(v) && length(v) == 1L) {
-        as.list(jsonlite::fromJSON(v, simplifyVector = TRUE))
-      } else if (is.list(v)) {
-        as.list(unclass(v))
-      } else {
-        stop("`opts` must be a named list, JSON string, or fia_opts() object")
-      }
-    } else {
-      defs[[k]] <- as.numeric(v)[1L]
+  explicit_blob_init <- "blob_init" %in% names(dot_args) && !is.null(dot_args$blob_init)
+  if (!is.null(outward)) defs$outward <- isTRUE(as.logical(outward)[1L])
+  if (!is.null(polarity)) defs$polarity <- .normalize_snap_polarity(polarity)
+  if (length(dot_args) > 0L) {
+    nms <- names(dot_args)
+    if (is.null(nms) || any(!nzchar(nms))) {
+      stop("Extra snap default arguments passed via `...` to fia_get_user_roi() must be named (e.g., max_radius = 80).")
     }
+    bad <- setdiff(nms, valid_keys)
+    if (length(bad) > 0L) {
+      stop("Unknown snap parameter(s) in fia_get_user_roi(): ", paste(bad, collapse = ", "),
+           ". Valid snap defaults: ", paste(valid_keys, collapse = ", "))
+    }
+    for (k in nms) {
+      v <- dot_args[[k]]
+      if (is.null(v)) next
+      if (k == "polarity") defs$polarity <- .normalize_snap_polarity(v)
+      else if (k == "constraint") defs$constraint <- .normalize_snap_constraint(v)
+      else if (k == "blob_init") defs$blob_init <- .normalize_snap_blob_init(v)
+      else if (k %in% c("outward", "parallel", "nearest_edge")) defs[[k]] <- isTRUE(as.logical(v)[1L])
+      else if (k == "search_dir") defs$search_dir <- if (as.numeric(v)[1L] < 0) -1L else 1L
+      else if (k == "opts") {
+        defs$opts <- if (is.character(v) && length(v) == 1L) {
+          as.list(jsonlite::fromJSON(v, simplifyVector = TRUE))
+        } else if (is.list(v)) {
+          as.list(unclass(v))
+        } else {
+          stop("`opts` must be a named list, JSON string, or fia_opts() object")
+        }
+      } else {
+        defs[[k]] <- as.numeric(v)[1L]
+      }
+    }
+  }
+  # Point seed cannot cinch inward; when outward = FALSE and blob_init wasn't explicitly set,
+  # default blob_init to "circle" so inward cinching works immediately!
+  if (isFALSE(defs$outward) && !explicit_blob_init && identical(defs$blob_init, "seed")) {
+    defs$blob_init <- "circle"
   }
   defs
 }
@@ -183,7 +192,7 @@
 
 .fmt_num <- function(x, digits = 2L) {
   v <- round(as.numeric(x), digits)
-  formatC(v, format = "fg", digits = max(1L, digits + 4L))
+  trimws(formatC(v, format = "fg", digits = max(1L, digits + 4L)))
 }
 
 .fmt_r_scalar <- function(v) {

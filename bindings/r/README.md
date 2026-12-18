@@ -2,7 +2,7 @@
 
 `rfia` is a zero-copy R interface to `C-Library-FastImageAnalysis` (`fia::tools` + `fia::computers`). Heavy images, binary masks, integer label maps, gradient fields, integral images, homographies, and calibration models live on the **C++17 heap**, while you build branching DAG workflows with `fia_workflow() + fia_step()`, extract parallel region features into `data.table`s, save organized outputs to disk, and inspect results interactively in RStudio.
 
-> **Tip:** Open the **10-page illustrated PDF tutorial** anytime from R via `fia_tutorial()` (or view [`inst/doc/rfia_tutorial.pdf`](inst/doc/rfia_tutorial.pdf) directly on GitHub). All of this guide is also available via `?rfia`, and every C++ tool has auto-generated help straight from the C++ headers (e.g., `?fia_extract_channel`, `?fia_snap_blob_from_seed`, `?fia_watershed_distance_labels`).
+> **Tip:** Open the **12-page illustrated PDF tutorial** anytime from R via `fia_tutorial()` (or view [`inst/doc/rfia_tutorial.pdf`](inst/doc/rfia_tutorial.pdf) directly on GitHub). All of this guide is also available via `?rfia`, and every C++ tool has auto-generated help straight from the C++ headers (e.g., `?fia_extract_channel`, `?fia_snap_blob_from_seed`, `?fia_watershed_distance_labels`).
 
 ---
 
@@ -13,7 +13,7 @@ library(rfia)
 library(data.table)
 
 # Open the illustrated PDF tutorial, or browse workflow-ready C++ tools in Console / HTML5 Viewer
-fia_tutorial()                                # opens illustrated 10-page PDF tutorial in default PDF viewer
+fia_tutorial()                                # opens illustrated 12-page PDF tutorial in default PDF viewer
 fia_list_tools()                              # default: type = "workflow"
 fia_view_tools()                              # interactive HTML5 Viewer with search, drill-down & opts<json>
 fia_get_next(fia_extract_line_profile)        # discover downstream tools accepting its outputs / $fields
@@ -218,6 +218,12 @@ Because building a workflow with `fia_workflow() + fia_step()` runs **zero image
   1. Single image or composed `fia_view()`
   2. **Live workflow tuning (`fia_inspect(wf, img)` or `fia_inspect(res)`):** Step Indexer (`0: input` → `N`), Datatype Tabs (`Images`, `Tables`, `JSON / Lists`, `ROIs / Overlays`, `Vectors`), **stacked cross-step overlays** (overlay any workflow ROIs, binary masks, and auto-colored Glasbey label images onto `0: input` or any step via compact cascading dropdowns with expandable `...` Color / Opacity / Label-IDs controls that update live on `Shift+Enter`!), and interactive widgets for every user-supplied atomic parameter (`num`, `int`, `lgl`, `enum`/`chr`, plus arithmetic/filter constants) with a **`This Step | All Steps`** toggle and a highlighted **`Run (Shift+Enter)`** button that re-runs ONLY affected downstream steps without blocking your R console! Retrieve tuned objects in R anytime via `fia_inspect_workflow()` / `fia_inspect_result()` (or click **Copy Workflow**).
   3. N-dimensional `data.table` (`fia_run_table()`) with auto-built dimension dropdowns + row stepper + adjacent ROI column toggles
+- **Interactive Multi-Slot ROI & Live C++ Snap Editor (`fia_get_user_roi()` / `fia_roi_spec()`):** Compose multi-ROI templates with `+` and `n *` to preset toolbar pills and snap parameters across slots in one RStudio window (with top slot indexer, muted lavender cross-slot overlays, per-slot `<roi_dir>/<sample_id>/<slot>.roi.json` caching, and a named `fia_roi_set` output):
+  ```r
+  spec <- fia_get_user_roi("well", type = "snap.circle", outward = FALSE, polarity = "start_dark") +
+    6 * fia_get_user_roi("spot", type = "snap.blob", outward = TRUE, polarity = "start_dark")
+  rois <- fia_get_user_roi(img, spec)   # returns named fia_roi_set: rois$well, rois$spot_1..spot_6
+  ```
 - **Image Folder Organizer & Interactive File Picker (`fia_image_table()` / `fia_get_user_files()`):** Turn any folder of experimental images into a filtered, grouped, and `grp`-ordered `data.table` ready for `fia_run_dt()` and `fia_inspect()`:
   ```r
   files_dt <- fia_get_user_files(

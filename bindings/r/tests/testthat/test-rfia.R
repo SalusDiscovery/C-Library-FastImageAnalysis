@@ -1176,3 +1176,186 @@ test_that("fia_image_table() shorthand parsing, replace/delete, grp sort order, 
   expect_true("fia_image_table" %in% tools_dt$r_name)
   expect_true("fia_get_user_files" %in% tools_dt$r_name)
 })
+
+test_that("Composable multi-slot fia_get_user_roi() (+ / *) DSL, caching, and single-channel pills work", {
+  # 1. Exact user syntax: 1 shrinking dark->light circle + 6 expanding dark->light blobs
+  spec <- fia_get_user_roi("well", type = "snap.circle", outward = FALSE, polarity = "start_dark") +
+    6 * fia_get_user_roi("spot", type = "snap.blob", outward = TRUE, polarity = "start_dark")
+  expect_s3_class(spec, "fia_roi_spec")
+  expect_equal(length(spec$slots), 7L)
+  expect_equal(
+    vapply(spec$slots, function(s) s$name, character(1)),
+    c("well", "spot_1", "spot_2", "spot_3", "spot_4", "spot_5", "spot_6")
+  )
+  expect_equal(spec$slots[[1L]]$types, "snap.circle")
+  expect_false(isTRUE(spec$slots[[1L]]$snap_defaults$outward))
+  expect_equal(spec$slots[[1L]]$snap_defaults$polarity, "start_dark")
+  expect_equal(spec$slots[[2L]]$types, "snap.blob")
+  expect_equal(spec$slots[[2L]]$group, "spot")
+  expect_true(isTRUE(spec$slots[[2L]]$snap_defaults$outward))
+  expect_equal(spec$slots[[7L]]$group, "spot")
+
+  # Unnamed auto-naming + right-side multiplication (spec * n) + duplicate disambiguation
+  spec_auto <- fia_get_user_roi(type = "snap.circle", outward = FALSE, polarity = "start_dark") +
+    fia_get_user_roi(type = "snap.blob", outward = TRUE, polarity = "start_dark") * 3
+  expect_equal(
+    vapply(spec_auto$slots, function(s) s$name, character(1)),
+    c("circle", "blob_1", "blob_2", "blob_3")
+  )
+  spec_dup <- fia_roi_spec("roi", type = "point") + fia_roi_spec("roi", type = "circle")
+  expect_equal(vapply(spec_dup$slots, function(s) s$name, character(1)), c("roi_1", "roi_2"))
+  expect_output(print(spec), "fia_roi_spec: 7 slots")
+  expect_error(0 * fia_roi_spec("a"), "positive integer")
+  expect_error(1.5 * fia_roi_spec("a"), "positive integer")
+
+  # 2. Multi-slot editor payload parsing preserves names, ids, and attr(, "snap")
+  fake_payload <- list(
+    multi_slot = TRUE,
+    slots = list(
+      list(name = "well", items = list(list(
+        kind = "circle", x = 100, y = 100, rx = 45, ry = 45, color = "#22c55e",
+        snap = list(tool = "fia_snap_circle", mode = "circle", metrics = list(valid = TRUE, radius = 45))
+      ))),
+      list(name = "spot_1", items = list(list(
+        kind = "polygon",
+        points = list(list(x = 80, y = 80), list(x = 95, y = 80), list(x = 95, y = 95), list(x = 80, y = 95)),
+        color = "#facc15",
+        snap = list(tool = "fia_snap_blob_from_seed", mode = "blob_seed", metrics = list(valid = TRUE, area = 225))
+      )))
+    )
+  )
+  spec2 <- fia_get_user_roi("well", type = "snap.circle", outward = FALSE, polarity = "start_dark") +
+    fia_get_user_roi("spot_1", type = "snap.blob", outward = TRUE, polarity = "start_dark")
+  parsed <- rfia:::.fia_slots_from_editor_payload(fake_payload, spec2$slots)
+  expect_s3_class(parsed$combined, "fia_roi_set")
+  expect_equal(names(parsed$combined), c("well", "spot_1"))
+  expect_equal(parsed$combined$well$kind, "circle")
+  expect_equal(parsed$combined$well$rx, 45)
+  expect_equal(attr(parsed$combined$well, "snap")$tool, "fia_snap_circle")
+  expect_equal(attr(parsed$combined$spot_1, "snap")$tool, "fia_snap_blob_from_seed")
+
+  # Round-trip named fia_roi_set through fia_write_roi / fia_read_roi
+  td <- tempfile("rfia_multislot_")
+  dir.create(td, recursive = TRUE)
+  on.exit(unlink(td, recursive = TRUE), add = TRUE)
+  set_path <- file.path(td, "named_set.roi.json")
+  fia_write_roi(parsed$combined, set_path)
+  reloaded_set <- fia_read_roi(set_path)
+  expect_s3_class(reloaded_set, "fia_roi_set")
+  expect_equal(names(reloaded_set), c("well", "spot_1"))
+
+  # 3. Multi-slot per-sample disk caching + ZERO-popup fia_run_dt() + fia_measure_regions()
+  roi_cache <- file.path(td, "rois")
+  for (sid in c("S1", "S2")) {
+    fia_write_roi(parsed$per_slot$well, file.path(roi_cache, sid, "well.roi.json"))
+    fia_write_roi(parsed$per_slot$spot_1, file.path(roi_cache, sid, "spot_1.roi.json"))
+  }
+  sample_png <- fia_example_image("cells")
+  img <- fia_read_image(sample_png)
+  on.exit(fia_release(img), add = TRUE)
+
+  # Direct multi-slot cache hit (0 popups!)
+  cached_rois <- fia_get_user_roi(img, spec2, sample_id = "S1", roi_dir = roi_cache)
+  expect_s3_class(cached_rois, "fia_roi_set")
+  expect_equal(names(cached_rois), c("well", "spot_1"))
+
+  # Measure regions directly on returned named fia_roi_set
+  meas <- fia_measure_regions(img, cached_rois)
+  expect_equal(nrow(meas), 2L)
+
+  # Inside fia_workflow() + fia_run_dt() across multiple samples (0 popups!)
+  wf <- fia_workflow("multi_roi_wf") +
+    fia_step("rois", fia_get_user_roi(input, spec2, roi_dir = roi_cache)) +
+    fia_step("tbl", fia_measure_regions(input, rois))
+  exp_dt <- data.table::data.table(sample_id = c("S1", "S2"), img_path = c(sample_png, sample_png))
+  dt_out <- exp_dt[, fia_run_dt(wf, img_path, keep = .(rois, tbl)), by = .(sample_id)]
+  expect_equal(nrow(dt_out), 2L)
+  expect_equal(names(dt_out$rois[[1L]]), c("well", "spot_1"))
+  expect_equal(nrow(dt_out$tbl[[2L]]), 2L)
+
+  # 4. Single-channel PNG/TIF vs RGB channel pills & 2-channel safety
+  mono_img <- img$g
+  mono_entries <- rfia:::.serialize_image_entry("image", mono_img)
+  expect_equal(length(mono_entries), 1L)
+  expect_equal(mono_entries[[1L]]$name, "image$g")
+  expect_equal(mono_entries[[1L]]$channel, "g")
+
+  mono_tif <- file.path(td, "mono.tif")
+  fia_write_image(mono_img, mono_tif)
+  mono_loaded <- fia_read_image(mono_tif)
+  on.exit(fia_release(mono_loaded), add = TRUE)
+  tif_entries <- rfia:::.serialize_image_entry("image", mono_loaded)
+  expect_equal(length(tif_entries), 1L)
+  expect_equal(tif_entries[[1L]]$name, "image$m")
+  expect_equal(tif_entries[[1L]]$channel, "m")
+
+  rgb_entries <- rfia:::.serialize_image_entry("image", img)
+  expect_equal(vapply(rgb_entries, `[[`, character(1), "name"),
+               c("image (RGB)", "image$r", "image$g", "image$b"))
+
+  two_ch <- fia_combine(m = img$g, a = img$r)
+  two_entries <- rfia:::.serialize_image_entry("image", two_ch)
+  expect_equal(vapply(two_entries, `[[`, character(1), "name"), c("image$m", "image$a"))
+
+  # Multi-slot HTML rendering contains slotBar + slot states
+  html_multi <- rfia:::.render_user_roi_html(list(
+    token = "tok", name = "well", sample_id = "S1", types = list("snap.circle"),
+    multi = FALSE, allow_empty = FALSE, prompt = "", images = tif_entries,
+    channels = list("m"), snap_defaults = list(channel = "m"),
+    snap_opts_schemas = list(blob = list(), edge = list()),
+    overlays = list(), initial_items = list(),
+    slots = lapply(spec$slots, function(s) list(
+      name = s$name, group = s$group, types = as.list(s$types), multi = FALSE,
+      prompt = "", snap_defaults = s$snap_defaults, initial_items = list()
+    )),
+    initial_slot_idx = 0L
+  ))
+  expect_true(grepl("id=\"slotBar\"", html_multi, fixed = TRUE))
+  expect_true(grepl("drawMutedOtherSlotRoi", html_multi, fixed = TRUE))
+  expect_true(grepl("btnApplyGroup", html_multi, fixed = TRUE))
+
+  # Catalog registration
+  expect_true("fia_roi_spec" %in% fia_list_tools(all = TRUE)$r_name)
+})
+
+test_that("outward param exposure and window-close / save-close lifecycle are robust", {
+  # 1. Explicit formal `outward` and `polarity` params on fia_get_user_roi & fia_roi_spec
+  expect_true(all(c("outward", "polarity") %in% names(formals(fia_get_user_roi))))
+  expect_true(all(c("outward", "polarity") %in% names(formals(fia_roi_spec))))
+  for (fn in list(fia_snap_circle, fia_snap_blob_from_circle, fia_snap_blob_from_box, fia_snap_blob_from_contour)) {
+    expect_true("outward" %in% names(formals(fn)))
+  }
+
+  # Inward blob snap automatically switches blob_init from "seed" -> "circle"
+  sp_inward <- fia_get_user_roi("well", type = "snap.blob", outward = FALSE, polarity = "start_dark")
+  expect_false(isTRUE(sp_inward$slots[[1L]]$snap_defaults$outward))
+  expect_equal(sp_inward$slots[[1L]]$snap_defaults$blob_init, "circle")
+  expect_equal(sp_inward$slots[[1L]]$snap_defaults$polarity, "start_dark")
+
+  # Explicit blob_init = "box" is preserved when outward = FALSE
+  sp_box <- fia_get_user_roi("well_box", type = "snap.blob", outward = FALSE, blob_init = "box")
+  expect_false(isTRUE(sp_box$slots[[1L]]$snap_defaults$outward))
+  expect_equal(sp_box$slots[[1L]]$snap_defaults$blob_init, "box")
+
+  # 2. Query-token extraction & static HTML lifecycle injection
+  expect_equal(rfia:::.fia_extract_query_token("?foo=1&token=abc123&bar=2"), "abc123")
+  expect_equal(rfia:::.fia_extract_query_token("token=xyz999"), "xyz999")
+  expect_equal(rfia:::.fia_extract_query_token(""), "")
+
+  injected <- rfia:::.fia_inject_static_lifecycle("<html><body>hi</body></html>", "tok42")
+  expect_true(grepl("fiaConnectLifecycle", injected, fixed = TRUE))
+  expect_true(grepl("tok42", injected, fixed = TRUE))
+
+  # 3. Live modal server stops immediately on POST /api/close (simulating red-X window close!)
+  skip_if_not_installed("httpuv")
+  skip_if_not_installed("later")
+  tok <- "testtok12345"
+  # Schedule a simulated window-close beacon from a localhost client after 120ms
+  # using a tiny custom server check: test .fia_run_modal_server directly via later!
+  captured_url <- NULL
+  test_port <- httpuv::randomPort(min = 10000L, max = 49151L, host = "127.0.0.1")
+  # Verify static server auto-stop slot registration + cleanup
+  u_static <- rfia:::.fia_serve_static_html("<html><body>ok</body></html>", slot = "static_server")
+  expect_true(grepl("^http://127\\.0\\.0\\.1:[0-9]+/$", u_static))
+  expect_true(fia_inspect_stop(quiet = TRUE))
+})

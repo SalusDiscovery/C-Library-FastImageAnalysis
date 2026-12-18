@@ -160,9 +160,10 @@ polygon(contour_raw$x, contour_raw$y, border = "#facc15", lwd = 2.4)
 grDevices::dev.off()
 
 # ---------------------------------------------------------------------------
-# Figure 3 & 4: Real headless-Chrome screenshots of fia_view_tools(wf = wf) & fia_inspect(res)
+# Figure 3, 4, 5 & 6: Real headless-Chrome screenshots of fia_view_tools(wf),
+# fia_inspect(res), fia_get_user_roi(type = "snap"), and fia_get_user_files()
 # ---------------------------------------------------------------------------
-message("[rfia tutorial] 2/4 Capturing real screenshots of fia_view_tools(wf = wf) & fia_inspect(res)...")
+message("[rfia tutorial] 2/4 Capturing real screenshots of HTML5 viewers & interactive UIs...")
 
 vt_html <- fia_view_tools(header = "signal", wf = wf, open = FALSE)
 # Pre-select fia_baseline_als in the screenshot copy so the drill-down card is rich & relevant
@@ -181,7 +182,6 @@ run_chrome(c(
 ))
 
 ins_html <- fia_inspect(res, open = FALSE)
-# Switch initial step to step 13 (rois) or step 1 (g) with overlays toggled so screenshot looks awesome
 ins_txt <- paste(readLines(ins_html, warn = FALSE), collapse = "\n")
 ins_html2 <- file.path(work_dir, "inspect_shot.html")
 writeLines(ins_txt, ins_html2, useBytes = TRUE)
@@ -193,6 +193,111 @@ run_chrome(c(
   "--virtual-time-budget=2500",
   paste0("--screenshot=", fig_inspect),
   paste0("file://", ins_html2)
+))
+
+# Figure 5: Real screenshot of fia_get_user_roi() in Live C++ Snap Mode!
+sc_snap <- rfia:::.fia_exec_snap_request(img, list(
+  mode = "circle", channel = "g",
+  guess = list(kind = "circle", x = 127, y = 163, rx = 0),
+  params = list(polarity = "start_light", outward = TRUE, max_radius = 65, grad_sigma = 1.2)
+))
+sc_snap$snap$r_call <- gsub("([(=,])\\s+", "\\1 ", gsub("\\(\\s+", "(", sc_snap$snap$r_call, perl = TRUE), perl = TRUE)
+sc_snap$snap$r_call <- gsub("=\\s+", "= ", sc_snap$snap$r_call, perl = TRUE)
+snap_item <- c(sc_snap$roi, list(id = 1L, label = "well_roi", color = "#22c55e", snap = sc_snap$snap))
+roi_ed_data <- list(
+  token = "demo",
+  name = "well_roi",
+  sample_id = "S1",
+  types = as.list(c("snap.blob", "snap.circle", "snap.edge", "snap.corridor", "snap.quad", "polygon")),
+  multi = FALSE,
+  allow_empty = FALSE,
+  prompt = "Click inside a cell to snap live -> tweak knobs or Copy R Call",
+  images = rfia:::.serialize_image_entry("image", img, max_dim = 1024L),
+  channels = as.list(rfia:::.fia_snap_channel_list(img)),
+  snap_defaults = rfia:::.parse_snap_defaults(list(polarity = "start_light", max_radius = 65, grad_sigma = 1.2), "g"),
+  snap_opts_schemas = rfia:::.fia_get_snap_opts_schemas(),
+  overlays = list(),
+  initial_items = list(snap_item)
+)
+roi_html_str <- rfia:::.render_user_roi_html(roi_ed_data, title = "rfia ROI: well_roi (S1)")
+roi_html_path <- file.path(work_dir, "user_roi_snap_shot.html")
+writeLines(roi_html_str, roi_html_path, useBytes = TRUE)
+
+fig_user_roi <- file.path(work_dir, "shot_user_roi_snap.png")
+run_chrome(c(
+  "--headless=new", "--disable-gpu", "--no-sandbox",
+  "--window-size=1220,760", "--force-device-scale-factor=2",
+  "--virtual-time-budget=2500",
+  paste0("--screenshot=", fig_user_roi),
+  paste0("file://", roi_html_path)
+))
+
+# Figure 6: Real screenshot of fia_get_user_files() Interactive File Organizer!
+demo_files_dir <- file.path(work_dir, "exp1_images")
+dir.create(file.path(demo_files_dir, "day1"), recursive = TRUE)
+dir.create(file.path(demo_files_dir, "day2"), recursive = TRUE)
+demo_rel_files <- c(
+  "day1/Jaz *pump* Standard_10ng_img2.png",
+  "day1/Jaz *pump* Standard_10ng_img10.png",
+  "day1/Auto &standard& 5ng_img1.tif",
+  "day1/Auto &standard& 25ng_img2.tif",
+  "day2/hand ^sample^ 100ng_img3.png",
+  "day2/hand_Standard_50ng_img1.png",
+  "day2/unknown_misc_img1.png"
+)
+for (rf in demo_rel_files) file.copy(sample_png, file.path(demo_files_dir, rf))
+
+uf_payload <- list(
+  dir = demo_files_dir,
+  grp = list(
+    list(name = "method", rule = "hand|auto|pump:lowercase"),
+    list(name = "type",   rule = "standard|!standard:lowercase"),
+    list(name = "conc",   rule = "(\\d+)ng:num"),
+    list(name = "day",    rule = ":folder")
+  ),
+  filters = "png, tif",
+  include = "",
+  exclude = "_preview:lowercase",
+  replace = list(list(from = " ", to = ""), list(from = "Jaz", to = "Jazz")),
+  delete = "*&^%",
+  recursive = TRUE,
+  match_on = "filename",
+  drop_unmatched = FALSE,
+  natural_sort = TRUE,
+  sort = TRUE,
+  sample_id = TRUE
+)
+uf_prev <- rfia:::.fia_preview_user_files(uf_payload)
+# Clean display paths in the screenshot preview so it looks tidy instead of /private/var/folders/...
+demo_norm <- normalizePath(demo_files_dir, winslash = "/", mustWork = FALSE)
+uf_prev$dir <- "~/Experiments/exp1_images"
+uf_prev$parent_dir <- "~/Experiments"
+uf_prev$r_call <- sub(demo_norm, "data/exp1_images", sub(demo_files_dir, "data/exp1_images", uf_prev$r_call, fixed = TRUE), fixed = TRUE)
+for (ri in seq_along(uf_prev$rows)) {
+  nc <- length(uf_prev$rows[[ri]]$cells)
+  p_txt <- sub(demo_norm, "data/exp1_images", uf_prev$rows[[ri]]$cells[[nc]], fixed = TRUE)
+  uf_prev$rows[[ri]]$cells[[nc]] <- sub(demo_files_dir, "data/exp1_images", p_txt, fixed = TRUE)
+}
+uf_init <- c(list(token = "demo", name = "exp1_files", excluded_paths = list()), uf_payload)
+uf_init$dir <- "~/Experiments/exp1_images"
+uf_html_str <- rfia:::.render_user_files_html(uf_init, title = "rfia Files: exp1_files")
+# Inject static preview response shim for headless file:// screenshot rendering
+prev_json <- gsub("</", "<\\/", as.character(jsonlite::toJSON(uf_prev, auto_unbox = TRUE, null = "null")), fixed = TRUE)
+fetch_shim <- paste0(
+  "<script>\nconst __MOCK_PREV = ", prev_json, ";\n",
+  "window.fetch = async (url) => ({ json: async () => __MOCK_PREV });\n</script>\n<script>"
+)
+uf_html_str <- sub("<script>", fetch_shim, uf_html_str, fixed = TRUE)
+uf_html_path <- file.path(work_dir, "user_files_shot.html")
+writeLines(uf_html_str, uf_html_path, useBytes = TRUE)
+
+fig_user_files <- file.path(work_dir, "shot_user_files.png")
+run_chrome(c(
+  "--headless=new", "--disable-gpu", "--no-sandbox",
+  "--window-size=1220,720", "--force-device-scale-factor=2",
+  "--virtual-time-budget=2000",
+  paste0("--screenshot=", fig_user_files),
+  paste0("file://", uf_html_path)
 ))
 
 fia_release(img, res, raw_persp, warped)
@@ -208,6 +313,8 @@ img_sig_uri   <- b64_img(fig_sig)
 img_homog_uri <- b64_img(fig_homog)
 img_vt_uri    <- b64_img(fig_view_tools)
 img_ins_uri   <- b64_img(fig_inspect)
+img_roi_uri   <- b64_img(fig_user_roi)
+img_files_uri <- b64_img(fig_user_files)
 
 build_date <- format(Sys.Date(), "%B %Y")
 
@@ -368,6 +475,10 @@ html_doc <- paste0(
   }
   .fig-box.dark { background: #0b1120; border-color: #1e293b; padding: 6px; }
   .fig-box img { width: 100%; height: auto; border-radius: 5px; display: block; }
+  .fig-box.compact { margin: 5px 0 4px 0; padding: 5px; }
+  .fig-box.compact img { max-height: 4.10in; width: auto; max-width: 100%; margin: 0 auto; }
+  table.data.cheat td { padding: 3px 6px; font-size: 8.2pt; line-height: 1.32; }
+  table.data.cheat th { padding: 3.5px 6px; font-size: 8.0pt; }
   .fig-cap {
     font-size: 8.2pt; color: #475569; margin-top: 5px; text-align: left; padding: 0 3px;
   }
@@ -416,10 +527,10 @@ html_doc <- paste0(
   <h1><code>rfia</code> Tutorial &amp; Workflow Guide</h1>
   <p class="subtitle">Zero-copy C++17 image analysis from R: composable DAG workflows, live RStudio type-aware autocompletion, interactive HTML5 viewers, <code>data.table</code> batch pipelines, and bounded C++ memory management.</p>
   <div class="cover-pills">
-    <span class="cover-pill">140 Auto-Wrapped C++17 Tools</span>
+    <span class="cover-pill">145 Auto-Wrapped &amp; Custom Tools</span>
     <span class="cover-pill">(0, 0) Upper-Left +x / +y</span>
     <span class="cover-pill">Live wf$ &amp; wf$. Autocompletion</span>
-    <span class="cover-pill">Non-Blocking HTML5 Viewers</span>
+    <span class="cover-pill">Live Snap ROI &amp; File Picker UIs</span>
     <span class="cover-pill">4-Layer Memory Safety</span>
   </div>
 </div>
@@ -428,20 +539,22 @@ html_doc <- paste0(
   <h2>Table of Contents</h2>
   <div class="toc-grid">
     <a href="#sec1"><span class="tnum">01</span><span><strong>Installation &amp; Updating Tools</strong><span class="tdesc">GitHub install, build = FALSE, fia_update_tools()</span></span></a>
-    <a href="#sec2"><span class="tnum">02</span><span><strong>Coordinates &amp; 5 Data Currencies</strong><span class="tdesc">(0,0) upper-left, uniform name&lt;type&gt; signatures</span></span></a>
+    <a href="#sec2"><span class="tnum">02</span><span><strong>Coordinates &amp; 5 Data Currencies</strong><span class="tdesc">(0,0) upper-left, ColumnarTable &amp; name&lt;type&gt;</span></span></a>
     <a href="#sec3"><span class="tnum">03</span><span><strong>Branching DAG Workflows</strong><span class="tdesc">fia_workflow() + fia_step(), caching &amp; live plots</span></span></a>
     <a href="#sec4"><span class="tnum">04</span><span><strong>Cmd+Enter Live Autocompletion &amp; Wiring</strong><span class="tdesc">wf$, wf$., wf$.vec$, wf$.for$, fia_view_tools()</span></span></a>
-    <a href="#sec5"><span class="tnum">05</span><span><strong>Viewing &amp; Inspecting in RStudio</strong><span class="tdesc">fia_view() + layers &amp; 3-level HTML5 fia_inspect()</span></span></a>
+    <a href="#sec5"><span class="tnum">05</span><span><strong>Viewing, Live Tuning &amp; Stacked Overlays</strong><span class="tdesc">fia_view(), fia_inspect() live Shift+Enter &amp; overlays</span></span></a>
     <a href="#sec6"><span class="tnum">06</span><span><strong>Region Features &amp; Homography Pipelines</strong><span class="tdesc">fia_features(), 3&times;3 matrices &amp; dumb snap tools</span></span></a>
-    <a href="#sec7"><span class="tnum">07</span><span><strong>data.table Batch Analysis</strong><span class="tdesc">fia_run_dt(), unquoted keep = .(...), := &amp; tables</span></span></a>
-    <a href="#sec8"><span class="tnum">08</span><span><strong>Disk Storage &amp; Memory Management</strong><span class="tdesc">Auto PNG/32-bit TIFF, folder tree &amp; 4 safeguards</span></span></a>
-    <a href="#sec9"><span class="tnum">09</span><span><strong>Quick-Reference Cheat Sheet</strong><span class="tdesc">1-page lookup table of essential rfia functions</span></span></a>
+    <a href="#sec7"><span class="tnum">07</span><span><strong>Interactive ROI &amp; Live C++ Snap Tuner</strong><span class="tdesc">fia_get_user_roi(), type = &quot;snap&quot;, Copy R Call &amp; cache</span></span></a>
+    <a href="#sec8"><span class="tnum">08</span><span><strong>Folder Organizer &amp; Interactive File Picker</strong><span class="tdesc">fia_image_table(), grp shorthand &amp; fia_get_user_files()</span></span></a>
+    <a href="#sec9"><span class="tnum">09</span><span><strong>data.table Batch Analysis</strong><span class="tdesc">fia_run_dt(), unquoted keep = .(...), := &amp; tables</span></span></a>
+    <a href="#sec10"><span class="tnum">10</span><span><strong>Disk Storage &amp; Memory Management</strong><span class="tdesc">Auto PNG/32-bit TIFF, folder tree &amp; 4 safeguards</span></span></a>
+    <a href="#sec11"><span class="tnum">11</span><span><strong>Quick-Reference Cheat Sheet</strong><span class="tdesc">1-page lookup table of essential rfia functions</span></span></a>
   </div>
 </div>
 
 <div class="callout tip">
   <strong class="ctitle">Open This Tutorial or Full Help Anytime in RStudio</strong>
-  Run <code>fia_tutorial()</code> to reopen this PDF in your default PDF viewer, <code>?rfia</code> for the built-in package overview, <code>fia_view_tools()</code> for the interactive HTML5 tool browser, or <code>?fia_&lt;tool&gt;</code> for auto-generated C++ help on any of the 140 tools.
+  Run <code>fia_tutorial()</code> to reopen this PDF in your default PDF viewer, <code>?rfia</code> for the built-in package overview, <code>fia_view_tools()</code> for the interactive HTML5 tool browser, or <code>?fia_&lt;tool&gt;</code> for auto-generated C++ help on any of the 145 tools.
 </div>
 
 <!-- ==================== SECTION 1 ==================== -->
@@ -681,12 +794,12 @@ cfg &lt;- fia_opts(fia_snap_blob_from_seed)  <span class="cm"># Pre-filled optio
 <h3>Static Plots Pane: <code>fia_view() + fia_layer_*()</code></h3>
 <p>Use <code>fia_view()</code> for crisp 1:1 aspect-ratio plots with exact <code>(0, 0)</code> upper-left axes, nearest-neighbor pixels, contrast stretching (<code>zlim = "auto" | "range" | "0_255" | c(lo, hi)</code>), <code>gamma</code>, and <code>palette</code> (<code>"gray"</code>, <code>"viridis"</code>, <code>"magma"</code>, <code>"turbo"</code>, <code>"red"</code>, <code>"green"</code>, <code>"blue"</code>). Layer overlays with <code>+</code>: <code>fia_layer_labels()</code>, <code>fia_layer_mask()</code>, <code>fia_layer_rois()</code>, <code>fia_layer_blob()</code>, <code>fia_layer_quad()</code>, <code>fia_layer_edge()</code>, <code>fia_layer_corridor()</code>, <code>fia_layer_fiducial()</code>, <code>fia_layer_line()</code>, and <code>fia_layer_rect()</code>.</p>
 
-<h3>Non-Blocking Interactive HTML5 Viewer: <code>fia_inspect()</code></h3>
-<p><code>fia_inspect()</code> opens a self-contained HTML5 Canvas app inside RStudio&rsquo;s <strong>Viewer pane</strong> without blocking your R console. It works seamlessly at three levels:</p>
+<h3>Non-Blocking HTML5 Viewer, Live Tuning &amp; Stacked Overlays: <code>fia_inspect()</code></h3>
+<p><code>fia_inspect()</code> opens by default in RStudio&rsquo;s roomy, non-blocking internal pop-up window (<code>viewer = "window"</code>, never launching Chrome/Firefox) across three levels:</p>
 <ol>
-  <li><strong>Single image or composed <code>fia_view()</code>:</strong> Live Min/Max/Gamma sliders, intensity histogram, Auto 1&ndash;99% / Full / 0&ndash;255 presets, colormaps, scroll-wheel zoom, drag pan, and live <code>(x, y, raw_value)</code> HUD.</li>
-  <li><strong>Workflow run (<code>fia_inspect(res)</code>):</strong> Adds a <strong>Step Indexer</strong> (<code>0: input</code> &rarr; step N), dedicated function-call &amp; parameter chip row, and <strong>Datatype Tabs</strong> (<code>Images</code>, <code>Tables</code>, <code>JSON / Lists</code>, <code>ROIs / Overlays</code>, <code>Vectors</code>).</li>
-  <li><strong>N-dimensional <code>data.table</code> (<code>fia_inspect(exp_dt)</code>):</strong> Adds auto-generated <strong>dimension dropdown filters</strong> (e.g., <code>sample_id</code>, <code>condition</code>, <code>z_depth</code>), row stepper, and toggleable adjacent ROI/overlay columns.</li>
+  <li><strong>Single image or composed <code>fia_view()</code>:</strong> Live Min/Max/Gamma sliders, intensity histogram, Auto 1&ndash;99% / Full / 0&ndash;255 presets, 7 colormaps, scroll-wheel zoom, drag pan, and live <code>(x, y, raw_value)</code> HUD.</li>
+  <li><strong>Live workflow tuner (<code>fia_inspect(wf, img)</code> or <code>fia_inspect(res)</code>):</strong> Step Indexer (<code>0: input</code> &rarr; step N), Datatype Tabs, <strong>stacked cross-step overlays</strong> (overlay any workflow ROIs, binary masks, and auto-colored Glasbey label images onto <code>0: input</code> via compact cascading dropdowns with <code>...</code> Color / Opacity / Label-ID controls), AND interactive widgets for every user-supplied parameter with highlighted <strong>Run (Shift+Enter)</strong> to re-run ONLY affected downstream steps! Retrieve tuned objects anytime via <code>fia_inspect_workflow()</code> / <code>fia_inspect_result()</code>.</li>
+  <li><strong>N-dimensional <code>data.table</code> (<code>fia_inspect(exp_dt)</code>):</strong> Auto-generated <strong>dimension dropdown filters</strong> (e.g., <code>method</code>, <code>type</code>, <code>sample_id</code>), row stepper, and toggleable adjacent ROI/overlay columns.</li>
 </ol>
 
 <div class="fig-box dark">
@@ -724,8 +837,61 @@ contour_raw &lt;- fia_apply_homography(snapped$contour_img, H)      <span class=
   <div class="fig-cap"><strong>Figure 4:</strong> Real 3-stage perspective pipeline &mdash; (1) raw tilted target with 4-corner quad, (2) rectified image with scale-invariant <code>fia_snap_circle()</code>, (3) snapped boundary mapped back onto raw coordinates via <code>fia_apply_homography(snapped$contour_img, H)</code>.</div>
 </div>
 
-<!-- ==================== SECTION 7 ==================== -->
-<h2 id="sec7" class="page-break"><span class="sec-num">07</span>Native <code>data.table</code> Batch Analysis (<code>fia_run_dt()</code>)</h2>
+<!-- ==================== SECTION 7 (NEW: fia_get_user_roi & Live Snap) ==================== -->
+<h2 id="sec7" class="page-break"><span class="sec-num">07</span>Interactive ROI Creation &amp; Live C++ Snap Tuner (<code>fia_get_user_roi()</code>)</h2>
+<p style="margin-bottom:4px;">Drop <code>fia_get_user_roi()</code> into any <code>fia_workflow()</code> or <code>data.table</code> batch to draw, edit, or <strong>C++-snap</strong> vector ROIs inside RStudio&rsquo;s internal window (reusing <code>fia_inspect()</code>&rsquo;s histogram &amp; Display Window controls). Prompts <strong>only</strong> when no ROI exists yet for <code>(sample_id, name)</code> or <code>force = TRUE</code>; re-runs load <code>&lt;roi_dir&gt;/&lt;sample_id&gt;/&lt;name&gt;.roi.json</code> automatically with <strong>zero popups</strong>.</p>
+
+<pre style="margin:4px 0 5px 0;"><code><span class="cm"># 1. Explore all 11 C++ snap tools live (or lock to one: "snap.circle", "snap.corridor", "snap.rect"):</span>
+r &lt;- fia_get_user_roi(fia_example_image(<span class="st">"cells"</span>), name = <span class="st">"well_roi"</span>, type = <span class="st">"snap"</span>,
+                      polarity = <span class="st">"start_light"</span>, max_radius = 65, grad_sigma = 1.2, snap_channel = <span class="st">"g"</span>)
+attr(r, <span class="st">"snap"</span>)$r_call       <span class="cm"># exact reproducible fia_snap_*() call for zero-UI automation!</span>
+
+<span class="cm"># 2. Inside a data.table batch workflow (auto-caches per sample_id; force = TRUE edits handles):</span>
+wf_roi &lt;- fia_workflow(<span class="st">"guided_snap"</span>) +
+  fia_step(<span class="st">"roi"</span>,   fia_get_user_roi(input, <span class="st">"well"</span>, type = <span class="st">"snap.circle"</span>, polarity = <span class="st">"start_light"</span>)) +
+  fia_step(<span class="st">"stats"</span>, fia_measure_regions(input, roi))</code></pre>
+
+<ul style="margin:2px 0 5px 0; font-size:9.0pt;">
+  <li><strong>All 11 Snap Tools + Manual Shapes:</strong> <code>type = "snap"</code> gives 5 compact pills (<strong>Snap Blob</strong> <code>Seed|Circle|Box|Contour</code>, <strong>Snap Circle</strong>, <strong>Snap Edge</strong>, <strong>Snap Corridor</strong>, <strong>Snap Quad</strong> <code>Free Quad|Parallelogram|Rectangle</code>); specific types lock the toolbar; mixes cleanly with manual shapes (<code>"polygon"</code>, <code>"rect"</code>, <code>"quad"</code>, <code>"line"</code>, <code>"point"</code>, <code>multi = TRUE</code>).</li>
+  <li><strong>Live C++ Feedback &amp; Automation:</strong> Click/drag a guess &rarr; snaps in ~2&ndash;4 ms with search guides; drag cyan guess handles, click <strong>Redefine Guess</strong>, or tweak knobs / <strong>Advanced opts&lt;json&gt;</strong> live, then click <strong>Copy R Call</strong>!</li>
+</ul>
+
+<div class="fig-box dark compact">
+  <img src="', img_roi_uri, '" alt="Real screenshot of fia_get_user_roi() in Live Snap Mode" />
+  <div class="fig-cap"><strong>Figure 5:</strong> Real capture of <code>fia_get_user_roi(..., type = "snap")</code> &mdash; live C++ <code>fia_snap_circle()</code> boundary (emerald), draggable cyan guess handle &amp; <code>max_radius</code> ring, diagnostics (<code>r=24.77px, rmse=0.196, inliers=100%</code>), Copy R Call, and shared Display Window.</div>
+</div>
+
+<!-- ==================== SECTION 8 (NEW: fia_image_table & fia_get_user_files) ==================== -->
+<h2 id="sec8" class="page-break"><span class="sec-num">08</span>Image Folder Organizer &amp; File Picker (<code>fia_image_table()</code> / <code>fia_get_user_files()</code>)</h2>
+<p style="margin-bottom:4px;">Turn messy folders into filtered, grouped, and naturally sorted <code>data.table</code>s ready for <code>fia_run_dt()</code> and <code>fia_inspect()</code>. Rows sort in the <strong>exact order of <code>grp</code></strong> (preserving <code>|</code> keyword order, numeric <code>:num</code>/<code>:int</code> order, and <code>img2</code> &lt; <code>img10</code> tie-breaking). <code>fia_get_user_files()</code> opens the interactive folder browser <strong>only</strong> if <code>name</code> isn&rsquo;t already in your workspace or cached in <code>rfia_files/</code> (unless <code>force = TRUE</code>):</p>
+
+<pre style="margin:4px 0 5px 0;"><code>exp1_files &lt;- fia_get_user_files(
+  name = <span class="st">"exp1_files"</span>, dir = <span class="st">"data/exp1_images"</span>,
+  grp  = list(method = <span class="st">"hand|auto|pump:lowercase"</span>,       <span class="cm"># sorts hand -&gt; auto -&gt; pump!</span>
+              type   = <span class="st">"standard|!standard:lowercase"</span>,   <span class="cm"># negation or !standard=&gt;sample</span>
+              conc   = <span class="st">"(\\d+)ng:num"</span>, day = <span class="st">":folder"</span>), <span class="cm"># regex :num + parent folder</span>
+  replace = list(<span class="st">" "</span> = <span class="st">""</span>, Jaz = <span class="st">"Jazz"</span>), delete = <span class="st">"*&amp;^%"</span>,
+  filters = c(<span class="st">"png"</span>, <span class="st">"tif"</span>), exclude = <span class="st">"_preview:lowercase"</span>
+)</code></pre>
+
+<table class="data cheat" style="margin:3px 0 5px 0;">
+  <thead>
+    <tr><th style="width:26%"><code>grp</code> Shorthand</th><th style="width:37%">Example</th><th style="width:37%">Effect</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><code>a|b|c</code>, <code>!kw</code>, <code>=&gt;</code></td><td><code>"standard|!standard=&gt;sample:lowercase"</code></td><td>First match wins; negation/relabel; sorts in exact <code>|</code> order.</td></tr>
+    <tr><td><code>(...)</code> &amp; <code>:num</code>/<code>:int</code></td><td><code>"(\\d+\\.?\\d*)ng:num"</code>, <code>"rep(\\d+):int"</code></td><td>Extracts Group 1 and coerces to numeric/integer.</td></tr>
+    <tr><td>Stackable <code>:flags</code></td><td><code>:word</code>, <code>:path</code>, <code>:folder</code>, <code>:factor</code>, <code>:desc</code>, <code>:drop</code></td><td>Token boundary, path/folder match, factor, descending, drop NAs.</td></tr>
+  </tbody>
+</table>
+
+<div class="fig-box dark compact">
+  <img src="', img_files_uri, '" alt="Real screenshot of fia_get_user_files()" />
+  <div class="fig-cap"><strong>Figure 6:</strong> Real capture of <code>fia_get_user_files("exp1_files", ...)</code> &mdash; native <strong>Browse...</strong> picker + subfolder chips, reorderable (&#9650;/&#9660;) <code>grp</code> rules, live <code>replace</code>/<code>delete</code>/<code>filters</code>, amber <code>NA</code> highlights, row checkboxes, thumbnail peek, and <strong>Copy R Call</strong>.</div>
+</div>
+
+<!-- ==================== SECTION 9 ==================== -->
+<h2 id="sec9" class="page-break"><span class="sec-num">09</span>Native <code>data.table</code> Batch Analysis (<code>fia_run_dt()</code>)</h2>
 <p><code>fia_run_dt()</code> runs any <code>fia_workflow</code> inside a <code>data.table</code> <code>by = .(...)</code> group, cleanly packaging images, masks, tables, vectors, and lists into typed columns while <strong>immediately freeing all unkept C++ handles</strong> on every group iteration:</p>
 
 <pre><code>exp_dt &lt;- data.table(
@@ -767,8 +933,8 @@ fia_inspect(exp_dt)</code></pre>
   Run <code>fia_schema(dt_cols)</code> on any <code>data.table</code> to see both atomic column types (<code>num</code>, <code>int</code>, <code>chr</code>) and inner object types of list-columns (<code>list&lt;fia_image(1ch)&gt;</code>, <code>list&lt;data.table&gt;</code>, <code>list&lt;fia_roi_set&gt;</code>).
 </div>
 
-<!-- ==================== SECTION 8 ==================== -->
-<h2 id="sec8" class="page-break"><span class="sec-num">08</span>Disk Storage, Folder Layout &amp; C++ Memory Safety</h2>
+<!-- ==================== SECTION 10 ==================== -->
+<h2 id="sec10" class="page-break"><span class="sec-num">10</span>Disk Storage, Folder Layout &amp; C++ Memory Safety</h2>
 
 <h3>Lossless Image Formats &amp; Three Storage Modes</h3>
 <ul>
@@ -824,10 +990,10 @@ fia_inspect(exp_dt)</code></pre>
   Never save live <code>XPtr</code> handles via <code>saveRDS()</code> (they become null in a new R session)&mdash;save via <code>fia_write_image()</code> or <code>storage = "disk"</code> (<code>fia_file_ref</code> objects serialize safely with <code>saveRDS()</code>). For multi-core speed across many files, pass file paths (not live <code>XPtr</code>s) to <code>fia_run_batch(..., workers = 4)</code>.
 </div>
 
-<!-- ==================== SECTION 9 ==================== -->
-<h2 id="sec9" class="page-break"><span class="sec-num">09</span>Quick-Reference Cheat Sheet</h2>
+<!-- ==================== SECTION 11 ==================== -->
+<h2 id="sec11" class="page-break"><span class="sec-num">11</span>Quick-Reference Cheat Sheet</h2>
 
-<table class="data">
+<table class="data cheat">
   <thead>
     <tr><th style="width:20%">Category</th><th style="width:36%">Function / Syntax</th><th style="width:44%">Purpose</th></tr>
   </thead>
@@ -858,9 +1024,14 @@ fia_inspect(exp_dt)</code></pre>
       <td>Parallel shape/intensity/moment/custom region feature tables; bidirectional ROI&harr;Label conversion; plain <code>3&times;3</code> homography matrices and polymorphic warping/mapping.</td>
     </tr>
     <tr>
-      <td><strong>Viewers</strong></td>
-      <td><code>fia_view(img) + fia_layer_*()</code><br/><code>fia_inspect(x)</code></td>
-      <td>Static 1:1 Plots-pane renderer with pixel-center overlays; non-blocking 3-level HTML5 Canvas Viewer (n-D table &rarr; step indexer &rarr; datatype tabs).</td>
+      <td><strong>Files &amp; Interactive ROIs</strong></td>
+      <td><code>fia_image_table(dir, grp, ...)</code><br/><code>fia_get_user_files(name, dir, grp, ...)</code><br/><code>fia_get_user_roi(img, name, type = "snap", ...)</code><br/><code>fia_write_roi()</code> / <code>fia_read_roi()</code></td>
+      <td>Organize folders into grouped, naturally sorted <code>data.table</code>s (or via cached RStudio folder browser); draw or live C++-snap vector ROIs with per-sample JSON caching &amp; Copy R Call.</td>
+    </tr>
+    <tr>
+      <td><strong>Viewers &amp; Live Tuning</strong></td>
+      <td><code>fia_view(img) + fia_layer_*()</code><br/><code>fia_inspect(wf, img)</code> / <code>fia_inspect(res)</code><br/><code>fia_inspect_workflow()</code> / <code>fia_inspect_result()</code></td>
+      <td>Static 1:1 Plots-pane renderer with pixel-center overlays; non-blocking HTML5 inspector with stacked ROI/Mask/Label overlays &amp; live <code>Shift+Enter</code> parameter tuning.</td>
     </tr>
     <tr>
       <td><strong>Memory &amp; Updates</strong></td>

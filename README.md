@@ -43,7 +43,7 @@ library(rfia)
 library(data.table)
 
 # Open the illustrated PDF tutorial or built-in package guide anytime in RStudio:
-fia_tutorial()   # opens the 10-page illustrated PDF tutorial in your default PDF viewer
+fia_tutorial()   # opens the 12-page illustrated PDF tutorial in your default PDF viewer
 ?rfia
 
 # Browse workflow-ready C++ tools in Console or interactive HTML5 Viewer pane

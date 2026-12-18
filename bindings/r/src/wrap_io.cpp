@@ -619,7 +619,7 @@ Rcpp::List fia_pack_for_viewer_cpp(SEXP x, int max_dim = 1024) {
     if (Rf_inherits(x, "fia_image") && Rf_isNewList(x)) {
         Rcpp::List lst(x);
         if (lst.size() == 0) Rcpp::stop("Empty fia_image");
-        if (lst.size() == 1) {
+        if (lst.size() < 3) {
             auto b = fia_r::borrow_image_f32(lst[0], "fia_pack_for_viewer_cpp");
             float scale = 1.0f;
             fia::ImageF32 ds = downsampleF32IfNeeded(b.ref(), scale);
