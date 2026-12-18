@@ -1358,4 +1358,13 @@ test_that("outward param exposure and window-close / save-close lifecycle are ro
   u_static <- rfia:::.fia_serve_static_html("<html><body>ok</body></html>", slot = "static_server")
   expect_true(grepl("^http://127\\.0\\.0\\.1:[0-9]+/$", u_static))
   expect_true(fia_inspect_stop(quiet = TRUE))
+
+  # 4. fia_roi `+` combines into fia_roi_set, and `*` gives clear spec hint
+  r1 <- fia_roi_circle(10, 10, 5, label = "tube")
+  r2 <- fia_roi_point(20, 20, label = "bead")
+  comb <- r1 + r2
+  expect_s3_class(comb, "fia_roi_set")
+  expect_equal(length(comb), 2L)
+  expect_equal(names(comb), c("tube", "bead"))
+  expect_error(6 * r1, "omit `img` when building the spec")
 })

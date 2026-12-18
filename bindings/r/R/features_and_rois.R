@@ -100,6 +100,42 @@ print.fia_roi_set <- function(x, ...) {
   invisible(x)
 }
 
+.fia_combine_roi_ops <- function(op, e1, e2) {
+  if (identical(op, "+")) {
+    to_list <- function(x) {
+      if (inherits(x, "fia_roi")) {
+        nm <- if (nzchar(x$label %||% "")) x$label else ""
+        res <- list(x)
+        if (nzchar(nm)) names(res) <- nm
+        return(res)
+      }
+      if (inherits(x, "fia_roi_set")) return(unclass(x))
+      stop("Can only combine `fia_roi` and `fia_roi_set` objects with `+`.")
+    }
+    a <- to_list(e1); b <- to_list(e2)
+    comb <- c(a, b)
+    for (i in seq_along(comb)) comb[[i]]$id <- as.integer(i)
+    return(fia_roi_set(comb))
+  }
+  if (identical(op, "*")) {
+    stop(
+      "Cannot multiply an already-evaluated `fia_roi` / `fia_roi_set`.\n",
+      "To compose multiple interactive ROI slots into a single window with `+` and `*`, omit `img` when building the spec and pass `img` once:\n",
+      "  spec <- fia_get_user_roi('tube', type = 'snap.circle', outward = FALSE, polarity = 'start_dark') +\n",
+      "    6 * fia_get_user_roi('beads', type = 'snap.blob', outward = TRUE, polarity = 'start_dark')\n",
+      "  rois <- fia_get_user_roi(img, spec)",
+      call. = FALSE
+    )
+  }
+  stop("Unsupported operator '", op, "' for `fia_roi` / `fia_roi_set`.")
+}
+
+#' @export
+Ops.fia_roi <- function(e1, e2) .fia_combine_roi_ops(.Generic, e1, e2)
+
+#' @export
+Ops.fia_roi_set <- function(e1, e2) .fia_combine_roi_ops(.Generic, e1, e2)
+
 # ============================================================================
 # ROI JSON Serialization (`fia_write_roi()` / `fia_read_roi()`)
 # ============================================================================

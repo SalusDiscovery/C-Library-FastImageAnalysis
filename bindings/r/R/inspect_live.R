@@ -105,17 +105,30 @@ fia_inspect_stop <- function(quiet = FALSE) {
   invisible(NULL)
 }
 
+.fia_call_shiny_hooks <- function(hook_name, app_url) {
+  hooks <- getHook(hook_name)
+  if (is.null(hooks)) return(invisible(NULL))
+  if (!is.list(hooks)) hooks <- list(hooks)
+  for (fn in hooks) {
+    if (is.function(fn)) {
+      tryCatch(fn(app_url), error = function(e) NULL)
+    }
+  }
+  invisible(NULL)
+}
+
 # Shared blocking modal httpuv server for interactive pickers (fia_get_user_roi(),
-# fia_get_user_files()). Uses WebSocket onClose + pagehide/beforeunload beacon so
-# closing the RStudio window with the red X ALWAYS stops the R loop cleanly (~0.55s
-# grace period for Cmd+R reload), and keeps the server alive briefly after /api/save
-# so the "Saved!" message displays and window.close() fires cleanly!
+# fia_get_user_files()). Integrates with RStudio's official shiny.onAppStart /
+# shiny.onAppStop hooks so RStudio automatically closes its internal window right
+# after our brief "Saved!" banner AND cleanly opens sequential windows in batches.
+# Also tracks WebSocket onClose + pagehide/beforeunload beacon so clicking the
+# red X close button ALWAYS stops the blocking R loop (~0.55s reload grace).
 .fia_run_modal_server <- function(html, token, title, wait_msg,
                                   viewer = getOption("rfia.viewer", "window"),
                                   width = 1220L, height = 800L,
                                   api_handler = NULL,
                                   disconnect_grace = 0.55,
-                                  close_wait_max = 0.95) {
+                                  save_banner_sec = 0.55) {
   done <- FALSE
   res_status <- "cancelled"
   res_payload <- NULL
@@ -199,13 +212,26 @@ fia_inspect_stop <- function(quiet = FALSE) {
 
   port <- httpuv::randomPort(min = 10000L, max = 49151L, host = "127.0.0.1")
   srv <- httpuv::startServer("127.0.0.1", port, app)
-  on.exit(tryCatch(httpuv::stopServer(srv), error = function(e) NULL), add = TRUE)
+  # Match Shiny's exact URL shape (no trailing slash) so RStudio's onAppStart/onAppStop
+  # hooks match and auto-close the internal RStudio window cleanly!
+  url <- sprintf("http://127.0.0.1:%d", port)
+  hooks_started <- FALSE
+  hooks_stopped <- FALSE
+  stop_app_and_server <- function() {
+    if (hooks_started && !hooks_stopped) {
+      hooks_stopped <<- TRUE
+      .fia_call_shiny_hooks("shiny.onAppStop", url)
+    }
+    tryCatch(httpuv::stopServer(srv), error = function(e) NULL)
+  }
+  on.exit(stop_app_and_server(), add = TRUE)
 
-  url <- sprintf("http://127.0.0.1:%d/", port)
   if (!is.null(wait_msg) && nzchar(wait_msg)) message(wait_msg)
   if (!is.null(viewer)) {
     .fia_open_viewer(url, viewer = viewer, title = title,
                      width = as.integer(width), height = as.integer(height), is_url = TRUE)
+    hooks_started <- TRUE
+    .fia_call_shiny_hooks("shiny.onAppStart", url)
   }
 
   while (!done) {
@@ -218,17 +244,26 @@ fia_inspect_stop <- function(quiet = FALSE) {
     }
   }
 
-  # Keep server alive briefly after save/cancel so the browser shows the brief
-  # "Saved!" banner and executes window.close() cleanly (exits immediately once WS closes!).
-  if (res_status %in% c("saved", "cancelled")) {
-    t_end <- proc.time()[3] + close_wait_max
+  # Keep server alive briefly after save/cancel so the user clearly sees the
+  # "Saved!" banner, then fire shiny.onAppStop so RStudio closes the window cleanly!
+  if (identical(res_status, "saved") && save_banner_sec > 0) {
+    t_end <- proc.time()[3] + save_banner_sec
     while (proc.time()[3] < t_end) {
       httpuv::service(25L)
-      if (ws_count == 0L && (proc.time()[3] > (t_end - close_wait_max + 0.08))) break
+      if (ws_count == 0L && (proc.time()[3] > (t_end - save_banner_sec + 0.10))) break
+    }
+  } else if (identical(res_status, "cancelled")) {
+    t_end <- proc.time()[3] + 0.22
+    while (proc.time()[3] < t_end) {
+      httpuv::service(25L)
+      if (ws_count == 0L && (proc.time()[3] > (t_end - 0.14))) break
     }
   } else {
     for (k in 1:2) httpuv::service(20L)
   }
+
+  stop_app_and_server()
+  if (hooks_started) Sys.sleep(0.12)
 
   list(status = res_status, payload = res_payload)
 }
