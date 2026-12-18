@@ -830,32 +830,6 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// fia_roi_to_mask
-SEXP fia_roi_to_mask(SEXP roi, int width, int height);
-RcppExport SEXP _rfia_fia_roi_to_mask(SEXP roiSEXP, SEXP widthSEXP, SEXP heightSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< SEXP >::type roi(roiSEXP);
-    Rcpp::traits::input_parameter< int >::type width(widthSEXP);
-    Rcpp::traits::input_parameter< int >::type height(heightSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_roi_to_mask(roi, width, height));
-    return rcpp_result_gen;
-END_RCPP
-}
-// fia_rois_to_labels
-SEXP fia_rois_to_labels(SEXP rois, int width, int height);
-RcppExport SEXP _rfia_fia_rois_to_labels(SEXP roisSEXP, SEXP widthSEXP, SEXP heightSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< SEXP >::type rois(roisSEXP);
-    Rcpp::traits::input_parameter< int >::type width(widthSEXP);
-    Rcpp::traits::input_parameter< int >::type height(heightSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_rois_to_labels(rois, width, height));
-    return rcpp_result_gen;
-END_RCPP
-}
 // fia_labels_to_rois
 Rcpp::List fia_labels_to_rois(SEXP labels, bool simplify);
 RcppExport SEXP _rfia_fia_labels_to_rois(SEXP labelsSEXP, SEXP simplifySEXP) {
@@ -1937,6 +1911,32 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// fia_roi_to_mask_cpp
+SEXP fia_roi_to_mask_cpp(SEXP roi, int width, int height);
+RcppExport SEXP _rfia_fia_roi_to_mask_cpp(SEXP roiSEXP, SEXP widthSEXP, SEXP heightSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type roi(roiSEXP);
+    Rcpp::traits::input_parameter< int >::type width(widthSEXP);
+    Rcpp::traits::input_parameter< int >::type height(heightSEXP);
+    rcpp_result_gen = Rcpp::wrap(fia_roi_to_mask_cpp(roi, width, height));
+    return rcpp_result_gen;
+END_RCPP
+}
+// fia_rois_to_labels_cpp
+SEXP fia_rois_to_labels_cpp(SEXP rois, int width, int height);
+RcppExport SEXP _rfia_fia_rois_to_labels_cpp(SEXP roisSEXP, SEXP widthSEXP, SEXP heightSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type rois(roisSEXP);
+    Rcpp::traits::input_parameter< int >::type width(widthSEXP);
+    Rcpp::traits::input_parameter< int >::type height(heightSEXP);
+    rcpp_result_gen = Rcpp::wrap(fia_rois_to_labels_cpp(rois, width, height));
+    return rcpp_result_gen;
+END_RCPP
+}
 // fia_measure_regions_cpp
 Rcpp::List fia_measure_regions_cpp(SEXP img, SEXP labels, SEXP cfg);
 RcppExport SEXP _rfia_fia_measure_regions_cpp(SEXP imgSEXP, SEXP labelsSEXP, SEXP cfgSEXP) {
@@ -2256,8 +2256,6 @@ static const R_CallMethodDef CallEntries[] = {
     {"_rfia_fia_relabel_sequential", (DL_FUNC) &_rfia_fia_relabel_sequential, 1},
     {"_rfia_fia_dilate_labels", (DL_FUNC) &_rfia_fia_dilate_labels, 3},
     {"_rfia_fia_labels_to_mask", (DL_FUNC) &_rfia_fia_labels_to_mask, 2},
-    {"_rfia_fia_roi_to_mask", (DL_FUNC) &_rfia_fia_roi_to_mask, 3},
-    {"_rfia_fia_rois_to_labels", (DL_FUNC) &_rfia_fia_rois_to_labels, 3},
     {"_rfia_fia_labels_to_rois", (DL_FUNC) &_rfia_fia_labels_to_rois, 2},
     {"_rfia_fia_extract_masked_pixels", (DL_FUNC) &_rfia_fia_extract_masked_pixels, 3},
     {"_rfia_fia_extract_mask_pixels", (DL_FUNC) &_rfia_fia_extract_mask_pixels, 2},
@@ -2339,6 +2337,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_rfia_fia_snap_single_edge_cpp", (DL_FUNC) &_rfia_fia_snap_single_edge_cpp, 5},
     {"_rfia_fia_snap_corridor_edges_cpp", (DL_FUNC) &_rfia_fia_snap_corridor_edges_cpp, 4},
     {"_rfia_fia_evaluate_closed_bspline", (DL_FUNC) &_rfia_fia_evaluate_closed_bspline, 2},
+    {"_rfia_fia_roi_to_mask_cpp", (DL_FUNC) &_rfia_fia_roi_to_mask_cpp, 3},
+    {"_rfia_fia_rois_to_labels_cpp", (DL_FUNC) &_rfia_fia_rois_to_labels_cpp, 3},
     {"_rfia_fia_measure_regions_cpp", (DL_FUNC) &_rfia_fia_measure_regions_cpp, 3},
     {"_rfia_fia_measure_whole_image_cpp", (DL_FUNC) &_rfia_fia_measure_whole_image_cpp, 2},
     {"_rfia_fia_lfa_create", (DL_FUNC) &_rfia_fia_lfa_create, 0},

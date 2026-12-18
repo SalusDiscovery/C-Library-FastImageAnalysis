@@ -423,12 +423,18 @@ function fiaConnectLifecycle(token, opts) {
     const ws = new WebSocket(proto + "//" + location.host + "/ws?token=" + encodeURIComponent(token));
     _fiaLifecycleWs = ws;
     ws.onopen = () => {
+      try { ws.send("hb_ack"); } catch (e) {}
       if (_fiaLifecyclePing) clearInterval(_fiaLifecyclePing);
       _fiaLifecyclePing = setInterval(() => {
         if (ws.readyState === 1) {
-          try { ws.send("ping"); } catch (e) {}
+          try { ws.send("hb_ack"); } catch (e) {}
         }
-      }, 4000);
+      }, 2000);
+    };
+    ws.onmessage = ev => {
+      if (ev && ev.data === "hb" && ws.readyState === 1) {
+        try { ws.send("hb_ack"); } catch (e) {}
+      }
     };
     ws.onclose = () => {
       if (_fiaLifecyclePing) { clearInterval(_fiaLifecyclePing); _fiaLifecyclePing = null; }
@@ -446,9 +452,14 @@ function fiaConnectLifecycle(token, opts) {
         fetch(url, { method: "POST", keepalive: true, body: "{}" }).catch(() => {});
       }
     } catch (e) {}
+    try {
+      if (_fiaLifecyclePing) { clearInterval(_fiaLifecyclePing); _fiaLifecyclePing = null; }
+      if (_fiaLifecycleWs && _fiaLifecycleWs.readyState <= 1) _fiaLifecycleWs.close(1000, "window_closed");
+    } catch (e) {}
   };
   window.addEventListener("pagehide", sendCloseBeacon);
   window.addEventListener("beforeunload", sendCloseBeacon);
+  window.addEventListener("unload", sendCloseBeacon);
 }
 
 function fiaCloseWindowSoon(delayMs, subElId) {

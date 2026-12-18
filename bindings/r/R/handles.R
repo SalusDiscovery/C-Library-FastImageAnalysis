@@ -154,6 +154,89 @@ as.matrix.fia_labels <- function(x, ...) {
   fia_image_to_matrix(x)
 }
 
+# Resolve integer (width, height) from explicit scalars OR polymorphic objects:
+#   - fia_image / fia_mask / fia_labels / fia_file_ref
+#   - dim(img) (`c(width = W, height = H, ...)`) or unnamed `c(W, H)`
+#   - named list (`fia_meta(img)`, `list(width = W, height = H)`, `list(w = W, h = H)`)
+#   - base R matrix / array (`[row = height, col = width]`)
+.fia_resolve_wh <- function(width = NULL, height = NULL, dim = NULL, fn_name = "rfia") {
+  extract_from_obj <- function(obj) {
+    if (inherits(obj, "fia_image") || inherits(obj, "fia_mask") || inherits(obj, "fia_labels")) {
+      m <- fia_meta(obj)
+      return(list(width = as.integer(m$width), height = as.integer(m$height)))
+    }
+    if (inherits(obj, "fia_file_ref")) {
+      m <- fia_meta(obj)
+      w <- obj$width %||% m$width
+      h <- obj$height %||% m$height
+      if (!is.null(w) && !is.null(h) && is.finite(w) && is.finite(h)) {
+        return(list(width = as.integer(w), height = as.integer(h)))
+      }
+      loaded <- fia_load(obj)
+      on.exit(fia_release(loaded), add = TRUE)
+      lm <- fia_meta(loaded)
+      return(list(width = as.integer(lm$width), height = as.integer(lm$height)))
+    }
+    if (is.matrix(obj) || (is.array(obj) && length(base::dim(obj)) >= 2L)) {
+      d <- base::dim(obj)
+      return(list(width = as.integer(d[2L]), height = as.integer(d[1L])))
+    }
+    if (is.list(obj)) {
+      w <- obj$width %||% obj$w %||% obj$out_w %||% obj$ncol
+      h <- obj$height %||% obj$h %||% obj$out_h %||% obj$nrow
+      if (!is.null(w) && !is.null(h)) {
+        return(list(width = as.integer(w[1L]), height = as.integer(h[1L])))
+      }
+      if (length(obj) >= 2L && is.numeric(obj[[1L]]) && is.numeric(obj[[2L]])) {
+        return(list(width = as.integer(obj[[1L]][1L]), height = as.integer(obj[[2L]][1L])))
+      }
+      stop(fn_name, "(): list passed for dimensions must contain `width` and `height` (or `w` and `h`).", call. = FALSE)
+    }
+    if (is.numeric(obj) && length(obj) >= 2L) {
+      nms <- names(obj)
+      if (!is.null(nms)) {
+        if (all(c("width", "height") %in% nms)) {
+          return(list(width = as.integer(obj[["width"]]), height = as.integer(obj[["height"]])))
+        }
+        if (all(c("w", "h") %in% nms)) {
+          return(list(width = as.integer(obj[["w"]]), height = as.integer(obj[["h"]])))
+        }
+      }
+      return(list(width = as.integer(obj[1L]), height = as.integer(obj[2L])))
+    }
+    stop(fn_name, "(): cannot extract (width, height) from object of class '",
+         paste(class(obj), collapse = "/"),
+         "'. Pass (width, height), an image/mask/labels, dim(img), c(width, height), or list(width=, height=).",
+         call. = FALSE)
+  }
+
+  res <- NULL
+  if (!is.null(dim)) {
+    if (!is.null(width) || !is.null(height)) {
+      stop(fn_name, "(): specify either `dim` OR `(width, height)`, not both.", call. = FALSE)
+    }
+    res <- extract_from_obj(dim)
+  } else if (!is.null(width) && is.null(height)) {
+    if (is.numeric(width) && length(width) == 1L && !is.matrix(width) && !is.array(width)) {
+      stop(fn_name, "(): `height` is required when `width` is a single scalar number.", call. = FALSE)
+    }
+    res <- extract_from_obj(width)
+  } else if (!is.null(width) && !is.null(height)) {
+    if (!is.numeric(width) || length(width) != 1L || !is.numeric(height) || length(height) != 1L) {
+      stop(fn_name, "(): when both `width` and `height` are given, each must be a single positive number.", call. = FALSE)
+    }
+    res <- list(width = as.integer(width), height = as.integer(height))
+  } else {
+    stop(fn_name, "(): supply dimensions via `(width, height)`, an image/mask/labels, `dim(img)`, or `list(width=, height=)`.", call. = FALSE)
+  }
+
+  if (is.na(res$width) || is.na(res$height) || res$width < 1L || res$height < 1L) {
+    stop(fn_name, "(): resolved dimensions must be positive integers (got width=",
+         res$width, ", height=", res$height, ").", call. = FALSE)
+  }
+  res
+}
+
 #' @export
 print.fia_result <- function(x, ...) {
   cls <- class(x)[1L]

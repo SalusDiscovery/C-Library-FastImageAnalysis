@@ -127,13 +127,19 @@ fia_inspect_stop <- function(quiet = FALSE) {
                                   viewer = getOption("rfia.viewer", "window"),
                                   width = 1220L, height = 800L,
                                   api_handler = NULL,
-                                  disconnect_grace = 0.55,
-                                  save_banner_sec = 0.55) {
+                                  disconnect_grace = 0.50,
+                                  save_banner_sec = 0.55,
+                                  hb_timeout = 2.8) {
   done <- FALSE
   res_status <- "cancelled"
   res_payload <- NULL
-  ws_count <- 0L
+  active_ws <- list()
+  ws_next_id <- 0L
+  ever_connected <- FALSE
   disconnect_at <- NA_real_
+  close_signal_at <- NA_real_
+  last_hb_ack <- NA_real_
+  last_hb_sent <- NA_real_
 
   check_req_token <- function(req) {
     hdr_tok <- req$HTTP_X_FIA_TOKEN %||% ""
@@ -146,6 +152,10 @@ fia_inspect_stop <- function(quiet = FALSE) {
       method <- toupper(req$REQUEST_METHOD %||% "GET")
       path <- req$PATH_INFO %||% "/"
       if (method == "GET" && (path == "/" || path == "/index.html")) {
+        # A fresh page load (e.g. Cmd+R reload) cancels any pending close signal!
+        close_signal_at <<- NA_real_
+        disconnect_at <<- NA_real_
+        if (ever_connected) last_hb_ack <<- proc.time()[3]
         return(list(
           status = 200L,
           headers = list("Content-Type" = "text/html; charset=utf-8", "Cache-Control" = "no-store"),
@@ -157,12 +167,7 @@ fia_inspect_stop <- function(quiet = FALSE) {
           return(list(status = 403L, headers = list("Content-Type" = "application/json"), body = '{"ok":false}'))
         }
         if (!done) {
-          if (ws_count == 0L) {
-            res_status <<- "closed"
-            done <<- TRUE
-          } else if (is.na(disconnect_at)) {
-            disconnect_at <<- proc.time()[3]
-          }
+          close_signal_at <<- proc.time()[3]
         }
         return(list(status = 200L, headers = list("Content-Type" = "application/json"), body = '{"ok":true}'))
       }
@@ -185,6 +190,7 @@ fia_inspect_stop <- function(quiet = FALSE) {
         if (!check_req_token(req)) {
           return(list(status = 403L, headers = list("Content-Type" = "application/json"), body = '{"ok":false}'))
         }
+        last_hb_ack <<- proc.time()[3]
         resp <- api_handler(path, req)
         if (!is.null(resp)) return(resp)
       }
@@ -196,14 +202,22 @@ fia_inspect_stop <- function(quiet = FALSE) {
         tryCatch(ws$close(), error = function(e) NULL)
         return()
       }
-      ws_count <<- ws_count + 1L
+      ws_next_id <<- ws_next_id + 1L
+      wid <- as.character(ws_next_id)
+      active_ws[[wid]] <<- ws
+      now <- proc.time()[3]
+      ever_connected <<- TRUE
       disconnect_at <<- NA_real_
+      close_signal_at <<- NA_real_
+      last_hb_ack <<- now
+      last_hb_sent <<- now
       ws$onMessage(function(binary, message) {
+        last_hb_ack <<- proc.time()[3]
         invisible(NULL)
       })
       ws$onClose(function() {
-        ws_count <<- max(0L, ws_count - 1L)
-        if (ws_count == 0L && !done) {
+        active_ws[[wid]] <<- NULL
+        if (length(active_ws) == 0L && !done) {
           disconnect_at <<- proc.time()[3]
         }
       })
@@ -236,10 +250,40 @@ fia_inspect_stop <- function(quiet = FALSE) {
 
   while (!done) {
     httpuv::service(50L)
-    if (!is.na(disconnect_at) && ws_count == 0L) {
-      if ((proc.time()[3] - disconnect_at) >= disconnect_grace) {
+    now <- proc.time()[3]
+
+    # Path 1: pagehide/beforeunload/unload beacon arrived and no reload followed
+    if (!is.na(close_signal_at) && (now - close_signal_at) >= disconnect_grace) {
+      res_status <- "closed"
+      done <- TRUE
+      break
+    }
+
+    # Path 2: all WebSockets closed and no reconnect followed
+    if (!is.na(disconnect_at) && length(active_ws) == 0L && (now - disconnect_at) >= disconnect_grace) {
+      res_status <- "closed"
+      done <- TRUE
+      break
+    }
+
+    # Path 3: server-initiated WebSocket heartbeat watchdog (WebSocket.onmessage is NEVER
+    # throttled in background windows, so missing hb_ack guarantees the renderer died/closed!)
+    if (ever_connected && length(active_ws) > 0L) {
+      if (is.na(last_hb_sent) || (now - last_hb_sent) >= 0.75) {
+        last_hb_sent <- now
+        for (wid in names(active_ws)) {
+          ws_obj <- active_ws[[wid]]
+          ok_send <- tryCatch({ ws_obj$send("hb"); TRUE }, error = function(e) FALSE)
+          if (!ok_send) active_ws[[wid]] <- NULL
+        }
+        if (length(active_ws) == 0L && is.na(disconnect_at)) {
+          disconnect_at <- now
+        }
+      }
+      if (!is.na(last_hb_ack) && (now - last_hb_ack) >= hb_timeout) {
         res_status <- "closed"
         done <- TRUE
+        break
       }
     }
   }
@@ -250,13 +294,13 @@ fia_inspect_stop <- function(quiet = FALSE) {
     t_end <- proc.time()[3] + save_banner_sec
     while (proc.time()[3] < t_end) {
       httpuv::service(25L)
-      if (ws_count == 0L && (proc.time()[3] > (t_end - save_banner_sec + 0.10))) break
+      if (length(active_ws) == 0L && (proc.time()[3] > (t_end - save_banner_sec + 0.10))) break
     }
   } else if (identical(res_status, "cancelled")) {
     t_end <- proc.time()[3] + 0.22
     while (proc.time()[3] < t_end) {
       httpuv::service(25L)
-      if (ws_count == 0L && (proc.time()[3] > (t_end - 0.14))) break
+      if (length(active_ws) == 0L && (proc.time()[3] > (t_end - 0.14))) break
     }
   } else {
     for (k in 1:2) httpuv::service(20L)

@@ -5839,88 +5839,6 @@
       ]
     },
     {
-      "r_name": "fia_roi_to_mask",
-      "cpp_name": "fia::tools::roiToMask",
-      "header": "roi.hpp",
-      "type": "workflow",
-      "doc": "Rasterize a single vector ROI onto a binary MaskU8 of size (width x height).",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_roi",
-      "inputs_sig": "roi<fia_roi>, width<int>, height<int>",
-      "params": [
-        "roi",
-        "width",
-        "height"
-      ],
-      "params_detailed": [
-        {
-          "name": "roi",
-          "type": "fia_roi",
-          "cpp_type": "const Roi&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "width",
-          "type": "int",
-          "cpp_type": "int",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "height",
-          "type": "int",
-          "cpp_type": "int",
-          "default": null,
-          "required": true
-        }
-      ]
-    },
-    {
-      "r_name": "fia_rois_to_labels",
-      "cpp_name": "fia::tools::roisToLabels",
-      "header": "roi.hpp",
-      "type": "workflow",
-      "doc": "Rasterize a list of vector ROIs onto a LabelImageI32 (later ROIs overwrite earlier on overlap). Uses roi.id if > 0, else 1-based index in `rois`.",
-      "return_type": "LabelImageI32",
-      "return_tag": "fia_labels",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_roi_set",
-      "inputs_sig": "rois<fia_roi_set>, width<int>, height<int>",
-      "params": [
-        "rois",
-        "width",
-        "height"
-      ],
-      "params_detailed": [
-        {
-          "name": "rois",
-          "type": "fia_roi_set",
-          "cpp_type": "const std::vector<Roi>&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "width",
-          "type": "int",
-          "cpp_type": "int",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "height",
-          "type": "int",
-          "cpp_type": "int",
-          "default": null,
-          "required": true
-        }
-      ]
-    },
-    {
       "r_name": "fia_labels_to_rois",
       "cpp_name": "fia::tools::labelsToRois",
       "header": "roi.hpp",
@@ -11869,6 +11787,94 @@
       ]
     },
     {
+      "r_name": "fia_roi_to_mask",
+      "cpp_name": "fia::tools::roiToMask",
+      "header": "roi.hpp",
+      "type": "workflow",
+      "doc": "Rasterize a fia_roi (or union of a fia_roi_set) into a binary fia_mask; accepts (width, height), an image/mask/labels, dim(img), or list(width=, height=).",
+      "return_type": "fia_mask",
+      "return_tag": "fia_mask",
+      "return_fields": [],
+      "primary_input_type": "fia_roi|fia_roi_set",
+      "inputs_sig": "roi<fia_roi|fia_roi_set>, width<int|fia_image|fia_mask|fia_labels|vec<int>|list = NULL>, height<int = NULL>, dim<fia_image|fia_mask|fia_labels|vec<int>|list = NULL>",
+      "params": [
+        "roi",
+        "width",
+        "height",
+        "dim"
+      ],
+      "params_detailed": [
+        {
+          "name": "roi",
+          "type": "fia_roi|fia_roi_set",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "width",
+          "type": "int|fia_image|fia_mask|fia_labels|vec<int>|list",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "height",
+          "type": "int",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "dim",
+          "type": "fia_image|fia_mask|fia_labels|vec<int>|list",
+          "default": "NULL",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_rois_to_labels",
+      "cpp_name": "fia::tools::roisToLabels",
+      "header": "roi.hpp",
+      "type": "workflow",
+      "doc": "Rasterize a fia_roi_set or fia_roi into a fia_labels map; accepts (width, height), an image/mask/labels, dim(img), or list(width=, height=).",
+      "return_type": "fia_labels",
+      "return_tag": "fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_roi_set|fia_roi",
+      "inputs_sig": "rois<fia_roi_set|fia_roi>, width<int|fia_image|fia_mask|fia_labels|vec<int>|list = NULL>, height<int = NULL>, dim<fia_image|fia_mask|fia_labels|vec<int>|list = NULL>",
+      "params": [
+        "rois",
+        "width",
+        "height",
+        "dim"
+      ],
+      "params_detailed": [
+        {
+          "name": "rois",
+          "type": "fia_roi_set|fia_roi",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "width",
+          "type": "int|fia_image|fia_mask|fia_labels|vec<int>|list",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "height",
+          "type": "int",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "dim",
+          "type": "fia_image|fia_mask|fia_labels|vec<int>|list",
+          "default": "NULL",
+          "required": false
+        }
+      ]
+    },
+    {
       "r_name": "fia_write_roi",
       "cpp_name": "rfia::fia_write_roi",
       "header": "roi.hpp",
@@ -15269,88 +15275,6 @@
           "cpp_type": "int",
           "default": "0",
           "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_roi_to_mask",
-      "cpp_name": "fia::tools::roiToMask",
-      "header": "roi.hpp",
-      "type": "workflow",
-      "doc": "Rasterize a single vector ROI onto a binary MaskU8 of size (width x height).",
-      "return_type": "MaskU8",
-      "return_tag": "fia_mask",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_roi",
-      "inputs_sig": "roi<fia_roi>, width<int>, height<int>",
-      "params": [
-        "roi",
-        "width",
-        "height"
-      ],
-      "params_detailed": [
-        {
-          "name": "roi",
-          "type": "fia_roi",
-          "cpp_type": "const Roi&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "width",
-          "type": "int",
-          "cpp_type": "int",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "height",
-          "type": "int",
-          "cpp_type": "int",
-          "default": null,
-          "required": true
-        }
-      ]
-    },
-    {
-      "r_name": "fia_rois_to_labels",
-      "cpp_name": "fia::tools::roisToLabels",
-      "header": "roi.hpp",
-      "type": "workflow",
-      "doc": "Rasterize a list of vector ROIs onto a LabelImageI32 (later ROIs overwrite earlier on overlap). Uses roi.id if > 0, else 1-based index in `rois`.",
-      "return_type": "LabelImageI32",
-      "return_tag": "fia_labels",
-      "return_fields": [],
-      "return_meta_fields": [],
-      "primary_input_type": "fia_roi_set",
-      "inputs_sig": "rois<fia_roi_set>, width<int>, height<int>",
-      "params": [
-        "rois",
-        "width",
-        "height"
-      ],
-      "params_detailed": [
-        {
-          "name": "rois",
-          "type": "fia_roi_set",
-          "cpp_type": "const std::vector<Roi>&",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "width",
-          "type": "int",
-          "cpp_type": "int",
-          "default": null,
-          "required": true
-        },
-        {
-          "name": "height",
-          "type": "int",
-          "cpp_type": "int",
-          "default": null,
-          "required": true
         }
       ]
     },
@@ -21295,6 +21219,94 @@
         {
           "name": "prompt",
           "type": "chr",
+          "default": "NULL",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_roi_to_mask",
+      "cpp_name": "fia::tools::roiToMask",
+      "header": "roi.hpp",
+      "type": "workflow",
+      "doc": "Rasterize a fia_roi (or union of a fia_roi_set) into a binary fia_mask; accepts (width, height), an image/mask/labels, dim(img), or list(width=, height=).",
+      "return_type": "fia_mask",
+      "return_tag": "fia_mask",
+      "return_fields": [],
+      "primary_input_type": "fia_roi|fia_roi_set",
+      "inputs_sig": "roi<fia_roi|fia_roi_set>, width<int|fia_image|fia_mask|fia_labels|vec<int>|list = NULL>, height<int = NULL>, dim<fia_image|fia_mask|fia_labels|vec<int>|list = NULL>",
+      "params": [
+        "roi",
+        "width",
+        "height",
+        "dim"
+      ],
+      "params_detailed": [
+        {
+          "name": "roi",
+          "type": "fia_roi|fia_roi_set",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "width",
+          "type": "int|fia_image|fia_mask|fia_labels|vec<int>|list",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "height",
+          "type": "int",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "dim",
+          "type": "fia_image|fia_mask|fia_labels|vec<int>|list",
+          "default": "NULL",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_rois_to_labels",
+      "cpp_name": "fia::tools::roisToLabels",
+      "header": "roi.hpp",
+      "type": "workflow",
+      "doc": "Rasterize a fia_roi_set or fia_roi into a fia_labels map; accepts (width, height), an image/mask/labels, dim(img), or list(width=, height=).",
+      "return_type": "fia_labels",
+      "return_tag": "fia_labels",
+      "return_fields": [],
+      "primary_input_type": "fia_roi_set|fia_roi",
+      "inputs_sig": "rois<fia_roi_set|fia_roi>, width<int|fia_image|fia_mask|fia_labels|vec<int>|list = NULL>, height<int = NULL>, dim<fia_image|fia_mask|fia_labels|vec<int>|list = NULL>",
+      "params": [
+        "rois",
+        "width",
+        "height",
+        "dim"
+      ],
+      "params_detailed": [
+        {
+          "name": "rois",
+          "type": "fia_roi_set|fia_roi",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "width",
+          "type": "int|fia_image|fia_mask|fia_labels|vec<int>|list",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "height",
+          "type": "int",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "dim",
+          "type": "fia_image|fia_mask|fia_labels|vec<int>|list",
           "default": "NULL",
           "required": false
         }

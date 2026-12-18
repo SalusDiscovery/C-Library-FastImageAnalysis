@@ -1368,3 +1368,73 @@ test_that("outward param exposure and window-close / save-close lifecycle are ro
   expect_equal(names(comb), c("tube", "bead"))
   expect_error(6 * r1, "omit `img` when building the spec")
 })
+
+test_that("fia_rois_to_labels() and fia_roi_to_mask() accept image, dim, list, matrix, or (width, height)", {
+  img <- fia_read_image(fia_example_image("cells"))
+  on.exit(fia_release(img), add = TRUE)
+  w <- fia_meta(img)$width
+  h <- fia_meta(img)$height
+
+  r1 <- fia_roi_circle(60, 60, 15, id = 1L, label = "c1")
+  r2 <- fia_roi_rect(120, 40, 30, 20, id = 2L, label = "r2")
+  rset <- r1 + r2
+
+  # Reference classic (width, height)
+  lbl_ref <- fia_rois_to_labels(rset, w, h)
+  on.exit(fia_release(lbl_ref), add = TRUE)
+  ref_mat <- fia_image_to_matrix(lbl_ref)
+  expect_equal(dim(lbl_ref), c(width = w, height = h))
+
+  # Polymorphic calls for fia_rois_to_labels (including 3-element RGB dim(img) and reversed named vector!)
+  expect_equal(names(dim(img)), c("width", "height", "channels"))
+  expect_equal(length(dim(img)), 3L)
+  cases <- list(
+    fia_rois_to_labels(rset, img),
+    fia_rois_to_labels(rset, dim = img),
+    fia_rois_to_labels(rset, dim(img)),
+    fia_rois_to_labels(rset, c(height = h, width = w, channels = 3L)),
+    fia_rois_to_labels(rset, c(w, h)),
+    fia_rois_to_labels(rset, fia_meta(img)),
+    fia_rois_to_labels(rset, list(width = w, height = h)),
+    fia_rois_to_labels(rset, list(w = w, h = h)),
+    fia_rois_to_labels(rset, dim = list(width = w, height = h)),
+    fia_rois_to_labels(rset, matrix(0, nrow = h, ncol = w)),
+    fia_rois_to_labels(rset, lbl_ref)
+  )
+  for (lbl in cases) {
+    expect_s3_class(lbl, "fia_labels")
+    expect_equal(dim(lbl), c(width = w, height = h))
+    expect_identical(fia_image_to_matrix(lbl), ref_mat)
+    fia_release(lbl)
+  }
+
+  # Single ROI + fia_roi_set union in fia_roi_to_mask()
+  m_single <- fia_roi_to_mask(r1, img)
+  m_single_dim <- fia_roi_to_mask(r1, dim = fia_meta(img))
+  m_union <- fia_roi_to_mask(rset, img)
+  m_union_list <- fia_roi_to_mask(rset, list(width = w, height = h))
+  on.exit({
+    fia_release(m_single); fia_release(m_single_dim)
+    fia_release(m_union); fia_release(m_union_list)
+  }, add = TRUE)
+  expect_identical(fia_image_to_matrix(m_single), fia_image_to_matrix(m_single_dim))
+  expect_identical(fia_image_to_matrix(m_union), fia_image_to_matrix(m_union_list))
+  expect_identical(fia_image_to_matrix(m_union), ifelse(ref_mat > 0, 1, 0))
+  expect_gt(sum(fia_image_to_matrix(m_union)), sum(fia_image_to_matrix(m_single)))
+
+  # Workflow integration: fia_rois_to_labels(rois, input)
+  wf <- fia_workflow("poly_dim_wf") +
+    fia_step("lbl", fia_rois_to_labels(rset, input)) +
+    fia_step("msk", fia_roi_to_mask(rset, input))
+  res <- fia_run(wf, img)
+  on.exit(fia_release(res), add = TRUE)
+  expect_equal(dim(res$lbl), c(width = w, height = h))
+  expect_equal(dim(res$msk), c(width = w, height = h))
+
+  # Clear error diagnostics on bad inputs
+  expect_error(fia_rois_to_labels(rset), "supply dimensions")
+  expect_error(fia_rois_to_labels(rset, w), "height.*required")
+  expect_error(fia_rois_to_labels(rset, w, h, dim = img), "not both")
+  expect_error(fia_rois_to_labels(rset, list(foo = 1)), "width.*height")
+  expect_error(fia_rois_to_labels(rset, 0, h), "positive integers")
+})

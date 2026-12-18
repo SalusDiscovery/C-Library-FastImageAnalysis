@@ -392,6 +392,18 @@ Rcpp::List fia_evaluate_closed_bspline(SEXP control_points, int samples_per_span
     );
 }
 
+// --- ROI Rasterization Raw Bridges (called by polymorphic R fia_roi_to_mask() / fia_rois_to_labels()) ---
+
+// [[Rcpp::export]]
+SEXP fia_roi_to_mask_cpp(SEXP roi, int width, int height) {
+    return fia_r::wrap_fia_mask(fia::tools::roiToMask(fia_r::roi_from_r(roi), width, height));
+}
+
+// [[Rcpp::export]]
+SEXP fia_rois_to_labels_cpp(SEXP rois, int width, int height) {
+    return fia_r::wrap_fia_labels(fia::tools::roisToLabels(fia_r::rois_from_r(rois), width, height));
+}
+
 // --- Region Feature Measurement Raw Bridge (called by ergonomic R fia_measure_regions()) ---
 
 // [[Rcpp::export]]

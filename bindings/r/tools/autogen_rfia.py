@@ -67,6 +67,8 @@ CUSTOM_HANDLED_FUNCS = {
     "computeRegionMean",
     "computeRegionSum",
     "computeRegionMedian",
+    "roiToMask",
+    "roisToLabels",
 }
 
 
@@ -1649,6 +1651,26 @@ def build_custom_tools_catalog(enums: dict, structs: dict, all_field_docs: dict)
              {"name": "prompt", "type": "chr", "default": "NULL", "required": False}],
             "fia_roi_spec",
             cpp_name="rfia::fia_roi_spec",
+        ),
+        entry(
+            "fia_roi_to_mask", "roi.hpp",
+            "Rasterize a fia_roi (or union of a fia_roi_set) into a binary fia_mask; accepts (width, height), an image/mask/labels, dim(img), or list(width=, height=).",
+            [{"name": "roi", "type": "fia_roi|fia_roi_set", "default": None, "required": True},
+             {"name": "width", "type": "int|fia_image|fia_mask|fia_labels|vec<int>|list", "default": "NULL", "required": False},
+             {"name": "height", "type": "int", "default": "NULL", "required": False},
+             {"name": "dim", "type": "fia_image|fia_mask|fia_labels|vec<int>|list", "default": "NULL", "required": False}],
+            "fia_mask",
+            cpp_name="fia::tools::roiToMask",
+        ),
+        entry(
+            "fia_rois_to_labels", "roi.hpp",
+            "Rasterize a fia_roi_set or fia_roi into a fia_labels map; accepts (width, height), an image/mask/labels, dim(img), or list(width=, height=).",
+            [{"name": "rois", "type": "fia_roi_set|fia_roi", "default": None, "required": True},
+             {"name": "width", "type": "int|fia_image|fia_mask|fia_labels|vec<int>|list", "default": "NULL", "required": False},
+             {"name": "height", "type": "int", "default": "NULL", "required": False},
+             {"name": "dim", "type": "fia_image|fia_mask|fia_labels|vec<int>|list", "default": "NULL", "required": False}],
+            "fia_labels",
+            cpp_name="fia::tools::roisToLabels",
         ),
         entry(
             "fia_write_roi", "roi.hpp",

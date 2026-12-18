@@ -137,6 +137,62 @@ Ops.fia_roi <- function(e1, e2) .fia_combine_roi_ops(.Generic, e1, e2)
 Ops.fia_roi_set <- function(e1, e2) .fia_combine_roi_ops(.Generic, e1, e2)
 
 # ============================================================================
+# Polymorphic ROI Rasterization (`fia_roi_to_mask()` / `fia_rois_to_labels()`)
+# ============================================================================
+
+#' Rasterize One or More Vector ROIs into a Binary `fia_mask`
+#'
+#' Rasterizes a `fia_roi` (or the binary union of all ROIs in a `fia_roi_set`)
+#' onto a binary `0`/`1` `fia_mask`. Target dimensions can be supplied flexibly:
+#' - An image, mask, or label map directly: `fia_roi_to_mask(roi, img)`
+#' - `dim(img)` or `c(width, height)`: `fia_roi_to_mask(roi, dim(img))`
+#' - A named list (`fia_meta(img)` or `list(width = W, height = H)`): `fia_roi_to_mask(roi, fia_meta(img))`
+#' - Explicit `width` and `height` integers: `fia_roi_to_mask(roi, 640, 480)`
+#' - Named `dim = ...`: `fia_roi_to_mask(roi, dim = img)`
+#'
+#' @param roi A `fia_roi` or `fia_roi_set` (when given a `fia_roi_set`, returns the binary union mask).
+#' @param width Target width in pixels, OR an image (`fia_image`/`fia_mask`/`fia_labels`),
+#'   `dim(img)` / `c(width, height)` vector, or `list(width = ..., height = ...)`.
+#' @param height Target height in pixels (required only when `width` is a single number).
+#' @param dim Optional alternative named argument accepting an image/mask/labels, `dim(img)`,
+#'   `c(width, height)`, or `list(width = ..., height = ...)`.
+#' @return A binary `fia_mask` of size `width x height`.
+#' @export
+fia_roi_to_mask <- function(roi, width = NULL, height = NULL, dim = NULL) {
+  wh <- .fia_resolve_wh(width = width, height = height, dim = dim, fn_name = "fia_roi_to_mask")
+  if (inherits(roi, "fia_roi_set")) {
+    lbl <- fia_rois_to_labels_cpp(roi, wh$width, wh$height)
+    on.exit(fia_release(lbl), add = TRUE)
+    return(fia_labels_to_mask(lbl, 0L))
+  }
+  fia_roi_to_mask_cpp(roi, wh$width, wh$height)
+}
+
+#' Rasterize Vector ROIs into an Integer `fia_labels` Label Map
+#'
+#' Rasterizes a `fia_roi_set` (or single `fia_roi`) onto a `fia_labels` map
+#' (using each ROI's `id` if `> 0`, else 1-based index; later ROIs overwrite earlier on overlap).
+#' Target dimensions can be supplied flexibly:
+#' - An image, mask, or label map directly: `fia_rois_to_labels(rois, img)`
+#' - `dim(img)` or `c(width, height)`: `fia_rois_to_labels(rois, dim(img))`
+#' - A named list (`fia_meta(img)` or `list(width = W, height = H)`): `fia_rois_to_labels(rois, fia_meta(img))`
+#' - Explicit `width` and `height` integers: `fia_rois_to_labels(rois, 640, 480)`
+#' - Named `dim = ...`: `fia_rois_to_labels(rois, dim = img)`
+#'
+#' @param rois A `fia_roi_set` or single `fia_roi`.
+#' @param width Target width in pixels, OR an image (`fia_image`/`fia_mask`/`fia_labels`),
+#'   `dim(img)` / `c(width, height)` vector, or `list(width = ..., height = ...)`.
+#' @param height Target height in pixels (required only when `width` is a single number).
+#' @param dim Optional alternative named argument accepting an image/mask/labels, `dim(img)`,
+#'   `c(width, height)`, or `list(width = ..., height = ...)`.
+#' @return A `fia_labels` label image of size `width x height`.
+#' @export
+fia_rois_to_labels <- function(rois, width = NULL, height = NULL, dim = NULL) {
+  wh <- .fia_resolve_wh(width = width, height = height, dim = dim, fn_name = "fia_rois_to_labels")
+  fia_rois_to_labels_cpp(rois, wh$width, wh$height)
+}
+
+# ============================================================================
 # ROI JSON Serialization (`fia_write_roi()` / `fia_read_roi()`)
 # ============================================================================
 

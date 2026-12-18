@@ -403,18 +403,6 @@ SEXP fia_labels_to_mask(SEXP labels, int label_id = 0) {
 }
 
 // [[Rcpp::export]]
-SEXP fia_roi_to_mask(SEXP roi, int width, int height) {
-    auto _res = fia::tools::roiToMask(fia_r::roi_from_r(roi), width, height);
-    return fia_r::wrap_fia_mask(std::move(_res));
-}
-
-// [[Rcpp::export]]
-SEXP fia_rois_to_labels(SEXP rois, int width, int height) {
-    auto _res = fia::tools::roisToLabels(fia_r::rois_from_r(rois), width, height);
-    return fia_r::wrap_fia_labels(std::move(_res));
-}
-
-// [[Rcpp::export]]
 Rcpp::List fia_labels_to_rois(SEXP labels, bool simplify = true) {
     auto _res = fia::tools::labelsToRois(fia_r::deref_raw_handle<fia::LabelImageI32>(labels, "fia_labels"), simplify);
     return fia_r::rois_to_r(_res);

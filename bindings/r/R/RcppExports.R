@@ -245,14 +245,6 @@ fia_labels_to_mask <- function(labels, label_id = 0L) {
     .Call(`_rfia_fia_labels_to_mask`, labels, label_id)
 }
 
-fia_roi_to_mask <- function(roi, width, height) {
-    .Call(`_rfia_fia_roi_to_mask`, roi, width, height)
-}
-
-fia_rois_to_labels <- function(rois, width, height) {
-    .Call(`_rfia_fia_rois_to_labels`, rois, width, height)
-}
-
 fia_labels_to_rois <- function(labels, simplify = TRUE) {
     .Call(`_rfia_fia_labels_to_rois`, labels, simplify)
 }
@@ -630,6 +622,14 @@ fia_snap_corridor_edges_cpp <- function(img, guess_p0, guess_p1, cfg = NULL) {
 #' @return Named list with `points` (`data.table`), `normals` (`data.table`), and `curvature` (`numeric`).
 fia_evaluate_closed_bspline <- function(control_points, samples_per_span = 4L) {
     .Call(`_rfia_fia_evaluate_closed_bspline`, control_points, samples_per_span)
+}
+
+fia_roi_to_mask_cpp <- function(roi, width, height) {
+    .Call(`_rfia_fia_roi_to_mask_cpp`, roi, width, height)
+}
+
+fia_rois_to_labels_cpp <- function(rois, width, height) {
+    .Call(`_rfia_fia_rois_to_labels_cpp`, rois, width, height)
 }
 
 fia_measure_regions_cpp <- function(img, labels, cfg = NULL) {
