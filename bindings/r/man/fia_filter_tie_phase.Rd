@@ -21,7 +21,7 @@ fia_filter_tie_phase(
   rbf_percentile = 0.5,
   var_radius = 4,
   var_sigma = 1,
-  filter_sd_zeros = FALSE,
+  filter_sd_zeros = TRUE,
   decay_radius = 5,
   decay_power = 3.5,
   opts = NULL
@@ -60,7 +60,7 @@ fia_filter_tie_phase(
 
 \item{var_sigma}{Signed local-SD cutoff in MAD units (\code{sd <= mode + var_sigma * mad}) for \code{"var_weighted"} / \code{"combo_weighted"} (default \code{1.0}, matching JEX \code{w > 0.5}; lower/negative values restrict the background mask to quieter pixels, higher values expand it).}
 
-\item{filter_sd_zeros}{Logical; if \code{TRUE}, exclude \code{local_sd <= 0} pixels (e.g., dead/masked borders) when estimating background SD mode and MAD (default \code{FALSE}).}
+\item{filter_sd_zeros}{Logical; if \code{TRUE} (default), exclude \code{local_sd <= 0} pixels (e.g., dead/masked borders) when estimating background SD mode and MAD.}
 
 \item{decay_radius}{Power-decay convolution half-weight radius \code{R} in pixels for weighted background interpolation (\code{1 / (1 + (r / R)^p)}, default \code{5.0}).}
 

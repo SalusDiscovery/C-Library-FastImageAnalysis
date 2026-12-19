@@ -10,8 +10,8 @@ Upper-tail Student's-t quantile t_\{1 - p_upper, df\} via 1 KB exact table + log
 fia_signal_student_t_quantile(p_upper, df)
 }
 \arguments{
-  \item{p_upper}{Numeric scalar. Range: \code{(0, 0.5)}.}
-  \item{df}{Integer scalar. Range: \code{>= 1; slider ..1000}.}
+  \item{p_upper}{Upper-tail probability in (0, 0.5) (Numeric scalar.) Range: \code{(0, 0.5)}.}
+  \item{df}{Degrees of freedom (>= 1) (Integer scalar.) Range: \code{>= 1; slider ..1000}.}
 }
 \value{
 Numeric scalar.

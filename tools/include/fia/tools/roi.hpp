@@ -41,25 +41,26 @@ struct Roi {
 };
 
 // Rasterize a single vector ROI onto a binary MaskU8 of size (width x height).
-// @param width(min=1, max=8192, step=1, strict_min=T)
-// @param height(min=1, max=8192, step=1, strict_min=T)
+// @param width(min=1, max=8192, step=1, strict_min=T) Output mask width in pixels (or pass an image/dim)
+// @param height(min=1, max=8192, step=1, strict_min=T) Output mask height in pixels
 MaskU8 roiToMask(const Roi& roi, int width, int height);
 
 // Rasterize a list of vector ROIs onto a LabelImageI32 (later ROIs overwrite earlier on overlap).
 // Uses roi.id if > 0, else 1-based index in `rois`.
-// @param width(min=1, max=8192, step=1, strict_min=T)
-// @param height(min=1, max=8192, step=1, strict_min=T)
+// @param width(min=1, max=8192, step=1, strict_min=T) Output label-image width in pixels (or pass an image/dim)
+// @param height(min=1, max=8192, step=1, strict_min=T) Output label-image height in pixels
 LabelImageI32 roisToLabels(const std::vector<Roi>& rois, int width, int height);
 
 // Trace outer boundary contours of each label ID in `labels` as Polygon ROIs.
+// @param simplify TRUE applies Douglas-Peucker contour simplification to reduce redundant collinear vertices
 std::vector<Roi> labelsToRois(const LabelImageI32& labels, bool simplify = true);
 
 // Configuration for region feature extraction.
 struct RegionMeasureConfig {
-    bool compute_shape = true;
-    bool compute_intensity = true;
-    bool compute_quantiles = true;
-    bool compute_moments = true;
+    bool compute_shape = true;     // Compute area, perimeter, centroid, bbox, axes, circularity, solidity, extent
+    bool compute_intensity = true; // Compute per-channel sum, mean, sd, var, min, max, skewness, kurtosis
+    bool compute_quantiles = true; // Compute per-channel median, MAD, q05, q10, q25, q75, q90, q95
+    bool compute_moments = true;   // Compute intensity-weighted centroid (weighted_cx, weighted_cy)
     int threads = 0; // @param(min=0, max=32, step=1, strict_min=T) 0 = auto (up to 4 threads when num_labels >= 64); 1 = single-threaded
 };
 
@@ -124,6 +125,7 @@ RegionFeatureRow measureWholeImage(const ImageF32& img,
                                    const RegionMeasureConfig& cfg = {});
 
 // Extract raw float32 pixel values inside `label_id` (or all foreground labels > 0 when label_id <= 0).
+// @param label_id Specific label ID to extract (0 extracts all foreground labels > 0)
 std::vector<float> extractMaskedPixels(const ImageF32& img,
                                        const LabelImageI32& labels,
                                        int label_id = 0);
@@ -150,7 +152,7 @@ struct QuantileRange {
 // Multi-threaded per-label quantile-range means (matches JEX StatisticsUtility.quantileMean).
 // Returns [n_labels x ranges.size()] ordered identically to measureRegions() sorted ascending label_ids.
 // If `labels` is empty, computes whole-image quantile means (1 row).
-// @param threads(min=0, max=32, step=1, strict_min=T)
+// @param threads(min=0, max=32, step=1, strict_min=T) Worker thread count (0 = auto; 1 = single-threaded)
 std::vector<std::vector<float>> computeRegionQuantileMeans(
     const ImageF32& img,
     const LabelImageI32& labels,

@@ -624,7 +624,7 @@ remotes::install_github(
 </div>
 
 <h3>The 5 Primary Data Currencies &amp; Uniform <code>name&lt;type&gt;</code> Grammar</h3>
-<p>Every signature in <code>fia_list_tools()</code>, <code>fia_view_tools()</code>, and <code>fia_tool_info()</code> uses copy-pasteable R-native <code>name&lt;type&gt;</code> notation with zero C++ struct names exposed:</p>
+<p>Every signature in <code>fia_list_tools()</code>, <code>fia_view_tools()</code>, and <code>fia_get_params()</code> uses copy-pasteable R-native <code>name&lt;type&gt;</code> notation with zero C++ struct names exposed:</p>
 
 <table class="data">
   <thead>
@@ -776,10 +776,10 @@ res2 &lt;- fia_run(wf2, prev_run = res)</code></pre>
 </div>
 
 <h3 class="page-break">Interactive HTML5 Tool Browser (<code>fia_view_tools()</code>) &amp; Console Wiring Helpers</h3>
-<p>Pair live Tab-completion with <code>fia_view_tools(wf = wf)</code> (non-blocking HTML5 Viewer pane), <code>fia_get_params(wf, tool)</code> (console wiring card + copyable <code>fia_step()</code>), <code>fia_get_next(x)</code> (polymorphic downstream tool finder), and <code>fia_opts(tool)</code> (validated, Tab-completable JSON options):</p>
+<p>Pair live Tab-completion with <code>fia_view_tools(wf = wf)</code> (non-blocking HTML5 Viewer pane), <code>fia_get_params(tool, wf)</code> (console wiring card + copyable <code>fia_step()</code>), <code>fia_get_next(x)</code> (polymorphic downstream tool finder), and <code>fia_opts(tool)</code> (validated, Tab-completable JSON options):</p>
 
 <pre><code>fia_view_tools(wf = wf)                   <span class="cm"># HTML5 browser with clickable compatible wf outputs per param!</span>
-fia_get_params(wf, fia_signal_baseline_als)      <span class="cm"># Console wiring card (bind p &lt;- ... for p$x$&lt;Tab&gt;)</span>
+fia_get_params(fia_signal_baseline_als, wf)      <span class="cm"># Console wiring card (bind p &lt;- ... for p$x$&lt;Tab&gt;)</span>
 fia_get_next(fia_signal_profile)    <span class="cm"># All tools accepting $signal&lt;vec&lt;num&gt;&gt; (add view = TRUE for HTML5)</span>
 cfg &lt;- fia_opts(fia_snap_blob_from_seed)  <span class="cm"># Pre-filled options list; Tab-complete with cfg$&lt;Tab&gt;</span></code></pre>
 
@@ -1000,12 +1000,12 @@ fia_inspect(exp_dt)</code></pre>
   <tbody>
     <tr>
       <td><strong>Discovery &amp; Help</strong></td>
-      <td><code>fia_view_tools(wf = NULL)</code><br/><code>fia_list_tools(type, header, accepts)</code><br/><code>fia_tool_info(tool)</code> / <code>fia_tutorial()</code></td>
+      <td><code>fia_view_tools(wf = NULL)</code><br/><code>fia_list_tools(type, header, accepts)</code><br/><code>fia_get_params(tool)</code> / <code>fia_tutorial()</code></td>
       <td>Interactive HTML5 Viewer browser (with optional <code>wf</code> wiring), console catalog table, single-tool wiring card, or reopen this PDF tutorial.</td>
     </tr>
     <tr>
       <td><strong>Autocompletion &amp; Wiring</strong></td>
-      <td><code>wf$&lt;Tab&gt;</code>, <code>wf$step$&lt;Tab&gt;</code><br/><code>wf$.&lt;Tab&gt;</code>, <code>wf$.vec$</code>, <code>wf$.for$</code><br/><code>fia_get_params(wf, tool)</code><br/><code>fia_get_next(x, view = FALSE)</code><br/><code>fia_opts(tool, ...)</code></td>
+      <td><code>wf$&lt;Tab&gt;</code>, <code>wf$step$&lt;Tab&gt;</code><br/><code>wf$.&lt;Tab&gt;</code>, <code>wf$.vec$</code>, <code>wf$.for$</code><br/><code>fia_get_params(tool, wf)</code><br/><code>fia_get_next(x, view = FALSE)</code><br/><code>fia_opts(tool, ...)</code></td>
       <td>Step &amp; nested <code>$field</code> completion; currency/param-filtered live completion (auto-stripped at runtime); console param matcher; downstream tool finder; validated JSON options with <code>cfg$&lt;Tab&gt;</code>.</td>
     </tr>
     <tr>

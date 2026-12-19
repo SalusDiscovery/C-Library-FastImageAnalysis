@@ -2,30 +2,32 @@
 % Please edit documentation in R/update_tools.R
 \name{fia_get_params}
 \alias{fia_get_params}
-\title{Find Compatible Pre-Existing Workflow Outputs for Every Parameter of a Tool}
+\title{Inspect Parameters, Descriptions, Constraints & Workflow Wiring for Any rfia Tool}
 \usage{
-fia_get_params(wf, tool, param = NULL)
+fia_get_params(tool, wf = NULL, param = NULL)
 }
 \arguments{
-\item{wf}{A \code{fia_workflow} (or \code{fia_run_result}) object.}
+\item{tool}{A bare \verb{fia_*} tool function (e.g. \code{fia_filter_tie_phase}) or tool name string.}
 
-\item{tool}{A bare \verb{fia_*} tool function (e.g. \code{fia_signal_baseline_als}) or tool name string.}
+\item{wf}{Optional \code{fia_workflow} (or \code{fia_run_result}) object for workflow-aware wiring & parameterization.}
 
-\item{param}{Optional single parameter name string to return only that parameter's matches.}
+\item{param}{Optional single parameter name string to return only that parameter's matches/info.}
 }
 \value{
-A \code{fia_param_suggestions} object (or \code{fia_filtered_steps} when \code{param} is supplied).
+A \code{fia_param_suggestions} object (or \code{fia_filtered_steps} when \code{param} is supplied with \code{wf}).
 }
 \description{
-Inspects all steps and \verb{$sub-outputs} already defined in \code{wf} (most-recent step first)
-and matches them by 5-currency type against every parameter of \code{tool}.
+Unified tool parameter inspector and workflow wiring card:
+\itemize{
+\item \strong{\code{fia_get_params(tool)}} (without \code{wf}): prints the full C++ single-source-of-truth tool card
+with parameter types, defaults, \verb{@param} range bounds, parameter descriptions, return \verb{$fields},
+and any \verb{opts<json>} keys.
+\item \strong{\code{fia_get_params(tool, wf)}} (with a \code{fia_workflow} or \code{fia_run_result}): additionally shows
+how \code{tool} is currently parameterized in \code{wf} (if already present), lists compatible upstream
+workflow outputs for every parameter (most-recent step first), prints a copyable \code{fia_step(...)}
+template, and supports RStudio \code{$} Tab-completion (\verb{p <- fia_get_params(fia_signal_baseline_als, wf); p$x$<Tab>}).
+}
 }
 \details{
-Prints a parameter-by-parameter wiring card plus a ready-to-copy \code{fia_step(...)} template.
-When assigned to a variable (\code{p <- fia_get_params(wf, fia_signal_baseline_als)}), supports
-native RStudio \code{$} Tab-completion: \verb{p$<Tab>} lists parameter names, and \verb{p$x$<Tab>}
-lists ONLY the compatible workflow steps and \verb{$fields} for parameter \code{x}.
-
-Tip: You can also Tab-complete compatible inputs directly on \code{wf} without calling
-\code{fia_get_params()} by typing \verb{wf$.for$<tool>$<param>$<Tab>} or \verb{wf$.vec$<Tab>}!
+Tip: You can also Tab-complete compatible inputs directly on \code{wf} via \verb{wf$.for$<tool>$<param>$<Tab>}!
 }

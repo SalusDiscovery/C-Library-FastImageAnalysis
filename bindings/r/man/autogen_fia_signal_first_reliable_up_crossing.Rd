@@ -12,9 +12,9 @@ fia_signal_first_reliable_up_crossing(x, y, thresh, min_consecutive = 1, undetec
 \arguments{
   \item{x}{Numeric 1D vector.}
   \item{y}{Numeric 1D vector.}
-  \item{thresh}{Numeric scalar.}
-  \item{min_consecutive}{Integer scalar. Default: 1. Range: \code{>= 1; slider ..50}.}
-  \item{undetected_val}{Numeric scalar. Default: -1.0.}
+  \item{thresh}{Threshold level to detect sustained upward crossing (Numeric scalar.)}
+  \item{min_consecutive}{Minimum consecutive samples staying >= thresh to confirm crossing (Integer scalar. Default: 1.) Range: \code{>= 1; slider ..50}.}
+  \item{undetected_val}{Sentinel value returned when no reliable crossing occurs (Numeric scalar. Default: -1.0.)}
 }
 \value{
 Numeric scalar.

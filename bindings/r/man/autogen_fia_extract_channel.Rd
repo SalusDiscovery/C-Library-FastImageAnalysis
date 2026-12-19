@@ -11,9 +11,9 @@ fia_extract_channel(src, mode = "green", roi = NULL, rotate_cw_deg = 0)
 }
 \arguments{
   \item{src}{A \code{fia_image} (1-channel mono or 3/4-channel RGB/RGBA).}
-  \item{mode}{Character string (ChannelMode). One of: \code{"red", "green", "blue", "luma", "green_over_red", "red_over_green"}. Default: \code{"green"}.}
+  \item{mode}{Channel extraction mode: red, green, blue, luma, green_over_red, or red_over_green (Character string (ChannelMode). One of: \code{"red", "green", "blue", "luma", "green_over_red", "red_over_green"}. Default: \code{"green"}.)}
   \item{roi}{Rectangle \code{c(x, y, width, height)} or \code{list(x, y, width, height)} (optional; default NULL).}
-  \item{rotate_cw_deg}{Integer scalar. Default: 0.}
+  \item{rotate_cw_deg}{Clockwise rotation angle in degrees (0, 90, 180, or 270) (Integer scalar. Default: 0.)}
 }
 \value{
 A 1-channel \code{fia_image} (float32 stored on the C++ heap).

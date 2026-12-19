@@ -25,6 +25,8 @@ fia_workflow <- function(name = "workflow") {
     nm <- if (!is.null(nms) && nzchar(nms[i])) nms[i] else paste0("arg", i)
     if (is.numeric(a) || is.character(a) || is.logical(a)) {
       if (length(a) <= 4L) out[[nm]] <- a
+    } else if (is.symbol(a) && (identical(a, as.symbol("T")) || identical(a, as.symbol("F")))) {
+      out[[nm]] <- identical(a, as.symbol("T"))
     } else if (is.call(a) && identical(a[[1]], quote(c))) {
       vals <- as.list(a)[-1]
       if (length(vals) <= 4L && all(vapply(vals, function(v) is.numeric(v) || is.character(v) || is.logical(v), logical(1)))) {
@@ -69,6 +71,10 @@ fia_workflow <- function(name = "workflow") {
   if ((is.numeric(node) || is.logical(node) || is.character(node)) && length(node) == 1L && !is.na(node)) {
     return(TRUE)
   }
+  # R shorthand logical symbols `T` and `F`
+  if (is.symbol(node) && (identical(node, as.symbol("T")) || identical(node, as.symbol("F")))) {
+    return(TRUE)
+  }
   # Unary minus on numeric literal (e.g. -5.2)
   if (is.call(node) && length(node) == 2L && identical(node[[1L]], as.symbol("-")) &&
       is.numeric(node[[2L]]) && length(node[[2L]]) == 1L && !is.na(node[[2L]])) {
@@ -78,10 +84,40 @@ fia_workflow <- function(name = "workflow") {
 }
 
 .literal_node_value <- function(node) {
+  if (is.symbol(node)) {
+    if (identical(node, as.symbol("T"))) return(TRUE)
+    if (identical(node, as.symbol("F"))) return(FALSE)
+  }
   if (is.call(node) && length(node) == 2L && identical(node[[1L]], as.symbol("-"))) {
     return(-node[[2L]])
   }
   node
+}
+
+# Parse a scalar default string from tools_catalog.json into an R scalar literal (or NULL if non-atomic/NULL)
+.parse_catalog_default_literal <- function(default_val, p_type) {
+  if (is.null(default_val) || is.null(p_type) || !nzchar(p_type)) return(NULL)
+  is_enum <- startsWith(p_type, "\"")
+  if (!(p_type %in% c("num", "int", "lgl", "chr") || is_enum)) return(NULL)
+  s <- trimws(as.character(default_val)[1L])
+  if (!nzchar(s) || identical(s, "NULL") || identical(s, "NA") || startsWith(s, "list(") || startsWith(s, "c(")) {
+    return(NULL)
+  }
+  if (identical(p_type, "lgl")) {
+    if (s %in% c("TRUE", "true", "T")) return(TRUE)
+    if (s %in% c("FALSE", "false", "F")) return(FALSE)
+    return(NULL)
+  }
+  if (is_enum || identical(p_type, "chr")) {
+    if (nchar(s) >= 2L && ((startsWith(s, "\"") && endsWith(s, "\"")) || (startsWith(s, "'") && endsWith(s, "'")))) {
+      return(substr(s, 2L, nchar(s) - 1L))
+    }
+    return(NULL)
+  }
+  s_num <- sub("L$", "", s)
+  v <- suppressWarnings(as.numeric(s_num))
+  if (length(v) != 1L || !is.finite(v)) return(NULL)
+  if (identical(p_type, "int")) as.integer(round(v)) else v
 }
 
 .check_param_value_constraint <- function(val, p_info, kind = NULL) {
@@ -140,12 +176,14 @@ fia_workflow <- function(name = "workflow") {
 }
 
 # Extract every user-supplied atomic literal (num, int, lgl, enum, chr) with exact AST index path.
-# Skips upstream step symbols (`g`, `blur`, `thresh`), `$` refs (`prof$signal`), and `c(...)` vectors.
-.extract_tunable_params <- function(expr, step_id = "") {
+# When `include_defaults = TRUE`, also appends unsupplied scalar/enum defaults from tools_catalog.json
+# tagged with `is_default = TRUE`, `call_path`, and `arg_name` so `fia_inspect()` can expose & edit them.
+.extract_tunable_params <- function(expr, step_id = "", include_defaults = FALSE) {
   results <- list()
   counter <- 0L
 
-  add_param <- function(label, val, path, p_info = NULL, fn_name = NULL) {
+  add_param <- function(label, val, path, p_info = NULL, fn_name = NULL,
+                        is_default = FALSE, call_path = integer(0), arg_name = "") {
     p_type <- if (!is.null(p_info)) p_info$type else NULL
     # Skip file paths in character literals
     if (is.character(val) && (grepl("[/\\\\]", val) || grepl("\\.(png|tif|tiff|jpg|jpeg|json|csv)$", val, ignore.case = TRUE))) {
@@ -209,6 +247,9 @@ fia_workflow <- function(name = "workflow") {
       value = val,
       orig_value = val,
       path = as.integer(path),
+      is_default = isTRUE(is_default),
+      call_path = as.integer(call_path),
+      arg_name = as.character(arg_name %||% ""),
       min = bounds$min,
       max = bounds$max,
       step = bounds$step,
@@ -219,6 +260,7 @@ fia_workflow <- function(name = "workflow") {
       excl_min = isTRUE(excl_min),
       excl_max = isTRUE(excl_max),
       range_hint = chk$hint,
+      doc = as.character(if (!is.null(p_info) && !is.null(p_info$doc)) p_info$doc else ""),
       valid = isTRUE(chk$valid),
       validation_msg = chk$msg,
       choices = if (!is.null(choices)) as.list(choices) else list()
@@ -292,6 +334,7 @@ fia_workflow <- function(name = "workflow") {
     named_set <- arg_nms[nzchar(arg_nms)]
     pos_pool <- Filter(function(cp) !(cp$name %in% named_set), cat_params)
     pos_cursor <- 0L
+    supplied_names <- character(0)
 
     for (i in seq.int(2L, n_call)) {
       a <- node[[i]]
@@ -308,6 +351,7 @@ fia_workflow <- function(name = "workflow") {
           anm <- paste0("arg", i - 1L)
         }
       }
+      if (nzchar(anm)) supplied_names <- c(supplied_names, anm)
 
       if (.is_atomic_literal_node(a)) {
         add_param(anm, .literal_node_value(a), c(path, i), p_info = p_info, fn_name = fn_bare)
@@ -315,10 +359,24 @@ fia_workflow <- function(name = "workflow") {
         walk(a, c(path, i))
       }
     }
+
+    if (isTRUE(include_defaults) && length(cat_params) > 0L) {
+      for (cp in cat_params) {
+        if (is.null(cp$name) || !nzchar(cp$name) || cp$name %in% supplied_names) next
+        if (cp$name %in% c("opts", "...")) next
+        def_val <- .parse_catalog_default_literal(cp$default, cp$type)
+        if (!is.null(def_val)) {
+          add_param(cp$name, def_val, integer(0), p_info = cp, fn_name = fn_bare,
+                    is_default = TRUE, call_path = path, arg_name = cp$name)
+        }
+      }
+    }
   }
 
   walk(expr, integer(0))
-  results
+  # Place explicitly supplied parameters first, followed by unsupplied catalog defaults
+  is_def_vec <- vapply(results, function(x) isTRUE(x$is_default), logical(1))
+  c(results[!is_def_vec], results[is_def_vec])
 }
 
 # Compile-time validation of literal parameters in a workflow step against C++ @param constraints
@@ -349,20 +407,27 @@ fia_workflow <- function(name = "workflow") {
     if (is.null(idx) || is.na(idx)) next
     st <- steps[[idx]]
 
-    # Find matching tunable param spec by id or path
+    # Find matching tunable param spec by id, path, or default (call_path + arg_name)
+    is_def <- isTRUE(u$is_default)
+    arg_name <- as.character(u$arg_name %||% "")
+    call_path <- as.integer(unlist(u$call_path %||% integer(0)))
     path_vec <- as.integer(unlist(u$path %||% integer(0)))
     kind <- as.character(u$kind %||% "")
-    if (length(path_vec) == 0L && !is.null(u$param_id)) {
-      tp_list <- .extract_tunable_params(st$expr, step_id = sid)
+    if (!is_def && length(path_vec) == 0L && !is.null(u$param_id)) {
+      tp_list <- .extract_tunable_params(st$expr, step_id = sid, include_defaults = TRUE)
       for (tp in tp_list) {
         if (identical(tp$id, u$param_id)) {
           path_vec <- tp$path
+          is_def <- isTRUE(tp$is_default)
+          call_path <- tp$call_path
+          arg_name <- tp$arg_name %||% ""
           if (!nzchar(kind)) kind <- tp$kind
           break
         }
       }
     }
-    if (length(path_vec) == 0L) next
+    if (!is_def && length(path_vec) == 0L) next
+    if (is_def && !nzchar(arg_name)) next
 
     new_val <- u$value
     coerced <- if (kind == "int") {
@@ -379,7 +444,17 @@ fia_workflow <- function(name = "workflow") {
     }
 
     new_expr <- st$expr
-    new_expr[[path_vec]] <- coerced
+    if (is_def) {
+      if (length(call_path) == 0L) {
+        new_expr[[arg_name]] <- coerced
+      } else {
+        sub_call <- new_expr[[call_path]]
+        sub_call[[arg_name]] <- coerced
+        new_expr[[call_path]] <- sub_call
+      }
+    } else {
+      new_expr[[path_vec]] <- coerced
+    }
     st$expr <- new_expr
     st$expr_text <- paste(deparse(new_expr, width.cutoff = 100L), collapse = " ")
     st$deps <- setdiff(all.vars(new_expr), ".")
@@ -676,27 +751,27 @@ fia_drop <- function(id) {
 
 #' @export
 .DollarNames.fia_workflow <- function(x, pattern = "") {
-  if (.is_dot_pattern(pattern)) {
-    buckets <- .fia_currency_buckets()
-    outs <- tryCatch(.fia_collect_wf_outputs(x), error = function(e) list())
-    active <- character(0)
-    for (bnm in names(buckets)) {
-      tgt <- buckets[[bnm]]$target
-      if (any(vapply(outs, function(o) .fia_type_compatible(o$type, tgt), logical(1)))) {
-        active <- c(active, bnm)
-      }
+  buckets <- .fia_currency_buckets()
+  outs <- tryCatch(.fia_collect_wf_outputs(x), error = function(e) list())
+  active <- character(0)
+  for (bnm in names(buckets)) {
+    tgt <- buckets[[bnm]]$target
+    if (any(vapply(outs, function(o) .fia_type_compatible(o$type, tgt), logical(1)))) {
+      active <- c(active, bnm)
     }
-    cands <- c(".for", ".next", active)
-    return(grep(pattern, cands, value = TRUE))
+  }
+  dot_cands <- c(".for", ".next", active)
+  if (.is_dot_pattern(pattern)) {
+    return(grep(pattern, dot_cands, value = TRUE))
   }
   step_ids <- vapply(unclass(x)$steps, function(s) s$id, character(1))
-  cands <- unique(c("input", step_ids))
+  cands <- c(unique(c("input", step_ids)), dot_cands)
   grep(pattern, cands, value = TRUE)
 }
 
 #' @export
 `$.fia_tool_matcher` <- function(x, name) {
-  fia_get_params(unclass(x)$wf, name)
+  fia_get_params(name, unclass(x)$wf)
 }
 
 #' @export
@@ -720,9 +795,9 @@ print.fia_tool_matcher <- function(x, ...) {
 `$.fia_next_matcher` <- function(x, name) {
   u <- unclass(x)
   if (inherits(u$wf, "fia_workflow")) {
-    return(fia_get_params(u$wf, name))
+    return(fia_get_params(name, u$wf))
   }
-  fia_tool_info(name)
+  fia_get_params(name)
 }
 
 #' @export
@@ -782,9 +857,8 @@ print.fia_next_matcher <- function(x, ...) {
     return(grep(pattern, ".next", value = TRUE))
   }
   fields <- unclass(x)$fields %||% list()
-  if (length(fields) == 0L) return(character(0))
-  nms <- vapply(fields, function(f) as.character(f$name), character(1))
-  grep(pattern, nms, value = TRUE)
+  nms <- if (length(fields) > 0L) vapply(fields, function(f) as.character(f$name), character(1)) else character(0)
+  grep(pattern, c(nms, ".next"), value = TRUE)
 }
 
 #' @export

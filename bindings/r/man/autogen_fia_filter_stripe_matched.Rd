@@ -11,9 +11,9 @@ fia_filter_stripe_matched(img, stripe_width, stripe_height, dark_stripe = TRUE)
 }
 \arguments{
   \item{img}{A 1-channel \code{fia_image} (e.g., \code{img$g}).}
-  \item{stripe_width}{Integer scalar. Range: \code{>= 1; slider ..201}.}
-  \item{stripe_height}{Integer scalar. Range: \code{>= 1; slider ..201}.}
-  \item{dark_stripe}{Logical scalar. Default: TRUE.}
+  \item{stripe_width}{Expected center stripe width in pixels (and each flanking wing width) (Integer scalar.) Range: \code{>= 1; slider ..201}.}
+  \item{stripe_height}{Vertical averaging height in pixels along the stripe (Integer scalar.) Range: \code{>= 1; slider ..201}.}
+  \item{dark_stripe}{TRUE detects dark stripes on bright background (positive peaks); FALSE detects bright stripes on dark background (Logical scalar. Default: TRUE.)}
 }
 \value{
 A 1-channel \code{fia_image} (float32 stored on the C++ heap).

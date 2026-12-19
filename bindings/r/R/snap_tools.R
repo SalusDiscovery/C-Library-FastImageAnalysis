@@ -1,5 +1,5 @@
 # Clean, "Dumb" Image-Space Snap Tools with Top-Level Real Physical Knobs
-# Internal solver constants stay tucked inside `opts<json = NULL>` (discoverable via `fia_opts()` / `fia_tool_info()`).
+# Internal solver constants stay tucked inside `opts<json = NULL>` (discoverable via `fia_opts()` / `fia_get_params()`).
 
 .merge_snap_opts <- function(opts, overrides) {
   base_list <- if (is.null(opts)) {

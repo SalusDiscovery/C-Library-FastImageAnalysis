@@ -16,7 +16,7 @@ fia_filter_weighted_mean(
   threshold_sigma = 0,
   darkfield = 0,
   mean_outer_radius = 0,
-  filter_sd_zeros = FALSE,
+  filter_sd_zeros = TRUE,
   mask = NULL,
   invert_mask = FALSE,
   flat_field = NULL
@@ -45,7 +45,7 @@ fia_filter_weighted_mean(
 
 \item{mean_outer_radius}{Explicit Gaussian kernel cutoff radius in pixels (\code{0} auto-uses \code{5 * sigma}).}
 
-\item{filter_sd_zeros}{Logical; if \code{TRUE}, exclude \code{local_sd <= 0} pixels (e.g., dead/masked borders) when estimating background SD mode and MAD (default \code{FALSE}).}
+\item{filter_sd_zeros}{Logical; if \code{TRUE} (default), exclude \code{local_sd <= 0} pixels (e.g., dead/masked borders) when estimating background SD mode and MAD.}
 
 \item{mask}{Optional foreground mask (\code{fia_mask} / \code{fia_labels}, where objects \verb{> 0} get weight \code{1e-7}
 and background \code{0} gets weight \code{1.0}) OR continuous float weight \code{fia_image}.}

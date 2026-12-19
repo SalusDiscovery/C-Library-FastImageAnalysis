@@ -12,8 +12,8 @@ fia_sample_rectified_quad(src, quad_tl_tr_bl_br, out_w, out_h)
 \arguments{
   \item{src}{A 1-channel \code{fia_image} (e.g., \code{img$g}).}
   \item{quad_tl_tr_bl_br}{Four corners in [TL, TR, BL, BR] order as a 4-row data.frame/matrix with columns (x, y).}
-  \item{out_w}{Integer scalar. Range: \code{>= 1; slider ..4096}.}
-  \item{out_h}{Integer scalar. Range: \code{>= 1; slider ..4096}.}
+  \item{out_w}{Output rectified crop width in pixels (Integer scalar.) Range: \code{>= 1; slider ..4096}.}
+  \item{out_h}{Output rectified crop height in pixels (Integer scalar.) Range: \code{>= 1; slider ..4096}.}
 }
 \value{
 A 1-channel \code{fia_image} (float32 stored on the C++ heap).

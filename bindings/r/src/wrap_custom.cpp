@@ -1007,7 +1007,7 @@ Rcpp::List rfia_cpp_filter_weighted_mean(SEXP img,
                                          double threshold_sigma = 0.0,
                                          double darkfield = 0.0,
                                          double mean_outer_radius = 0.0,
-                                         bool filter_sd_zeros = false,
+                                         bool filter_sd_zeros = true,
                                          SEXP custom_weights = R_NilValue,
                                          SEXP flat_field = R_NilValue) {
     auto b = fia_r::borrow_image_f32(img, "fia_filter_weighted_mean");

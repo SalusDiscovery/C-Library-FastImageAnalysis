@@ -12,8 +12,8 @@ fia_signal_auc(x, y, idx_start, idx_end)
 \arguments{
   \item{x}{Numeric 1D vector.}
   \item{y}{Numeric 1D vector.}
-  \item{idx_start}{Integer scalar.}
-  \item{idx_end}{Integer scalar.}
+  \item{idx_start}{Starting sample index for integration (inclusive) (Integer scalar.)}
+  \item{idx_end}{Ending sample index for integration (inclusive) (Integer scalar.)}
 }
 \value{
 Numeric scalar.

@@ -11,9 +11,9 @@ fia_signal_baseline_wms(x, width, pow_base = 2.0, reflect = TRUE, custom_weights
 }
 \arguments{
   \item{x}{Numeric 1D vector.}
-  \item{width}{Numeric scalar. Range: \code{> 0; slider ..200}.}
-  \item{pow_base}{Numeric scalar. Default: 2.0. Range: \code{> 0; slider ..10}.}
-  \item{reflect}{Logical scalar. Default: TRUE.}
+  \item{width}{Gaussian smoothing width in samples for baseline interpolation (Numeric scalar.) Range: \code{> 0; slider ..200}.}
+  \item{pow_base}{Base b in automatic downweighting 1 / b^(x - smooth) (>1 suppresses positive peaks) (Numeric scalar. Default: 2.0.) Range: \code{> 0; slider ..10}.}
+  \item{reflect}{TRUE uses mirror-reflected boundary padding; FALSE uses edge clamping (Logical scalar. Default: TRUE.)}
   \item{custom_weights}{Numeric 1D vector (optional; default NULL).}
 }
 \value{

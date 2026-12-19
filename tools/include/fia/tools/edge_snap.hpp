@@ -50,9 +50,9 @@ enum class RobustWeightMode {
 
 struct EdgeSnapConfig {
     // Core algorithm & search behavior
-    EdgeSnapMethod method = EdgeSnapMethod::ContinuousRadonNewton;
-    EdgeInputMode input_mode = EdgeInputMode::RawIntensity;
-    EdgePolarity polarity = EdgePolarity::StartAny;
+    EdgeSnapMethod method = EdgeSnapMethod::ContinuousRadonNewton; // Edge solver: outward_points, continuous_radon_newton, or balloon_snake
+    EdgeInputMode input_mode = EdgeInputMode::RawIntensity;        // Input representation: raw_intensity or pre_filtered_edge
+    EdgePolarity polarity = EdgePolarity::StartAny;                // Edge transition polarity: start_any, start_light (light->dark), or start_dark (dark->light)
     bool nearest_edge = true; // true = stop at FIRST outward consensus edge; false = global strongest
     bool parallel = false;    // For snapCorridorEdges(): true = co-optimize shared slope m with free offsets (aL, aR)
 
@@ -250,6 +250,8 @@ FourSideEdgeResult snapRectangleEdges(const ImageF32& img,
 
 // Bounding-box (Rect) and 4-point polygon ([TL, TR, BL, BR]) guess overloads:
 // automatically derive the two crossing centerlines via BoxGuess::fromRect() / BoxGuess::fromQuad().
+// @param constraint Geometric constraint on snapped quad: free_quad, parallelogram, or rectangle
+// @param span_frac(min>0, max=1, step=0.02, strict_max=T) Fraction of edge length sampled for line fitting (avoids rounded corners)
 FourSideEdgeResult snapFourSideEdges(const ImageF32& img,
                                      const Rect& roi_guess,
                                      FourSideConstraint constraint,

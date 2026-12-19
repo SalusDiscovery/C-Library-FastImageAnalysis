@@ -11,9 +11,9 @@ fia_thresh_hysteresis(img, low_thresh, high_thresh, eight_connected = TRUE)
 }
 \arguments{
   \item{img}{A 1-channel \code{fia_image} (e.g., \code{img$g}).}
-  \item{low_thresh}{Numeric scalar.}
-  \item{high_thresh}{Numeric scalar.}
-  \item{eight_connected}{Logical scalar. Default: TRUE.}
+  \item{low_thresh}{Weak threshold: connected pixels >= low_thresh are kept if linked to a strong pixel (Numeric scalar.)}
+  \item{high_thresh}{Strong seed threshold: pixels >= high_thresh always seed foreground components (Numeric scalar.)}
+  \item{eight_connected}{TRUE links weak-to-strong pixels via 8-neighbor connectivity; FALSE uses 4-neighbor (Logical scalar. Default: TRUE.)}
 }
 \value{
 A binary \code{fia_mask} (0/1 uint8 stored on the C++ heap).

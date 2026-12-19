@@ -11,8 +11,8 @@ fia_signal_roll_rank(x, window_size, align = "center")
 }
 \arguments{
   \item{x}{Numeric 1D vector.}
-  \item{window_size}{Integer scalar. Range: \code{>= 1; slider ..101}.}
-  \item{align}{Character string (RollAlign). One of: \code{"center", "left", "right"}. Default: \code{"center"}.}
+  \item{window_size}{Rolling window width in samples (Integer scalar.) Range: \code{>= 1; slider ..101}.}
+  \item{align}{Window alignment relative to each index: center, left, or right (Character string (RollAlign). One of: \code{"center", "left", "right"}. Default: \code{"center"}.)}
 }
 \value{
 Numeric vector.

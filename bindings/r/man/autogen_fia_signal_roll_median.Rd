@@ -11,7 +11,7 @@ fia_signal_roll_median(x, window_size)
 }
 \arguments{
   \item{x}{Numeric 1D vector.}
-  \item{window_size}{Integer scalar. Range: \code{>= 1; slider ..101}.}
+  \item{window_size}{Rolling median window length in samples (Integer scalar.) Range: \code{>= 1; slider ..101}.}
 }
 \value{
 Numeric vector.

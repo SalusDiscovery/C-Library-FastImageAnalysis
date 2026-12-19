@@ -12,8 +12,8 @@ fia_signal_first_up_crossing(x, y, thresh, undetected_val = -1.0)
 \arguments{
   \item{x}{Numeric 1D vector.}
   \item{y}{Numeric 1D vector.}
-  \item{thresh}{Numeric scalar.}
-  \item{undetected_val}{Numeric scalar. Default: -1.0.}
+  \item{thresh}{Threshold level to detect upward crossing (Numeric scalar.)}
+  \item{undetected_val}{Sentinel value returned when no upward crossing occurs (Numeric scalar. Default: -1.0.)}
 }
 \value{
 Numeric scalar.

@@ -11,9 +11,9 @@ fia_signal_outliers_esd(vals, confidence = 0.99, max_outliers = 0, min_rel_scale
 }
 \arguments{
   \item{vals}{Numeric 1D vector.}
-  \item{confidence}{Numeric scalar. Default: 0.99. Range: \code{[0, 1)}.}
-  \item{max_outliers}{Integer scalar. Default: 0. Range: \code{>= 0; slider ..50}.}
-  \item{min_rel_scale}{Numeric scalar. Default: 0.15. Range: \code{>= 0; slider ..1}.}
+  \item{confidence}{Confidence level 1 - alpha (e.g. 0.99; 0 disables outlier culling) (Numeric scalar. Default: 0.99.) Range: \code{[0, 1)}.}
+  \item{max_outliers}{Maximum number of upper outliers to test (0 auto-caps at floor((n - 3)/2)) (Integer scalar. Default: 0.) Range: \code{>= 0; slider ..50}.}
+  \item{min_rel_scale}{Floor on sample SD as a fraction of median(vals) to prevent false culling (Numeric scalar. Default: 0.15.) Range: \code{>= 0; slider ..1}.}
 }
 \value{
 A \code{data.table} with columns \code{is_outlier}. Metadata via \code{fia_meta()}: \code{outlier_count}.

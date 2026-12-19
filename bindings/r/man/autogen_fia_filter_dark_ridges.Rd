@@ -12,10 +12,10 @@ fia_filter_dark_ridges(img, sigmas, min_response = 6.0, max_candidates = 64, fla
 \arguments{
   \item{img}{A 1-channel \code{fia_image} (e.g., \code{img$g}).}
   \item{sigmas}{Numeric 1D vector.}
-  \item{min_response}{Numeric scalar. Default: 6.0. Range: \code{>= 0; slider ..100}.}
-  \item{max_candidates}{Integer scalar. Default: 64. Range: \code{>= 1; slider ..500}.}
+  \item{min_response}{Minimum scale-normalized Hessian ridge strength required (Numeric scalar. Default: 6.0.) Range: \code{>= 0; slider ..100}.}
+  \item{max_candidates}{Maximum number of top-scoring ridge candidates to return (Integer scalar. Default: 64.) Range: \code{>= 1; slider ..500}.}
   \item{flank_brightness_img}{A 1-channel \code{fia_image} (e.g., \code{img$g}) (optional; default NULL).}
-  \item{min_flank_brightness}{Numeric scalar. Default: 0.0.}
+  \item{min_flank_brightness}{Minimum brightness required on both flanks (+/- 2.2*sigma) when flank_brightness_img is supplied (Numeric scalar. Default: 0.0.)}
 }
 \value{
 A \code{data.table} with columns derived from \code{RidgeCandidate} (\code{x, y, sigma, angle_deg, response, anisotropy}).

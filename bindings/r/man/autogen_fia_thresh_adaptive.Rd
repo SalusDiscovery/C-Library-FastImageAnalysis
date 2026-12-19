@@ -11,10 +11,10 @@ fia_thresh_adaptive(img, window_radius = 15, offset = 0.0, gaussian = FALSE, inv
 }
 \arguments{
   \item{img}{A 1-channel \code{fia_image} (e.g., \code{img$g}).}
-  \item{window_radius}{Integer scalar. Default: 15. Range: \code{>= 1; slider ..100}.}
-  \item{offset}{Numeric scalar. Default: 0.0. Range: \code{slider -50..50}.}
-  \item{gaussian}{Logical scalar. Default: FALSE.}
-  \item{invert}{Logical scalar. Default: FALSE.}
+  \item{window_radius}{Local neighborhood radius in pixels for computing the background mean (Integer scalar. Default: 15.) Range: \code{>= 1; slider ..100}.}
+  \item{offset}{Constant bias subtracted from local mean (positive selects pixels brighter than mean + offset) (Numeric scalar. Default: 0.0.) Range: \code{slider -50..50}.}
+  \item{gaussian}{TRUE weights local mean with a Gaussian kernel; FALSE uses a uniform box mean (Logical scalar. Default: FALSE.)}
+  \item{invert}{TRUE selects pixels darker than the local threshold; FALSE selects brighter pixels (Logical scalar. Default: FALSE.)}
 }
 \value{
 A binary \code{fia_mask} (0/1 uint8 stored on the C++ heap).

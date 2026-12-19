@@ -113,7 +113,7 @@ fia_update_tools <- function(pkg_dir = NULL,
   }
   cat_obj <- jsonlite::fromJSON(p, simplifyVector = FALSE)
   assign("cat", cat_obj, envir = .fia_catalog_cache)
-  # Index tools by r_name for O(1) lookup by workflow schema inference & fia_tool_info()
+  # Index tools by r_name for O(1) lookup by workflow schema inference & fia_get_params()
   tools_list <- cat_obj$all_tools %||% cat_obj$autogen_tools
   by_name <- list()
   for (t in tools_list) by_name[[t$r_name]] <- t
@@ -306,13 +306,25 @@ fia_opts <- function(target, ...) {
     expr
   } else if (is.symbol(expr)) {
     nm <- as.character(expr)
-    if (!is.null(.fia_resolve_config_struct_name(nm))) nm else as.character(target)
+    if (!is.null(.fia_resolve_config_struct_name(nm))) {
+      nm
+    } else {
+      val <- tryCatch(target, error = function(e) NULL)
+      if (is.character(val) && length(val) == 1L) val else nm
+    }
+  } else if (is.character(target) && length(target) == 1L) {
+    target
   } else {
-    as.character(target)
+    deparse1(expr)
   }
   sname <- .fia_resolve_config_struct_name(t_str)
   if (is.null(sname)) {
-    stop("No json option schema found for '", t_str, "'. Try e.g. fia_opts(fia_snap_blob_from_seed) or fia_opts(fia_snap_single_edge).")
+    t_entry <- tryCatch(.fia_tool_entry(t_str), error = function(e) NULL)
+    if (!is.null(t_entry)) {
+      stop(t_str, "() has no 'opts' json schema — all of its parameters are direct function arguments. ",
+           "Run fia_get_params(", t_str, ") to view its arguments and choices.", call. = FALSE)
+    }
+    stop("No json option schema found for '", t_str, "'. Try e.g. fia_opts(fia_snap_blob_from_seed) or fia_opts(fia_filter_tie_phase).", call. = FALSE)
   }
   cat_obj <- .fia_load_catalog()
   sc <- cat_obj$struct_schemas[[sname]]
@@ -383,75 +395,6 @@ print.fia_opts <- function(x, ...) {
   paste(parts, collapse = "; ")
 }
 
-#' Inspect Detailed Input/Output Wiring Card for Any rfia Tool
-#'
-#' Displays the C++ description, typed input parameters with defaults, expanded
-#' `opts<json>` keys/defaults (if any), and return `$field` names and currency types.
-#'
-#' @param tool A tool name string (e.g. `"fia_signal_profile"`) or bare function (`fia_signal_profile`).
-#' @return Invisibly returns the catalog entry list for `tool`.
-#' @export
-fia_tool_info <- function(tool) {
-  nm <- if (is.character(tool) && length(tool) == 1L) {
-    tool
-  } else {
-    expr <- substitute(tool)
-    if (is.symbol(expr)) as.character(expr) else stop("Pass a tool name string or bare fia_* function")
-  }
-  t <- .fia_tool_entry(nm)
-  if (is.null(t)) stop("Tool not found in rfia catalog: ", nm)
-
-  cat(sprintf("%s()  [%s | %s]\n", t$r_name, t$header, t$type %||% "workflow"))
-  if (!is.null(t$doc) && nzchar(t$doc)) cat("  ", t$doc, "\n", sep = "")
-  cat("\nInputs:\n")
-  cfg_structs <- character(0)
-  if (length(t$params_detailed) == 0L) {
-    cat("  (none)\n")
-  } else {
-    for (p in t$params_detailed) {
-      def_txt <- if (!is.null(p$default)) paste0(" = ", p$default) else if (!isTRUE(p$required)) " (optional)" else ""
-      rng_txt <- .format_param_range_str(p)
-      rng_sfx <- if (nzchar(rng_txt)) paste0("   (", rng_txt, ")") else ""
-      cat(sprintf("  %-18s <%s%s>%s\n", p$name, p$type, def_txt, rng_sfx))
-      if (!is.null(p$config_struct) && nzchar(p$config_struct)) {
-        cfg_structs <- unique(c(cfg_structs, p$config_struct))
-      }
-    }
-  }
-  cat("\nReturns:\n")
-  cat("  ", t$return_tag %||% t$return_type, "\n", sep = "")
-  if (length(t$return_fields) > 0L) {
-    is_dt <- grepl("^dt\\(", t$return_tag %||% "")
-    prefix <- if (is_dt) "  col " else "  $"
-    for (f in t$return_fields) {
-      fdoc <- if (!is.null(f$doc) && nzchar(f$doc)) paste0("  # ", f$doc) else ""
-      cat(sprintf("%s%-18s <%s>%s\n", prefix, f$name, f$type, fdoc))
-    }
-  }
-  if (length(t$return_meta_fields) > 0L) {
-    for (mf in t$return_meta_fields) {
-      mdoc <- if (!is.null(mf$doc) && nzchar(mf$doc)) paste0("  # ", mf$doc) else ""
-      cat(sprintf("  meta %-17s <%s>  (via fia_meta())%s\n", paste0("$", mf$name), mf$type, mdoc))
-    }
-  }
-  if (length(cfg_structs) > 0L) {
-    cat_obj <- .fia_load_catalog()
-    for (cs in cfg_structs) {
-      sc <- cat_obj$struct_schemas[[cs]]
-      if (is.null(sc) || length(sc$fields) == 0L) next
-      cat(sprintf("\nOptional json keys (build with `opts <- fia_opts(%s)`):\n", t$r_name))
-      for (f in sc$fields) {
-        def_txt <- if (is.null(f$default)) "" else if (is.character(f$default)) paste0(' = "', f$default, '"') else paste0(" = ", f$default)
-        rng_txt <- .format_param_range_str(f)
-        rng_sfx <- if (nzchar(rng_txt)) paste0(" (", rng_txt, ")") else ""
-        fdoc <- if (!is.null(f$doc) && nzchar(f$doc)) paste0("  # ", f$doc) else ""
-        cat(sprintf("  %-26s <%s%s>%s%s\n", f$name, f$type, def_txt, rng_sfx, fdoc))
-      }
-    }
-  }
-  invisible(t)
-}
-
 #' Inspect the 5-Currency Schema of Any rfia Object, data.table, Result, Tool, or Workflow
 #'
 #' Works uniformly on:
@@ -460,17 +403,17 @@ fia_tool_info <- function(tool) {
 #' - A `data.table` / `data.frame`: shows every column's atomic type (`num`, `int`, `chr`, `lgl`)
 #'   AND inspects element `[[1]]` of non-atomic list-columns (`list<fia_image(1ch)>`, `list<data.table>`, `list<fia_roi_set>`).
 #' - A `fia_result` (e.g. `prof`, `als`) or plain named list: returns `$field` names, currency tags, and sizes.
-#' - A `fia_*` tool name or function: delegates to `fia_tool_info()`.
+#' - A `fia_*` tool name or function: delegates to `fia_get_params()`.
 #'
 #' @param x A `fia_workflow`, `fia_step_ref`, `data.table`, `fia_result`, `fia_image`, tool function/name, or R list.
 #' @export
 fia_schema <- function(x) {
   if (is.function(x)) {
     nm <- deparse1(substitute(x))
-    return(fia_tool_info(nm))
+    return(fia_get_params(nm))
   }
   if (is.character(x) && length(x) == 1L && !is.null(.fia_tool_entry(x))) {
-    return(fia_tool_info(x))
+    return(fia_get_params(x))
   }
   if (inherits(x, "fia_workflow")) {
     steps <- unclass(x)$steps
@@ -805,42 +748,93 @@ print.fia_filtered_steps <- function(x, ...) {
   }, wf_outs)
 }
 
-#' Find Compatible Pre-Existing Workflow Outputs for Every Parameter of a Tool
+# Inspect a workflow for any steps calling `tool_name` and extract their supplied arguments
+.fia_extract_wf_tool_usages <- function(wf, tool_name, params_detailed) {
+  wf_obj <- if (inherits(wf, "fia_run_result")) attr(wf, "workflow") else wf
+  if (!inherits(wf_obj, "fia_workflow")) return(list())
+  pnames <- vapply(params_detailed, function(p) as.character(p$name %||% ""), character(1))
+  usages <- list()
+
+  find_calls <- function(node, step_id) {
+    if (!is.call(node)) return()
+    fn_expr <- node[[1L]]
+    fn_nm <- if (is.symbol(fn_expr)) as.character(fn_expr) else deparse1(fn_expr)
+    fn_bare <- sub("^rfia::", "", fn_nm)
+    if (identical(fn_bare, tool_name)) {
+      n_call <- length(node)
+      arg_nms <- names(node)
+      if (is.null(arg_nms)) arg_nms <- rep("", n_call)
+      named_set <- arg_nms[nzchar(arg_nms)]
+      pos_pool <- setdiff(pnames, named_set)
+      pos_cur <- 0L
+      supplied <- list()
+      if (n_call >= 2L) {
+        for (i in seq.int(2L, n_call)) {
+          anm <- arg_nms[i]
+          if (!nzchar(anm)) {
+            pos_cur <- pos_cur + 1L
+            if (pos_cur <= length(pos_pool)) anm <- pos_pool[pos_cur]
+          }
+          if (nzchar(anm)) supplied[[anm]] <- deparse1(node[[i]])
+        }
+      }
+      usages[[length(usages) + 1L]] <<- list(step_id = step_id, expr = deparse1(node), args = supplied)
+    }
+    if (length(node) >= 2L) {
+      for (i in seq.int(2L, length(node))) {
+        if (is.call(node[[i]])) find_calls(node[[i]], step_id)
+      }
+    }
+  }
+
+  for (st in unclass(wf_obj)$steps) {
+    find_calls(st$expr, st$id)
+  }
+  usages
+}
+
+#' Inspect Parameters, Descriptions, Constraints & Workflow Wiring for Any rfia Tool
 #'
-#' Inspects all steps and `$sub-outputs` already defined in `wf` (most-recent step first)
-#' and matches them by 5-currency type against every parameter of `tool`.
+#' Unified tool parameter inspector and workflow wiring card:
+#' - **`fia_get_params(tool)`** (without `wf`): prints the full C++ single-source-of-truth tool card
+#'   with parameter types, defaults, `@param` range bounds, parameter descriptions, return `$fields`,
+#'   and any `opts<json>` keys.
+#' - **`fia_get_params(tool, wf)`** (with a `fia_workflow` or `fia_run_result`): additionally shows
+#'   how `tool` is currently parameterized in `wf` (if already present), lists compatible upstream
+#'   workflow outputs for every parameter (most-recent step first), prints a copyable `fia_step(...)`
+#'   template, and supports RStudio `$` Tab-completion (`p <- fia_get_params(fia_signal_baseline_als, wf); p$x$<Tab>`).
 #'
-#' Prints a parameter-by-parameter wiring card plus a ready-to-copy `fia_step(...)` template.
-#' When assigned to a variable (`p <- fia_get_params(wf, fia_signal_baseline_als)`), supports
-#' native RStudio `$` Tab-completion: `p$<Tab>` lists parameter names, and `p$x$<Tab>`
-#' lists ONLY the compatible workflow steps and `$fields` for parameter `x`.
+#' Tip: You can also Tab-complete compatible inputs directly on `wf` via `wf$.for$<tool>$<param>$<Tab>`!
 #'
-#' Tip: You can also Tab-complete compatible inputs directly on `wf` without calling
-#' `fia_get_params()` by typing `wf$.for$<tool>$<param>$<Tab>` or `wf$.vec$<Tab>`!
-#'
-#' @param wf A `fia_workflow` (or `fia_run_result`) object.
-#' @param tool A bare `fia_*` tool function (e.g. `fia_signal_baseline_als`) or tool name string.
-#' @param param Optional single parameter name string to return only that parameter's matches.
-#' @return A `fia_param_suggestions` object (or `fia_filtered_steps` when `param` is supplied).
+#' @param tool A bare `fia_*` tool function (e.g. `fia_filter_tie_phase`) or tool name string.
+#' @param wf Optional `fia_workflow` (or `fia_run_result`) object for workflow-aware wiring & parameterization.
+#' @param param Optional single parameter name string to return only that parameter's matches/info.
+#' @return A `fia_param_suggestions` object (or `fia_filtered_steps` when `param` is supplied with `wf`).
 #' @export
-fia_get_params <- function(wf, tool, param = NULL) {
+fia_get_params <- function(tool, wf = NULL, param = NULL) {
   t_nm <- .fia_resolve_tool_name(substitute(tool), function() tool)
   t_entry <- .fia_tool_entry(t_nm)
   if (is.null(t_entry)) stop("Tool not found in rfia catalog: ", t_nm)
 
-  wf_outs <- .fia_collect_wf_outputs(wf)
-  wf_name <- if (inherits(wf, "fia_workflow")) unclass(wf)$name else "workflow"
+  has_wf <- !is.null(wf)
+  wf_outs <- if (has_wf) .fia_collect_wf_outputs(wf) else list()
+  wf_name <- if (!has_wf) NULL else if (inherits(wf, "fia_workflow")) unclass(wf)$name else "workflow"
+  step_usages <- if (has_wf) .fia_extract_wf_tool_usages(wf, t_entry$r_name, t_entry$params_detailed) else list()
 
   by_param <- list()
   param_meta <- list()
+  cfg_structs <- character(0)
   for (p in t_entry$params_detailed) {
-    matches <- .fia_match_param_outputs(wf_outs, p)
+    matches <- if (has_wf) .fia_match_param_outputs(wf_outs, p) else list()
     by_param[[p$name]] <- .fia_build_filtered_steps(
       matches = matches,
       label = paste0(t_entry$r_name, "$", p$name),
       target_type = p$type
     )
     param_meta[[p$name]] <- p
+    if (!is.null(p$config_struct) && nzchar(p$config_struct)) {
+      cfg_structs <- unique(c(cfg_structs, p$config_struct))
+    }
   }
 
   if (!is.null(param)) {
@@ -854,10 +848,18 @@ fia_get_params <- function(wf, tool, param = NULL) {
   structure(
     list(
       tool = t_entry$r_name,
+      header = t_entry$header %||% "",
+      type = t_entry$type %||% "workflow",
+      doc = t_entry$doc %||% "",
       wf_name = wf_name,
+      has_wf = has_wf,
+      step_usages = step_usages,
       params = by_param,
       param_meta = param_meta,
-      return_tag = t_entry$return_tag %||% t_entry$return_type %||% "unknown"
+      return_tag = t_entry$return_tag %||% t_entry$return_type %||% "unknown",
+      return_fields = t_entry$return_fields %||% list(),
+      return_meta_fields = t_entry$return_meta_fields %||% list(),
+      cfg_structs = cfg_structs
     ),
     class = "fia_param_suggestions"
   )
@@ -876,35 +878,102 @@ fia_get_params <- function(wf, tool, param = NULL) {
 #' @export
 print.fia_param_suggestions <- function(x, ...) {
   u <- unclass(x)
-  cat(sprintf("Compatible outputs in workflow '%s' for %s():\n", u$wf_name, u$tool))
-  call_args <- character(0)
-  for (nm in names(u$params)) {
-    pm <- u$param_meta[[nm]]
-    fs <- unclass(u$params[[nm]])
-    is_cfg <- !is.null(pm$config_struct) && nzchar(pm$config_struct)
-    def_txt <- if (!is.null(pm$default)) paste0(" = ", pm$default) else ""
-    sig_txt <- paste0("<", pm$type, def_txt, ">")
+  cat(sprintf("%s()  [%s | %s]\n", u$tool, u$header %||% "", u$type %||% "workflow"))
+  if (nzchar(u$doc %||% "")) cat("  ", u$doc, "\n", sep = "")
 
-    if (is_cfg) {
-      rhs <- sprintf("(optional json -- build with fia_opts(%s))", u$tool)
-    } else if (length(fs$matches) > 0L) {
-      paths <- vapply(fs$matches, function(m) m$path, character(1))
-      shown <- if (length(paths) > 8L) c(paths[1:8], sprintf("... (+%d more)", length(paths) - 8L)) else paths
-      rhs <- paste("<- ", paste(shown, collapse = ", "))
-      if (isTRUE(pm$required)) {
-        call_args <- c(call_args, paste0(nm, " = ", paths[1L]))
-      }
-    } else if (!isTRUE(pm$required)) {
-      rhs <- if (!is.null(pm$default)) paste0("(default: ", pm$default, ")") else "(optional)"
+  if (isTRUE(u$has_wf)) {
+    if (length(u$step_usages) > 0L) {
+      sids <- vapply(u$step_usages, function(s) s$step_id, character(1))
+      cat(sprintf("\nParameterized in workflow '%s' (step%s: %s):\n",
+                  u$wf_name, if (length(sids) == 1L) "" else "s", paste(sids, collapse = ", ")))
     } else {
-      rhs <- "(no matching workflow output yet -- pass literal value)"
-      call_args <- c(call_args, paste0(nm, " = ..."))
+      cat(sprintf("\nInputs & compatible outputs in workflow '%s':\n", u$wf_name))
     }
-    cat(sprintf("  %-14s %-24s %s\n", nm, sig_txt, rhs))
+  } else {
+    cat("\nInputs:\n")
   }
-  step_guess <- sub("^fia_", "", u$tool)
-  cat(sprintf("\nSuggested step:\n  fia_step(\"%s\", %s(%s))\n",
-              step_guess, u$tool, paste(call_args, collapse = ", ")))
+
+  call_args <- character(0)
+  if (length(u$params) == 0L) {
+    cat("  (none)\n")
+  } else {
+    for (nm in names(u$params)) {
+      pm <- u$param_meta[[nm]]
+      fs <- unclass(u$params[[nm]])
+      is_cfg <- !is.null(pm$config_struct) && nzchar(pm$config_struct)
+      def_txt <- if (!is.null(pm$default)) paste0(" = ", pm$default) else if (!isTRUE(pm$required)) " (optional)" else ""
+      sig_txt <- paste0("<", pm$type, def_txt, ">")
+      rng_txt <- .format_param_range_str(pm)
+      rng_sfx <- if (nzchar(rng_txt)) paste0(" (", rng_txt, ")") else ""
+      pdoc <- if (!is.null(pm$doc) && nzchar(pm$doc)) paste0("  # ", pm$doc) else ""
+
+      if (isTRUE(u$has_wf)) {
+        # Show current value in workflow if this tool is already called in wf
+        wf_val_bits <- character(0)
+        for (us in u$step_usages) {
+          if (nm %in% names(us$args)) {
+            wf_val_bits <- c(wf_val_bits, sprintf("%s: %s", us$step_id, us$args[[nm]]))
+          }
+        }
+        wf_tag <- if (length(wf_val_bits) > 0L) paste0(" [wf ", paste(wf_val_bits, collapse = "; "), "]") else ""
+
+        if (is_cfg) {
+          rhs <- sprintf("(optional json -- build with fia_opts(%s))", u$tool)
+        } else if (length(fs$matches) > 0L) {
+          paths <- vapply(fs$matches, function(m) m$path, character(1))
+          shown <- if (length(paths) > 8L) c(paths[1:8], sprintf("... (+%d more)", length(paths) - 8L)) else paths
+          rhs <- paste("<-", paste(shown, collapse = ", "))
+          if (isTRUE(pm$required)) call_args <- c(call_args, paste0(nm, " = ", paths[1L]))
+        } else if (!isTRUE(pm$required)) {
+          rhs <- ""
+        } else {
+          rhs <- "(pass literal value)"
+          call_args <- c(call_args, paste0(nm, " = ..."))
+        }
+        mid_txt <- paste0(sig_txt, rng_sfx, wf_tag, if (nzchar(rhs)) paste0("  ", rhs) else "")
+        cat(sprintf("  %-18s %s%s\n", nm, mid_txt, pdoc))
+      } else {
+        cat(sprintf("  %-18s %s%s%s\n", nm, sig_txt, rng_sfx, pdoc))
+      }
+    }
+  }
+
+  cat("\nReturns:\n")
+  cat("  ", u$return_tag, "\n", sep = "")
+  if (length(u$return_fields) > 0L) {
+    is_dt <- grepl("^dt\\(", u$return_tag %||% "")
+    prefix <- if (is_dt) "  col " else "  $"
+    for (f in u$return_fields) {
+      fdoc <- if (!is.null(f$doc) && nzchar(f$doc)) paste0("  # ", f$doc) else ""
+      cat(sprintf("%s%-18s <%s>%s\n", prefix, f$name, f$type, fdoc))
+    }
+  }
+  if (length(u$return_meta_fields) > 0L) {
+    for (mf in u$return_meta_fields) {
+      mdoc <- if (!is.null(mf$doc) && nzchar(mf$doc)) paste0("  # ", mf$doc) else ""
+      cat(sprintf("  meta %-17s <%s>  (via fia_meta())%s\n", paste0("$", mf$name), mf$type, mdoc))
+    }
+  }
+  if (length(u$cfg_structs) > 0L) {
+    cat_obj <- .fia_load_catalog()
+    for (cs in u$cfg_structs) {
+      sc <- cat_obj$struct_schemas[[cs]]
+      if (is.null(sc) || length(sc$fields) == 0L) next
+      cat(sprintf("\nOptional json keys (build with `opts <- fia_opts(%s)`):\n", u$tool))
+      for (f in sc$fields) {
+        def_txt <- if (is.null(f$default)) "" else if (is.character(f$default)) paste0(' = "', f$default, '"') else paste0(" = ", f$default)
+        rng_txt <- .format_param_range_str(f)
+        rng_sfx <- if (nzchar(rng_txt)) paste0(" (", rng_txt, ")") else ""
+        fdoc <- if (!is.null(f$doc) && nzchar(f$doc)) paste0("  # ", f$doc) else ""
+        cat(sprintf("  %-26s <%s%s>%s%s\n", f$name, f$type, def_txt, rng_sfx, fdoc))
+      }
+    }
+  }
+  if (isTRUE(u$has_wf)) {
+    step_guess <- sub("^fia_", "", u$tool)
+    cat(sprintf("\nSuggested step:\n  fia_step(\"%s\", %s(%s))\n",
+                step_guess, u$tool, paste(call_args, collapse = ", ")))
+  }
   invisible(x)
 }
 

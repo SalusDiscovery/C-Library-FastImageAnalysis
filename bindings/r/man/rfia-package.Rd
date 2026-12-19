@@ -22,7 +22,7 @@ library(data.table)
 fia_tutorial()                                # opens illustrated PDF tutorial in default PDF viewer
 fia_list_tools()                              # default: type = "workflow"
 fia_view_tools()                              # interactive HTML5 Viewer with search & drill-down
-fia_tool_info(fia_snap_blob_from_seed)        # wiring card: knobs, opts<json> keys & $fields
+fia_get_params(fia_snap_blob_from_seed)       # wiring card: knobs, docs, opts<json> keys & $fields
 cfg <- fia_opts(fia_snap_blob_from_seed)      # pre-filled options list (Tab-complete with cfg$)
 
 # 1. Define composable region features with +
@@ -159,7 +159,7 @@ in RStudio after adding a step immediately puts the entire workflow's step and
     \itemize{
       \item \code{\link{fia_list_tools}()} -- compact \code{data.table} in the R console (defaults to \code{type = "workflow"}; filter by \code{header}, \code{accepts}, \code{returns}, or \code{all = TRUE}).
       \item \code{\link{fia_view_tools}()} -- non-blocking HTML5 interactive browser in RStudio's \strong{Viewer pane} with live search, category/header/currency filters, drill-down wiring cards, expandable \code{opts<json>} default tables, clickable \code{-> Next tools} chaining buttons, and 1-click Copy buttons. Pass \code{fia_view_tools(wf = wf)} to see clickable compatible outputs from \code{wf} next to every parameter of every tool!
-      \item \code{\link{fia_tool_info}(fia_snap_blob_from_seed)} -- console wiring card for a single tool.
+      \item \code{\link{fia_get_params}(fia_snap_blob_from_seed)} -- console wiring card & parameter docs for a single tool.
       \item \code{\link{fia_tutorial}()} -- opens the bundled 12-page illustrated PDF tutorial (with clickable Table of Contents and screenshots) in your system default PDF viewer.
     }
   \item \strong{Referencing Previous Step Outputs via \code{wf$<Tab>}:}
@@ -174,7 +174,7 @@ in RStudio after adding a step immediately puts the entire workflow's step and
       \item \strong{By currency right on \code{wf}:} Type \code{wf$.<Tab>} to reveal active currency buckets (\code{.img}, \code{.mask}, \code{.labels}, \code{.roi}, \code{.vec}, \code{.dt}, \code{.mat}, \code{.pt}, \code{.json}, \code{.num}). For example, \code{wf$.vec$<Tab>} lists ONLY steps containing a \code{vec<num>}, and \code{wf$.vec$prof$<Tab>} lists ONLY \code{signal}, \code{x}, \code{y} (hiding \code{band_samples<int>}).
       \item \strong{By exact tool & parameter right on \code{wf}:} Type \code{wf$.for$fia_signal_baseline_als$x$<Tab>} (then \code{$prof$<Tab>}) to autocomplete ONLY pre-existing outputs in \code{wf} whose currency matches parameter \code{x}.
       \item \strong{Auto-stripped at runtime:} \code{wf$.vec$prof$signal}, \code{wf$.img$blur}, and \code{wf$.for$fia_signal_baseline_als$x$prof$signal} are all cleanly stripped to \code{prof$signal} / \code{blur} inside \code{fia_step()} and \code{fia_run_dt()}.
-      \item \strong{Console wiring card:} Call \code{\link{fia_get_params}(wf, fia_signal_baseline_als)} to print every parameter alongside compatible \code{wf} outputs and a copyable \code{fia_step(...)} line. Bind to a variable (\code{p <- fia_get_params(wf, fia_signal_baseline_als)}) to also Tab-complete \code{p$<Tab>} and \code{p$x$<Tab>} in RStudio (note: R/RStudio intentionally does not execute arbitrary \code{fn()$} calls on Tab, so bind \code{p} or use \code{wf$.for$} directly).
+      \item \strong{Console wiring card:} Call \code{\link{fia_get_params}(fia_signal_baseline_als, wf)} to print every parameter alongside its C++ doc, current \code{wf} values, compatible \code{wf} outputs, and a copyable \code{fia_step(...)} line. Bind to a variable (\code{p <- fia_get_params(fia_signal_baseline_als, wf)}) to also Tab-complete \code{p$<Tab>} and \code{p$x$<Tab>} in RStudio (note: R/RStudio intentionally does not execute arbitrary \code{fn()$} calls on Tab, so bind \code{p} or use \code{wf$.for$} directly).
     }
   \item \strong{Discovering Compatible Downstream Tools (\code{fia_get_next()} & \code{wf$.next$}):}
     \itemize{

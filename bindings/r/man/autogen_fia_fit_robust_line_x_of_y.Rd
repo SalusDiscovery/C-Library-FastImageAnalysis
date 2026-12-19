@@ -11,7 +11,7 @@ fia_fit_robust_line_x_of_y(pts, mad_thresh = 2.5)
 }
 \arguments{
   \item{pts}{Point table/matrix with columns (x, y).}
-  \item{mad_thresh}{Numeric scalar. Default: 2.5. Range: \code{> 0; slider ..10}.}
+  \item{mad_thresh}{Outlier rejection cutoff in MAD units from the initial OLS line (Numeric scalar. Default: 2.5.) Range: \code{> 0; slider ..10}.}
 }
 \value{
 Named \code{list} (class \code{fia_line_fit_result}) with fields: \code{valid, slope, intercept, tilt_deg, inliers}.

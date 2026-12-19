@@ -557,10 +557,9 @@ test_that("fia_view_tools(), fia_get_params(), fia_get_next() & live wf$. autoco
     fia_step("als",    fia_signal_baseline_als(prof$signal, lambda = 1e3, p = 0.01)) +
     fia_step("corr",   fia_snap_corridor_edges(g, guess_p0 = c(10, 10), guess_p1 = c(50, 10)))
 
-  # 1. Clean wf$<Tab> vs dot-filtered wf$.<Tab> (both "." and R's regex "^\\.")
+  # 1. wf$<Tab> includes both steps and .for/.next/currency buckets so RStudio client-side filtering works
   dn_plain <- utils::.DollarNames(wf, "")
-  expect_true(all(c("input", "g", "blur", "mask", "labels", "prof", "als", "corr") %in% dn_plain))
-  expect_false(any(startsWith(dn_plain, ".")))
+  expect_true(all(c("input", "g", "blur", "mask", "labels", "prof", "als", "corr", ".for", ".next") %in% dn_plain))
 
   dn_dot_lit <- utils::.DollarNames(wf, ".")
   dn_dot_rx  <- utils::.DollarNames(wf, "^\\.")
@@ -568,7 +567,7 @@ test_that("fia_view_tools(), fia_get_params(), fia_get_next() & live wf$. autoco
   expect_true(all(c(".for", ".next", ".img", ".mask", ".labels", ".vec") %in% dn_dot_rx))
 
   # 2. wf$input$ and multi-level nested wf$corr$left$
-  expect_equal(utils::.DollarNames(wf$input, ""), c("r", "g", "b", "m"))
+  expect_equal(utils::.DollarNames(wf$input, ""), c("r", "g", "b", "m", ".next"))
   dn_left <- utils::.DollarNames(wf$corr$left, "")
   expect_true(all(c("valid", "offset", "angle_deg", "p0_img", "p1_img", "edge_strength") %in% dn_left))
 
@@ -587,21 +586,30 @@ test_that("fia_view_tools(), fia_get_params(), fia_get_next() & live wf$. autoco
   dn_for_x <- utils::.DollarNames(wf$.for$fia_signal_baseline_als$x$prof, "")
   expect_setequal(dn_for_x, c("x", "y", "signal"))
 
-  # 5. fia_get_params() console card + $ completion + config exclusion
-  p_als <- fia_get_params(wf, fia_signal_baseline_als)
+  # 5. Unified fia_get_params(tool, wf = NULL): standalone card + wf-aware parameterization + $ completion
+  expect_false(exists("fia_tool_info", where = asNamespace("rfia"), inherits = FALSE))
+  p_generic <- fia_get_params(fia_filter_tie_phase)
+  expect_s3_class(p_generic, "fia_param_suggestions")
+  pg_txt <- paste(capture.output(print(p_generic)), collapse = "\n")
+  expect_true(grepl("var_sigma", pg_txt, fixed = TRUE))
+  expect_true(grepl("Optional json keys", pg_txt, fixed = TRUE))
+  expect_true(grepl("# ", pg_txt, fixed = TRUE))
+
+  p_als <- fia_get_params(fia_signal_baseline_als, wf)
   expect_s3_class(p_als, "fia_param_suggestions")
   expect_true("x" %in% utils::.DollarNames(p_als, ""))
   expect_setequal(utils::.DollarNames(p_als$x$prof, ""), c("x", "y", "signal"))
   p_txt <- paste(capture.output(print(p_als)), collapse = "\n")
   expect_true(grepl("prof\\$signal", p_txt))
+  expect_true(grepl("wf als: 1000", p_txt, fixed = TRUE))
   expect_true(grepl("fia_step\\(", p_txt))
 
-  p_meas <- fia_get_params(wf, fia_measure_regions)
+  p_meas <- fia_get_params(fia_measure_regions, wf)
   expect_true("labels" %in% utils::.DollarNames(p_meas$labels, ""))
   expect_true(all(c("blur", "g", "input") %in% utils::.DollarNames(p_meas$img, "")))
 
   # opts<json> config params must NOT match unrelated json results like prof/als
-  p_snap <- fia_get_params(wf, fia_snap_blob_from_seed)
+  p_snap <- fia_get_params(fia_snap_blob_from_seed, wf)
   expect_equal(length(utils::.DollarNames(p_snap$opts, "")), 0L)
 
   # 6. Polymorphic fia_get_next()
@@ -678,8 +686,11 @@ test_that("fia_inspect(wf, img) live parameter extraction, AST mutation, and htt
     fia_step("keep_id", tbl[area >= 150 & circularity >= 0.65]$label_id) +
     fia_step("good",    fia_mask_filter(labels, keep_id, relabel = TRUE))
 
-  # 1. AST extraction finds ONLY user-supplied atomic literals (skips g, blur, thresh, feats)
-  tps <- rfia:::.fia_build_workflow_tunables(wf)
+  # 1. AST extraction separates user-supplied atomic literals from unsupplied catalog defaults
+  tps_all <- rfia:::.fia_build_workflow_tunables(wf)
+  tps <- Filter(function(x) !isTRUE(x$is_default), tps_all)
+  tps_def <- Filter(function(x) isTRUE(x$is_default), tps_all)
+  expect_gt(length(tps_def), 0L)
   by_step <- split(tps, vapply(tps, function(x) x$step_id, character(1)))
   expect_null(by_step[["g"]])
   expect_null(by_step[["raw_msk"]])
@@ -1777,6 +1788,7 @@ test_that("Ported JEX algorithms: fia_math_adjust(), fia_feat_quantile_mean(), W
                                        mask = wmf_sub$mask, nominal = 100, darkfield = 0)
   expect_s3_class(wmf_mask$image, "fia_image")
   expect_false("opts" %in% names(formals(fia_filter_weighted_mean)))
+  expect_error(fia_opts(fia_filter_weighted_mean), "direct function arguments")
 
   rb_par <- fia_filter_rolling_ball(g_cells, radius = 25, paraboloid = TRUE)
   rb_bg  <- fia_filter_rolling_ball(g_cells, radius = 25, paraboloid = TRUE, create_background = TRUE)
@@ -1817,10 +1829,12 @@ test_that("Ported JEX algorithms: fia_math_adjust(), fia_feat_quantile_mean(), W
   expect_equal(pm_s[33, 33] - pm_s[3, 3], A_rad, tolerance = 0.08)
   expect_equal(pm_f[33, 33] - pm_f[3, 3], A_rad, tolerance = 0.08)
 
-  # Default bg_method ("combo_weighted"), dz_um = 3.0, var_sigma = 1.0, filter_sd_zeros = FALSE
+  # Default bg_method ("combo_weighted"), dz_um = 3.0, var_sigma = 1.0, filter_sd_zeros = TRUE
   expect_equal(formals(fia_filter_tie_phase)$dz_um, 3.0)
   expect_equal(formals(fia_filter_tie_phase)$var_sigma, 1.0)
-  expect_false(isTRUE(formals(fia_filter_tie_phase)$filter_sd_zeros))
+  expect_true(isTRUE(formals(fia_filter_tie_phase)$filter_sd_zeros))
+  expect_true(isTRUE(formals(fia_filter_weighted_mean)$filter_sd_zeros))
+  expect_true(isTRUE(formals(fia_filter_variance_weights)$filter_sd_zeros))
   tie_bg <- fia_filter_tie_phase(im_lo, im_hi)
   expect_s3_class(tie_bg$phase, "fia_image")
   expect_s3_class(tie_bg$background, "fia_image")
@@ -1837,6 +1851,29 @@ test_that("Ported JEX algorithms: fia_math_adjust(), fia_feat_quantile_mean(), W
   tie_pos <- fia_filter_tie_phase(im_lo, im_hi, bg_method = "var_weighted", var_sigma = 4.0, filter_sd_zeros = TRUE)
   expect_gte(sum(fia_image_to_matrix(tie_pos$var_mask)), sum(fia_image_to_matrix(tie_neg$var_mask)))
   fia_release(tie_neg, tie_pos)
+
+  # T/F logical shorthand recognition & unsupplied catalog defaults extraction + AST injection
+  wf_tf <- fia_workflow("tie_tf") +
+    fia_step("tie", fia_filter_tie_phase(im_lo, im_hi, filter_sd_zeros = F))
+  tps_tf <- rfia:::.extract_tunable_params(unclass(wf_tf)$steps[[1]]$expr, step_id = "tie", include_defaults = TRUE)
+  fz_tp <- Filter(function(x) identical(x$name, "filter_sd_zeros"), tps_tf)[[1]]
+  vs_tp <- Filter(function(x) identical(x$name, "var_sigma"), tps_tf)[[1]]
+  expect_equal(fz_tp$kind, "lgl")
+  expect_false(isTRUE(fz_tp$value))
+  expect_false(isTRUE(fz_tp$is_default))
+  expect_equal(vs_tp$kind, "num")
+  expect_equal(vs_tp$value, 1.0)
+  expect_true(isTRUE(vs_tp$is_default))
+  expect_true(nzchar(vs_tp$doc))
+  expect_true(nzchar(fz_tp$doc))
+  wf_tf2 <- rfia:::.apply_workflow_param_updates(wf_tf, list(
+    list(step_id = "tie", param_id = vs_tp$id, is_default = TRUE, call_path = vs_tp$call_path,
+         arg_name = "var_sigma", kind = "num", value = 2.5),
+    list(step_id = "tie", param_id = fz_tp$id, path = fz_tp$path, kind = "lgl", value = TRUE)
+  ))
+  code_tf2 <- rfia:::.format_workflow_code(wf_tf2)
+  expect_true(grepl("var_sigma = 2.5", code_tf2, fixed = TRUE))
+  expect_true(grepl("filter_sd_zeros = TRUE", code_tf2, fixed = TRUE))
 
   # Auto-generated C++ Rcpp boundary checks (#1) on direct R calls & opts
   expect_error(fia_filter_tie_phase(im_lo, im_hi, dz_um = 0), "dz_um")

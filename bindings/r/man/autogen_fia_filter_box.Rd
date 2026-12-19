@@ -11,8 +11,8 @@ fia_filter_box(img, kernel_w, kernel_h)
 }
 \arguments{
   \item{img}{A 1-channel \code{fia_image} (e.g., \code{img$g}).}
-  \item{kernel_w}{Integer scalar. Range: \code{>= 1; slider ..101}.}
-  \item{kernel_h}{Integer scalar. Range: \code{>= 1; slider ..101}.}
+  \item{kernel_w}{Box filter width in pixels (rounded up to odd) (Integer scalar.) Range: \code{>= 1; slider ..101}.}
+  \item{kernel_h}{Box filter height in pixels (rounded up to odd) (Integer scalar.) Range: \code{>= 1; slider ..101}.}
 }
 \value{
 A 1-channel \code{fia_image} (float32 stored on the C++ heap).

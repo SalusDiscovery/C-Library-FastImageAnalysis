@@ -12,9 +12,9 @@ fia_warp_image_homography(src, dst_to_src, out_w, out_h, fill_value = 0.0)
 \arguments{
   \item{src}{A 1-channel \code{fia_image} (e.g., \code{img$g}).}
   \item{dst_to_src}{A \code{fia_homography} 3x3 projective transform handle.}
-  \item{out_w}{Integer scalar. Range: \code{>= 1; slider ..4096}.}
-  \item{out_h}{Integer scalar. Range: \code{>= 1; slider ..4096}.}
-  \item{fill_value}{Numeric scalar. Default: 0.0.}
+  \item{out_w}{Output warped image width in pixels (Integer scalar.) Range: \code{>= 1; slider ..4096}.}
+  \item{out_h}{Output warped image height in pixels (Integer scalar.) Range: \code{>= 1; slider ..4096}.}
+  \item{fill_value}{Constant fill intensity for warped pixels landing outside source bounds (Numeric scalar. Default: 0.0.)}
 }
 \value{
 A 1-channel \code{fia_image} (float32 stored on the C++ heap).

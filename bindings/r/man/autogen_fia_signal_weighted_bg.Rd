@@ -23,9 +23,9 @@ All spatial coordinates use (0, 0) at the upper-left corner with +x right and +y
 \itemize{
   \item \code{use_median_center}: default=FALSE; false = mean/weighted mean, true = median/weighted median
   \item \code{use_mad_scale}: default=TRUE; true = MAD, false = sample SD
-  \item \code{weight_mode}: one of: "d_norm", "inverse_rank"; default="d_norm"
-  \item \code{bg_type}: one of: "lower", "middle", "upper"; default="lower"
-  \item \code{sd_adj}: default=1.0; Scale adjustment multiplier; range: > 0; slider ..10
+  \item \code{weight_mode}: one of: "d_norm", "inverse_rank"; default="d_norm"; Weighting kernel: d_norm (Gaussian) or inverse_rank
+  \item \code{bg_type}: one of: "lower", "middle", "upper"; default="lower"; Target baseline region: lower, middle, or upper tail
+  \item \code{sd_adj}: default=1.0; Scale adjustment multiplier for outlier downweighting; range: > 0; slider ..10
 }
 }
 }

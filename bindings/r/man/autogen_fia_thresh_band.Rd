@@ -11,9 +11,9 @@ fia_thresh_band(img, lo, hi, invert = FALSE)
 }
 \arguments{
   \item{img}{A 1-channel \code{fia_image} (e.g., \code{img$g}).}
-  \item{lo}{Numeric scalar.}
-  \item{hi}{Numeric scalar.}
-  \item{invert}{Logical scalar. Default: FALSE.}
+  \item{lo}{Lower intensity bound of the pass-band (inclusive) (Numeric scalar.)}
+  \item{hi}{Upper intensity bound of the pass-band (inclusive) (Numeric scalar.)}
+  \item{invert}{TRUE selects pixels outside [lo, hi]; FALSE selects pixels inside [lo, hi] (Logical scalar. Default: FALSE.)}
 }
 \value{
 A binary \code{fia_mask} (0/1 uint8 stored on the C++ heap).

@@ -430,6 +430,23 @@
   .pdot.tuned { background: #38bdf8; }
   .param-rev { background: transparent; border: none; color: #94a3b8; cursor: pointer; font-size: 12px; padding: 0 3px; }
   .param-rev:hover { color: #fff; }
+  .param-item.is-default { opacity: 0.88; border-style: dashed; }
+  .param-def-toggle { background: #0f172a; color: #94a3b8; border: 1px dashed #334155; border-radius: 5px;
+                      padding: 4px 7px; font-size: 11px; cursor: pointer; text-align: left; width: 100%; }
+  .param-def-toggle:hover { color: #e2e8f0; border-color: #475569; background: #1e293b; }
+  .param-def-box { display: flex; flex-direction: column; gap: 6px; padding-left: 4px; border-left: 2px solid #334155; }
+  .param-lbl.has-tip { cursor: help; border-bottom: 1px dotted #475569; }
+  .param-tip-q { display: inline-flex; align-items: center; justify-content: center; width: 13px; height: 13px;
+                 border-radius: 50%; background: #1e293b; border: 1px solid #475569; color: #94a3b8;
+                 font-size: 9px; font-weight: 700; margin-left: 4px; cursor: help; flex-shrink: 0; }
+  .param-tip-q:hover { color: #e2e8f0; border-color: #38bdf8; }
+  .fia-tip-pop { position: fixed; z-index: 9999; max-width: 280px; background: #0f172a; color: #e2e8f0;
+                 border: 1px solid #38bdf8; border-radius: 6px; padding: 7px 9px; font-size: 11.5px;
+                 line-height: 1.4; box-shadow: 0 8px 24px rgba(0,0,0,0.55); pointer-events: none;
+                 opacity: 0; transition: opacity 0.12s; }
+  .fia-tip-pop.show { opacity: 1; }
+  .fia-tip-pop .tip-hdr { font-weight: 700; color: #7dd3fc; margin-bottom: 2px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+  .fia-tip-pop .tip-rng { color: #94a3b8; font-size: 10.5px; margin-top: 3px; }
   input[type="text"] { background: #1e293b; color: #e2e8f0; border: 1px solid #475569; border-radius: 4px; padding: 3px 6px; font-size: 12px; width: 100%; }
   .toast-msg { position: fixed; bottom: 14px; right: 14px; background: #10b981; color: #052e16; font-weight: 700;
                padding: 6px 12px; border-radius: 6px; font-size: 12px; opacity: 0; pointer-events: none; transition: opacity 0.18s; z-index: 99; }
@@ -516,17 +533,21 @@
   <div id="pane-vectors" class="pane"></div>
 
   <div id="paramSide" class="param-side">
-    <div class="row-ctrl">
+    <div class="row-ctrl" style="flex-wrap:wrap;">
       <span class="sec-title">Parameters</span>
-      <div class="seg" id="paramScopeSeg">
-        <button data-scope="step">This Step</button>
-        <button data-scope="all" class="active">All Steps</button>
+      <div style="display:flex; align-items:center; gap:5px;">
+        <button id="btnShowAllDefaults" class="ov-icon-btn" style="display:none;" title="Expand or collapse all unsupplied default parameters">+ Defaults</button>
+        <div class="seg" id="paramScopeSeg">
+          <button data-scope="step">This Step</button>
+          <button data-scope="all" class="active">All Steps</button>
+        </div>
       </div>
     </div>
     <div id="paramList" style="display:flex; flex-direction:column; gap:8px;"></div>
   </div>
 </div>
 <div id="toastMsg" class="toast-msg">Copied!</div>
+<div id="fiaParamTip" class="fia-tip-pop"></div>
 
 <script>
 const DATA = ', data_json, ';
@@ -1304,6 +1325,8 @@ const LIVE = DATA.live || { enabled: false, tunables: [] };
 const liveState = {
   scope: "all",
   showPanel: !!(LIVE.enabled && LIVE.tunables && LIVE.tunables.length > 0),
+  showAllDefaults: false,
+  expandedDefSteps: {},
   running: false,
   workflowCode: LIVE.workflow_code || "",
   committed: {},
@@ -1338,7 +1361,16 @@ function getPendingUpdates() {
   const out = [];
   for (const tp of LIVE.tunables) {
     if (isParamPending(tp)) {
-      out.push({ step_id: tp.step_id, param_id: tp.id, path: tp.path, kind: tp.kind, value: liveState.draft[paramKey(tp)] });
+      out.push({
+        step_id: tp.step_id,
+        param_id: tp.id,
+        path: tp.path || [],
+        is_default: !!tp.is_default,
+        call_path: tp.call_path || [],
+        arg_name: tp.arg_name || "",
+        kind: tp.kind,
+        value: liveState.draft[paramKey(tp)]
+      });
     }
   }
   return out;
@@ -1354,6 +1386,39 @@ function showToast(msg) {
   t.textContent = msg || "Copied!";
   t.classList.add("show");
   setTimeout(() => t.classList.remove("show"), 1400);
+}
+
+function showParamTip(anchorEl, tp) {
+  const pop = document.getElementById("fiaParamTip");
+  if (!pop || !tp || !tp.doc) return;
+  pop.innerHTML = "";
+  const hdr = document.createElement("div");
+  hdr.className = "tip-hdr";
+  hdr.textContent = (tp.fn_name ? (tp.fn_name + " :: ") : "") + tp.name;
+  const body = document.createElement("div");
+  body.textContent = tp.doc;
+  pop.appendChild(hdr);
+  pop.appendChild(body);
+  if (tp.range_hint) {
+    const rng = document.createElement("div");
+    rng.className = "tip-rng";
+    rng.textContent = "Constraint: " + tp.range_hint;
+    pop.appendChild(rng);
+  }
+  pop.classList.add("show");
+  const r = anchorEl.getBoundingClientRect();
+  const pw = pop.offsetWidth || 260;
+  const ph = pop.offsetHeight || 60;
+  let left = r.left - pw - 10;
+  if (left < 8) left = Math.min(window.innerWidth - pw - 8, Math.max(8, r.left));
+  let top = r.top - 4;
+  if (top + ph > window.innerHeight - 8) top = Math.max(8, window.innerHeight - ph - 8);
+  pop.style.left = Math.round(left) + "px";
+  pop.style.top = Math.round(top) + "px";
+}
+function hideParamTip() {
+  const pop = document.getElementById("fiaParamTip");
+  if (pop) pop.classList.remove("show");
 }
 
 function copyTextClip(txt, msg) {
@@ -1473,6 +1538,166 @@ function renderParamPanel() {
     groups.get(tp.step_id).push(tp);
   }
 
+  const hasAnyDefaults = LIVE.tunables.some(tp => !!tp.is_default);
+  const btnDef = document.getElementById("btnShowAllDefaults");
+  if (btnDef) {
+    btnDef.style.display = hasAnyDefaults ? "inline-block" : "none";
+    btnDef.classList.toggle("active", liveState.showAllDefaults);
+    btnDef.textContent = liveState.showAllDefaults ? "- Defaults" : "+ Defaults";
+  }
+
+  const buildParamCard = (tp) => {
+    const k = paramKey(tp);
+    const val = liveState.draft[k];
+    const pend = isParamPending(tp);
+    const tuned = isParamTuned(tp);
+    const initChk = validateParamValue(tp, val);
+    const defCls = (tp.is_default && !pend && !tuned) ? " is-default" : "";
+
+    const card = document.createElement("div");
+    card.className = "param-item" + defCls + (!initChk.valid ? " invalid" : (pend ? " pending" : (tuned ? " tuned" : "")));
+
+    const head = document.createElement("div");
+    head.className = "param-head";
+    const lbl = document.createElement("span");
+    lbl.className = "param-lbl" + (tp.doc ? " has-tip" : "");
+    if (pend) { const d = document.createElement("span"); d.className = "pdot"; lbl.appendChild(d); }
+    else if (tuned) { const d = document.createElement("span"); d.className = "pdot tuned"; lbl.appendChild(d); }
+    lbl.appendChild(document.createTextNode(tp.name));
+    if (tp.doc) {
+      lbl.title = tp.doc;
+      const q = document.createElement("span");
+      q.className = "param-tip-q";
+      q.textContent = "?";
+      lbl.appendChild(q);
+      lbl.onmouseenter = () => showParamTip(lbl, tp);
+      lbl.onmouseleave = hideParamTip;
+    }
+    head.appendChild(lbl);
+    if (tp.range_hint) {
+      const hEl = document.createElement("span");
+      hEl.className = "param-hint";
+      hEl.textContent = tp.range_hint;
+      head.appendChild(hEl);
+    }
+
+    if (pend || tuned) {
+      const rev = document.createElement("button");
+      rev.className = "param-rev";
+      rev.title = "Revert to original (" + String(liveState.orig[k]) + ")";
+      rev.textContent = "\\u21BA";
+      rev.onclick = () => {
+        liveState.draft[k] = liveState.orig[k];
+        updateLiveButtons();
+        renderStepBar();
+        renderParamPanel();
+      };
+      head.appendChild(rev);
+    }
+    card.appendChild(head);
+
+    const errEl = document.createElement("div");
+    errEl.className = "param-err";
+    errEl.style.display = initChk.valid ? "none" : "block";
+    errEl.textContent = initChk.valid ? "" : initChk.msg;
+
+    const onDraftChange = (newVal, rerenderCard = false) => {
+      liveState.draft[k] = newVal;
+      const chk = validateParamValue(tp, newVal);
+      const isP = isParamPending(tp);
+      const isT = isParamTuned(tp);
+      errEl.style.display = chk.valid ? "none" : "block";
+      errEl.textContent = chk.valid ? "" : chk.msg;
+      const dCls = (tp.is_default && !isP && !isT) ? " is-default" : "";
+      card.className = "param-item" + dCls + (!chk.valid ? " invalid" : (isP ? " pending" : (isT ? " tuned" : "")));
+      updateLiveButtons();
+      renderStepBar();
+      if (rerenderCard) renderParamPanel();
+    };
+
+    if (tp.kind === "lgl") {
+      const row = document.createElement("label");
+      row.style.display = "flex"; row.style.alignItems = "center"; row.style.gap = "7px"; row.style.cursor = "pointer";
+      const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = Boolean(val);
+      const txt = document.createElement("span"); txt.textContent = cb.checked ? "TRUE" : "FALSE";
+      cb.onchange = () => { txt.textContent = cb.checked ? "TRUE" : "FALSE"; onDraftChange(cb.checked, true); };
+      row.appendChild(cb); row.appendChild(txt);
+      card.appendChild(row);
+    } else if (tp.kind === "enum" && tp.choices && tp.choices.length > 0) {
+      const sel = document.createElement("select");
+      sel.style.width = "100%";
+      for (const ch of tp.choices) {
+        const opt = document.createElement("option");
+        opt.value = ch; opt.textContent = ch;
+        if (String(ch) === String(val)) opt.selected = true;
+        sel.appendChild(opt);
+      }
+      sel.onchange = () => onDraftChange(sel.value, true);
+      card.appendChild(sel);
+    } else if (tp.kind === "num" || tp.kind === "int") {
+      const numIn = document.createElement("input");
+      numIn.type = "number";
+      numIn.step = tp.kind === "int" ? "1" : "any";
+      if (tp.strict_min && tp.bound_min !== null && tp.bound_min !== undefined) numIn.min = Number(tp.bound_min);
+      if (tp.strict_max && tp.bound_max !== null && tp.bound_max !== undefined) numIn.max = Number(tp.bound_max);
+      numIn.value = Number(val);
+      numIn.style.width = "100%";
+
+      let sMin = Number(tp.min), sMax = Number(tp.max), sStep = Number(tp.step || (tp.kind === "int" ? 1 : 0.1));
+      if (!tp.strict_min && Number(val) < sMin) sMin = Number(val);
+      if (!tp.strict_max && Number(val) > sMax) sMax = Number(val);
+
+      const rng = document.createElement("input");
+      rng.type = "range";
+      rng.min = sMin; rng.max = sMax; rng.step = sStep;
+      rng.value = Math.min(Math.max(Number(val), sMin), sMax);
+      rng.style.width = "100%";
+
+      rng.oninput = () => {
+        const v = tp.kind === "int" ? Math.round(parseFloat(rng.value)) : parseFloat(rng.value);
+        numIn.value = v;
+        onDraftChange(v, false);
+      };
+      numIn.oninput = () => {
+        const raw = numIn.value.trim();
+        const v = tp.kind === "int" ? parseInt(raw, 10) : parseFloat(raw);
+        if (!raw.length || !Number.isFinite(v)) {
+          onDraftChange(NaN, false);
+          return;
+        }
+        const chk = validateParamValue(tp, v);
+        if (chk.valid) {
+          if (!tp.strict_min && v < parseFloat(rng.min)) rng.min = v;
+          if (!tp.strict_max && v > parseFloat(rng.max)) rng.max = v;
+          rng.value = Math.min(Math.max(v, parseFloat(rng.min)), parseFloat(rng.max));
+        }
+        onDraftChange(v, false);
+      };
+      numIn.onkeydown = (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          if (getInvalidParams().length === 0 && getPendingUpdates().length > 0) runPendingUpdates();
+        }
+      };
+      card.appendChild(numIn);
+      card.appendChild(rng);
+      card.appendChild(errEl);
+    } else {
+      const txtIn = document.createElement("input");
+      txtIn.type = "text";
+      txtIn.value = String(val ?? "");
+      txtIn.oninput = () => onDraftChange(txtIn.value, false);
+      txtIn.onkeydown = (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          if (getPendingUpdates().length > 0) runPendingUpdates();
+        }
+      };
+      card.appendChild(txtIn);
+    }
+    return card;
+  };
+
   for (const [sid, tps] of groups.entries()) {
     const grp = document.createElement("div");
     grp.className = "param-grp";
@@ -1490,143 +1715,37 @@ function renderParamPanel() {
       grp.appendChild(hdr);
     }
 
+    const activeTps = [];
+    const defaultTps = [];
     for (const tp of tps) {
-      const k = paramKey(tp);
-      const val = liveState.draft[k];
-      const pend = isParamPending(tp);
-      const tuned = isParamTuned(tp);
-      const initChk = validateParamValue(tp, val);
+      if (!tp.is_default || isParamPending(tp) || isParamTuned(tp)) activeTps.push(tp);
+      else defaultTps.push(tp);
+    }
 
-      const card = document.createElement("div");
-      card.className = "param-item" + (!initChk.valid ? " invalid" : (pend ? " pending" : (tuned ? " tuned" : "")));
+    for (const tp of activeTps) grp.appendChild(buildParamCard(tp));
 
-      const head = document.createElement("div");
-      head.className = "param-head";
-      const lbl = document.createElement("span");
-      lbl.className = "param-lbl";
-      if (pend) { const d = document.createElement("span"); d.className = "pdot"; lbl.appendChild(d); }
-      else if (tuned) { const d = document.createElement("span"); d.className = "pdot tuned"; lbl.appendChild(d); }
-      lbl.appendChild(document.createTextNode(tp.name));
-      head.appendChild(lbl);
-      if (tp.range_hint) {
-        const hEl = document.createElement("span");
-        hEl.className = "param-hint";
-        hEl.textContent = tp.range_hint;
-        head.appendChild(hEl);
-      }
-
-      if (pend || tuned) {
-        const rev = document.createElement("button");
-        rev.className = "param-rev";
-        rev.title = "Revert to original (" + String(liveState.orig[k]) + ")";
-        rev.textContent = "\\u21BA";
-        rev.onclick = () => {
-          liveState.draft[k] = liveState.orig[k];
-          updateLiveButtons();
-          renderStepBar();
-          renderParamPanel();
-        };
-        head.appendChild(rev);
-      }
-      card.appendChild(head);
-
-      const errEl = document.createElement("div");
-      errEl.className = "param-err";
-      errEl.style.display = initChk.valid ? "none" : "block";
-      errEl.textContent = initChk.valid ? "" : initChk.msg;
-
-      const onDraftChange = (newVal, rerenderCard = false) => {
-        liveState.draft[k] = newVal;
-        const chk = validateParamValue(tp, newVal);
-        errEl.style.display = chk.valid ? "none" : "block";
-        errEl.textContent = chk.valid ? "" : chk.msg;
-        card.className = "param-item" + (!chk.valid ? " invalid" : (isParamPending(tp) ? " pending" : (isParamTuned(tp) ? " tuned" : "")));
-        updateLiveButtons();
-        renderStepBar();
-        if (rerenderCard) renderParamPanel();
-      };
-
-      if (tp.kind === "lgl") {
-        const row = document.createElement("label");
-        row.style.display = "flex"; row.style.alignItems = "center"; row.style.gap = "7px"; row.style.cursor = "pointer";
-        const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = Boolean(val);
-        const txt = document.createElement("span"); txt.textContent = cb.checked ? "TRUE" : "FALSE";
-        cb.onchange = () => { txt.textContent = cb.checked ? "TRUE" : "FALSE"; onDraftChange(cb.checked, true); };
-        row.appendChild(cb); row.appendChild(txt);
-        card.appendChild(row);
-      } else if (tp.kind === "enum" && tp.choices && tp.choices.length > 0) {
-        const sel = document.createElement("select");
-        sel.style.width = "100%";
-        for (const ch of tp.choices) {
-          const opt = document.createElement("option");
-          opt.value = ch; opt.textContent = ch;
-          if (String(ch) === String(val)) opt.selected = true;
-          sel.appendChild(opt);
+    if (defaultTps.length > 0) {
+      const isOpen = liveState.showAllDefaults || !!liveState.expandedDefSteps[sid] ||
+                     (liveState.scope === "step" && activeTps.length === 0);
+      const tog = document.createElement("button");
+      tog.className = "param-def-toggle";
+      tog.textContent = (isOpen ? "\\u25BE Hide defaults (" : "\\u25B8 More defaults (") + defaultTps.length + ")";
+      tog.onclick = () => {
+        if (liveState.showAllDefaults) {
+          liveState.showAllDefaults = false;
+          liveState.expandedDefSteps[sid] = false;
+        } else {
+          liveState.expandedDefSteps[sid] = !isOpen;
         }
-        sel.onchange = () => onDraftChange(sel.value, true);
-        card.appendChild(sel);
-      } else if (tp.kind === "num" || tp.kind === "int") {
-        const numIn = document.createElement("input");
-        numIn.type = "number";
-        numIn.step = tp.kind === "int" ? "1" : "any";
-        if (tp.strict_min && tp.bound_min !== null && tp.bound_min !== undefined) numIn.min = Number(tp.bound_min);
-        if (tp.strict_max && tp.bound_max !== null && tp.bound_max !== undefined) numIn.max = Number(tp.bound_max);
-        numIn.value = Number(val);
-        numIn.style.width = "100%";
-
-        let sMin = Number(tp.min), sMax = Number(tp.max), sStep = Number(tp.step || (tp.kind === "int" ? 1 : 0.1));
-        if (!tp.strict_min && Number(val) < sMin) sMin = Number(val);
-        if (!tp.strict_max && Number(val) > sMax) sMax = Number(val);
-
-        const rng = document.createElement("input");
-        rng.type = "range";
-        rng.min = sMin; rng.max = sMax; rng.step = sStep;
-        rng.value = Math.min(Math.max(Number(val), sMin), sMax);
-        rng.style.width = "100%";
-
-        rng.oninput = () => {
-          const v = tp.kind === "int" ? Math.round(parseFloat(rng.value)) : parseFloat(rng.value);
-          numIn.value = v;
-          onDraftChange(v, false);
-        };
-        numIn.oninput = () => {
-          const raw = numIn.value.trim();
-          const v = tp.kind === "int" ? parseInt(raw, 10) : parseFloat(raw);
-          if (!raw.length || !Number.isFinite(v)) {
-            onDraftChange(NaN, false);
-            return;
-          }
-          const chk = validateParamValue(tp, v);
-          if (chk.valid) {
-            if (!tp.strict_min && v < parseFloat(rng.min)) rng.min = v;
-            if (!tp.strict_max && v > parseFloat(rng.max)) rng.max = v;
-            rng.value = Math.min(Math.max(v, parseFloat(rng.min)), parseFloat(rng.max));
-          }
-          onDraftChange(v, false);
-        };
-        numIn.onkeydown = (e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            if (getInvalidParams().length === 0 && getPendingUpdates().length > 0) runPendingUpdates();
-          }
-        };
-        card.appendChild(numIn);
-        card.appendChild(rng);
-        card.appendChild(errEl);
-      } else {
-        const txtIn = document.createElement("input");
-        txtIn.type = "text";
-        txtIn.value = String(val ?? "");
-        txtIn.oninput = () => onDraftChange(txtIn.value, false);
-        txtIn.onkeydown = (e) => {
-          if (e.key === "Enter") {
-            e.preventDefault();
-            if (getPendingUpdates().length > 0) runPendingUpdates();
-          }
-        };
-        card.appendChild(txtIn);
+        renderParamPanel();
+      };
+      grp.appendChild(tog);
+      if (isOpen) {
+        const box = document.createElement("div");
+        box.className = "param-def-box";
+        for (const tp of defaultTps) box.appendChild(buildParamCard(tp));
+        grp.appendChild(box);
       }
-      grp.appendChild(card);
     }
     listEl.appendChild(grp);
   }
@@ -1764,6 +1883,14 @@ function initLiveTuning() {
     renderParamPanel();
     requestAnimationFrame(handleViewportChange);
   };
+  const btnDef = document.getElementById("btnShowAllDefaults");
+  if (btnDef) {
+    btnDef.onclick = () => {
+      liveState.showAllDefaults = !liveState.showAllDefaults;
+      if (!liveState.showAllDefaults) liveState.expandedDefSteps = {};
+      renderParamPanel();
+    };
+  }
   document.querySelectorAll("#paramScopeSeg button").forEach(b => {
     b.onclick = () => {
       liveState.scope = b.dataset.scope;

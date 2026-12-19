@@ -129,6 +129,7 @@ BlobSnapResult snapBlobFromSeed(const ImageF32& img,
 // Snap a closed B-spline (or circle when cfg.shape == Circular) starting from a circle ROI (center, radius).
 // - cfg.outward == false (inward cinch): cinches inward from the enclosing circle onto the outermost boundary.
 // - cfg.outward == true  (outward expand): expands outward from the interior circle onto the innermost boundary.
+// @param radius(min>0, max=1000, step=1) Initial circle ROI radius in pixels
 BlobSnapResult snapBlobFromCircle(const ImageF32& img,
                                   Point2f center,
                                   float radius,
@@ -145,6 +146,8 @@ BlobSnapResult snapBlobFromBox(const ImageF32& img,
                                const BlobSnapConfig& cfg = {});
 
 // Convenience wrapper for 3-DOF Circular snapping (outward=true expands from interior center; outward=false cinches inward from enclosing circle ROI).
+// @param radius(min=0, max=1000, step=1, strict_min=T) Initial guess circle radius in pixels (0 expands outward from center point)
+// @param outward TRUE expands outward from interior center; FALSE cinches inward from enclosing circle radius
 BlobSnapResult snapCircle(const ImageF32& img,
                           Point2f center,
                           float radius,

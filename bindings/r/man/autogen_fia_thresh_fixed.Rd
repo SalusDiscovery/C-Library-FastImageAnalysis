@@ -11,8 +11,8 @@ fia_thresh_fixed(img, thresh, invert = FALSE)
 }
 \arguments{
   \item{img}{A 1-channel \code{fia_image} (e.g., \code{img$g}).}
-  \item{thresh}{Numeric scalar.}
-  \item{invert}{Logical scalar. Default: FALSE.}
+  \item{thresh}{Intensity cutoff (pixels >= thresh become foreground unless invert = TRUE) (Numeric scalar.)}
+  \item{invert}{TRUE selects pixels <= thresh as foreground; FALSE selects pixels >= thresh (Logical scalar. Default: FALSE.)}
 }
 \value{
 A binary \code{fia_mask} (0/1 uint8 stored on the C++ heap).

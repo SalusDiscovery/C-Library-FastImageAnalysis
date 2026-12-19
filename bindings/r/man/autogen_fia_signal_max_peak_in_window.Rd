@@ -11,8 +11,8 @@ fia_signal_max_peak_in_window(y, idx_start, idx_end)
 }
 \arguments{
   \item{y}{Numeric 1D vector.}
-  \item{idx_start}{Integer scalar.}
-  \item{idx_end}{Integer scalar.}
+  \item{idx_start}{Starting sample index of search window (inclusive) (Integer scalar.)}
+  \item{idx_end}{Ending sample index of search window (inclusive) (Integer scalar.)}
 }
 \value{
 Named \code{list} (class \code{fia_subpixel_peak_1d}) with fields: \code{valid, index, sub_index, value}.

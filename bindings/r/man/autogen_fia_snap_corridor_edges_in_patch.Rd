@@ -25,9 +25,9 @@ Wraps C++17 \code{fia::tools::snapCorridorEdgesInPatch()} defined in \code{tools
 All spatial coordinates use (0, 0) at the upper-left corner with +x right and +y down.
 \subsection{Options for \code{EdgeSnapConfig}}{
 \itemize{
-  \item \code{method}: one of: "outward_points", "continuous_radon_newton", "balloon_snake"; default="continuous_radon_newton"; Core algorithm & search behavior
-  \item \code{input_mode}: one of: "raw_intensity", "pre_filtered_edge"; default="raw_intensity"
-  \item \code{polarity}: one of: "start_any", "start_light", "start_dark"; default="start_any"
+  \item \code{method}: one of: "outward_points", "continuous_radon_newton", "balloon_snake"; default="continuous_radon_newton"; Edge solver: outward_points, continuous_radon_newton, or balloon_snake
+  \item \code{input_mode}: one of: "raw_intensity", "pre_filtered_edge"; default="raw_intensity"; Input representation: raw_intensity or pre_filtered_edge
+  \item \code{polarity}: one of: "start_any", "start_light", "start_dark"; default="start_any"; Edge transition polarity: start_any, start_light (light->dark), or start_dark (dark->light)
   \item \code{nearest_edge}: default=TRUE; true = stop at FIRST outward consensus edge; false = global strongest
   \item \code{parallel}: default=FALSE; For snapCorridorEdges(): true = co-optimize shared slope m with free offsets (aL, aR)
   \item \code{max_angle_deg}: default=10.0; +/- slope search fan relative to guess segment; range: [0, 90]

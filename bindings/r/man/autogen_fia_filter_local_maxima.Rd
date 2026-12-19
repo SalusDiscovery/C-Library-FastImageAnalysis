@@ -11,9 +11,9 @@ fia_filter_local_maxima(img, min_spacing, min_value = 0.0, border_margin = 0)
 }
 \arguments{
   \item{img}{A 1-channel \code{fia_image} (e.g., \code{img$g}).}
-  \item{min_spacing}{Integer scalar. Range: \code{>= 1; slider ..100}.}
-  \item{min_value}{Numeric scalar. Default: 0.0.}
-  \item{border_margin}{Integer scalar. Default: 0. Range: \code{>= 0; slider ..100}.}
+  \item{min_spacing}{Minimum pixel separation between accepted local maxima (Integer scalar.) Range: \code{>= 1; slider ..100}.}
+  \item{min_value}{Minimum pixel intensity required for a local maximum to be kept (Numeric scalar. Default: 0.0.)}
+  \item{border_margin}{Width in pixels excluded along all four image borders (Integer scalar. Default: 0.) Range: \code{>= 0; slider ..100}.}
 }
 \value{
 A \code{data.table} with columns derived from \code{Peak2D} (\code{x, y, value}).

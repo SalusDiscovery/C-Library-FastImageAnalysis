@@ -435,6 +435,8 @@ def apply_param_spec(target: dict, spec: dict):
             target[k] = spec[k]
     if target.get("default") is None and spec.get("default") is not None:
         target["default"] = spec["default"]
+    if not target.get("doc") and spec.get("doc"):
+        target["doc"] = spec["doc"]
 
 
 def _extract_inline_param_directive(text: str):
@@ -472,10 +474,21 @@ def extract_doc_comments_from_header(raw: str):
             continue
         if s.startswith("//"):
             body = s[2:].strip()
-            # Free-function parameter directive: // @param name(min>0, max=25, ...)
+            # Free-function parameter directive with range + optional doc:
+            #   // @param name(min>0, max=25, ...) Description text
             m_fp = re.match(r"^@param\s+(\w+)\s*\(([^)]*)\)\s*(.*)$", body)
             if m_fp and cur_struct is None:
-                pending_func_params[m_fp.group(1)] = parse_param_spec(m_fp.group(2))
+                spec = parse_param_spec(m_fp.group(2))
+                pdoc = m_fp.group(3).strip()
+                if pdoc:
+                    spec["doc"] = pdoc
+                pending_func_params[m_fp.group(1)] = spec
+                continue
+            # Free-function doc-only parameter directive (bool, enum, image, etc.):
+            #   // @param name Description text
+            m_fp_doc = re.match(r"^@param\s+(\w+)\s+([^(\s].*)$", body)
+            if m_fp_doc and cur_struct is None:
+                pending_func_params[m_fp_doc.group(1)] = {"doc": m_fp_doc.group(2).strip()}
                 continue
             # Struct-field preceding directive: // @param(min>0, max=25, ...)
             m_sp = re.match(r"^@param\s*\(([^)]*)\)\s*(.*)$", body)
@@ -736,8 +749,11 @@ def write_autogen_rd_files(wrapped, funcs_by_rname, enums, structs, all_func_doc
         if f["params"]:
             rd.append("\\arguments{")
             for p in f["params"]:
+                pspec = all_func_param_specs.get((fname, p["name"]))
                 pdesc = describe_param_r(p, enums, structs)
-                rnote = format_param_range_note(all_func_param_specs.get((fname, p["name"])))
+                if pspec and pspec.get("doc"):
+                    pdesc = f"{rd_escape(pspec['doc'])} ({pdesc})"
+                rnote = format_param_range_note(pspec)
                 if rnote:
                     pdesc = f"{pdesc} Range: \\code{{{rd_escape(rnote)}}}."
                 rd.append(f"  \\item{{{p['name']}}}{{{pdesc}}}")
@@ -1819,6 +1835,12 @@ def build_custom_tools_catalog(enums: dict, structs: dict, all_field_docs: dict,
                         break
             if spec:
                 apply_param_spec(p, spec)
+            if not p.get("doc"):
+                for cs in cfg_structs:
+                    fd = all_field_docs.get((cs, p["name"]))
+                    if fd and fd[1]:
+                        p["doc"] = fd[1]
+                        break
         sig_parts = []
         for p in params_detailed:
             opt = f" = {p['default']}" if p.get("default") is not None else ("?" if not p.get("required", True) else "")
@@ -1921,7 +1943,7 @@ def build_custom_tools_catalog(enums: dict, structs: dict, all_field_docs: dict,
             [{"name": "img", "type": "fia_image", "default": None, "required": True},
              {"name": "labels", "type": "fia_labels|fia_mask|fia_roi_set", "default": None, "required": True},
              {"name": "features", "type": "fia_features", "default": "NULL", "required": False},
-             {"name": "threads", "type": "int", "default": "0", "required": False}],
+             {"name": "threads", "type": "int", "default": "0", "required": False, "doc": "Worker thread count (0 = auto; 1 = single-threaded)"}],
             "dt(label_id<int>, area<int>, perimeter<num>, centroid_x<num>, centroid_y<num>, ...)",
             [{"name": "label_id", "type": "int", "doc": "Region ID"},
              {"name": "area", "type": "int", "doc": "Pixel count"},
@@ -2358,9 +2380,9 @@ def build_custom_tools_catalog(enums: dict, structs: dict, all_field_docs: dict,
              {"name": "threshold_sigma", "type": "num", "default": "0", "required": False},
              {"name": "darkfield", "type": "num", "default": "0", "required": False},
              {"name": "mean_outer_radius", "type": "num", "default": "0", "required": False},
-             {"name": "filter_sd_zeros", "type": "lgl", "default": "FALSE", "required": False},
+             {"name": "filter_sd_zeros", "type": "lgl", "default": "TRUE", "required": False},
              {"name": "mask", "type": "fia_mask|fia_labels|fia_image(1ch)|NULL", "default": "NULL", "required": False},
-             {"name": "invert_mask", "type": "lgl", "default": "FALSE", "required": False},
+             {"name": "invert_mask", "type": "lgl", "default": "FALSE", "required": False, "doc": "TRUE treats mask > 0 as background (weight = 1); FALSE treats mask > 0 as foreground objects (weight = 1e-7)"},
              {"name": "flat_field", "type": "fia_image(1ch)|NULL", "default": "NULL", "required": False}],
             "list(image<fia_image(1ch)>, background<fia_image(1ch)>, snr<fia_image(1ch)>, mask<fia_mask>, var_weights<fia_image(1ch)>)",
             [{"name": "image", "type": "fia_image(1ch)", "doc": "Corrected image (or background)"},
@@ -2389,7 +2411,7 @@ def build_custom_tools_catalog(enums: dict, structs: dict, all_field_docs: dict,
              {"name": "rbf_percentile", "type": "num", "default": "0.5", "required": False},
              {"name": "var_radius", "type": "num", "default": "4", "required": False},
              {"name": "var_sigma", "type": "num", "default": "1", "required": False},
-             {"name": "filter_sd_zeros", "type": "lgl", "default": "FALSE", "required": False},
+             {"name": "filter_sd_zeros", "type": "lgl", "default": "TRUE", "required": False},
              {"name": "decay_radius", "type": "num", "default": "5", "required": False},
              {"name": "decay_power", "type": "num", "default": "3.5", "required": False},
              {"name": "opts", "type": "json", "default": "NULL", "required": False, "config_struct": "TieConfig"}],

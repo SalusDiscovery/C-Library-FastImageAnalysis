@@ -157,7 +157,7 @@ double estimateHistogramFirstMode(const std::vector<double>& values, const std::
 }
 
 void estimateSdModeAndMad(const ImageF32& local_sd, float& out_mode, float& out_mad,
-                          bool filter_sd_zeros = false) {
+                          bool filter_sd_zeros = true) {
     const size_t n = local_sd.size();
     if (n == 0) {
         out_mode = 0.0f;

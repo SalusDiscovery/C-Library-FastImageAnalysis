@@ -11,8 +11,8 @@ fia_signal_quantile_mean(x, q_lo = 0.5, q_hi = 1.0)
 }
 \arguments{
   \item{x}{Numeric 1D vector.}
-  \item{q_lo}{Numeric scalar. Default: 0.5. Range: \code{[0, 1]}.}
-  \item{q_hi}{Numeric scalar. Default: 1.0. Range: \code{[0, 1]}.}
+  \item{q_lo}{Lower quantile cutoff in [0, 1] (inclusive) (Numeric scalar. Default: 0.5.) Range: \code{[0, 1]}.}
+  \item{q_hi}{Upper quantile cutoff in [0, 1] (inclusive) (Numeric scalar. Default: 1.0.) Range: \code{[0, 1]}.}
 }
 \value{
 Numeric scalar.

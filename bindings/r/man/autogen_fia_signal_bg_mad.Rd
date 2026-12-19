@@ -11,8 +11,8 @@ fia_signal_bg_mad(x, n_mad = 5, n_range = 7)
 }
 \arguments{
   \item{x}{Numeric 1D vector.}
-  \item{n_mad}{Integer scalar. Default: 5. Range: \code{>= 2; slider ..51}.}
-  \item{n_range}{Integer scalar. Default: 7. Range: \code{>= 1; slider ..51}.}
+  \item{n_mad}{Rolling MAD window length in samples (Integer scalar. Default: 5.) Range: \code{>= 2; slider ..51}.}
+  \item{n_range}{Plateau search window over sorted rolling MADs (Integer scalar. Default: 7.) Range: \code{>= 1; slider ..51}.}
 }
 \value{
 Numeric scalar.

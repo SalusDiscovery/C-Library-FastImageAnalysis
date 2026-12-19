@@ -11,10 +11,10 @@ fia_sample_bilinear(img, x, y, clamp_border = TRUE, border_val = 0.0)
 }
 \arguments{
   \item{img}{A 1-channel \code{fia_image} (e.g., \code{img$g}).}
-  \item{x}{Numeric scalar.}
-  \item{y}{Numeric scalar.}
-  \item{clamp_border}{Logical scalar. Default: TRUE.}
-  \item{border_val}{Numeric scalar. Default: 0.0.}
+  \item{x}{Subpixel x-coordinate (0 = left edge, +x right) (Numeric scalar.)}
+  \item{y}{Subpixel y-coordinate (0 = top edge, +y down) (Numeric scalar.)}
+  \item{clamp_border}{TRUE clamps out-of-bounds coordinates to border pixels; FALSE returns border_val (Logical scalar. Default: TRUE.)}
+  \item{border_val}{Constant value returned outside image bounds when clamp_border is FALSE (Numeric scalar. Default: 0.0.)}
 }
 \value{
 Numeric scalar.

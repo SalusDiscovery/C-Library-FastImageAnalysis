@@ -32,16 +32,17 @@ private:
 };
 
 // O(1)/pixel box blur using IntegralImage.
-// @param kernel_w(min=1, max=101, step=2, strict_min=T)
-// @param kernel_h(min=1, max=101, step=2, strict_min=T)
+// @param kernel_w(min=1, max=101, step=2, strict_min=T) Box filter width in pixels (rounded up to odd)
+// @param kernel_h(min=1, max=101, step=2, strict_min=T) Box filter height in pixels (rounded up to odd)
 ImageF32 boxFilter(const ImageF32& img, int kernel_w, int kernel_h);
 
 // Exact O(1)/pixel 3-band vertical stripe matched filter (matches FlowAnalysisScripts::getStripeKernel).
 // When dark_stripe=true, dark vertical stripes on a bright background yield positive peaks:
 //   response(x, y) = 0.5 * (mean_left_wing + mean_right_wing) - mean_center
 // Both stripe_width and stripe_height are rounded up to odd integers if even.
-// @param stripe_width(min=1, max=201, step=2, strict_min=T)
-// @param stripe_height(min=1, max=201, step=2, strict_min=T)
+// @param stripe_width(min=1, max=201, step=2, strict_min=T) Expected center stripe width in pixels (and each flanking wing width)
+// @param stripe_height(min=1, max=201, step=2, strict_min=T) Vertical averaging height in pixels along the stripe
+// @param dark_stripe TRUE detects dark stripes on bright background (positive peaks); FALSE detects bright stripes on dark background
 ImageF32 stripeMatchedFilter(const ImageF32& img,
                              int stripe_width,
                              int stripe_height,
@@ -50,10 +51,10 @@ ImageF32 stripeMatchedFilter(const ImageF32& img,
 // Separable 2-pass 2D Gaussian blur with edge-replication border padding.
 // If sigma <= 0 and radius > 0, derives OpenCV-compatible sigma from ksize = 2*radius + 1.
 // If radius <= 0 and sigma > 0, uses radius = ceil(3 * sigma).
-// @param sigma_x(min=0, max=25, step=0.1, strict_min=T)
-// @param sigma_y(min=-1, max=25, step=0.1, strict_min=T)
-// @param radius_x(min=0, max=50, step=1, strict_min=T)
-// @param radius_y(min=0, max=50, step=1, strict_min=T)
+// @param sigma_x(min=0, max=25, step=0.1, strict_min=T) Horizontal Gaussian standard deviation in pixels (0 derives from radius_x)
+// @param sigma_y(min=-1, max=25, step=0.1, strict_min=T) Vertical Gaussian standard deviation in pixels (<0 copies sigma_x)
+// @param radius_x(min=0, max=50, step=1, strict_min=T) Horizontal kernel half-width in pixels (0 auto-uses ceil(3 * sigma_x))
+// @param radius_y(min=0, max=50, step=1, strict_min=T) Vertical kernel half-width in pixels (0 auto-uses ceil(3 * sigma_y))
 ImageF32 gaussianBlur2D(const ImageF32& img,
                         float sigma_x,
                         float sigma_y = -1.0f,
@@ -62,8 +63,8 @@ ImageF32 gaussianBlur2D(const ImageF32& img,
 
 // Fast O(1)/pixel 3-pass box approximation to a 2D Gaussian blur (Wells/Kovesi).
 // Runtime is independent of sigma — ideal for large smoothing kernels in real-time video.
-// @param sigma_x(min>0, max=50, step=0.25)
-// @param sigma_y(min=-1, max=50, step=0.25, strict_min=T)
+// @param sigma_x(min>0, max=50, step=0.25) Horizontal approximate Gaussian standard deviation in pixels
+// @param sigma_y(min=-1, max=50, step=0.25, strict_min=T) Vertical approximate Gaussian standard deviation in pixels (<0 copies sigma_x)
 ImageF32 fastGaussianBlur2D(const ImageF32& img,
                             float sigma_x,
                             float sigma_y = -1.0f);
@@ -77,15 +78,18 @@ struct Peak2D {
 // Find 2D local maxima separated by at least `min_spacing` pixels (Chebyshev / Euclidean NMS),
 // with value >= min_value, excluding pixels within `border_margin` of image borders.
 // Returned sorted in descending order of `value`.
-// @param min_spacing(min=1, max=100, step=1, strict_min=T)
-// @param border_margin(min=0, max=100, step=1, strict_min=T)
+// @param min_spacing(min=1, max=100, step=1, strict_min=T) Minimum pixel separation between accepted local maxima
+// @param min_value Minimum pixel intensity required for a local maximum to be kept
+// @param border_margin(min=0, max=100, step=1, strict_min=T) Width in pixels excluded along all four image borders
 std::vector<Peak2D> findLocalMaxima2D(const ImageF32& img,
                                       int min_spacing,
                                       float min_value = 0.0f,
                                       int border_margin = 0);
 
 // Compute global Otsu threshold over [min_val, max_val] with `bins` histogram buckets.
-// @param bins(min=2, max=4096, step=16, strict_min=T)
+// @param min_val Lower intensity bound of the Otsu histogram
+// @param max_val Upper intensity bound of the Otsu histogram
+// @param bins(min=2, max=4096, step=16, strict_min=T) Number of histogram bins used to maximize between-class variance
 float computeOtsuThreshold(const ImageF32& img,
                            float min_val = 0.0f,
                            float max_val = 255.0f,
@@ -108,6 +112,10 @@ struct RegionStats {
 
 // Fast single-seed BFS flood-fill starting at (seed_x, seed_y) over pixels >= threshold.
 // Computes exact geometric centroid, intensity-weighted centroid, bbox, and 2nd-moment pose.
+// @param seed_x Starting pixel x-coordinate for flood-fill
+// @param seed_y Starting pixel y-coordinate for flood-fill
+// @param threshold Minimum pixel intensity included in the connected region
+// @param eight_connected TRUE uses 8-neighbor connectivity (including diagonals); FALSE uses 4-neighbor connectivity
 RegionStats measureConnectedRegionBFS(const ImageF32& img,
                                       int seed_x,
                                       int seed_y,
@@ -116,7 +124,10 @@ RegionStats measureConnectedRegionBFS(const ImageF32& img,
 
 // Full-image connected-component segmentation over pixels >= threshold (or <= threshold if invert=true).
 // Returns regions with area >= min_area, sorted descending by area.
-// @param min_area(min=1, max=10000, step=10, strict_min=T)
+// @param threshold Intensity cutoff separating foreground from background
+// @param min_area(min=1, max=10000, step=10, strict_min=T) Minimum region area in pixels required to keep a component
+// @param eight_connected TRUE uses 8-neighbor connectivity; FALSE uses 4-neighbor connectivity
+// @param invert TRUE selects dark regions (<= threshold); FALSE selects bright regions (>= threshold)
 std::vector<RegionStats> findConnectedRegions(const ImageF32& img,
                                               float threshold,
                                               int min_area = 10,
@@ -136,8 +147,9 @@ struct RidgeCandidate {
 // Finds dark linear structures (e.g., LFA control/test lines, fiducial bars) at any orientation
 // across multiple spatial scales `sigmas`. If `flank_brightness_img` is provided, candidates whose
 // flanking pixels (at +/- 2.2*sigma along the normal) fall below `min_flank_brightness` are skipped.
-// @param min_response(min=0, max=100, step=0.5, strict_min=T)
-// @param max_candidates(min=1, max=500, step=1, strict_min=T)
+// @param min_response(min=0, max=100, step=0.5, strict_min=T) Minimum scale-normalized Hessian ridge strength required
+// @param max_candidates(min=1, max=500, step=1, strict_min=T) Maximum number of top-scoring ridge candidates to return
+// @param min_flank_brightness Minimum brightness required on both flanks (+/- 2.2*sigma) when flank_brightness_img is supplied
 std::vector<RidgeCandidate> detectDarkRidgesMultiScale(
     const ImageF32& img,
     const std::vector<float>& sigmas,
@@ -178,7 +190,7 @@ struct GradientField2D {
 
 // Compute isotropic 2D GradientField2D on `roi` (or full image if `roi.empty()`).
 // Internally pads by ceil(3*sigma)+1 inside `img` so ROI borders have no smoothing artifacts.
-// @param sigma(min>0, max=15, step=0.1)
+// @param sigma(min>0, max=15, step=0.1) Isotropic Gaussian pre-smoothing sigma (px) applied before Scharr gradient differentiation
 GradientField2D computeGradientField2D(const ImageF32& img,
                                        float sigma = 1.1f,
                                        Rect roi = {});

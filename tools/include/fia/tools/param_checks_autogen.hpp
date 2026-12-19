@@ -399,6 +399,22 @@ inline bool validate_decayKernelConvolve(float radius, float power, std::string*
     return true;
 }
 
+inline bool validate_snapBlobFromCircle(float radius, std::string* err = nullptr) {
+    if (!(std::isfinite(static_cast<double>(radius)) && (static_cast<double>(radius) > 0))) {
+        if (err) *err = detail::formatParamError("snapBlobFromCircle::radius", "> 0", static_cast<double>(radius));
+        return false;
+    }
+    return true;
+}
+
+inline bool validate_snapCircle(float radius, std::string* err = nullptr) {
+    if (!(std::isfinite(static_cast<double>(radius)) && (static_cast<double>(radius) >= 0))) {
+        if (err) *err = detail::formatParamError("snapCircle::radius", ">= 0", static_cast<double>(radius));
+        return false;
+    }
+    return true;
+}
+
 inline bool validate_sampleOrientedPatch(int out_w, int out_h, float src_step_x, float src_step_y, std::string* err = nullptr) {
     if (!((static_cast<double>(out_w) >= 1))) {
         if (err) *err = detail::formatParamError("sampleOrientedPatch::out_w", ">= 1", static_cast<double>(out_w));

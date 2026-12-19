@@ -17,6 +17,6 @@ Works uniformly on:
 \item A \code{data.table} / \code{data.frame}: shows every column's atomic type (\code{num}, \code{int}, \code{chr}, \code{lgl})
 AND inspects element \verb{[[1]]} of non-atomic list-columns (\verb{list<fia_image(1ch)>}, \verb{list<data.table>}, \verb{list<fia_roi_set>}).
 \item A \code{fia_result} (e.g. \code{prof}, \code{als}) or plain named list: returns \verb{$field} names, currency tags, and sizes.
-\item A \verb{fia_*} tool name or function: delegates to \code{fia_tool_info()}.
+\item A \verb{fia_*} tool name or function: delegates to \code{fia_get_params()}.
 }
 }

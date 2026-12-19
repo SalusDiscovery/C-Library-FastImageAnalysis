@@ -21,7 +21,7 @@ struct TieConfig {
     float wavelength_nm = 600.0f;        // @param(min>0, max=900, step=5) Spectrally weighted brightfield illumination wavelength (nm)
     float cutoff_px = 250.0f;            // @param(min=0, max=1000, step=5, strict_min=T) Physical Tikhonov high-pass feature-size cutoff in pixels (0 disables)
     float intensity_floor_frac = 0.001f; // @param(min>0, max<1, step=0.001) Floor fraction of max(I0) for safe division in simple=false mode
-    TieBgMethod bg_method = TieBgMethod::ComboWeighted;
+    TieBgMethod bg_method = TieBgMethod::ComboWeighted; // Post-TIE background removal: combo_weighted, none, rolling_ball, rbf_weighted, or var_weighted
 
     // Optional post-TIE background removal parameters (used when bg_method != None)
     float rbf_radius = 5.0f;             // @param(min>0, max=100, step=0.5) Rolling-ball / sliding-paraboloid radius (px)
@@ -30,7 +30,7 @@ struct TieConfig {
     float rbf_percentile = 0.5f;         // @param(min=0, max=100, step=0.1, strict=T) Lowest X% (0..100) of RBF-subtracted pixels treated as background (0 disables RBF)
     float var_radius = 4.0f;             // @param(min=1, max=25, step=0.5, strict_min=T) Circular local SD disk radius on hi for VarWeighted / ComboWeighted (px)
     float var_sigma = 1.0f;              // @param(min=-2, max=10, step=0.25) Signed SD threshold in MAD units above/below mode (sd <= mode + var_sigma * mad; 1.0 matches w > 0.5)
-    bool filter_sd_zeros = false;        // Exclude local_sd <= 0 pixels when estimating background SD mode and MAD
+    bool filter_sd_zeros = true;         // Exclude local_sd <= 0 pixels when estimating background SD mode and MAD
     float decay_radius = 5.0f;           // @param(min>0, max=50, step=0.5) Power-decay convolution half-weight radius R (px)
     float decay_power = 3.5f;            // @param(min>0, max=10, step=0.1) Power-decay convolution exponent p
 };

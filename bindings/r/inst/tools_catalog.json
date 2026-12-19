@@ -1033,21 +1033,21 @@
           "type": "\"outward_points\"|\"continuous_radon_newton\"|\"balloon_snake\"",
           "cpp_type": "EdgeSnapMethod",
           "default": "continuous_radon_newton",
-          "doc": "Core algorithm & search behavior"
+          "doc": "Edge solver: outward_points, continuous_radon_newton, or balloon_snake"
         },
         {
           "name": "input_mode",
           "type": "\"raw_intensity\"|\"pre_filtered_edge\"",
           "cpp_type": "EdgeInputMode",
           "default": "raw_intensity",
-          "doc": ""
+          "doc": "Input representation: raw_intensity or pre_filtered_edge"
         },
         {
           "name": "polarity",
           "type": "\"start_any\"|\"start_light\"|\"start_dark\"",
           "cpp_type": "EdgePolarity",
           "default": "start_any",
-          "doc": ""
+          "doc": "Edge transition polarity: start_any, start_light (light->dark), or start_dark (dark->light)"
         },
         {
           "name": "nearest_edge",
@@ -2230,28 +2230,28 @@
           "type": "lgl",
           "cpp_type": "bool",
           "default": true,
-          "doc": ""
+          "doc": "Compute area, perimeter, centroid, bbox, axes, circularity, solidity, extent"
         },
         {
           "name": "compute_intensity",
           "type": "lgl",
           "cpp_type": "bool",
           "default": true,
-          "doc": ""
+          "doc": "Compute per-channel sum, mean, sd, var, min, max, skewness, kurtosis"
         },
         {
           "name": "compute_quantiles",
           "type": "lgl",
           "cpp_type": "bool",
           "default": true,
-          "doc": ""
+          "doc": "Compute per-channel median, MAD, q05, q10, q25, q75, q90, q95"
         },
         {
           "name": "compute_moments",
           "type": "lgl",
           "cpp_type": "bool",
           "default": true,
-          "doc": ""
+          "doc": "Compute intensity-weighted centroid (weighted_cx, weighted_cy)"
         },
         {
           "name": "threads",
@@ -3039,7 +3039,7 @@
           "type": "\"none\"|\"rolling_ball\"|\"rbf_weighted\"|\"var_weighted\"|\"combo_weighted\"",
           "cpp_type": "TieBgMethod",
           "default": "combo_weighted",
-          "doc": ""
+          "doc": "Post-TIE background removal: combo_weighted, none, rolling_ball, rbf_weighted, or var_weighted"
         },
         {
           "name": "rbf_radius",
@@ -3115,7 +3115,7 @@
           "name": "filter_sd_zeros",
           "type": "lgl",
           "cpp_type": "bool",
-          "default": false,
+          "default": true,
           "doc": "Exclude local_sd <= 0 pixels when estimating background SD mode and MAD"
         },
         {
@@ -3262,21 +3262,21 @@
           "type": "\"d_norm\"|\"inverse_rank\"",
           "cpp_type": "WeightedBGWeight",
           "default": "d_norm",
-          "doc": ""
+          "doc": "Weighting kernel: d_norm (Gaussian) or inverse_rank"
         },
         {
           "name": "bg_type",
           "type": "\"lower\"|\"middle\"|\"upper\"",
           "cpp_type": "WeightedBGType",
           "default": "lower",
-          "doc": ""
+          "doc": "Target baseline region: lower, middle, or upper tail"
         },
         {
           "name": "sd_adj",
           "type": "num",
           "cpp_type": "float",
           "default": 1.0,
-          "doc": "Scale adjustment multiplier",
+          "doc": "Scale adjustment multiplier for outlier downweighting",
           "min": 0.0,
           "max": 10.0,
           "step": 0.1,
@@ -3486,7 +3486,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Circular neighborhood disk radius in pixels"
         }
       ]
     },
@@ -3557,7 +3558,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Circular local standard-deviation disk radius in pixels"
         },
         {
           "name": "scale",
@@ -3571,14 +3573,16 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Inverse-variance sharpness exponent p in 1 / (1 + z^p)"
         },
         {
           "name": "filter_sd_zeros",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "Exclude local_sd <= 0 pixels (e.g., dead/masked borders) when estimating SD mode & MAD"
         }
       ]
     },
@@ -3622,35 +3626,40 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Rolling ball or sliding paraboloid radius in px (larger than foreground objects)"
         },
         {
           "name": "light_background",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "TRUE for dark objects on bright background (inverts envelope direction); FALSE for bright objects on dark background"
         },
         {
           "name": "paraboloid",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE uses exact O(W*H) sliding paraboloid; FALSE uses classic downsampled hemisphere rolling ball"
         },
         {
           "name": "presmooth",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "Apply 3x3 mean smoothing before envelope estimation to suppress single-pixel noise dips"
         },
         {
           "name": "create_background",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "TRUE returns the estimated background surface; FALSE returns the background-subtracted image"
         }
       ]
     },
@@ -3691,7 +3700,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Half-weight decay radius R in px where K(R) = 0.5"
         },
         {
           "name": "power",
@@ -3705,7 +3715,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Radial falloff exponent p in 1 / (1 + (r / R)^p)"
         }
       ]
     },
@@ -3765,7 +3776,8 @@
           "type": "\"red\"|\"green\"|\"blue\"|\"luma\"|\"green_over_red\"|\"red_over_green\"",
           "cpp_type": "ChannelMode",
           "default": "\"green\"",
-          "required": false
+          "required": false,
+          "doc": "Channel extraction mode: red, green, blue, luma, green_over_red, or red_over_green"
         },
         {
           "name": "roi",
@@ -3779,7 +3791,8 @@
           "type": "int",
           "cpp_type": "int",
           "default": "0",
-          "required": false
+          "required": false,
+          "doc": "Clockwise rotation angle in degrees (0, 90, 180, or 270)"
         }
       ]
     },
@@ -3815,28 +3828,32 @@
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Subpixel x-coordinate (0 = left edge, +x right)"
         },
         {
           "name": "y",
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Subpixel y-coordinate (0 = top edge, +y down)"
         },
         {
           "name": "clamp_border",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE clamps out-of-bounds coordinates to border pixels; FALSE returns border_val"
         },
         {
           "name": "border_val",
           "type": "num",
           "cpp_type": "float",
           "default": "0.0",
-          "required": false
+          "required": false,
+          "doc": "Constant value returned outside image bounds when clamp_border is FALSE"
         }
       ]
     },
@@ -3890,7 +3907,8 @@
           "strict_min": false,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Patch orientation in degrees (0 = +x right, positive clockwise)"
         },
         {
           "name": "out_w",
@@ -3904,7 +3922,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output patch width in pixels"
         },
         {
           "name": "out_h",
@@ -3918,7 +3937,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output patch height in pixels"
         },
         {
           "name": "src_step_x",
@@ -3932,7 +3952,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Source pixels advanced per output column (1.0 = native 1:1)"
         },
         {
           "name": "src_step_y",
@@ -3946,21 +3967,24 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Source pixels advanced per output row (1.0 = native 1:1)"
         },
         {
           "name": "clamp_border",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE clamps out-of-bounds samples to image edge; FALSE fills with border_val"
         },
         {
           "name": "border_val",
           "type": "num",
           "cpp_type": "float",
           "default": "0.0",
-          "required": false
+          "required": false,
+          "doc": "Fill value outside source image bounds when clamp_border is FALSE"
         }
       ]
     },
@@ -4000,7 +4024,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Integer downsampling factor (averages factor x factor blocks)"
         }
       ]
     },
@@ -4067,7 +4092,8 @@
           "type": "num",
           "cpp_type": "float",
           "default": "252.0",
-          "required": false
+          "required": false,
+          "doc": "Intensity threshold at or above which pixels count as saturated"
         },
         {
           "name": "roi",
@@ -4671,7 +4697,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Box filter width in pixels (rounded up to odd)"
         },
         {
           "name": "kernel_h",
@@ -4685,7 +4712,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Box filter height in pixels (rounded up to odd)"
         }
       ]
     },
@@ -4727,7 +4755,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Expected center stripe width in pixels (and each flanking wing width)"
         },
         {
           "name": "stripe_height",
@@ -4741,14 +4770,16 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Vertical averaging height in pixels along the stripe"
         },
         {
           "name": "dark_stripe",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE detects dark stripes on bright background (positive peaks); FALSE detects bright stripes on dark background"
         }
       ]
     },
@@ -4791,7 +4822,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Horizontal Gaussian standard deviation in pixels (0 derives from radius_x)"
         },
         {
           "name": "sigma_y",
@@ -4805,7 +4837,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Vertical Gaussian standard deviation in pixels (<0 copies sigma_x)"
         },
         {
           "name": "radius_x",
@@ -4819,7 +4852,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Horizontal kernel half-width in pixels (0 auto-uses ceil(3 * sigma_x))"
         },
         {
           "name": "radius_y",
@@ -4833,7 +4867,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Vertical kernel half-width in pixels (0 auto-uses ceil(3 * sigma_y))"
         }
       ]
     },
@@ -4874,7 +4909,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Horizontal approximate Gaussian standard deviation in pixels"
         },
         {
           "name": "sigma_y",
@@ -4888,7 +4924,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Vertical approximate Gaussian standard deviation in pixels (<0 copies sigma_x)"
         }
       ]
     },
@@ -4952,14 +4989,16 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Minimum pixel separation between accepted local maxima"
         },
         {
           "name": "min_value",
           "type": "num",
           "cpp_type": "float",
           "default": "0.0",
-          "required": false
+          "required": false,
+          "doc": "Minimum pixel intensity required for a local maximum to be kept"
         },
         {
           "name": "border_margin",
@@ -4973,7 +5012,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Width in pixels excluded along all four image borders"
         }
       ]
     },
@@ -5008,14 +5048,16 @@
           "type": "num",
           "cpp_type": "float",
           "default": "0.0",
-          "required": false
+          "required": false,
+          "doc": "Lower intensity bound of the Otsu histogram"
         },
         {
           "name": "max_val",
           "type": "num",
           "cpp_type": "float",
           "default": "255.0",
-          "required": false
+          "required": false,
+          "doc": "Upper intensity bound of the Otsu histogram"
         },
         {
           "name": "bins",
@@ -5029,7 +5071,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Number of histogram bins used to maximize between-class variance"
         }
       ]
     },
@@ -5150,28 +5193,32 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Starting pixel x-coordinate for flood-fill"
         },
         {
           "name": "seed_y",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Starting pixel y-coordinate for flood-fill"
         },
         {
           "name": "threshold",
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Minimum pixel intensity included in the connected region"
         },
         {
           "name": "eight_connected",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE uses 8-neighbor connectivity (including diagonals); FALSE uses 4-neighbor connectivity"
         }
       ]
     },
@@ -5313,7 +5360,8 @@
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Intensity cutoff separating foreground from background"
         },
         {
           "name": "min_area",
@@ -5327,21 +5375,24 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Minimum region area in pixels required to keep a component"
         },
         {
           "name": "eight_connected",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE uses 8-neighbor connectivity; FALSE uses 4-neighbor connectivity"
         },
         {
           "name": "invert",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "TRUE selects dark regions (<= threshold); FALSE selects bright regions (>= threshold)"
         }
       ]
     },
@@ -5435,7 +5486,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Minimum scale-normalized Hessian ridge strength required"
         },
         {
           "name": "max_candidates",
@@ -5449,7 +5501,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Maximum number of top-scoring ridge candidates to return"
         },
         {
           "name": "flank_brightness_img",
@@ -5463,7 +5516,8 @@
           "type": "num",
           "cpp_type": "float",
           "default": "0.0",
-          "required": false
+          "required": false,
+          "doc": "Minimum brightness required on both flanks (+/- 2.2*sigma) when flank_brightness_img is supplied"
         }
       ]
     },
@@ -5504,7 +5558,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Isotropic Gaussian pre-smoothing sigma (px) applied before Scharr gradient differentiation"
         },
         {
           "name": "roi",
@@ -5561,7 +5616,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output warped image width in pixels"
         },
         {
           "name": "out_h",
@@ -5575,14 +5631,16 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output warped image height in pixels"
         },
         {
           "name": "fill_value",
           "type": "num",
           "cpp_type": "float",
           "default": "0.0",
-          "required": false
+          "required": false,
+          "doc": "Constant fill intensity for warped pixels landing outside source bounds"
         }
       ]
     },
@@ -5631,7 +5689,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output warped mask width in pixels"
         },
         {
           "name": "out_h",
@@ -5645,7 +5704,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output warped mask height in pixels"
         }
       ]
     },
@@ -5694,7 +5754,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output warped label-image width in pixels"
         },
         {
           "name": "out_h",
@@ -5708,7 +5769,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output warped label-image height in pixels"
         }
       ]
     },
@@ -5757,7 +5819,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output rectified crop width in pixels"
         },
         {
           "name": "out_h",
@@ -5771,7 +5834,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output rectified crop height in pixels"
         }
       ]
     },
@@ -5816,35 +5880,40 @@
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Patch rotation angle in degrees (clockwise from +x)"
         },
         {
           "name": "patch_w",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Patch width in pixels"
         },
         {
           "name": "patch_h",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Patch height in pixels"
         },
         {
           "name": "src_step_x",
           "type": "num",
           "cpp_type": "float",
           "default": "1.0",
-          "required": false
+          "required": false,
+          "doc": "Source pixels per patch column"
         },
         {
           "name": "src_step_y",
           "type": "num",
           "cpp_type": "float",
           "default": "1.0",
-          "required": false
+          "required": false,
+          "doc": "Source pixels per patch row"
         }
       ]
     },
@@ -5889,35 +5958,40 @@
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Patch rotation angle in degrees (clockwise from +x)"
         },
         {
           "name": "patch_w",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Patch width in pixels"
         },
         {
           "name": "patch_h",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Patch height in pixels"
         },
         {
           "name": "src_step_x",
           "type": "num",
           "cpp_type": "float",
           "default": "1.0",
-          "required": false
+          "required": false,
+          "doc": "Source pixels per patch column"
         },
         {
           "name": "src_step_y",
           "type": "num",
           "cpp_type": "float",
           "default": "1.0",
-          "required": false
+          "required": false,
+          "doc": "Source pixels per patch row"
         }
       ]
     },
@@ -5993,7 +6067,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Outlier rejection cutoff in MAD units from the initial OLS line"
         }
       ]
     },
@@ -6033,7 +6108,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Desired number of output samples"
         }
       ]
     },
@@ -6067,14 +6143,16 @@
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Intensity cutoff (pixels >= thresh become foreground unless invert = TRUE)"
         },
         {
           "name": "invert",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "TRUE selects pixels <= thresh as foreground; FALSE selects pixels >= thresh"
         }
       ]
     },
@@ -6109,21 +6187,24 @@
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Lower intensity bound of the pass-band (inclusive)"
         },
         {
           "name": "hi",
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Upper intensity bound of the pass-band (inclusive)"
         },
         {
           "name": "invert",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "TRUE selects pixels outside [lo, hi]; FALSE selects pixels inside [lo, hi]"
         }
       ]
     },
@@ -6159,21 +6240,24 @@
           "type": "lgl",
           "cpp_type": "bool",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "TRUE selects dark pixels (<= Otsu threshold); FALSE selects bright pixels (>= Otsu threshold)"
         },
         {
           "name": "min_val",
           "type": "num",
           "cpp_type": "float",
           "default": "0.0",
-          "required": false
+          "required": false,
+          "doc": "Lower intensity bound of the Otsu histogram"
         },
         {
           "name": "max_val",
           "type": "num",
           "cpp_type": "float",
           "default": "255.0",
-          "required": false
+          "required": false,
+          "doc": "Upper intensity bound of the Otsu histogram"
         },
         {
           "name": "bins",
@@ -6187,7 +6271,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Number of histogram bins used for Otsu threshold estimation"
         }
       ]
     },
@@ -6230,7 +6315,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Local neighborhood radius in pixels for computing the background mean"
         },
         {
           "name": "offset",
@@ -6244,21 +6330,24 @@
           "strict_min": false,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Constant bias subtracted from local mean (positive selects pixels brighter than mean + offset)"
         },
         {
           "name": "gaussian",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "TRUE weights local mean with a Gaussian kernel; FALSE uses a uniform box mean"
         },
         {
           "name": "invert",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "TRUE selects pixels darker than the local threshold; FALSE selects brighter pixels"
         }
       ]
     },
@@ -6293,21 +6382,24 @@
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Weak threshold: connected pixels >= low_thresh are kept if linked to a strong pixel"
         },
         {
           "name": "high_thresh",
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Strong seed threshold: pixels >= high_thresh always seed foreground components"
         },
         {
           "name": "eight_connected",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE links weak-to-strong pixels via 8-neighbor connectivity; FALSE uses 4-neighbor"
         }
       ]
     },
@@ -6396,14 +6488,16 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Perpendicular averaging band width in pixels across the line segment"
         },
         {
           "name": "agg",
           "type": "\"mean\"|\"quantile\"",
           "cpp_type": "ProfileAgg",
           "default": "\"mean\"",
-          "required": false
+          "required": false,
+          "doc": "Perpendicular aggregation mode: mean or quantile"
         },
         {
           "name": "quantile",
@@ -6417,7 +6511,8 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Quantile in [0, 1] used across the perpendicular band when agg = \"quantile\""
         },
         {
           "name": "num_samples",
@@ -6431,7 +6526,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Number of sample points along the line (0 auto-uses pixel length + 1)"
         }
       ]
     },
@@ -6471,7 +6567,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Gaussian width parameter in samples (sigma = w / 2)"
         }
       ]
     },
@@ -6511,7 +6608,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Rolling median window length in samples"
         }
       ]
     },
@@ -6553,7 +6651,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Pre-smoothing rolling median window length in samples (1 disables)"
         },
         {
           "name": "noise_level",
@@ -6567,7 +6666,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Reference noise floor amplitude below which signal is attenuated"
         },
         {
           "name": "suppression_factor",
@@ -6581,7 +6681,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Steepness exponent controlling how strongly values below noise_level are suppressed"
         }
       ]
     },
@@ -6623,7 +6724,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Pre-smoothing rolling median window length in samples (1 disables)"
         },
         {
           "name": "noise_level",
@@ -6637,7 +6739,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Reference noise floor amplitude below which signal is attenuated"
         },
         {
           "name": "suppression_factor",
@@ -6651,7 +6754,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Steepness exponent controlling sub-threshold attenuation"
         }
       ]
     },
@@ -6732,7 +6836,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Second-derivative smoothness penalty (larger = stiffer, flatter baseline; typically 1e3..1e6)"
         },
         {
           "name": "p",
@@ -6746,7 +6851,8 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": true,
-          "excl_max": true
+          "excl_max": true,
+          "doc": "Asymmetry weight in (0, 1) for positive residuals (small p ~ 0.001..0.05 hugs below peaks)"
         },
         {
           "name": "max_iter",
@@ -6760,7 +6866,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Maximum IRLS iterations (exits early once weights converge)"
         },
         {
           "name": "presmooth_w",
@@ -6774,7 +6881,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Optional Gaussian pre-smoothing width before baseline fitting (0 disables)"
         },
         {
           "name": "postsmooth_w",
@@ -6788,7 +6896,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Optional Gaussian smoothing width applied to corrected signal (0 disables)"
         }
       ]
     },
@@ -6850,7 +6959,8 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Integer sample index of the peak center to refine"
         }
       ]
     },
@@ -6913,14 +7023,16 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Starting sample index of search window (inclusive)"
         },
         {
           "name": "idx_end",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Ending sample index of search window (inclusive)"
         }
       ]
     },
@@ -6962,14 +7074,16 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Starting sample index for integration (inclusive)"
         },
         {
           "name": "idx_end",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Ending sample index for integration (inclusive)"
         }
       ]
     },
@@ -7100,7 +7214,8 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Lower quantile cutoff in [0, 1] (inclusive)"
         },
         {
           "name": "q_hi",
@@ -7114,7 +7229,8 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Upper quantile cutoff in [0, 1] (inclusive)"
         }
       ]
     },
@@ -7155,7 +7271,8 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Lower quantile cutoff in [0, 1] (inclusive)"
         },
         {
           "name": "q_hi",
@@ -7169,7 +7286,8 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Upper quantile cutoff in [0, 1] (inclusive)"
         }
       ]
     },
@@ -7217,7 +7335,8 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Target weighted quantile probability in [0, 1]"
         }
       ]
     },
@@ -7258,7 +7377,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Rolling MAD window length in samples"
         },
         {
           "name": "n_range",
@@ -7272,7 +7392,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Plateau search window over sorted rolling MADs"
         }
       ]
     },
@@ -7364,7 +7485,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Gaussian smoothing width in samples for baseline interpolation"
         },
         {
           "name": "pow_base",
@@ -7378,14 +7500,16 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Base b in automatic downweighting 1 / b^(x - smooth) (>1 suppresses positive peaks)"
         },
         {
           "name": "reflect",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE uses mirror-reflected boundary padding; FALSE uses edge clamping"
         },
         {
           "name": "custom_weights",
@@ -7433,14 +7557,16 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Rolling window width in samples"
         },
         {
           "name": "align",
           "type": "\"center\"|\"left\"|\"right\"",
           "cpp_type": "RollAlign",
           "default": "\"center\"",
-          "required": false
+          "required": false,
+          "doc": "Window alignment relative to each index: center, left, or right"
         }
       ]
     },
@@ -7481,14 +7607,16 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Rolling window width in samples"
         },
         {
           "name": "align",
           "type": "\"center\"|\"left\"|\"right\"",
           "cpp_type": "RollAlign",
           "default": "\"center\"",
-          "required": false
+          "required": false,
+          "doc": "Window alignment relative to each index: center, left, or right"
         }
       ]
     },
@@ -7529,14 +7657,16 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Rolling window width in samples"
         },
         {
           "name": "align",
           "type": "\"center\"|\"left\"|\"right\"",
           "cpp_type": "RollAlign",
           "default": "\"center\"",
-          "required": false
+          "required": false,
+          "doc": "Window alignment relative to each index: center, left, or right"
         }
       ]
     },
@@ -7577,14 +7707,16 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Rolling window width in samples (>= 2)"
         },
         {
           "name": "align",
           "type": "\"center\"|\"left\"|\"right\"",
           "cpp_type": "RollAlign",
           "default": "\"center\"",
-          "required": false
+          "required": false,
+          "doc": "Window alignment relative to each index: center, left, or right"
         }
       ]
     },
@@ -7625,14 +7757,16 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Rolling window width in samples"
         },
         {
           "name": "align",
           "type": "\"center\"|\"left\"|\"right\"",
           "cpp_type": "RollAlign",
           "default": "\"center\"",
-          "required": false
+          "required": false,
+          "doc": "Window alignment relative to each index: center, left, or right"
         }
       ]
     },
@@ -7699,14 +7833,16 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Starting sample index of chord interval (inclusive)"
         },
         {
           "name": "idx_end",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Ending sample index of chord interval (inclusive)"
         }
       ]
     },
@@ -7746,7 +7882,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Rolling chord window width in samples"
         }
       ]
     },
@@ -7819,7 +7956,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Minimum sample spacing between neighboring extrema"
         },
         {
           "name": "min_h",
@@ -7833,21 +7971,24 @@
           "strict_min": false,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Minimum peak height (fraction of max(y) when min_h_rel = TRUE, else absolute)"
         },
         {
           "name": "min_h_rel",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE treats min_h as a fraction of max(y); FALSE treats min_h as an absolute height"
         },
         {
           "name": "valleys",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "TRUE detects local minima (valleys) instead of local maxima (peaks)"
         }
       ]
     },
@@ -7949,7 +8090,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Minimum sample spacing between detected peaks"
         },
         {
           "name": "valley_neigh_lim",
@@ -7963,7 +8105,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Minimum sample spacing between flanking boundary valleys"
         },
         {
           "name": "min_h",
@@ -7977,21 +8120,24 @@
           "strict_min": false,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Minimum peak height (relative to max(y) when min_h_rel = TRUE)"
         },
         {
           "name": "min_h_rel",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE treats min_h as a fraction of max(y); FALSE treats min_h as absolute"
         },
         {
           "name": "interpolate_bounds",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE interpolates exact valley crossing endpoints before integrating"
         }
       ]
     },
@@ -8112,7 +8258,8 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Starting sample index of the window"
         },
         {
           "name": "win_width",
@@ -8126,14 +8273,16 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Evaluation window width in samples (should span a full peak)"
         },
         {
           "name": "subtract_chord",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "TRUE integrates AUC above the endpoint chord; FALSE integrates down to y = 0 (Warrick method)"
         },
         {
           "name": "y_precision",
@@ -8147,7 +8296,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Tolerance for chord-crossing shoulder ties"
         }
       ]
     },
@@ -8274,14 +8424,16 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Rolling search window width in samples (wider merges close peaks)"
         },
         {
           "name": "subtract_chord",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "TRUE integrates AUC above the local endpoint chord; FALSE integrates down to y = 0"
         },
         {
           "name": "y_precision",
@@ -8295,7 +8447,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Tolerance for chord-crossing shoulder detection"
         }
       ]
     },
@@ -8328,7 +8481,8 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": true,
-          "excl_max": true
+          "excl_max": true,
+          "doc": "Upper-tail probability in (0, 0.5)"
         },
         {
           "name": "df",
@@ -8342,7 +8496,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Degrees of freedom (>= 1)"
         }
       ]
     },
@@ -8375,7 +8530,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Sample size (>= 3)"
         },
         {
           "name": "alpha",
@@ -8389,7 +8545,8 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": true,
-          "excl_max": true
+          "excl_max": true,
+          "doc": "Significance level in (0, 1)"
         }
       ]
     },
@@ -8447,7 +8604,8 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": false,
-          "excl_max": true
+          "excl_max": true,
+          "doc": "Confidence level 1 - alpha (e.g. 0.99; 0 disables outlier culling)"
         },
         {
           "name": "max_outliers",
@@ -8461,7 +8619,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Maximum number of upper outliers to test (0 auto-caps at floor((n - 3)/2))"
         },
         {
           "name": "min_rel_scale",
@@ -8475,7 +8634,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Floor on sample SD as a fraction of median(vals) to prevent false culling"
         }
       ]
     },
@@ -8517,14 +8677,16 @@
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Threshold level to detect upward crossing"
         },
         {
           "name": "undetected_val",
           "type": "num",
           "cpp_type": "float",
           "default": "-1.0",
-          "required": false
+          "required": false,
+          "doc": "Sentinel value returned when no upward crossing occurs"
         }
       ]
     },
@@ -8567,7 +8729,8 @@
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Threshold level to detect sustained upward crossing"
         },
         {
           "name": "min_consecutive",
@@ -8581,14 +8744,16 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Minimum consecutive samples staying >= thresh to confirm crossing"
         },
         {
           "name": "undetected_val",
           "type": "num",
           "cpp_type": "float",
           "default": "-1.0",
-          "required": false
+          "required": false,
+          "doc": "Sentinel value returned when no reliable crossing occurs"
         }
       ]
     },
@@ -8630,14 +8795,16 @@
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Threshold level to detect downward crossing"
         },
         {
           "name": "undetected_val",
           "type": "num",
           "cpp_type": "float",
           "default": "-1.0",
-          "required": false
+          "required": false,
+          "doc": "Sentinel value returned when no downward crossing occurs"
         }
       ]
     },
@@ -9643,7 +9810,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output warped image width in pixels"
         },
         {
           "name": "out_h",
@@ -9656,13 +9824,15 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output warped image height in pixels"
         },
         {
           "name": "fill_value",
           "type": "num",
           "default": "0",
-          "required": false
+          "required": false,
+          "doc": "Constant fill intensity for warped pixels landing outside source bounds"
         }
       ]
     },
@@ -9772,7 +9942,8 @@
           "name": "threads",
           "type": "int",
           "default": "0",
-          "required": false
+          "required": false,
+          "doc": "Worker thread count (0 = auto; 1 = single-threaded)"
         }
       ]
     },
@@ -9900,13 +10071,15 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Structuring element radius in pixels (0 returns unchanged copy)"
         },
         {
           "name": "shape",
           "type": "\"disk\"|\"box\"|\"cross\"",
           "default": "\"disk\"",
-          "required": false
+          "required": false,
+          "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
         }
       ]
     },
@@ -9945,13 +10118,15 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Structuring element radius in pixels (0 returns unchanged copy)"
         },
         {
           "name": "shape",
           "type": "\"disk\"|\"box\"|\"cross\"",
           "default": "\"disk\"",
-          "required": false
+          "required": false,
+          "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
         },
         {
           "name": "restrict_mask",
@@ -9995,13 +10170,15 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Opening radius in pixels (erode then dilate; removes small bright speckles/bridges)"
         },
         {
           "name": "shape",
           "type": "\"disk\"|\"box\"|\"cross\"",
           "default": "\"disk\"",
-          "required": false
+          "required": false,
+          "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
         }
       ]
     },
@@ -10039,13 +10216,15 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Closing radius in pixels (dilate then erode; seals small gaps and narrow notches)"
         },
         {
           "name": "shape",
           "type": "\"disk\"|\"box\"|\"cross\"",
           "default": "\"disk\"",
-          "required": false
+          "required": false,
+          "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
         }
       ]
     },
@@ -10083,13 +10262,15 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Boundary ring half-width in pixels (dilate minus erode)"
         },
         {
           "name": "shape",
           "type": "\"disk\"|\"box\"|\"cross\"",
           "default": "\"disk\"",
-          "required": false
+          "required": false,
+          "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
         }
       ]
     },
@@ -10127,13 +10308,15 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Opening radius in pixels (keeps small protrusions/speckles removed by opening)"
         },
         {
           "name": "shape",
           "type": "\"disk\"|\"box\"|\"cross\"",
           "default": "\"disk\"",
-          "required": false
+          "required": false,
+          "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
         }
       ]
     },
@@ -10171,13 +10354,15 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Closing radius in pixels (keeps small holes/gaps filled by closing)"
         },
         {
           "name": "shape",
           "type": "\"disk\"|\"box\"|\"cross\"",
           "default": "\"disk\"",
-          "required": false
+          "required": false,
+          "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
         }
       ]
     },
@@ -10230,7 +10415,8 @@
           "name": "eight_connected",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE removes foreground components touching the border via 8-neighbor connectivity; FALSE uses 4-neighbor"
         }
       ]
     },
@@ -10268,13 +10454,15 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Minimum component area in pixels required to keep an object"
         },
         {
           "name": "eight_connected",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE uses 8-neighbor connectivity; FALSE uses 4-neighbor connectivity"
         }
       ]
     },
@@ -10311,7 +10499,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Maximum interior background hole area in pixels to fill"
         }
       ]
     },
@@ -10508,7 +10697,8 @@
           "name": "eight_connected",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE uses 8-neighbor connectivity; FALSE uses 4-neighbor connectivity"
         },
         {
           "name": "min_area",
@@ -10521,7 +10711,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Minimum connected-component area in pixels required to assign a label"
         }
       ]
     },
@@ -10560,7 +10751,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Minimum pixel spacing between distance-transform seed peaks (larger merges nearby objects)"
         },
         {
           "name": "min_peak_height",
@@ -10573,13 +10765,15 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Minimum Euclidean distance-to-edge (px) required for a peak to seed a watershed basin"
         },
         {
           "name": "eight_connected",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE floods via 8-neighbor connectivity; FALSE uses 4-neighbor connectivity"
         }
       ]
     },
@@ -10624,13 +10818,15 @@
           "name": "invert_elevation",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE floods high elevation values first (e.g. distance transform); FALSE floods low elevation values first"
         },
         {
           "name": "eight_connected",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE floods via 8-neighbor connectivity; FALSE uses 4-neighbor connectivity"
         }
       ]
     },
@@ -10667,7 +10863,8 @@
           "name": "relabel",
           "type": "lgl",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "TRUE renumbers surviving labels sequentially 1..K; FALSE preserves original label IDs"
         }
       ]
     },
@@ -10727,7 +10924,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Specific label ID to isolate (0 selects all foreground labels > 0)"
         }
       ]
     },
@@ -10757,7 +10955,8 @@
           "name": "simplify",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE applies Douglas-Peucker contour simplification to reduce redundant collinear vertices"
         }
       ]
     },
@@ -10794,7 +10993,8 @@
           "name": "label_id",
           "type": "int",
           "default": "0",
-          "required": false
+          "required": false,
+          "doc": "Specific label ID to extract (0 extracts all foreground labels > 0)"
         }
       ]
     },
@@ -10967,7 +11167,8 @@
           "name": "div_zero",
           "type": "num",
           "default": "0",
-          "required": false
+          "required": false,
+          "doc": "Replacement value where divisor is zero (|d| <= 1e-12)"
         }
       ]
     },
@@ -11118,13 +11319,15 @@
           "name": "lo",
           "type": "num",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Lower clamp bound (pixels below lo are raised to lo)"
         },
         {
           "name": "hi",
           "type": "num",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Upper clamp bound (pixels above hi are capped at hi)"
         }
       ]
     },
@@ -11186,19 +11389,22 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Power-law gamma exponent (<1 brightens midtones, >1 darkens midtones)"
         },
         {
           "name": "min_val",
           "type": "num",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Lower normalization bound (NULL/NaN auto-infers from image range or bit depth)"
         },
         {
           "name": "max_val",
           "type": "num",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Upper normalization bound (NULL/NaN auto-infers from image range or bit depth)"
         }
       ]
     },
@@ -11258,7 +11464,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Non-negative offset added inside log(max(img + eps, 1e-12))"
         }
       ]
     },
@@ -11334,7 +11541,8 @@
           "name": "div_zero",
           "type": "num",
           "default": "0",
-          "required": false
+          "required": false,
+          "doc": "Replacement value where pixel is zero (|img| <= 1e-12)"
         }
       ]
     },
@@ -11371,7 +11579,8 @@
           "strict_min": false,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Real power exponent applied pixelwise: img^exponent"
         }
       ]
     },
@@ -11403,7 +11612,8 @@
           "name": "value",
           "type": "num|fia_image",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Scalar fill value written to selected pixels"
         },
         {
           "name": "mask",
@@ -11415,7 +11625,8 @@
           "name": "invert",
           "type": "lgl",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "TRUE writes outside mask (mask == 0); FALSE writes inside mask (mask > 0)"
         }
       ]
     },
@@ -11457,7 +11668,8 @@
           "strict_min": false,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Input black point mapped to new_min (NULL/NaN uses image min)"
         },
         {
           "name": "old_max",
@@ -11470,7 +11682,8 @@
           "strict_min": false,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Input white point mapped to new_max (NULL/NaN uses image max)"
         },
         {
           "name": "new_min",
@@ -11483,7 +11696,8 @@
           "strict_min": false,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output target minimum intensity"
         },
         {
           "name": "new_max",
@@ -11496,7 +11710,8 @@
           "strict_min": false,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output target maximum intensity"
         },
         {
           "name": "gamma",
@@ -11509,13 +11724,15 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Nonlinear gamma exponent applied after linear scaling (1.0 = linear)"
         },
         {
           "name": "clip",
           "type": "lgl",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "TRUE clamps output strictly to [new_min, new_max]; FALSE allows extrapolation outside range"
         }
       ]
     },
@@ -11555,7 +11772,7 @@
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, operation<\"subtract\"|\"background\"|\"divide\"|\"threshold\"|\"subtract_and_threshold\"|\"divide_and_threshold\" = \"subtract\">, mean_radius<num = 50>, var_radius<num = 2>, sub_scale<num = 2>, thresh_scale<num = 0.75>, nominal<num = 0>, threshold_sigma<num = 0>, darkfield<num = 0>, mean_outer_radius<num = 0>, filter_sd_zeros<lgl = FALSE>, mask<fia_mask|fia_labels|fia_image(1ch)|NULL = NULL>, invert_mask<lgl = FALSE>, flat_field<fia_image(1ch)|NULL = NULL>",
+      "inputs_sig": "img<fia_image(1ch)>, operation<\"subtract\"|\"background\"|\"divide\"|\"threshold\"|\"subtract_and_threshold\"|\"divide_and_threshold\" = \"subtract\">, mean_radius<num = 50>, var_radius<num = 2>, sub_scale<num = 2>, thresh_scale<num = 0.75>, nominal<num = 0>, threshold_sigma<num = 0>, darkfield<num = 0>, mean_outer_radius<num = 0>, filter_sd_zeros<lgl = TRUE>, mask<fia_mask|fia_labels|fia_image(1ch)|NULL = NULL>, invert_mask<lgl = FALSE>, flat_field<fia_image(1ch)|NULL = NULL>",
       "params": [
         "img",
         "operation",
@@ -11583,7 +11800,8 @@
           "name": "operation",
           "type": "\"subtract\"|\"background\"|\"divide\"|\"threshold\"|\"subtract_and_threshold\"|\"divide_and_threshold\"",
           "default": "\"subtract\"",
-          "required": false
+          "required": false,
+          "doc": "Operation mode: subtract, background, divide, threshold, subtract_and_threshold, or divide_and_threshold"
         },
         {
           "name": "mean_radius",
@@ -11596,7 +11814,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Gaussian background smoothing radius in px (sigma = 0.4 * mean_radius)"
         },
         {
           "name": "var_radius",
@@ -11609,7 +11828,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Circular local SD disk radius in px for automatic background weighting"
         },
         {
           "name": "sub_scale",
@@ -11622,7 +11842,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Inverse-variance weight sharpness exponent for background subtraction/division"
         },
         {
           "name": "thresh_scale",
@@ -11635,7 +11856,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Inverse-variance weight sharpness exponent for local SNR thresholding"
         },
         {
           "name": "nominal",
@@ -11648,7 +11870,8 @@
           "strict_min": false,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Constant intensity offset added back after subtraction/division"
         },
         {
           "name": "threshold_sigma",
@@ -11661,7 +11884,8 @@
           "strict_min": false,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Threshold in threshold modes: >0 masks SNR >= sigma; 0 outputs SNR only; <0 brightfield weight mask"
         },
         {
           "name": "darkfield",
@@ -11674,7 +11898,8 @@
           "strict_min": false,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Dark-field baseline subtracted prior to division flat-fielding"
         },
         {
           "name": "mean_outer_radius",
@@ -11687,13 +11912,15 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Explicit Gaussian kernel cutoff radius in px (0 auto-uses 5 * sigma)"
         },
         {
           "name": "filter_sd_zeros",
           "type": "lgl",
-          "default": "FALSE",
-          "required": false
+          "default": "TRUE",
+          "required": false,
+          "doc": "Exclude local_sd <= 0 pixels (e.g., dead/masked borders) when estimating SD mode & MAD"
         },
         {
           "name": "mask",
@@ -11705,7 +11932,8 @@
           "name": "invert_mask",
           "type": "lgl",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "TRUE treats mask > 0 as background (weight = 1); FALSE treats mask > 0 as foreground objects (weight = 1e-7)"
         },
         {
           "name": "flat_field",
@@ -11756,7 +11984,7 @@
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "lo<fia_image(1ch)>, hi<fia_image(1ch)>, mid<fia_image(1ch)|NULL = NULL>, simple<lgl = TRUE>, dz_um<num = 3>, pixel_size_um<num = 6.45>, magnification<num = 20>, wavelength_nm<num = 600>, cutoff_px<num = 250>, bg_method<\"combo_weighted\"|\"none\"|\"rolling_ball\"|\"rbf_weighted\"|\"var_weighted\" = \"combo_weighted\">, rbf_radius<num = 5>, rbf_paraboloid<lgl = TRUE>, rbf_presmooth<lgl = TRUE>, rbf_percentile<num = 0.5>, var_radius<num = 4>, var_sigma<num = 1>, filter_sd_zeros<lgl = FALSE>, decay_radius<num = 5>, decay_power<num = 3.5>, opts<json = NULL>",
+      "inputs_sig": "lo<fia_image(1ch)>, hi<fia_image(1ch)>, mid<fia_image(1ch)|NULL = NULL>, simple<lgl = TRUE>, dz_um<num = 3>, pixel_size_um<num = 6.45>, magnification<num = 20>, wavelength_nm<num = 600>, cutoff_px<num = 250>, bg_method<\"combo_weighted\"|\"none\"|\"rolling_ball\"|\"rbf_weighted\"|\"var_weighted\" = \"combo_weighted\">, rbf_radius<num = 5>, rbf_paraboloid<lgl = TRUE>, rbf_presmooth<lgl = TRUE>, rbf_percentile<num = 0.5>, var_radius<num = 4>, var_sigma<num = 1>, filter_sd_zeros<lgl = TRUE>, decay_radius<num = 5>, decay_power<num = 3.5>, opts<json = NULL>",
       "params": [
         "lo",
         "hi",
@@ -11802,7 +12030,8 @@
           "name": "simple",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "true: uniform-I 1-Poisson; false: full Teague 2-Poisson"
         },
         {
           "name": "dz_um",
@@ -11815,7 +12044,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Strictly positive z-separation between lo and hi (um)"
         },
         {
           "name": "pixel_size_um",
@@ -11828,7 +12058,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Camera sensor pixel size (um)"
         },
         {
           "name": "magnification",
@@ -11841,7 +12072,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Objective magnification (sample pixel = pixel_size_um / magnification)"
         },
         {
           "name": "wavelength_nm",
@@ -11854,7 +12086,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Spectrally weighted brightfield illumination wavelength (nm)"
         },
         {
           "name": "cutoff_px",
@@ -11867,13 +12100,15 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Physical Tikhonov high-pass feature-size cutoff in pixels (0 disables)"
         },
         {
           "name": "bg_method",
           "type": "\"combo_weighted\"|\"none\"|\"rolling_ball\"|\"rbf_weighted\"|\"var_weighted\"",
           "default": "\"combo_weighted\"",
-          "required": false
+          "required": false,
+          "doc": "Post-TIE background removal: combo_weighted, none, rolling_ball, rbf_weighted, or var_weighted"
         },
         {
           "name": "rbf_radius",
@@ -11886,19 +12121,22 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Rolling-ball / sliding-paraboloid radius (px)"
         },
         {
           "name": "rbf_paraboloid",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "true: sliding paraboloid; false: classic rolling ball"
         },
         {
           "name": "rbf_presmooth",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "Apply 3x3 mean presmoothing before rolling-ball subtraction"
         },
         {
           "name": "rbf_percentile",
@@ -11911,7 +12149,8 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Lowest X% (0..100) of RBF-subtracted pixels treated as background (0 disables RBF)"
         },
         {
           "name": "var_radius",
@@ -11924,7 +12163,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Circular local SD disk radius on hi for VarWeighted / ComboWeighted (px)"
         },
         {
           "name": "var_sigma",
@@ -11937,13 +12177,15 @@
           "strict_min": false,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Signed SD threshold in MAD units above/below mode (sd <= mode + var_sigma * mad; 1.0 matches w > 0.5)"
         },
         {
           "name": "filter_sd_zeros",
           "type": "lgl",
-          "default": "FALSE",
-          "required": false
+          "default": "TRUE",
+          "required": false,
+          "doc": "Exclude local_sd <= 0 pixels when estimating background SD mode and MAD"
         },
         {
           "name": "decay_radius",
@@ -11956,7 +12198,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Power-decay convolution half-weight radius R (px)"
         },
         {
           "name": "decay_power",
@@ -11969,7 +12212,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Power-decay convolution exponent p"
         },
         {
           "name": "opts",
@@ -12024,7 +12268,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Maximum allowed output width or height in pixels"
         }
       ]
     },
@@ -12058,31 +12303,36 @@
           "name": "old_min",
           "type": "num|vec<num>",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Input minimum mapped to new_min"
         },
         {
           "name": "old_max",
           "type": "num",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Input maximum mapped to new_max"
         },
         {
           "name": "new_min",
           "type": "num",
           "default": "0",
-          "required": false
+          "required": false,
+          "doc": "Output target minimum"
         },
         {
           "name": "new_max",
           "type": "num",
           "default": "255",
-          "required": false
+          "required": false,
+          "doc": "Output target maximum"
         },
         {
           "name": "clip",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE clamps output to [new_min, new_max]; FALSE allows extrapolation"
         }
       ]
     },
@@ -12320,7 +12570,8 @@
           "name": "polarity",
           "type": "\"start_any\"|\"start_light\"|\"start_dark\"",
           "default": "\"start_any\"",
-          "required": false
+          "required": false,
+          "doc": "Seed/start intensity: StartLight, StartDark, StartAny"
         },
         {
           "name": "max_radius",
@@ -12333,7 +12584,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Max search radius from seed"
         },
         {
           "name": "handle_spacing",
@@ -12346,7 +12598,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Target arc-length spacing between spline handles"
         },
         {
           "name": "grad_sigma",
@@ -12359,7 +12612,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "2D isotropic Gaussian sigma for GradientField2D"
         },
         {
           "name": "opts",
@@ -12605,19 +12859,29 @@
           "name": "radius",
           "type": "num",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 0.0,
+          "max": 1000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false,
+          "doc": "Initial circle ROI radius in pixels"
         },
         {
           "name": "outward",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "true = expand outward from interior seed/circle/contour; false = cinch inward from enclosing circle/contour"
         },
         {
           "name": "polarity",
           "type": "\"start_any\"|\"start_light\"|\"start_dark\"",
           "default": "\"start_any\"",
-          "required": false
+          "required": false,
+          "doc": "Seed/start intensity: StartLight, StartDark, StartAny"
         },
         {
           "name": "handle_spacing",
@@ -12630,7 +12894,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Target arc-length spacing between spline handles"
         },
         {
           "name": "grad_sigma",
@@ -12643,7 +12908,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "2D isotropic Gaussian sigma for GradientField2D"
         },
         {
           "name": "opts",
@@ -12888,13 +13154,15 @@
           "name": "outward",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "true = expand outward from interior seed/circle/contour; false = cinch inward from enclosing circle/contour"
         },
         {
           "name": "polarity",
           "type": "\"start_any\"|\"start_light\"|\"start_dark\"",
           "default": "\"start_any\"",
-          "required": false
+          "required": false,
+          "doc": "Seed/start intensity: StartLight, StartDark, StartAny"
         },
         {
           "name": "handle_spacing",
@@ -12907,7 +13175,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Target arc-length spacing between spline handles"
         },
         {
           "name": "grad_sigma",
@@ -12920,7 +13189,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "2D isotropic Gaussian sigma for GradientField2D"
         },
         {
           "name": "opts",
@@ -13165,13 +13435,15 @@
           "name": "outward",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "true = expand outward from interior seed/circle/contour; false = cinch inward from enclosing circle/contour"
         },
         {
           "name": "polarity",
           "type": "\"start_any\"|\"start_light\"|\"start_dark\"",
           "default": "\"start_any\"",
-          "required": false
+          "required": false,
+          "doc": "Seed/start intensity: StartLight, StartDark, StartAny"
         },
         {
           "name": "handle_spacing",
@@ -13184,7 +13456,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Target arc-length spacing between spline handles"
         },
         {
           "name": "grad_sigma",
@@ -13197,7 +13470,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "2D isotropic Gaussian sigma for GradientField2D"
         },
         {
           "name": "opts",
@@ -13443,19 +13717,29 @@
           "name": "radius",
           "type": "num",
           "default": "0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Initial guess circle radius in pixels (0 expands outward from center point)"
         },
         {
           "name": "outward",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE expands outward from interior center; FALSE cinches inward from enclosing circle radius"
         },
         {
           "name": "polarity",
           "type": "\"start_any\"|\"start_light\"|\"start_dark\"",
           "default": "\"start_any\"",
-          "required": false
+          "required": false,
+          "doc": "Seed/start intensity: StartLight, StartDark, StartAny"
         },
         {
           "name": "max_radius",
@@ -13468,7 +13752,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Max search radius from seed"
         },
         {
           "name": "grad_sigma",
@@ -13481,7 +13766,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "2D isotropic Gaussian sigma for GradientField2D"
         },
         {
           "name": "opts",
@@ -13649,7 +13935,8 @@
           "name": "polarity",
           "type": "\"start_any\"|\"start_light\"|\"start_dark\"",
           "default": "\"start_any\"",
-          "required": false
+          "required": false,
+          "doc": "Edge transition polarity: start_any, start_light (light->dark), or start_dark (dark->light)"
         },
         {
           "name": "max_offset",
@@ -13662,7 +13949,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Maximum outward search distance in search_dir"
         },
         {
           "name": "max_angle_deg",
@@ -13675,13 +13963,15 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "+/- slope search fan relative to guess segment"
         },
         {
           "name": "nearest_edge",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "true = stop at FIRST outward consensus edge; false = global strongest"
         },
         {
           "name": "opts",
@@ -13822,7 +14112,8 @@
           "name": "polarity",
           "type": "\"start_any\"|\"start_light\"|\"start_dark\"",
           "default": "\"start_any\"",
-          "required": false
+          "required": false,
+          "doc": "Edge transition polarity: start_any, start_light (light->dark), or start_dark (dark->light)"
         },
         {
           "name": "max_offset",
@@ -13835,7 +14126,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Maximum outward search distance in search_dir"
         },
         {
           "name": "max_angle_deg",
@@ -13848,19 +14140,22 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "+/- slope search fan relative to guess segment"
         },
         {
           "name": "parallel",
           "type": "lgl",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "For snapCorridorEdges(): true = co-optimize shared slope m with free offsets (aL, aR)"
         },
         {
           "name": "nearest_edge",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "true = stop at FIRST outward consensus edge; false = global strongest"
         },
         {
           "name": "opts",
@@ -14007,13 +14302,15 @@
           "name": "constraint",
           "type": "\"free_quad\"|\"parallelogram\"|\"rectangle\"",
           "default": "\"free_quad\"",
-          "required": false
+          "required": false,
+          "doc": "Geometric constraint on snapped quad: free_quad, parallelogram, or rectangle"
         },
         {
           "name": "polarity",
           "type": "\"start_any\"|\"start_light\"|\"start_dark\"",
           "default": "\"start_any\"",
-          "required": false
+          "required": false,
+          "doc": "Edge transition polarity: start_any, start_light (light->dark), or start_dark (dark->light)"
         },
         {
           "name": "max_offset",
@@ -14026,7 +14323,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Maximum outward search distance in search_dir"
         },
         {
           "name": "max_angle_deg",
@@ -14039,7 +14337,8 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "+/- slope search fan relative to guess segment"
         },
         {
           "name": "opts",
@@ -14185,7 +14484,8 @@
           "name": "polarity",
           "type": "\"start_any\"|\"start_light\"|\"start_dark\"",
           "default": "\"start_any\"",
-          "required": false
+          "required": false,
+          "doc": "Edge transition polarity: start_any, start_light (light->dark), or start_dark (dark->light)"
         },
         {
           "name": "max_offset",
@@ -14198,7 +14498,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Maximum outward search distance in search_dir"
         },
         {
           "name": "max_angle_deg",
@@ -14211,7 +14512,8 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "+/- slope search fan relative to guess segment"
         },
         {
           "name": "opts",
@@ -14357,7 +14659,8 @@
           "name": "polarity",
           "type": "\"start_any\"|\"start_light\"|\"start_dark\"",
           "default": "\"start_any\"",
-          "required": false
+          "required": false,
+          "doc": "Edge transition polarity: start_any, start_light (light->dark), or start_dark (dark->light)"
         },
         {
           "name": "max_offset",
@@ -14370,7 +14673,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Maximum outward search distance in search_dir"
         },
         {
           "name": "max_angle_deg",
@@ -14383,7 +14687,8 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "+/- slope search fan relative to guess segment"
         },
         {
           "name": "opts",
@@ -14529,7 +14834,8 @@
           "name": "polarity",
           "type": "\"start_any\"|\"start_light\"|\"start_dark\"",
           "default": "\"start_any\"",
-          "required": false
+          "required": false,
+          "doc": "Edge transition polarity: start_any, start_light (light->dark), or start_dark (dark->light)"
         },
         {
           "name": "max_offset",
@@ -14542,7 +14848,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Maximum outward search distance in search_dir"
         },
         {
           "name": "max_angle_deg",
@@ -14555,7 +14862,8 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "+/- slope search fan relative to guess segment"
         },
         {
           "name": "opts",
@@ -14819,7 +15127,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output mask width in pixels (or pass an image/dim)"
         },
         {
           "name": "height",
@@ -14832,7 +15141,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output mask height in pixels"
         },
         {
           "name": "dim",
@@ -14877,7 +15187,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output label-image width in pixels (or pass an image/dim)"
         },
         {
           "name": "height",
@@ -14890,7 +15201,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output label-image height in pixels"
         },
         {
           "name": "dim",
@@ -15135,7 +15447,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Circular neighborhood disk radius in pixels"
         }
       ]
     },
@@ -15206,7 +15519,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Circular local standard-deviation disk radius in pixels"
         },
         {
           "name": "scale",
@@ -15220,14 +15534,16 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Inverse-variance sharpness exponent p in 1 / (1 + z^p)"
         },
         {
           "name": "filter_sd_zeros",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "Exclude local_sd <= 0 pixels (e.g., dead/masked borders) when estimating SD mode & MAD"
         }
       ]
     },
@@ -15271,35 +15587,40 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Rolling ball or sliding paraboloid radius in px (larger than foreground objects)"
         },
         {
           "name": "light_background",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "TRUE for dark objects on bright background (inverts envelope direction); FALSE for bright objects on dark background"
         },
         {
           "name": "paraboloid",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE uses exact O(W*H) sliding paraboloid; FALSE uses classic downsampled hemisphere rolling ball"
         },
         {
           "name": "presmooth",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "Apply 3x3 mean smoothing before envelope estimation to suppress single-pixel noise dips"
         },
         {
           "name": "create_background",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "TRUE returns the estimated background surface; FALSE returns the background-subtracted image"
         }
       ]
     },
@@ -15340,7 +15661,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Half-weight decay radius R in px where K(R) = 0.5"
         },
         {
           "name": "power",
@@ -15354,7 +15676,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Radial falloff exponent p in 1 / (1 + (r / R)^p)"
         }
       ]
     },
@@ -15414,7 +15737,8 @@
           "type": "\"red\"|\"green\"|\"blue\"|\"luma\"|\"green_over_red\"|\"red_over_green\"",
           "cpp_type": "ChannelMode",
           "default": "\"green\"",
-          "required": false
+          "required": false,
+          "doc": "Channel extraction mode: red, green, blue, luma, green_over_red, or red_over_green"
         },
         {
           "name": "roi",
@@ -15428,7 +15752,8 @@
           "type": "int",
           "cpp_type": "int",
           "default": "0",
-          "required": false
+          "required": false,
+          "doc": "Clockwise rotation angle in degrees (0, 90, 180, or 270)"
         }
       ]
     },
@@ -15464,28 +15789,32 @@
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Subpixel x-coordinate (0 = left edge, +x right)"
         },
         {
           "name": "y",
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Subpixel y-coordinate (0 = top edge, +y down)"
         },
         {
           "name": "clamp_border",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE clamps out-of-bounds coordinates to border pixels; FALSE returns border_val"
         },
         {
           "name": "border_val",
           "type": "num",
           "cpp_type": "float",
           "default": "0.0",
-          "required": false
+          "required": false,
+          "doc": "Constant value returned outside image bounds when clamp_border is FALSE"
         }
       ]
     },
@@ -15539,7 +15868,8 @@
           "strict_min": false,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Patch orientation in degrees (0 = +x right, positive clockwise)"
         },
         {
           "name": "out_w",
@@ -15553,7 +15883,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output patch width in pixels"
         },
         {
           "name": "out_h",
@@ -15567,7 +15898,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output patch height in pixels"
         },
         {
           "name": "src_step_x",
@@ -15581,7 +15913,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Source pixels advanced per output column (1.0 = native 1:1)"
         },
         {
           "name": "src_step_y",
@@ -15595,21 +15928,24 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Source pixels advanced per output row (1.0 = native 1:1)"
         },
         {
           "name": "clamp_border",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE clamps out-of-bounds samples to image edge; FALSE fills with border_val"
         },
         {
           "name": "border_val",
           "type": "num",
           "cpp_type": "float",
           "default": "0.0",
-          "required": false
+          "required": false,
+          "doc": "Fill value outside source image bounds when clamp_border is FALSE"
         }
       ]
     },
@@ -15649,7 +15985,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Integer downsampling factor (averages factor x factor blocks)"
         }
       ]
     },
@@ -15716,7 +16053,8 @@
           "type": "num",
           "cpp_type": "float",
           "default": "252.0",
-          "required": false
+          "required": false,
+          "doc": "Intensity threshold at or above which pixels count as saturated"
         },
         {
           "name": "roi",
@@ -16320,7 +16658,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Box filter width in pixels (rounded up to odd)"
         },
         {
           "name": "kernel_h",
@@ -16334,7 +16673,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Box filter height in pixels (rounded up to odd)"
         }
       ]
     },
@@ -16376,7 +16716,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Expected center stripe width in pixels (and each flanking wing width)"
         },
         {
           "name": "stripe_height",
@@ -16390,14 +16731,16 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Vertical averaging height in pixels along the stripe"
         },
         {
           "name": "dark_stripe",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE detects dark stripes on bright background (positive peaks); FALSE detects bright stripes on dark background"
         }
       ]
     },
@@ -16440,7 +16783,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Horizontal Gaussian standard deviation in pixels (0 derives from radius_x)"
         },
         {
           "name": "sigma_y",
@@ -16454,7 +16798,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Vertical Gaussian standard deviation in pixels (<0 copies sigma_x)"
         },
         {
           "name": "radius_x",
@@ -16468,7 +16813,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Horizontal kernel half-width in pixels (0 auto-uses ceil(3 * sigma_x))"
         },
         {
           "name": "radius_y",
@@ -16482,7 +16828,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Vertical kernel half-width in pixels (0 auto-uses ceil(3 * sigma_y))"
         }
       ]
     },
@@ -16523,7 +16870,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Horizontal approximate Gaussian standard deviation in pixels"
         },
         {
           "name": "sigma_y",
@@ -16537,7 +16885,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Vertical approximate Gaussian standard deviation in pixels (<0 copies sigma_x)"
         }
       ]
     },
@@ -16601,14 +16950,16 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Minimum pixel separation between accepted local maxima"
         },
         {
           "name": "min_value",
           "type": "num",
           "cpp_type": "float",
           "default": "0.0",
-          "required": false
+          "required": false,
+          "doc": "Minimum pixel intensity required for a local maximum to be kept"
         },
         {
           "name": "border_margin",
@@ -16622,7 +16973,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Width in pixels excluded along all four image borders"
         }
       ]
     },
@@ -16657,14 +17009,16 @@
           "type": "num",
           "cpp_type": "float",
           "default": "0.0",
-          "required": false
+          "required": false,
+          "doc": "Lower intensity bound of the Otsu histogram"
         },
         {
           "name": "max_val",
           "type": "num",
           "cpp_type": "float",
           "default": "255.0",
-          "required": false
+          "required": false,
+          "doc": "Upper intensity bound of the Otsu histogram"
         },
         {
           "name": "bins",
@@ -16678,7 +17032,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Number of histogram bins used to maximize between-class variance"
         }
       ]
     },
@@ -16799,28 +17154,32 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Starting pixel x-coordinate for flood-fill"
         },
         {
           "name": "seed_y",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Starting pixel y-coordinate for flood-fill"
         },
         {
           "name": "threshold",
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Minimum pixel intensity included in the connected region"
         },
         {
           "name": "eight_connected",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE uses 8-neighbor connectivity (including diagonals); FALSE uses 4-neighbor connectivity"
         }
       ]
     },
@@ -16962,7 +17321,8 @@
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Intensity cutoff separating foreground from background"
         },
         {
           "name": "min_area",
@@ -16976,21 +17336,24 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Minimum region area in pixels required to keep a component"
         },
         {
           "name": "eight_connected",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE uses 8-neighbor connectivity; FALSE uses 4-neighbor connectivity"
         },
         {
           "name": "invert",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "TRUE selects dark regions (<= threshold); FALSE selects bright regions (>= threshold)"
         }
       ]
     },
@@ -17084,7 +17447,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Minimum scale-normalized Hessian ridge strength required"
         },
         {
           "name": "max_candidates",
@@ -17098,7 +17462,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Maximum number of top-scoring ridge candidates to return"
         },
         {
           "name": "flank_brightness_img",
@@ -17112,7 +17477,8 @@
           "type": "num",
           "cpp_type": "float",
           "default": "0.0",
-          "required": false
+          "required": false,
+          "doc": "Minimum brightness required on both flanks (+/- 2.2*sigma) when flank_brightness_img is supplied"
         }
       ]
     },
@@ -17153,7 +17519,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Isotropic Gaussian pre-smoothing sigma (px) applied before Scharr gradient differentiation"
         },
         {
           "name": "roi",
@@ -17210,7 +17577,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output warped image width in pixels"
         },
         {
           "name": "out_h",
@@ -17224,14 +17592,16 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output warped image height in pixels"
         },
         {
           "name": "fill_value",
           "type": "num",
           "cpp_type": "float",
           "default": "0.0",
-          "required": false
+          "required": false,
+          "doc": "Constant fill intensity for warped pixels landing outside source bounds"
         }
       ]
     },
@@ -17280,7 +17650,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output warped mask width in pixels"
         },
         {
           "name": "out_h",
@@ -17294,7 +17665,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output warped mask height in pixels"
         }
       ]
     },
@@ -17343,7 +17715,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output warped label-image width in pixels"
         },
         {
           "name": "out_h",
@@ -17357,7 +17730,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output warped label-image height in pixels"
         }
       ]
     },
@@ -17406,7 +17780,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output rectified crop width in pixels"
         },
         {
           "name": "out_h",
@@ -17420,7 +17795,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output rectified crop height in pixels"
         }
       ]
     },
@@ -17465,35 +17841,40 @@
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Patch rotation angle in degrees (clockwise from +x)"
         },
         {
           "name": "patch_w",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Patch width in pixels"
         },
         {
           "name": "patch_h",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Patch height in pixels"
         },
         {
           "name": "src_step_x",
           "type": "num",
           "cpp_type": "float",
           "default": "1.0",
-          "required": false
+          "required": false,
+          "doc": "Source pixels per patch column"
         },
         {
           "name": "src_step_y",
           "type": "num",
           "cpp_type": "float",
           "default": "1.0",
-          "required": false
+          "required": false,
+          "doc": "Source pixels per patch row"
         }
       ]
     },
@@ -17538,35 +17919,40 @@
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Patch rotation angle in degrees (clockwise from +x)"
         },
         {
           "name": "patch_w",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Patch width in pixels"
         },
         {
           "name": "patch_h",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Patch height in pixels"
         },
         {
           "name": "src_step_x",
           "type": "num",
           "cpp_type": "float",
           "default": "1.0",
-          "required": false
+          "required": false,
+          "doc": "Source pixels per patch column"
         },
         {
           "name": "src_step_y",
           "type": "num",
           "cpp_type": "float",
           "default": "1.0",
-          "required": false
+          "required": false,
+          "doc": "Source pixels per patch row"
         }
       ]
     },
@@ -17642,7 +18028,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Outlier rejection cutoff in MAD units from the initial OLS line"
         }
       ]
     },
@@ -17682,7 +18069,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Desired number of output samples"
         }
       ]
     },
@@ -17716,14 +18104,16 @@
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Intensity cutoff (pixels >= thresh become foreground unless invert = TRUE)"
         },
         {
           "name": "invert",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "TRUE selects pixels <= thresh as foreground; FALSE selects pixels >= thresh"
         }
       ]
     },
@@ -17758,21 +18148,24 @@
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Lower intensity bound of the pass-band (inclusive)"
         },
         {
           "name": "hi",
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Upper intensity bound of the pass-band (inclusive)"
         },
         {
           "name": "invert",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "TRUE selects pixels outside [lo, hi]; FALSE selects pixels inside [lo, hi]"
         }
       ]
     },
@@ -17808,21 +18201,24 @@
           "type": "lgl",
           "cpp_type": "bool",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "TRUE selects dark pixels (<= Otsu threshold); FALSE selects bright pixels (>= Otsu threshold)"
         },
         {
           "name": "min_val",
           "type": "num",
           "cpp_type": "float",
           "default": "0.0",
-          "required": false
+          "required": false,
+          "doc": "Lower intensity bound of the Otsu histogram"
         },
         {
           "name": "max_val",
           "type": "num",
           "cpp_type": "float",
           "default": "255.0",
-          "required": false
+          "required": false,
+          "doc": "Upper intensity bound of the Otsu histogram"
         },
         {
           "name": "bins",
@@ -17836,7 +18232,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Number of histogram bins used for Otsu threshold estimation"
         }
       ]
     },
@@ -17879,7 +18276,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Local neighborhood radius in pixels for computing the background mean"
         },
         {
           "name": "offset",
@@ -17893,21 +18291,24 @@
           "strict_min": false,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Constant bias subtracted from local mean (positive selects pixels brighter than mean + offset)"
         },
         {
           "name": "gaussian",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "TRUE weights local mean with a Gaussian kernel; FALSE uses a uniform box mean"
         },
         {
           "name": "invert",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "TRUE selects pixels darker than the local threshold; FALSE selects brighter pixels"
         }
       ]
     },
@@ -17942,21 +18343,24 @@
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Weak threshold: connected pixels >= low_thresh are kept if linked to a strong pixel"
         },
         {
           "name": "high_thresh",
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Strong seed threshold: pixels >= high_thresh always seed foreground components"
         },
         {
           "name": "eight_connected",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE links weak-to-strong pixels via 8-neighbor connectivity; FALSE uses 4-neighbor"
         }
       ]
     },
@@ -18045,14 +18449,16 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Perpendicular averaging band width in pixels across the line segment"
         },
         {
           "name": "agg",
           "type": "\"mean\"|\"quantile\"",
           "cpp_type": "ProfileAgg",
           "default": "\"mean\"",
-          "required": false
+          "required": false,
+          "doc": "Perpendicular aggregation mode: mean or quantile"
         },
         {
           "name": "quantile",
@@ -18066,7 +18472,8 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Quantile in [0, 1] used across the perpendicular band when agg = \"quantile\""
         },
         {
           "name": "num_samples",
@@ -18080,7 +18487,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Number of sample points along the line (0 auto-uses pixel length + 1)"
         }
       ]
     },
@@ -18120,7 +18528,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Gaussian width parameter in samples (sigma = w / 2)"
         }
       ]
     },
@@ -18160,7 +18569,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Rolling median window length in samples"
         }
       ]
     },
@@ -18202,7 +18612,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Pre-smoothing rolling median window length in samples (1 disables)"
         },
         {
           "name": "noise_level",
@@ -18216,7 +18627,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Reference noise floor amplitude below which signal is attenuated"
         },
         {
           "name": "suppression_factor",
@@ -18230,7 +18642,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Steepness exponent controlling how strongly values below noise_level are suppressed"
         }
       ]
     },
@@ -18272,7 +18685,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Pre-smoothing rolling median window length in samples (1 disables)"
         },
         {
           "name": "noise_level",
@@ -18286,7 +18700,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Reference noise floor amplitude below which signal is attenuated"
         },
         {
           "name": "suppression_factor",
@@ -18300,7 +18715,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Steepness exponent controlling sub-threshold attenuation"
         }
       ]
     },
@@ -18381,7 +18797,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Second-derivative smoothness penalty (larger = stiffer, flatter baseline; typically 1e3..1e6)"
         },
         {
           "name": "p",
@@ -18395,7 +18812,8 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": true,
-          "excl_max": true
+          "excl_max": true,
+          "doc": "Asymmetry weight in (0, 1) for positive residuals (small p ~ 0.001..0.05 hugs below peaks)"
         },
         {
           "name": "max_iter",
@@ -18409,7 +18827,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Maximum IRLS iterations (exits early once weights converge)"
         },
         {
           "name": "presmooth_w",
@@ -18423,7 +18842,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Optional Gaussian pre-smoothing width before baseline fitting (0 disables)"
         },
         {
           "name": "postsmooth_w",
@@ -18437,7 +18857,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Optional Gaussian smoothing width applied to corrected signal (0 disables)"
         }
       ]
     },
@@ -18499,7 +18920,8 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Integer sample index of the peak center to refine"
         }
       ]
     },
@@ -18562,14 +18984,16 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Starting sample index of search window (inclusive)"
         },
         {
           "name": "idx_end",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Ending sample index of search window (inclusive)"
         }
       ]
     },
@@ -18611,14 +19035,16 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Starting sample index for integration (inclusive)"
         },
         {
           "name": "idx_end",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Ending sample index for integration (inclusive)"
         }
       ]
     },
@@ -18749,7 +19175,8 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Lower quantile cutoff in [0, 1] (inclusive)"
         },
         {
           "name": "q_hi",
@@ -18763,7 +19190,8 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Upper quantile cutoff in [0, 1] (inclusive)"
         }
       ]
     },
@@ -18804,7 +19232,8 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Lower quantile cutoff in [0, 1] (inclusive)"
         },
         {
           "name": "q_hi",
@@ -18818,7 +19247,8 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Upper quantile cutoff in [0, 1] (inclusive)"
         }
       ]
     },
@@ -18866,7 +19296,8 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Target weighted quantile probability in [0, 1]"
         }
       ]
     },
@@ -18907,7 +19338,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Rolling MAD window length in samples"
         },
         {
           "name": "n_range",
@@ -18921,7 +19353,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Plateau search window over sorted rolling MADs"
         }
       ]
     },
@@ -19013,7 +19446,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Gaussian smoothing width in samples for baseline interpolation"
         },
         {
           "name": "pow_base",
@@ -19027,14 +19461,16 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Base b in automatic downweighting 1 / b^(x - smooth) (>1 suppresses positive peaks)"
         },
         {
           "name": "reflect",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE uses mirror-reflected boundary padding; FALSE uses edge clamping"
         },
         {
           "name": "custom_weights",
@@ -19082,14 +19518,16 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Rolling window width in samples"
         },
         {
           "name": "align",
           "type": "\"center\"|\"left\"|\"right\"",
           "cpp_type": "RollAlign",
           "default": "\"center\"",
-          "required": false
+          "required": false,
+          "doc": "Window alignment relative to each index: center, left, or right"
         }
       ]
     },
@@ -19130,14 +19568,16 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Rolling window width in samples"
         },
         {
           "name": "align",
           "type": "\"center\"|\"left\"|\"right\"",
           "cpp_type": "RollAlign",
           "default": "\"center\"",
-          "required": false
+          "required": false,
+          "doc": "Window alignment relative to each index: center, left, or right"
         }
       ]
     },
@@ -19178,14 +19618,16 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Rolling window width in samples"
         },
         {
           "name": "align",
           "type": "\"center\"|\"left\"|\"right\"",
           "cpp_type": "RollAlign",
           "default": "\"center\"",
-          "required": false
+          "required": false,
+          "doc": "Window alignment relative to each index: center, left, or right"
         }
       ]
     },
@@ -19226,14 +19668,16 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Rolling window width in samples (>= 2)"
         },
         {
           "name": "align",
           "type": "\"center\"|\"left\"|\"right\"",
           "cpp_type": "RollAlign",
           "default": "\"center\"",
-          "required": false
+          "required": false,
+          "doc": "Window alignment relative to each index: center, left, or right"
         }
       ]
     },
@@ -19274,14 +19718,16 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Rolling window width in samples"
         },
         {
           "name": "align",
           "type": "\"center\"|\"left\"|\"right\"",
           "cpp_type": "RollAlign",
           "default": "\"center\"",
-          "required": false
+          "required": false,
+          "doc": "Window alignment relative to each index: center, left, or right"
         }
       ]
     },
@@ -19348,14 +19794,16 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Starting sample index of chord interval (inclusive)"
         },
         {
           "name": "idx_end",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Ending sample index of chord interval (inclusive)"
         }
       ]
     },
@@ -19395,7 +19843,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Rolling chord window width in samples"
         }
       ]
     },
@@ -19468,7 +19917,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Minimum sample spacing between neighboring extrema"
         },
         {
           "name": "min_h",
@@ -19482,21 +19932,24 @@
           "strict_min": false,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Minimum peak height (fraction of max(y) when min_h_rel = TRUE, else absolute)"
         },
         {
           "name": "min_h_rel",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE treats min_h as a fraction of max(y); FALSE treats min_h as an absolute height"
         },
         {
           "name": "valleys",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "TRUE detects local minima (valleys) instead of local maxima (peaks)"
         }
       ]
     },
@@ -19598,7 +20051,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Minimum sample spacing between detected peaks"
         },
         {
           "name": "valley_neigh_lim",
@@ -19612,7 +20066,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Minimum sample spacing between flanking boundary valleys"
         },
         {
           "name": "min_h",
@@ -19626,21 +20081,24 @@
           "strict_min": false,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Minimum peak height (relative to max(y) when min_h_rel = TRUE)"
         },
         {
           "name": "min_h_rel",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE treats min_h as a fraction of max(y); FALSE treats min_h as absolute"
         },
         {
           "name": "interpolate_bounds",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE interpolates exact valley crossing endpoints before integrating"
         }
       ]
     },
@@ -19761,7 +20219,8 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Starting sample index of the window"
         },
         {
           "name": "win_width",
@@ -19775,14 +20234,16 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Evaluation window width in samples (should span a full peak)"
         },
         {
           "name": "subtract_chord",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "TRUE integrates AUC above the endpoint chord; FALSE integrates down to y = 0 (Warrick method)"
         },
         {
           "name": "y_precision",
@@ -19796,7 +20257,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Tolerance for chord-crossing shoulder ties"
         }
       ]
     },
@@ -19923,14 +20385,16 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Rolling search window width in samples (wider merges close peaks)"
         },
         {
           "name": "subtract_chord",
           "type": "lgl",
           "cpp_type": "bool",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "TRUE integrates AUC above the local endpoint chord; FALSE integrates down to y = 0"
         },
         {
           "name": "y_precision",
@@ -19944,7 +20408,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Tolerance for chord-crossing shoulder detection"
         }
       ]
     },
@@ -19977,7 +20442,8 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": true,
-          "excl_max": true
+          "excl_max": true,
+          "doc": "Upper-tail probability in (0, 0.5)"
         },
         {
           "name": "df",
@@ -19991,7 +20457,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Degrees of freedom (>= 1)"
         }
       ]
     },
@@ -20024,7 +20491,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Sample size (>= 3)"
         },
         {
           "name": "alpha",
@@ -20038,7 +20506,8 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": true,
-          "excl_max": true
+          "excl_max": true,
+          "doc": "Significance level in (0, 1)"
         }
       ]
     },
@@ -20096,7 +20565,8 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": false,
-          "excl_max": true
+          "excl_max": true,
+          "doc": "Confidence level 1 - alpha (e.g. 0.99; 0 disables outlier culling)"
         },
         {
           "name": "max_outliers",
@@ -20110,7 +20580,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Maximum number of upper outliers to test (0 auto-caps at floor((n - 3)/2))"
         },
         {
           "name": "min_rel_scale",
@@ -20124,7 +20595,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Floor on sample SD as a fraction of median(vals) to prevent false culling"
         }
       ]
     },
@@ -20166,14 +20638,16 @@
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Threshold level to detect upward crossing"
         },
         {
           "name": "undetected_val",
           "type": "num",
           "cpp_type": "float",
           "default": "-1.0",
-          "required": false
+          "required": false,
+          "doc": "Sentinel value returned when no upward crossing occurs"
         }
       ]
     },
@@ -20216,7 +20690,8 @@
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Threshold level to detect sustained upward crossing"
         },
         {
           "name": "min_consecutive",
@@ -20230,14 +20705,16 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Minimum consecutive samples staying >= thresh to confirm crossing"
         },
         {
           "name": "undetected_val",
           "type": "num",
           "cpp_type": "float",
           "default": "-1.0",
-          "required": false
+          "required": false,
+          "doc": "Sentinel value returned when no reliable crossing occurs"
         }
       ]
     },
@@ -20279,14 +20756,16 @@
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Threshold level to detect downward crossing"
         },
         {
           "name": "undetected_val",
           "type": "num",
           "cpp_type": "float",
           "default": "-1.0",
-          "required": false
+          "required": false,
+          "doc": "Sentinel value returned when no downward crossing occurs"
         }
       ]
     },
@@ -21290,7 +21769,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output warped image width in pixels"
         },
         {
           "name": "out_h",
@@ -21303,13 +21783,15 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output warped image height in pixels"
         },
         {
           "name": "fill_value",
           "type": "num",
           "default": "0",
-          "required": false
+          "required": false,
+          "doc": "Constant fill intensity for warped pixels landing outside source bounds"
         }
       ]
     },
@@ -21419,7 +21901,8 @@
           "name": "threads",
           "type": "int",
           "default": "0",
-          "required": false
+          "required": false,
+          "doc": "Worker thread count (0 = auto; 1 = single-threaded)"
         }
       ]
     },
@@ -21547,13 +22030,15 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Structuring element radius in pixels (0 returns unchanged copy)"
         },
         {
           "name": "shape",
           "type": "\"disk\"|\"box\"|\"cross\"",
           "default": "\"disk\"",
-          "required": false
+          "required": false,
+          "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
         }
       ]
     },
@@ -21592,13 +22077,15 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Structuring element radius in pixels (0 returns unchanged copy)"
         },
         {
           "name": "shape",
           "type": "\"disk\"|\"box\"|\"cross\"",
           "default": "\"disk\"",
-          "required": false
+          "required": false,
+          "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
         },
         {
           "name": "restrict_mask",
@@ -21642,13 +22129,15 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Opening radius in pixels (erode then dilate; removes small bright speckles/bridges)"
         },
         {
           "name": "shape",
           "type": "\"disk\"|\"box\"|\"cross\"",
           "default": "\"disk\"",
-          "required": false
+          "required": false,
+          "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
         }
       ]
     },
@@ -21686,13 +22175,15 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Closing radius in pixels (dilate then erode; seals small gaps and narrow notches)"
         },
         {
           "name": "shape",
           "type": "\"disk\"|\"box\"|\"cross\"",
           "default": "\"disk\"",
-          "required": false
+          "required": false,
+          "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
         }
       ]
     },
@@ -21730,13 +22221,15 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Boundary ring half-width in pixels (dilate minus erode)"
         },
         {
           "name": "shape",
           "type": "\"disk\"|\"box\"|\"cross\"",
           "default": "\"disk\"",
-          "required": false
+          "required": false,
+          "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
         }
       ]
     },
@@ -21774,13 +22267,15 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Opening radius in pixels (keeps small protrusions/speckles removed by opening)"
         },
         {
           "name": "shape",
           "type": "\"disk\"|\"box\"|\"cross\"",
           "default": "\"disk\"",
-          "required": false
+          "required": false,
+          "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
         }
       ]
     },
@@ -21818,13 +22313,15 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Closing radius in pixels (keeps small holes/gaps filled by closing)"
         },
         {
           "name": "shape",
           "type": "\"disk\"|\"box\"|\"cross\"",
           "default": "\"disk\"",
-          "required": false
+          "required": false,
+          "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
         }
       ]
     },
@@ -21877,7 +22374,8 @@
           "name": "eight_connected",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE removes foreground components touching the border via 8-neighbor connectivity; FALSE uses 4-neighbor"
         }
       ]
     },
@@ -21915,13 +22413,15 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Minimum component area in pixels required to keep an object"
         },
         {
           "name": "eight_connected",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE uses 8-neighbor connectivity; FALSE uses 4-neighbor connectivity"
         }
       ]
     },
@@ -21958,7 +22458,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Maximum interior background hole area in pixels to fill"
         }
       ]
     },
@@ -22155,7 +22656,8 @@
           "name": "eight_connected",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE uses 8-neighbor connectivity; FALSE uses 4-neighbor connectivity"
         },
         {
           "name": "min_area",
@@ -22168,7 +22670,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Minimum connected-component area in pixels required to assign a label"
         }
       ]
     },
@@ -22207,7 +22710,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Minimum pixel spacing between distance-transform seed peaks (larger merges nearby objects)"
         },
         {
           "name": "min_peak_height",
@@ -22220,13 +22724,15 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Minimum Euclidean distance-to-edge (px) required for a peak to seed a watershed basin"
         },
         {
           "name": "eight_connected",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE floods via 8-neighbor connectivity; FALSE uses 4-neighbor connectivity"
         }
       ]
     },
@@ -22271,13 +22777,15 @@
           "name": "invert_elevation",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE floods high elevation values first (e.g. distance transform); FALSE floods low elevation values first"
         },
         {
           "name": "eight_connected",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE floods via 8-neighbor connectivity; FALSE uses 4-neighbor connectivity"
         }
       ]
     },
@@ -22314,7 +22822,8 @@
           "name": "relabel",
           "type": "lgl",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "TRUE renumbers surviving labels sequentially 1..K; FALSE preserves original label IDs"
         }
       ]
     },
@@ -22374,7 +22883,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Specific label ID to isolate (0 selects all foreground labels > 0)"
         }
       ]
     },
@@ -22404,7 +22914,8 @@
           "name": "simplify",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE applies Douglas-Peucker contour simplification to reduce redundant collinear vertices"
         }
       ]
     },
@@ -22441,7 +22952,8 @@
           "name": "label_id",
           "type": "int",
           "default": "0",
-          "required": false
+          "required": false,
+          "doc": "Specific label ID to extract (0 extracts all foreground labels > 0)"
         }
       ]
     },
@@ -22614,7 +23126,8 @@
           "name": "div_zero",
           "type": "num",
           "default": "0",
-          "required": false
+          "required": false,
+          "doc": "Replacement value where divisor is zero (|d| <= 1e-12)"
         }
       ]
     },
@@ -22765,13 +23278,15 @@
           "name": "lo",
           "type": "num",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Lower clamp bound (pixels below lo are raised to lo)"
         },
         {
           "name": "hi",
           "type": "num",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Upper clamp bound (pixels above hi are capped at hi)"
         }
       ]
     },
@@ -22833,19 +23348,22 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Power-law gamma exponent (<1 brightens midtones, >1 darkens midtones)"
         },
         {
           "name": "min_val",
           "type": "num",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Lower normalization bound (NULL/NaN auto-infers from image range or bit depth)"
         },
         {
           "name": "max_val",
           "type": "num",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Upper normalization bound (NULL/NaN auto-infers from image range or bit depth)"
         }
       ]
     },
@@ -22905,7 +23423,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Non-negative offset added inside log(max(img + eps, 1e-12))"
         }
       ]
     },
@@ -22981,7 +23500,8 @@
           "name": "div_zero",
           "type": "num",
           "default": "0",
-          "required": false
+          "required": false,
+          "doc": "Replacement value where pixel is zero (|img| <= 1e-12)"
         }
       ]
     },
@@ -23018,7 +23538,8 @@
           "strict_min": false,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Real power exponent applied pixelwise: img^exponent"
         }
       ]
     },
@@ -23050,7 +23571,8 @@
           "name": "value",
           "type": "num|fia_image",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Scalar fill value written to selected pixels"
         },
         {
           "name": "mask",
@@ -23062,7 +23584,8 @@
           "name": "invert",
           "type": "lgl",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "TRUE writes outside mask (mask == 0); FALSE writes inside mask (mask > 0)"
         }
       ]
     },
@@ -23104,7 +23627,8 @@
           "strict_min": false,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Input black point mapped to new_min (NULL/NaN uses image min)"
         },
         {
           "name": "old_max",
@@ -23117,7 +23641,8 @@
           "strict_min": false,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Input white point mapped to new_max (NULL/NaN uses image max)"
         },
         {
           "name": "new_min",
@@ -23130,7 +23655,8 @@
           "strict_min": false,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output target minimum intensity"
         },
         {
           "name": "new_max",
@@ -23143,7 +23669,8 @@
           "strict_min": false,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output target maximum intensity"
         },
         {
           "name": "gamma",
@@ -23156,13 +23683,15 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Nonlinear gamma exponent applied after linear scaling (1.0 = linear)"
         },
         {
           "name": "clip",
           "type": "lgl",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "TRUE clamps output strictly to [new_min, new_max]; FALSE allows extrapolation outside range"
         }
       ]
     },
@@ -23202,7 +23731,7 @@
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, operation<\"subtract\"|\"background\"|\"divide\"|\"threshold\"|\"subtract_and_threshold\"|\"divide_and_threshold\" = \"subtract\">, mean_radius<num = 50>, var_radius<num = 2>, sub_scale<num = 2>, thresh_scale<num = 0.75>, nominal<num = 0>, threshold_sigma<num = 0>, darkfield<num = 0>, mean_outer_radius<num = 0>, filter_sd_zeros<lgl = FALSE>, mask<fia_mask|fia_labels|fia_image(1ch)|NULL = NULL>, invert_mask<lgl = FALSE>, flat_field<fia_image(1ch)|NULL = NULL>",
+      "inputs_sig": "img<fia_image(1ch)>, operation<\"subtract\"|\"background\"|\"divide\"|\"threshold\"|\"subtract_and_threshold\"|\"divide_and_threshold\" = \"subtract\">, mean_radius<num = 50>, var_radius<num = 2>, sub_scale<num = 2>, thresh_scale<num = 0.75>, nominal<num = 0>, threshold_sigma<num = 0>, darkfield<num = 0>, mean_outer_radius<num = 0>, filter_sd_zeros<lgl = TRUE>, mask<fia_mask|fia_labels|fia_image(1ch)|NULL = NULL>, invert_mask<lgl = FALSE>, flat_field<fia_image(1ch)|NULL = NULL>",
       "params": [
         "img",
         "operation",
@@ -23230,7 +23759,8 @@
           "name": "operation",
           "type": "\"subtract\"|\"background\"|\"divide\"|\"threshold\"|\"subtract_and_threshold\"|\"divide_and_threshold\"",
           "default": "\"subtract\"",
-          "required": false
+          "required": false,
+          "doc": "Operation mode: subtract, background, divide, threshold, subtract_and_threshold, or divide_and_threshold"
         },
         {
           "name": "mean_radius",
@@ -23243,7 +23773,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Gaussian background smoothing radius in px (sigma = 0.4 * mean_radius)"
         },
         {
           "name": "var_radius",
@@ -23256,7 +23787,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Circular local SD disk radius in px for automatic background weighting"
         },
         {
           "name": "sub_scale",
@@ -23269,7 +23801,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Inverse-variance weight sharpness exponent for background subtraction/division"
         },
         {
           "name": "thresh_scale",
@@ -23282,7 +23815,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Inverse-variance weight sharpness exponent for local SNR thresholding"
         },
         {
           "name": "nominal",
@@ -23295,7 +23829,8 @@
           "strict_min": false,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Constant intensity offset added back after subtraction/division"
         },
         {
           "name": "threshold_sigma",
@@ -23308,7 +23843,8 @@
           "strict_min": false,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Threshold in threshold modes: >0 masks SNR >= sigma; 0 outputs SNR only; <0 brightfield weight mask"
         },
         {
           "name": "darkfield",
@@ -23321,7 +23857,8 @@
           "strict_min": false,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Dark-field baseline subtracted prior to division flat-fielding"
         },
         {
           "name": "mean_outer_radius",
@@ -23334,13 +23871,15 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Explicit Gaussian kernel cutoff radius in px (0 auto-uses 5 * sigma)"
         },
         {
           "name": "filter_sd_zeros",
           "type": "lgl",
-          "default": "FALSE",
-          "required": false
+          "default": "TRUE",
+          "required": false,
+          "doc": "Exclude local_sd <= 0 pixels (e.g., dead/masked borders) when estimating SD mode & MAD"
         },
         {
           "name": "mask",
@@ -23352,7 +23891,8 @@
           "name": "invert_mask",
           "type": "lgl",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "TRUE treats mask > 0 as background (weight = 1); FALSE treats mask > 0 as foreground objects (weight = 1e-7)"
         },
         {
           "name": "flat_field",
@@ -23403,7 +23943,7 @@
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "lo<fia_image(1ch)>, hi<fia_image(1ch)>, mid<fia_image(1ch)|NULL = NULL>, simple<lgl = TRUE>, dz_um<num = 3>, pixel_size_um<num = 6.45>, magnification<num = 20>, wavelength_nm<num = 600>, cutoff_px<num = 250>, bg_method<\"combo_weighted\"|\"none\"|\"rolling_ball\"|\"rbf_weighted\"|\"var_weighted\" = \"combo_weighted\">, rbf_radius<num = 5>, rbf_paraboloid<lgl = TRUE>, rbf_presmooth<lgl = TRUE>, rbf_percentile<num = 0.5>, var_radius<num = 4>, var_sigma<num = 1>, filter_sd_zeros<lgl = FALSE>, decay_radius<num = 5>, decay_power<num = 3.5>, opts<json = NULL>",
+      "inputs_sig": "lo<fia_image(1ch)>, hi<fia_image(1ch)>, mid<fia_image(1ch)|NULL = NULL>, simple<lgl = TRUE>, dz_um<num = 3>, pixel_size_um<num = 6.45>, magnification<num = 20>, wavelength_nm<num = 600>, cutoff_px<num = 250>, bg_method<\"combo_weighted\"|\"none\"|\"rolling_ball\"|\"rbf_weighted\"|\"var_weighted\" = \"combo_weighted\">, rbf_radius<num = 5>, rbf_paraboloid<lgl = TRUE>, rbf_presmooth<lgl = TRUE>, rbf_percentile<num = 0.5>, var_radius<num = 4>, var_sigma<num = 1>, filter_sd_zeros<lgl = TRUE>, decay_radius<num = 5>, decay_power<num = 3.5>, opts<json = NULL>",
       "params": [
         "lo",
         "hi",
@@ -23449,7 +23989,8 @@
           "name": "simple",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "true: uniform-I 1-Poisson; false: full Teague 2-Poisson"
         },
         {
           "name": "dz_um",
@@ -23462,7 +24003,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Strictly positive z-separation between lo and hi (um)"
         },
         {
           "name": "pixel_size_um",
@@ -23475,7 +24017,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Camera sensor pixel size (um)"
         },
         {
           "name": "magnification",
@@ -23488,7 +24031,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Objective magnification (sample pixel = pixel_size_um / magnification)"
         },
         {
           "name": "wavelength_nm",
@@ -23501,7 +24045,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Spectrally weighted brightfield illumination wavelength (nm)"
         },
         {
           "name": "cutoff_px",
@@ -23514,13 +24059,15 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Physical Tikhonov high-pass feature-size cutoff in pixels (0 disables)"
         },
         {
           "name": "bg_method",
           "type": "\"combo_weighted\"|\"none\"|\"rolling_ball\"|\"rbf_weighted\"|\"var_weighted\"",
           "default": "\"combo_weighted\"",
-          "required": false
+          "required": false,
+          "doc": "Post-TIE background removal: combo_weighted, none, rolling_ball, rbf_weighted, or var_weighted"
         },
         {
           "name": "rbf_radius",
@@ -23533,19 +24080,22 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Rolling-ball / sliding-paraboloid radius (px)"
         },
         {
           "name": "rbf_paraboloid",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "true: sliding paraboloid; false: classic rolling ball"
         },
         {
           "name": "rbf_presmooth",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "Apply 3x3 mean presmoothing before rolling-ball subtraction"
         },
         {
           "name": "rbf_percentile",
@@ -23558,7 +24108,8 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Lowest X% (0..100) of RBF-subtracted pixels treated as background (0 disables RBF)"
         },
         {
           "name": "var_radius",
@@ -23571,7 +24122,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Circular local SD disk radius on hi for VarWeighted / ComboWeighted (px)"
         },
         {
           "name": "var_sigma",
@@ -23584,13 +24136,15 @@
           "strict_min": false,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Signed SD threshold in MAD units above/below mode (sd <= mode + var_sigma * mad; 1.0 matches w > 0.5)"
         },
         {
           "name": "filter_sd_zeros",
           "type": "lgl",
-          "default": "FALSE",
-          "required": false
+          "default": "TRUE",
+          "required": false,
+          "doc": "Exclude local_sd <= 0 pixels when estimating background SD mode and MAD"
         },
         {
           "name": "decay_radius",
@@ -23603,7 +24157,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Power-decay convolution half-weight radius R (px)"
         },
         {
           "name": "decay_power",
@@ -23616,7 +24171,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Power-decay convolution exponent p"
         },
         {
           "name": "opts",
@@ -23671,7 +24227,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Maximum allowed output width or height in pixels"
         }
       ]
     },
@@ -23705,31 +24262,36 @@
           "name": "old_min",
           "type": "num|vec<num>",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Input minimum mapped to new_min"
         },
         {
           "name": "old_max",
           "type": "num",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Input maximum mapped to new_max"
         },
         {
           "name": "new_min",
           "type": "num",
           "default": "0",
-          "required": false
+          "required": false,
+          "doc": "Output target minimum"
         },
         {
           "name": "new_max",
           "type": "num",
           "default": "255",
-          "required": false
+          "required": false,
+          "doc": "Output target maximum"
         },
         {
           "name": "clip",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE clamps output to [new_min, new_max]; FALSE allows extrapolation"
         }
       ]
     },
@@ -23967,7 +24529,8 @@
           "name": "polarity",
           "type": "\"start_any\"|\"start_light\"|\"start_dark\"",
           "default": "\"start_any\"",
-          "required": false
+          "required": false,
+          "doc": "Seed/start intensity: StartLight, StartDark, StartAny"
         },
         {
           "name": "max_radius",
@@ -23980,7 +24543,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Max search radius from seed"
         },
         {
           "name": "handle_spacing",
@@ -23993,7 +24557,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Target arc-length spacing between spline handles"
         },
         {
           "name": "grad_sigma",
@@ -24006,7 +24571,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "2D isotropic Gaussian sigma for GradientField2D"
         },
         {
           "name": "opts",
@@ -24252,19 +24818,29 @@
           "name": "radius",
           "type": "num",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 0.0,
+          "max": 1000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false,
+          "doc": "Initial circle ROI radius in pixels"
         },
         {
           "name": "outward",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "true = expand outward from interior seed/circle/contour; false = cinch inward from enclosing circle/contour"
         },
         {
           "name": "polarity",
           "type": "\"start_any\"|\"start_light\"|\"start_dark\"",
           "default": "\"start_any\"",
-          "required": false
+          "required": false,
+          "doc": "Seed/start intensity: StartLight, StartDark, StartAny"
         },
         {
           "name": "handle_spacing",
@@ -24277,7 +24853,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Target arc-length spacing between spline handles"
         },
         {
           "name": "grad_sigma",
@@ -24290,7 +24867,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "2D isotropic Gaussian sigma for GradientField2D"
         },
         {
           "name": "opts",
@@ -24535,13 +25113,15 @@
           "name": "outward",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "true = expand outward from interior seed/circle/contour; false = cinch inward from enclosing circle/contour"
         },
         {
           "name": "polarity",
           "type": "\"start_any\"|\"start_light\"|\"start_dark\"",
           "default": "\"start_any\"",
-          "required": false
+          "required": false,
+          "doc": "Seed/start intensity: StartLight, StartDark, StartAny"
         },
         {
           "name": "handle_spacing",
@@ -24554,7 +25134,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Target arc-length spacing between spline handles"
         },
         {
           "name": "grad_sigma",
@@ -24567,7 +25148,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "2D isotropic Gaussian sigma for GradientField2D"
         },
         {
           "name": "opts",
@@ -24812,13 +25394,15 @@
           "name": "outward",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "true = expand outward from interior seed/circle/contour; false = cinch inward from enclosing circle/contour"
         },
         {
           "name": "polarity",
           "type": "\"start_any\"|\"start_light\"|\"start_dark\"",
           "default": "\"start_any\"",
-          "required": false
+          "required": false,
+          "doc": "Seed/start intensity: StartLight, StartDark, StartAny"
         },
         {
           "name": "handle_spacing",
@@ -24831,7 +25415,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Target arc-length spacing between spline handles"
         },
         {
           "name": "grad_sigma",
@@ -24844,7 +25429,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "2D isotropic Gaussian sigma for GradientField2D"
         },
         {
           "name": "opts",
@@ -25090,19 +25676,29 @@
           "name": "radius",
           "type": "num",
           "default": "0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Initial guess circle radius in pixels (0 expands outward from center point)"
         },
         {
           "name": "outward",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE expands outward from interior center; FALSE cinches inward from enclosing circle radius"
         },
         {
           "name": "polarity",
           "type": "\"start_any\"|\"start_light\"|\"start_dark\"",
           "default": "\"start_any\"",
-          "required": false
+          "required": false,
+          "doc": "Seed/start intensity: StartLight, StartDark, StartAny"
         },
         {
           "name": "max_radius",
@@ -25115,7 +25711,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Max search radius from seed"
         },
         {
           "name": "grad_sigma",
@@ -25128,7 +25725,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "2D isotropic Gaussian sigma for GradientField2D"
         },
         {
           "name": "opts",
@@ -25296,7 +25894,8 @@
           "name": "polarity",
           "type": "\"start_any\"|\"start_light\"|\"start_dark\"",
           "default": "\"start_any\"",
-          "required": false
+          "required": false,
+          "doc": "Edge transition polarity: start_any, start_light (light->dark), or start_dark (dark->light)"
         },
         {
           "name": "max_offset",
@@ -25309,7 +25908,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Maximum outward search distance in search_dir"
         },
         {
           "name": "max_angle_deg",
@@ -25322,13 +25922,15 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "+/- slope search fan relative to guess segment"
         },
         {
           "name": "nearest_edge",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "true = stop at FIRST outward consensus edge; false = global strongest"
         },
         {
           "name": "opts",
@@ -25469,7 +26071,8 @@
           "name": "polarity",
           "type": "\"start_any\"|\"start_light\"|\"start_dark\"",
           "default": "\"start_any\"",
-          "required": false
+          "required": false,
+          "doc": "Edge transition polarity: start_any, start_light (light->dark), or start_dark (dark->light)"
         },
         {
           "name": "max_offset",
@@ -25482,7 +26085,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Maximum outward search distance in search_dir"
         },
         {
           "name": "max_angle_deg",
@@ -25495,19 +26099,22 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "+/- slope search fan relative to guess segment"
         },
         {
           "name": "parallel",
           "type": "lgl",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "For snapCorridorEdges(): true = co-optimize shared slope m with free offsets (aL, aR)"
         },
         {
           "name": "nearest_edge",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "true = stop at FIRST outward consensus edge; false = global strongest"
         },
         {
           "name": "opts",
@@ -25654,13 +26261,15 @@
           "name": "constraint",
           "type": "\"free_quad\"|\"parallelogram\"|\"rectangle\"",
           "default": "\"free_quad\"",
-          "required": false
+          "required": false,
+          "doc": "Geometric constraint on snapped quad: free_quad, parallelogram, or rectangle"
         },
         {
           "name": "polarity",
           "type": "\"start_any\"|\"start_light\"|\"start_dark\"",
           "default": "\"start_any\"",
-          "required": false
+          "required": false,
+          "doc": "Edge transition polarity: start_any, start_light (light->dark), or start_dark (dark->light)"
         },
         {
           "name": "max_offset",
@@ -25673,7 +26282,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Maximum outward search distance in search_dir"
         },
         {
           "name": "max_angle_deg",
@@ -25686,7 +26296,8 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "+/- slope search fan relative to guess segment"
         },
         {
           "name": "opts",
@@ -25832,7 +26443,8 @@
           "name": "polarity",
           "type": "\"start_any\"|\"start_light\"|\"start_dark\"",
           "default": "\"start_any\"",
-          "required": false
+          "required": false,
+          "doc": "Edge transition polarity: start_any, start_light (light->dark), or start_dark (dark->light)"
         },
         {
           "name": "max_offset",
@@ -25845,7 +26457,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Maximum outward search distance in search_dir"
         },
         {
           "name": "max_angle_deg",
@@ -25858,7 +26471,8 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "+/- slope search fan relative to guess segment"
         },
         {
           "name": "opts",
@@ -26004,7 +26618,8 @@
           "name": "polarity",
           "type": "\"start_any\"|\"start_light\"|\"start_dark\"",
           "default": "\"start_any\"",
-          "required": false
+          "required": false,
+          "doc": "Edge transition polarity: start_any, start_light (light->dark), or start_dark (dark->light)"
         },
         {
           "name": "max_offset",
@@ -26017,7 +26632,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Maximum outward search distance in search_dir"
         },
         {
           "name": "max_angle_deg",
@@ -26030,7 +26646,8 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "+/- slope search fan relative to guess segment"
         },
         {
           "name": "opts",
@@ -26176,7 +26793,8 @@
           "name": "polarity",
           "type": "\"start_any\"|\"start_light\"|\"start_dark\"",
           "default": "\"start_any\"",
-          "required": false
+          "required": false,
+          "doc": "Edge transition polarity: start_any, start_light (light->dark), or start_dark (dark->light)"
         },
         {
           "name": "max_offset",
@@ -26189,7 +26807,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": true,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Maximum outward search distance in search_dir"
         },
         {
           "name": "max_angle_deg",
@@ -26202,7 +26821,8 @@
           "strict_min": true,
           "strict_max": true,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "+/- slope search fan relative to guess segment"
         },
         {
           "name": "opts",
@@ -26466,7 +27086,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output mask width in pixels (or pass an image/dim)"
         },
         {
           "name": "height",
@@ -26479,7 +27100,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output mask height in pixels"
         },
         {
           "name": "dim",
@@ -26524,7 +27146,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output label-image width in pixels (or pass an image/dim)"
         },
         {
           "name": "height",
@@ -26537,7 +27160,8 @@
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "doc": "Output label-image height in pixels"
         },
         {
           "name": "dim",

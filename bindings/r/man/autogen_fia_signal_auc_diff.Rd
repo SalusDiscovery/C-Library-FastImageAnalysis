@@ -11,8 +11,8 @@ fia_signal_auc_diff(y, idx_start, idx_end)
 }
 \arguments{
   \item{y}{Numeric 1D vector.}
-  \item{idx_start}{Integer scalar.}
-  \item{idx_end}{Integer scalar.}
+  \item{idx_start}{Starting sample index of chord interval (inclusive) (Integer scalar.)}
+  \item{idx_end}{Ending sample index of chord interval (inclusive) (Integer scalar.)}
 }
 \value{
 Numeric scalar.

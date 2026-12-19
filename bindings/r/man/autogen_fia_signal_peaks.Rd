@@ -12,10 +12,10 @@ fia_signal_peaks(x, y, neigh_lim = 5, min_h = 0.1, min_h_rel = TRUE, valleys = F
 \arguments{
   \item{x}{Numeric 1D vector.}
   \item{y}{Numeric 1D vector.}
-  \item{neigh_lim}{Integer scalar. Default: 5. Range: \code{>= 1; slider ..100}.}
-  \item{min_h}{Numeric scalar. Default: 0.1. Range: \code{slider 0..1}.}
-  \item{min_h_rel}{Logical scalar. Default: TRUE.}
-  \item{valleys}{Logical scalar. Default: FALSE.}
+  \item{neigh_lim}{Minimum sample spacing between neighboring extrema (Integer scalar. Default: 5.) Range: \code{>= 1; slider ..100}.}
+  \item{min_h}{Minimum peak height (fraction of max(y) when min_h_rel = TRUE, else absolute) (Numeric scalar. Default: 0.1.) Range: \code{slider 0..1}.}
+  \item{min_h_rel}{TRUE treats min_h as a fraction of max(y); FALSE treats min_h as an absolute height (Logical scalar. Default: TRUE.)}
+  \item{valleys}{TRUE detects local minima (valleys) instead of local maxima (peaks) (Logical scalar. Default: FALSE.)}
 }
 \value{
 A \code{data.table} with columns derived from \code{Peak1D} (\code{index, x, y}).

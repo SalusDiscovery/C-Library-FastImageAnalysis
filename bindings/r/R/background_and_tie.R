@@ -19,7 +19,7 @@
 #'   `0` outputs continuous `snr` only, `< 0` thresholds variance weights directly (brightfield mode).
 #' @param darkfield Dark-field intensity subtracted before division in `"divide"` modes (default `0`).
 #' @param mean_outer_radius Explicit Gaussian kernel cutoff radius in pixels (`0` auto-uses `5 * sigma`).
-#' @param filter_sd_zeros Logical; if `TRUE`, exclude `local_sd <= 0` pixels (e.g., dead/masked borders) when estimating background SD mode and MAD (default `FALSE`).
+#' @param filter_sd_zeros Logical; if `TRUE` (default), exclude `local_sd <= 0` pixels (e.g., dead/masked borders) when estimating background SD mode and MAD.
 #' @param mask Optional foreground mask (`fia_mask` / `fia_labels`, where objects `> 0` get weight `1e-7`
 #'   and background `0` gets weight `1.0`) OR continuous float weight `fia_image`.
 #' @param invert_mask Logical; if `TRUE` and `mask` is a `fia_mask`/`fia_labels`, treats `mask > 0`
@@ -39,7 +39,7 @@ fia_filter_weighted_mean <- function(
     threshold_sigma = 0,
     darkfield = 0,
     mean_outer_radius = 0,
-    filter_sd_zeros = FALSE,
+    filter_sd_zeros = TRUE,
     mask = NULL,
     invert_mask = FALSE,
     flat_field = NULL) {
@@ -108,7 +108,7 @@ fia_filter_weighted_mean <- function(
 #' @param rbf_percentile Lowest X percent (`0..100`) of rolling-ball-subtracted pixels treated as background for `"rbf_weighted"` / `"combo_weighted"` (default `0.5`; `0` disables RBF points).
 #' @param var_radius Circular local standard-deviation disk radius in pixels on `hi` (`>= 1`) for `"var_weighted"` / `"combo_weighted"` (default `4.0`).
 #' @param var_sigma Signed local-SD cutoff in MAD units (`sd <= mode + var_sigma * mad`) for `"var_weighted"` / `"combo_weighted"` (default `1.0`, matching JEX `w > 0.5`; lower/negative values restrict the background mask to quieter pixels, higher values expand it).
-#' @param filter_sd_zeros Logical; if `TRUE`, exclude `local_sd <= 0` pixels (e.g., dead/masked borders) when estimating background SD mode and MAD (default `FALSE`).
+#' @param filter_sd_zeros Logical; if `TRUE` (default), exclude `local_sd <= 0` pixels (e.g., dead/masked borders) when estimating background SD mode and MAD.
 #' @param decay_radius Power-decay convolution half-weight radius `R` in pixels for weighted background interpolation (`1 / (1 + (r / R)^p)`, default `5.0`).
 #' @param decay_power Power-decay convolution exponent `p` (default `3.5`).
 #' @param opts Optional JSON/list overrides for rarely changed parameters such as `intensity_floor_frac` (default `0.001`; build with `fia_opts(fia_filter_tie_phase)`).
@@ -131,7 +131,7 @@ fia_filter_tie_phase <- function(
     rbf_percentile = 0.5,
     var_radius = 4.0,
     var_sigma = 1.0,
-    filter_sd_zeros = FALSE,
+    filter_sd_zeros = TRUE,
     decay_radius = 5.0,
     decay_power = 3.5,
     opts = NULL) {

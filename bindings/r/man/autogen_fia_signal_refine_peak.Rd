@@ -11,7 +11,7 @@ fia_signal_refine_peak(y, peak_idx)
 }
 \arguments{
   \item{y}{Numeric 1D vector.}
-  \item{peak_idx}{Integer scalar.}
+  \item{peak_idx}{Integer sample index of the peak center to refine (Integer scalar.)}
 }
 \value{
 Named \code{list} (class \code{fia_subpixel_peak_1d}) with fields: \code{valid, index, sub_index, value}.

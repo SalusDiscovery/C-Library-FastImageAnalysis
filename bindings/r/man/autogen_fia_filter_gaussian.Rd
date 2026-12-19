@@ -11,10 +11,10 @@ fia_filter_gaussian(img, sigma_x, sigma_y = -1.0, radius_x = 0, radius_y = 0)
 }
 \arguments{
   \item{img}{A 1-channel \code{fia_image} (e.g., \code{img$g}).}
-  \item{sigma_x}{Numeric scalar. Range: \code{>= 0; slider ..25}.}
-  \item{sigma_y}{Numeric scalar. Default: -1.0. Range: \code{>= -1; slider ..25}.}
-  \item{radius_x}{Integer scalar. Default: 0. Range: \code{>= 0; slider ..50}.}
-  \item{radius_y}{Integer scalar. Default: 0. Range: \code{>= 0; slider ..50}.}
+  \item{sigma_x}{Horizontal Gaussian standard deviation in pixels (0 derives from radius_x) (Numeric scalar.) Range: \code{>= 0; slider ..25}.}
+  \item{sigma_y}{Vertical Gaussian standard deviation in pixels (<0 copies sigma_x) (Numeric scalar. Default: -1.0.) Range: \code{>= -1; slider ..25}.}
+  \item{radius_x}{Horizontal kernel half-width in pixels (0 auto-uses ceil(3 * sigma_x)) (Integer scalar. Default: 0.) Range: \code{>= 0; slider ..50}.}
+  \item{radius_y}{Vertical kernel half-width in pixels (0 auto-uses ceil(3 * sigma_y)) (Integer scalar. Default: 0.) Range: \code{>= 0; slider ..50}.}
 }
 \value{
 A 1-channel \code{fia_image} (float32 stored on the C++ heap).

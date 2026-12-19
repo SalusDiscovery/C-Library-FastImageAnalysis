@@ -11,7 +11,7 @@ fia_measure_saturation(img, thresh = 252.0, roi = NULL)
 }
 \arguments{
   \item{img}{A 1-channel \code{fia_image} (e.g., \code{img$g}).}
-  \item{thresh}{Numeric scalar. Default: 252.0.}
+  \item{thresh}{Intensity threshold at or above which pixels count as saturated (Numeric scalar. Default: 252.0.)}
   \item{roi}{Rectangle \code{c(x, y, width, height)} or \code{list(x, y, width, height)} (optional; default NULL).}
 }
 \value{

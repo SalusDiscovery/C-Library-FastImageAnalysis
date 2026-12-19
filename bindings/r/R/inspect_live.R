@@ -469,7 +469,7 @@ fia_inspect_result <- function() {
   out <- list()
   for (i in seq_along(wf_steps)) {
     st <- wf_steps[[i]]
-    tps <- .extract_tunable_params(st$expr, step_id = st$id)
+    tps <- .extract_tunable_params(st$expr, step_id = st$id, include_defaults = TRUE)
     if (length(tps) > 0L) {
       for (tp in tps) {
         tp$step_index <- i

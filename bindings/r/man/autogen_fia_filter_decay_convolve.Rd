@@ -11,8 +11,8 @@ fia_filter_decay_convolve(img, radius = 5.0, power = 3.5)
 }
 \arguments{
   \item{img}{A 1-channel \code{fia_image} (e.g., \code{img$g}).}
-  \item{radius}{Numeric scalar. Default: 5.0. Range: \code{> 0; slider ..50}.}
-  \item{power}{Numeric scalar. Default: 3.5. Range: \code{> 0; slider ..10}.}
+  \item{radius}{Half-weight decay radius R in px where K(R) = 0.5 (Numeric scalar. Default: 5.0.) Range: \code{> 0; slider ..50}.}
+  \item{power}{Radial falloff exponent p in 1 / (1 + (r / R)^p) (Numeric scalar. Default: 3.5.) Range: \code{> 0; slider ..10}.}
 }
 \value{
 A 1-channel \code{fia_image} (float32 stored on the C++ heap).

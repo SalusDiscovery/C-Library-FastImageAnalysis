@@ -10,8 +10,8 @@ One-sided upper Grubbs / ESD critical value G_crit(n, alpha) for sample size n >
 fia_signal_grubbs_critical(n, alpha)
 }
 \arguments{
-  \item{n}{Integer scalar. Range: \code{>= 3; slider ..1000}.}
-  \item{alpha}{Numeric scalar. Range: \code{(0, 1)}.}
+  \item{n}{Sample size (>= 3) (Integer scalar.) Range: \code{>= 3; slider ..1000}.}
+  \item{alpha}{Significance level in (0, 1) (Numeric scalar.) Range: \code{(0, 1)}.}
 }
 \value{
 Numeric scalar.
