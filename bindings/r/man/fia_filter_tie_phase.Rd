@@ -114,4 +114,18 @@ before normalized power-law decay FFT interpolation. Combines zero-centered flat
 \code{var_mask} in open background regions with sparse \code{rbf_mask} valley tie-down pins across wide confluent
 cell clusters.}
 }
+
+\strong{\code{cutoff_px} vs. \code{decay_radius}:}
+\describe{
+\item{\code{cutoff_px} (Stage 1, unmasked)}{Operates inside the TIE Fourier inverse Laplacian across the \strong{entire
+image} (cells and background alike) to suppress \eqn{1/f^2} low-frequency clouding at wavelengths larger than
+\code{cutoff_px} (50\\% attenuation at spatial period \code{cutoff_px}). Keep \code{cutoff_px} well above your largest cell
+diameter (e.g., \code{200-500} px) so real cell phase is not attenuated or surrounded by negative halos.}
+\item{\code{decay_radius} (Stage 2, masked by \code{bg_mask})}{Sets the half-weight distance \eqn{R} in
+\eqn{K(r) = 1 / (1 + (r / R)^p)} used to interpolate \code{background} \strong{exclusively from \code{bg_mask == 1} anchor
+pixels} (used by \code{"rbf_weighted"}, \code{"var_weighted"}, and \code{"combo_weighted"}). Because cells have weight \code{0},
+a small \code{decay_radius} (e.g., \code{5-15} px) tracks local glass undulations and anchors cell interiors tightly to
+the nearest perimeter glass without flattening cells, whereas a larger \code{decay_radius} (e.g., \code{20-50} px)
+produces a smoother, stiffer background blended across wider regions.}
+}
 }

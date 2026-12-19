@@ -174,6 +174,20 @@ fia_filter_weighted_mean <- function(
 #'     cell clusters.}
 #' }
 #'
+#' **`cutoff_px` vs. `decay_radius`:**
+#' \describe{
+#'   \item{`cutoff_px` (Stage 1, unmasked)}{Operates inside the TIE Fourier inverse Laplacian across the **entire
+#'     image** (cells and background alike) to suppress \eqn{1/f^2} low-frequency clouding at wavelengths larger than
+#'     `cutoff_px` (50\% attenuation at spatial period `cutoff_px`). Keep `cutoff_px` well above your largest cell
+#'     diameter (e.g., `200-500` px) so real cell phase is not attenuated or surrounded by negative halos.}
+#'   \item{`decay_radius` (Stage 2, masked by `bg_mask`)}{Sets the half-weight distance \eqn{R} in
+#'     \eqn{K(r) = 1 / (1 + (r / R)^p)} used to interpolate `background` **exclusively from `bg_mask == 1` anchor
+#'     pixels** (used by `"rbf_weighted"`, `"var_weighted"`, and `"combo_weighted"`). Because cells have weight `0`,
+#'     a small `decay_radius` (e.g., `5-15` px) tracks local glass undulations and anchors cell interiors tightly to
+#'     the nearest perimeter glass without flattening cells, whereas a larger `decay_radius` (e.g., `20-50` px)
+#'     produces a smoother, stiffer background blended across wider regions.}
+#' }
+#'
 #' @return A `fia_tie_result` (`fia_result`) named list with fields `phase` (radians), `background`, `bg_mask`, `var_weights`, `var_mask`, and `rbf_mask` (unused fields for a given `bg_method` are `NULL`).
 #' @export
 fia_filter_tie_phase <- function(
