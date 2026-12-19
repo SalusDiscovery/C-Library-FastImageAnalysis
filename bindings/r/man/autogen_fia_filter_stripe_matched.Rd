@@ -11,8 +11,8 @@ fia_filter_stripe_matched(img, stripe_width, stripe_height, dark_stripe = TRUE)
 }
 \arguments{
   \item{img}{A 1-channel \code{fia_image} (e.g., \code{img$g}).}
-  \item{stripe_width}{Integer scalar.}
-  \item{stripe_height}{Integer scalar.}
+  \item{stripe_width}{Integer scalar. Range: \code{>= 1; slider ..201}.}
+  \item{stripe_height}{Integer scalar. Range: \code{>= 1; slider ..201}.}
   \item{dark_stripe}{Logical scalar. Default: TRUE.}
 }
 \value{

@@ -21,12 +21,15 @@ MaskU8 thresholdMask(const ImageF32& img, float thresh, bool invert = false);
 
 MaskU8 thresholdBandMask(const ImageF32& img, float lo, float hi, bool invert = false);
 
+// @param bins(min=2, max=4096, step=16, strict_min=T)
 MaskU8 thresholdOtsuMask(const ImageF32& img,
                          bool invert = false,
                          float min_val = 0.0f,
                          float max_val = 255.0f,
                          int bins = 256);
 
+// @param window_radius(min=1, max=100, step=1, strict_min=T)
+// @param offset(min=-50, max=50, step=0.5)
 MaskU8 adaptiveThresholdMask(const ImageF32& img,
                              int window_radius = 15,
                              float offset = 0.0f,
@@ -42,30 +45,37 @@ MaskU8 hysteresisThresholdMask(const ImageF32& img,
 // Binary Morphology & Mask Repair (MaskU8 -> MaskU8)
 // ============================================================================
 
+// @param radius(min=0, max=50, step=1, strict_min=T)
 MaskU8 erodeMask(const MaskU8& mask,
                  int radius = 1,
                  StructElemShape shape = StructElemShape::Disk);
 
+// @param radius(min=0, max=50, step=1, strict_min=T)
 MaskU8 dilateMask(const MaskU8& mask,
                   int radius = 1,
                   StructElemShape shape = StructElemShape::Disk);
 
+// @param radius(min=0, max=50, step=1, strict_min=T)
 MaskU8 morphOpenMask(const MaskU8& mask,
                      int radius = 1,
                      StructElemShape shape = StructElemShape::Disk);
 
+// @param radius(min=0, max=50, step=1, strict_min=T)
 MaskU8 morphCloseMask(const MaskU8& mask,
                       int radius = 1,
                       StructElemShape shape = StructElemShape::Disk);
 
+// @param radius(min=0, max=50, step=1, strict_min=T)
 MaskU8 morphGradientMask(const MaskU8& mask,
                          int radius = 1,
                          StructElemShape shape = StructElemShape::Disk);
 
+// @param radius(min=0, max=50, step=1, strict_min=T)
 MaskU8 topHatMask(const MaskU8& mask,
                   int radius = 3,
                   StructElemShape shape = StructElemShape::Disk);
 
+// @param radius(min=0, max=50, step=1, strict_min=T)
 MaskU8 blackHatMask(const MaskU8& mask,
                     int radius = 3,
                     StructElemShape shape = StructElemShape::Disk);
@@ -74,10 +84,12 @@ MaskU8 fillHolesMask(const MaskU8& mask);
 
 MaskU8 clearBorderMask(const MaskU8& mask, bool eight_connected = true);
 
+// @param min_area(min=0, max=10000, step=10, strict_min=T)
 MaskU8 removeSmallObjectsMask(const MaskU8& mask,
                               int min_area = 20,
                               bool eight_connected = true);
 
+// @param max_hole_area(min=0, max=10000, step=10, strict_min=T)
 MaskU8 removeSmallHolesMask(const MaskU8& mask, int max_hole_area = 20);
 
 MaskU8 maskAnd(const MaskU8& a, const MaskU8& b);
@@ -97,6 +109,8 @@ ImageF32 distanceTransformMask(const MaskU8& mask);
 ImageF32 distanceTransformLabels(const LabelImageI32& labels);
 
 // Distance-transform seeded Meyer watershed to split touching foreground objects.
+// @param min_peak_distance(min=1, max=100, step=1, strict_min=T)
+// @param min_peak_height(min=0, max=100, step=0.5, strict_min=T)
 LabelImageI32 watershedDistanceLabels(const MaskU8& mask,
                                       int min_peak_distance = 5,
                                       float min_peak_height = 2.0f,
@@ -114,6 +128,7 @@ LabelImageI32 watershedSeededLabels(const MaskU8& mask,
 // Label Map Operations (MaskU8 <-> LabelImageI32)
 // ============================================================================
 
+// @param min_area(min=0, max=10000, step=10, strict_min=T)
 LabelImageI32 labelConnectedComponents(const MaskU8& mask,
                                        bool eight_connected = true,
                                        int min_area = 1);
@@ -125,42 +140,50 @@ LabelImageI32 filterLabels(const LabelImageI32& labels,
 LabelImageI32 relabelSequential(const LabelImageI32& labels);
 
 // Voronoi-style non-overlapping dilation of label IDs up to Euclidean `radius` pixels.
+// @param radius(min=0, max=50, step=1, strict_min=T)
 LabelImageI32 dilateLabels(const LabelImageI32& labels,
                            int radius = 1,
                            const MaskU8* restrict_mask = nullptr);
 
 // Non-overlapping label dilation supporting Disk, Box, or Cross structuring elements.
+// @param radius(min=0, max=50, step=1, strict_min=T)
 LabelImageI32 dilateLabelsShape(const LabelImageI32& labels,
                                 int radius = 1,
                                 StructElemShape shape = StructElemShape::Disk,
                                 const MaskU8* restrict_mask = nullptr);
 
 // Per-label erosion (keeps label L iff every pixel in the structuring element has label L).
+// @param radius(min=0, max=50, step=1, strict_min=T)
 LabelImageI32 erodeLabels(const LabelImageI32& labels,
                           int radius = 1,
                           StructElemShape shape = StructElemShape::Disk);
 
 // Per-label morphological opening (erode then Voronoi dilate within each original label).
+// @param radius(min=0, max=50, step=1, strict_min=T)
 LabelImageI32 morphOpenLabels(const LabelImageI32& labels,
                               int radius = 1,
                               StructElemShape shape = StructElemShape::Disk);
 
 // Per-label morphological closing (Voronoi dilate then per-label erode).
+// @param radius(min=0, max=50, step=1, strict_min=T)
 LabelImageI32 morphCloseLabels(const LabelImageI32& labels,
                                int radius = 1,
                                StructElemShape shape = StructElemShape::Disk);
 
 // Label-preserving morphological gradient (boundary ring keeping each label's ID).
+// @param radius(min=0, max=50, step=1, strict_min=T)
 LabelImageI32 morphGradientLabels(const LabelImageI32& labels,
                                   int radius = 1,
                                   StructElemShape shape = StructElemShape::Disk);
 
 // Label-preserving top-hat (pixels removed by opening, retaining label IDs).
+// @param radius(min=0, max=50, step=1, strict_min=T)
 LabelImageI32 topHatLabels(const LabelImageI32& labels,
                            int radius = 3,
                            StructElemShape shape = StructElemShape::Disk);
 
 // Label-preserving black-hat (pixels added by closing, retaining label IDs).
+// @param radius(min=0, max=50, step=1, strict_min=T)
 LabelImageI32 blackHatLabels(const LabelImageI32& labels,
                              int radius = 3,
                              StructElemShape shape = StructElemShape::Disk);
@@ -169,12 +192,14 @@ LabelImageI32 blackHatLabels(const LabelImageI32& labels,
 LabelImageI32 fillHolesLabels(const LabelImageI32& labels);
 
 // Fill enclosed interior background holes of area <= max_hole_area with their enclosing label ID.
+// @param max_hole_area(min=0, max=10000, step=10, strict_min=T)
 LabelImageI32 removeSmallHolesLabels(const LabelImageI32& labels, int max_hole_area = 20);
 
 // Remove all label IDs touching the image border.
 LabelImageI32 clearBorderLabels(const LabelImageI32& labels);
 
 // Remove all label IDs with pixel area < min_area.
+// @param min_area(min=0, max=10000, step=10, strict_min=T)
 LabelImageI32 removeSmallObjectsLabels(const LabelImageI32& labels, int min_area = 20);
 
 // Label-preserving boolean operations (clip / combine / symmetric diff / subtract).
@@ -184,6 +209,7 @@ LabelImageI32 labelsOrLabels(const LabelImageI32& a, const LabelImageI32& b);
 LabelImageI32 labelsXorLabels(const LabelImageI32& a, const LabelImageI32& b);
 
 // Convert a LabelImageI32 to a MaskU8 (label_id <= 0 selects all foreground labels > 0).
+// @param label_id(min=0, max=1000, step=1, strict_min=T)
 MaskU8 labelsToMask(const LabelImageI32& labels, int label_id = 0);
 
 } // namespace tools

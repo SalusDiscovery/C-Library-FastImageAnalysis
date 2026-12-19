@@ -2,17 +2,17 @@
 \encoding{UTF-8}
 \name{fia_signal_quantile_mean}
 \alias{fia_signal_quantile_mean}
-\title{Mean / median of values falling within [quantile(q_lo), quantile(q_hi)] (jbase.quantile_mean...}
+\title{Mean of values falling within [quantile(q_lo), quantile(q_hi)] (jbase.quantile_mean)}
 \description{
-Mean / median of values falling within [quantile(q_lo), quantile(q_hi)] (jbase.quantile_mean/median).
+Mean of values falling within [quantile(q_lo), quantile(q_hi)] (jbase.quantile_mean).
 }
 \usage{
 fia_signal_quantile_mean(x, q_lo = 0.5, q_hi = 1.0)
 }
 \arguments{
   \item{x}{Numeric 1D vector.}
-  \item{q_lo}{Numeric scalar. Default: 0.5.}
-  \item{q_hi}{Numeric scalar. Default: 1.0.}
+  \item{q_lo}{Numeric scalar. Default: 0.5. Range: \code{[0, 1]}.}
+  \item{q_hi}{Numeric scalar. Default: 1.0. Range: \code{[0, 1]}.}
 }
 \value{
 Numeric scalar.

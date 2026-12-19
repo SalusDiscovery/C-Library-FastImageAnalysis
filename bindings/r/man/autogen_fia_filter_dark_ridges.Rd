@@ -12,8 +12,8 @@ fia_filter_dark_ridges(img, sigmas, min_response = 6.0, max_candidates = 64, fla
 \arguments{
   \item{img}{A 1-channel \code{fia_image} (e.g., \code{img$g}).}
   \item{sigmas}{Numeric 1D vector.}
-  \item{min_response}{Numeric scalar. Default: 6.0.}
-  \item{max_candidates}{Integer scalar. Default: 64.}
+  \item{min_response}{Numeric scalar. Default: 6.0. Range: \code{>= 0; slider ..100}.}
+  \item{max_candidates}{Integer scalar. Default: 64. Range: \code{>= 1; slider ..500}.}
   \item{flank_brightness_img}{A 1-channel \code{fia_image} (e.g., \code{img$g}) (optional; default NULL).}
   \item{min_flank_brightness}{Numeric scalar. Default: 0.0.}
 }

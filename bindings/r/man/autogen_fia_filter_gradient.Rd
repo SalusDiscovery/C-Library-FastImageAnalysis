@@ -11,7 +11,7 @@ fia_filter_gradient(img, sigma = 1.1, roi = NULL)
 }
 \arguments{
   \item{img}{A 1-channel \code{fia_image} (e.g., \code{img$g}).}
-  \item{sigma}{Numeric scalar. Default: 1.1.}
+  \item{sigma}{Numeric scalar. Default: 1.1. Range: \code{> 0; slider ..15}.}
   \item{roi}{Rectangle \code{c(x, y, width, height)} or \code{list(x, y, width, height)} (optional; default NULL).}
 }
 \value{

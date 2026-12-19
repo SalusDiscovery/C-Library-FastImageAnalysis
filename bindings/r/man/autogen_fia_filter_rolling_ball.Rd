@@ -11,7 +11,7 @@ fia_filter_rolling_ball(img, radius = 50.0, light_background = FALSE, paraboloid
 }
 \arguments{
   \item{img}{A 1-channel \code{fia_image} (e.g., \code{img$g}).}
-  \item{radius}{Numeric scalar. Default: 50.0.}
+  \item{radius}{Numeric scalar. Default: 50.0. Range: \code{> 0; slider ..250}.}
   \item{light_background}{Logical scalar. Default: FALSE.}
   \item{paraboloid}{Logical scalar. Default: TRUE.}
   \item{presmooth}{Logical scalar. Default: TRUE.}

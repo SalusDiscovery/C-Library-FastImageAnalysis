@@ -11,7 +11,7 @@ fia_signal_roll_min(x, window_size, align = "center")
 }
 \arguments{
   \item{x}{Numeric 1D vector.}
-  \item{window_size}{Integer scalar.}
+  \item{window_size}{Integer scalar. Range: \code{>= 1; slider ..101}.}
   \item{align}{Character string (RollAlign). One of: \code{"center", "left", "right"}. Default: \code{"center"}.}
 }
 \value{

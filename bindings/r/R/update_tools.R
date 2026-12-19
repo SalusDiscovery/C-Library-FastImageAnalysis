@@ -355,6 +355,34 @@ print.fia_opts <- function(x, ...) {
   invisible(x)
 }
 
+.format_param_range_str <- function(p) {
+  if (is.null(p) || !is.list(p)) return("")
+  has_min <- !is.null(p$min) && is.finite(as.numeric(p$min))
+  has_max <- !is.null(p$max) && is.finite(as.numeric(p$max))
+  if (!has_min && !has_max) return("")
+  smin <- isTRUE(p$strict_min)
+  smax <- isTRUE(p$strict_max)
+  emin <- isTRUE(p$excl_min)
+  emax <- isTRUE(p$excl_max)
+  fmt <- function(x) trimws(formatC(as.numeric(x), digits = 10, format = "g"))
+  lo_s <- if (has_min) fmt(p$min) else ""
+  hi_s <- if (has_max) fmt(p$max) else ""
+  if (has_min && has_max && smin && smax) {
+    return(paste0(if (emin) "(" else "[", lo_s, ", ", hi_s, if (emax) ")" else "]"))
+  }
+  parts <- character(0)
+  if (has_min && smin) parts <- c(parts, paste0(if (emin) "> " else ">= ", lo_s))
+  if (has_max && smax) parts <- c(parts, paste0(if (emax) "< " else "<= ", hi_s))
+  if (has_min && !smin && has_max && !smax) {
+    parts <- c(parts, paste0("slider ", lo_s, "..", hi_s))
+  } else if (has_max && !smax) {
+    parts <- c(parts, paste0("slider ..", hi_s))
+  } else if (has_min && !smin) {
+    parts <- c(parts, paste0("slider ", lo_s, ".."))
+  }
+  paste(parts, collapse = "; ")
+}
+
 #' Inspect Detailed Input/Output Wiring Card for Any rfia Tool
 #'
 #' Displays the C++ description, typed input parameters with defaults, expanded
@@ -382,7 +410,9 @@ fia_tool_info <- function(tool) {
   } else {
     for (p in t$params_detailed) {
       def_txt <- if (!is.null(p$default)) paste0(" = ", p$default) else if (!isTRUE(p$required)) " (optional)" else ""
-      cat(sprintf("  %-18s <%s%s>\n", p$name, p$type, def_txt))
+      rng_txt <- .format_param_range_str(p)
+      rng_sfx <- if (nzchar(rng_txt)) paste0("   (", rng_txt, ")") else ""
+      cat(sprintf("  %-18s <%s%s>%s\n", p$name, p$type, def_txt, rng_sfx))
       if (!is.null(p$config_struct) && nzchar(p$config_struct)) {
         cfg_structs <- unique(c(cfg_structs, p$config_struct))
       }
@@ -412,8 +442,10 @@ fia_tool_info <- function(tool) {
       cat(sprintf("\nOptional json keys (build with `opts <- fia_opts(%s)`):\n", t$r_name))
       for (f in sc$fields) {
         def_txt <- if (is.null(f$default)) "" else if (is.character(f$default)) paste0(' = "', f$default, '"') else paste0(" = ", f$default)
+        rng_txt <- .format_param_range_str(f)
+        rng_sfx <- if (nzchar(rng_txt)) paste0(" (", rng_txt, ")") else ""
         fdoc <- if (!is.null(f$doc) && nzchar(f$doc)) paste0("  # ", f$doc) else ""
-        cat(sprintf("  %-26s <%s%s>%s\n", f$name, f$type, def_txt, fdoc))
+        cat(sprintf("  %-26s <%s%s>%s%s\n", f$name, f$type, def_txt, rng_sfx, fdoc))
       }
     }
   }

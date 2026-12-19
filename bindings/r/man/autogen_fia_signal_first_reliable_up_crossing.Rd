@@ -13,7 +13,7 @@ fia_signal_first_reliable_up_crossing(x, y, thresh, min_consecutive = 1, undetec
   \item{x}{Numeric 1D vector.}
   \item{y}{Numeric 1D vector.}
   \item{thresh}{Numeric scalar.}
-  \item{min_consecutive}{Integer scalar. Default: 1.}
+  \item{min_consecutive}{Integer scalar. Default: 1. Range: \code{>= 1; slider ..50}.}
   \item{undetected_val}{Numeric scalar. Default: -1.0.}
 }
 \value{

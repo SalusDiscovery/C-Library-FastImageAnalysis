@@ -2,6 +2,7 @@
 
 #include "fia/tools/fft.hpp"
 #include "fia/tools/filter.hpp"
+#include "fia/tools/param_checks_autogen.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -166,7 +167,7 @@ void estimateSdModeAndMad(const ImageF32& local_sd, float& out_mode, float& out_
     vals.reserve(n);
     float s_min = std::numeric_limits<float>::infinity();
     for (float v : local_sd.data) {
-        if (std::isfinite(v)) {
+        if (std::isfinite(v) && v > 0.0f) {
             vals.push_back(v);
             if (v < s_min) s_min = v;
         }
@@ -410,7 +411,7 @@ ImageF32 classicRollingBall(const ImageF32& work, float radius) {
 } // namespace
 
 ImageF32 localStdDev2D(const ImageF32& img, float radius) {
-    if (img.empty()) return {};
+    if (img.empty() || !validate_localStdDev2D(radius)) return {};
     const int w = img.width;
     const int h = img.height;
     const auto offsets = buildDiskOffsets(std::max(0.5f, radius));
@@ -440,7 +441,7 @@ ImageF32 localStdDev2D(const ImageF32& img, float radius) {
 
 VarianceWeightsResult computeVarianceWeights(const ImageF32& img, float var_radius, float scale) {
     VarianceWeightsResult res;
-    if (img.empty()) return res;
+    if (img.empty() || !validate_computeVarianceWeights(var_radius, scale)) return res;
     res.local_sd = localStdDev2D(img, var_radius);
     estimateSdModeAndMad(res.local_sd, res.mode, res.mad);
     res.weights = sdToWeights(res.local_sd, res.mode, res.mad, scale);
@@ -448,29 +449,37 @@ VarianceWeightsResult computeVarianceWeights(const ImageF32& img, float var_radi
 }
 
 WeightedMeanResult weightedMeanFilter(const ImageF32& img,
-                                      const WeightedMeanConfig& cfg,
+                                      WeightedMeanOp operation,
+                                      float mean_radius,
+                                      float var_radius,
+                                      float sub_scale,
+                                      float thresh_scale,
+                                      float nominal,
+                                      float threshold_sigma,
+                                      float darkfield,
+                                      float mean_outer_radius,
                                       const ImageF32* custom_weights,
                                       const ImageF32* flat_field) {
     WeightedMeanResult res;
-    if (img.empty()) return res;
+    if (img.empty() || !validate_weightedMeanFilter(mean_radius, var_radius, sub_scale, thresh_scale, mean_outer_radius)) return res;
 
     const int w = img.width;
     const int h = img.height;
     const size_t n = img.size();
 
-    const bool do_bg_only = (cfg.operation == WeightedMeanOp::Background);
-    const bool do_sub = (cfg.operation == WeightedMeanOp::Subtract ||
-                         cfg.operation == WeightedMeanOp::SubtractAndThreshold);
-    const bool do_div = (cfg.operation == WeightedMeanOp::Divide ||
-                         cfg.operation == WeightedMeanOp::DivideAndThreshold);
-    const bool do_thresh = (cfg.operation == WeightedMeanOp::Threshold ||
-                            cfg.operation == WeightedMeanOp::SubtractAndThreshold ||
-                            cfg.operation == WeightedMeanOp::DivideAndThreshold);
+    const bool do_bg_only = (operation == WeightedMeanOp::Background);
+    const bool do_sub = (operation == WeightedMeanOp::Subtract ||
+                         operation == WeightedMeanOp::SubtractAndThreshold);
+    const bool do_div = (operation == WeightedMeanOp::Divide ||
+                         operation == WeightedMeanOp::DivideAndThreshold);
+    const bool do_thresh = (operation == WeightedMeanOp::Threshold ||
+                            operation == WeightedMeanOp::SubtractAndThreshold ||
+                            operation == WeightedMeanOp::DivideAndThreshold);
     const bool need_bg_surface = (do_bg_only || do_sub || do_div);
 
-    const float sigma = std::max(0.25f, 0.4f * cfg.mean_radius);
-    const int outer_r = (cfg.mean_outer_radius >= cfg.mean_radius && cfg.mean_outer_radius > 0.0f)
-        ? std::max(1, static_cast<int>(std::ceil(cfg.mean_outer_radius)))
+    const float sigma = std::max(0.25f, 0.4f * mean_radius);
+    const int outer_r = (mean_outer_radius >= mean_radius && mean_outer_radius > 0.0f)
+        ? std::max(1, static_cast<int>(std::ceil(mean_outer_radius)))
         : std::max(1, static_cast<int>(std::ceil(5.0f * sigma)));
 
     const bool use_custom = (custom_weights != nullptr && !custom_weights->empty() &&
@@ -487,18 +496,18 @@ WeightedMeanResult weightedMeanFilter(const ImageF32& img,
             sub_weights.data[i] = (std::isfinite(v) && v > 1e-7f) ? v : 1e-7f;
         }
         if (do_thresh) {
-            local_sd = localStdDev2D(img, cfg.var_radius);
+            local_sd = localStdDev2D(img, var_radius);
             thresh_weights = sub_weights;
         }
     } else {
-        local_sd = localStdDev2D(img, cfg.var_radius);
+        local_sd = localStdDev2D(img, var_radius);
         float sd_mode = 0.0f, sd_mad = 1.0f;
         estimateSdModeAndMad(local_sd, sd_mode, sd_mad);
         if (need_bg_surface) {
-            sub_weights = sdToWeights(local_sd, sd_mode, sd_mad, cfg.sub_scale);
+            sub_weights = sdToWeights(local_sd, sd_mode, sd_mad, sub_scale);
         }
         if (do_thresh) {
-            thresh_weights = sdToWeights(local_sd, sd_mode, sd_mad, cfg.thresh_scale);
+            thresh_weights = sdToWeights(local_sd, sd_mode, sd_mad, thresh_scale);
         }
     }
 
@@ -530,24 +539,24 @@ WeightedMeanResult weightedMeanFilter(const ImageF32& img,
                     const float ff = flat_field->data[i];
                     if (std::abs(ff) > 1e-12f) v /= ff;
                 }
-                out.data[i] = v + cfg.nominal;
+                out.data[i] = v + nominal;
             }
         } else if (do_div) {
             double bg_sum = 0.0;
             for (size_t i = 0; i < n; ++i) bg_sum += static_cast<double>(res.background.data[i]);
-            const double mean_i = (bg_sum / static_cast<double>(n)) - static_cast<double>(cfg.darkfield);
+            const double mean_i = (bg_sum / static_cast<double>(n)) - static_cast<double>(darkfield);
             for (size_t i = 0; i < n; ++i) {
-                const double denom = static_cast<double>(res.background.data[i]) - static_cast<double>(cfg.darkfield);
+                const double denom = static_cast<double>(res.background.data[i]) - static_cast<double>(darkfield);
                 double v = 0.0;
                 if (std::abs(denom) > 1e-12) {
-                    const double ratio = (static_cast<double>(img.data[i]) - static_cast<double>(cfg.darkfield)) / denom;
+                    const double ratio = (static_cast<double>(img.data[i]) - static_cast<double>(darkfield)) / denom;
                     v = ratio * mean_i - mean_i;
                 }
                 if (use_ff) {
                     const double ff = static_cast<double>(flat_field->data[i]);
                     if (std::abs(ff) > 1e-12) v /= ff;
                 }
-                out.data[i] = static_cast<float>(v + static_cast<double>(cfg.nominal));
+                out.data[i] = static_cast<float>(v + static_cast<double>(nominal));
             }
         } else {
             out = res.background;
@@ -557,10 +566,10 @@ WeightedMeanResult weightedMeanFilter(const ImageF32& img,
 
     // 2. Local SNR & thresholding
     if (do_thresh) {
-        if (cfg.threshold_sigma < 0.0f) {
+        if (threshold_sigma < 0.0f) {
             // Brightfield weight thresholding mode (matches ImageUtility.getThresholdedWeightsImage)
-            const double w_cut = 1.0 / (1.0 + std::pow(std::abs(static_cast<double>(cfg.threshold_sigma)),
-                                                       static_cast<double>(cfg.thresh_scale)));
+            const double w_cut = 1.0 / (1.0 + std::pow(std::abs(static_cast<double>(threshold_sigma)),
+                                                       static_cast<double>(thresh_scale)));
             res.mask = MaskU8(w, h, 0);
             for (size_t i = 0; i < n; ++i) {
                 res.mask.data[i] = (static_cast<double>(thresh_weights.data[i]) <= w_cut) ? 1 : 0;
@@ -577,10 +586,10 @@ WeightedMeanResult weightedMeanFilter(const ImageF32& img,
                 const float sd = bg_sd.data[i];
                 res.snr.data[i] = (sd > 1e-12f) ? ((img.data[i] - thr_bg.data[i]) / sd) : 0.0f;
             }
-            if (cfg.threshold_sigma > 0.0f) {
+            if (threshold_sigma > 0.0f) {
                 res.mask = MaskU8(w, h, 0);
                 for (size_t i = 0; i < n; ++i) {
-                    res.mask.data[i] = (res.snr.data[i] >= cfg.threshold_sigma) ? 1 : 0;
+                    res.mask.data[i] = (res.snr.data[i] >= threshold_sigma) ? 1 : 0;
                 }
             }
         }
@@ -595,7 +604,7 @@ ImageF32 rollingBallBackground(const ImageF32& img,
                                bool paraboloid,
                                bool presmooth,
                                bool create_background) {
-    if (img.empty()) return {};
+    if (img.empty() || !validate_rollingBallBackground(radius)) return {};
     const int w = img.width;
     const int h = img.height;
     const size_t n = img.size();
@@ -659,7 +668,7 @@ ImageF32 rollingBallBackground(const ImageF32& img,
 }
 
 ImageF32 decayKernelConvolve(const ImageF32& img, float radius, float power) {
-    if (img.empty()) return {};
+    if (img.empty() || !validate_decayKernelConvolve(radius, power)) return {};
     const int w = img.width;
     const int h = img.height;
     int ox = 0, oy = 0;

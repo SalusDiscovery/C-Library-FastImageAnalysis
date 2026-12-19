@@ -11,8 +11,8 @@ fia_thresh_adaptive(img, window_radius = 15, offset = 0.0, gaussian = FALSE, inv
 }
 \arguments{
   \item{img}{A 1-channel \code{fia_image} (e.g., \code{img$g}).}
-  \item{window_radius}{Integer scalar. Default: 15.}
-  \item{offset}{Numeric scalar. Default: 0.0.}
+  \item{window_radius}{Integer scalar. Default: 15. Range: \code{>= 1; slider ..100}.}
+  \item{offset}{Numeric scalar. Default: 0.0. Range: \code{slider -50..50}.}
   \item{gaussian}{Logical scalar. Default: FALSE.}
   \item{invert}{Logical scalar. Default: FALSE.}
 }

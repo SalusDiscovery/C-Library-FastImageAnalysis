@@ -36,51 +36,51 @@ struct BlobSnapConfig {
     BlobShapeConstraint shape = BlobShapeConstraint::FreeSpline;
 
     // Spline geometry & boundary stiffness
-    float handle_spacing = 12.0f;         // Target arc-length spacing between spline handles (smaller = sharper corners, larger = stiffer/smoother)
-    int min_control_points = 8;           // Minimum K for closed periodic cubic B-spline
-    int max_control_points = 128;         // Safety cap on K
+    float handle_spacing = 12.0f;         // @param(min>0, max=100, step=0.5) Target arc-length spacing between spline handles
+    int min_control_points = 8;           // @param(min=3, max=64, step=1, strict_min=T) Minimum K for closed periodic cubic B-spline
+    int max_control_points = 128;         // @param(min=4, max=512, step=4, strict_min=T) Safety cap on K
     SplineRedistributeMode redistribute_mode = SplineRedistributeMode::UniformPhaseLocked;
-    float curvature_weight = 0.75f;       // > 0 clusters handles near bends (used by CurvatureWeighted / MaxCurvatureAnchored)
-    int samples_per_span = 4;             // Curvilinear ribbon stations per B-spline span
+    float curvature_weight = 0.75f;       // @param(min=0, max=5, step=0.05, strict_min=T) > 0 clusters handles near bends
+    int samples_per_span = 4;             // @param(min=1, max=32, step=1, strict_min=T) Curvilinear ribbon stations per B-spline span
 
     // Initialization & search bounds
     BlobInitMode init_mode = BlobInitMode::PolarRadon;
-    float min_radius = 2.5f;              // Inner deadzone around seed (outward) or minimum target circle radius (inward)
-    float max_radius = 150.0f;            // Max search radius from seed (Stage 1 & outer safety bound)
-    int polar_rays = 72;                  // Angular rays for Stage 1 Polar Local Radon & Circular Newton
-    float seed_sample_radius = 4.0f;      // Disk radius around seed (outward) or perimeter ring width (inward)
+    float min_radius = 2.5f;              // @param(min=0, max=100, step=0.5, strict_min=T) Inner deadzone around seed or minimum target circle radius
+    float max_radius = 150.0f;            // @param(min>0, max=500, step=2) Max search radius from seed
+    int polar_rays = 72;                  // @param(min=8, max=360, step=4, strict_min=T) Angular rays for Stage 1 Polar Local Radon & Circular Newton
+    float seed_sample_radius = 4.0f;      // @param(min>0, max=50, step=0.5) Disk radius around seed or perimeter ring width
     bool allow_offcenter_rescue = true;   // When outward == false: auto re-center if initial enclosing circle center lies outside object
 
     // 2D GradientField & Edge model (mirrors EdgeSnapConfig for API consistency)
-    float grad_sigma = 1.1f;              // 2D isotropic Gaussian sigma for GradientField2D (used if precomputed_grad == nullptr)
+    float grad_sigma = 1.1f;              // @param(min=0, max=10, step=0.1, strict_min=T) 2D isotropic Gaussian sigma for GradientField2D
     EdgeInputMode input_mode = EdgeInputMode::RawIntensity;
-    EdgePolarity polarity = EdgePolarity::StartAny; // Seed/start intensity: StartLight (light->dark), StartDark (dark->light), StartAny (either)
+    EdgePolarity polarity = EdgePolarity::StartAny; // Seed/start intensity: StartLight, StartDark, StartAny
     bool adaptive_noise = true;           // Floor thresholds using median interior/exterior gradient magnitude
-    float noise_mult = 3.5f;              // Multiplier on estimated baseline gradient noise
-    float intensity_edge_frac = 0.015f;   // RawIntensity gradient floor as fraction of intensity scale
-    float min_edge_strength = 2.0f;       // Absolute minimum gradient / edge strength
-    float min_step_contrast = 8.0f;       // Minimum sustained intensity step across boundary (RawIntensity)
-    float intensity_step_frac = 0.06f;    // RawIntensity step floor as fraction of intensity scale
-    float outer_step_lo = 1.0f;           // Sustained outer-region check start past edge (search-space units)
-    float outer_step_hi = 3.5f;           // Sustained outer-region check end past edge (search-space units)
-    float edge_saturation = 22.0f;        // Soft M-estimator saturation E_sat
-    float min_uniformity = 0.45f;         // Minimum fraction [0..1] of local arc stations supporting edge
-    float smooth_sigma_steps = 1.4f;      // Kept for compatibility (ridge scale proxy when grad_sigma <= 0)
-    float step_v = 0.35f;                 // Transverse ribbon / radial sampling resolution (search-space units)
+    float noise_mult = 3.5f;              // @param(min=0, max=20, step=0.25, strict_min=T) Multiplier on estimated baseline gradient noise
+    float intensity_edge_frac = 0.015f;   // @param(min=0, max=1, step=0.005, strict=T) RawIntensity gradient floor as fraction of intensity scale
+    float min_edge_strength = 2.0f;       // @param(min=0, max=100, step=0.5, strict_min=T) Absolute minimum gradient / edge strength
+    float min_step_contrast = 8.0f;       // @param(min=0, max=255, step=1, strict_min=T) Minimum sustained intensity step across boundary
+    float intensity_step_frac = 0.06f;    // @param(min=0, max=1, step=0.01, strict=T) RawIntensity step floor as fraction of intensity scale
+    float outer_step_lo = 1.0f;           // @param(min=0, max=20, step=0.25, strict_min=T) Sustained outer-region check start past edge
+    float outer_step_hi = 3.5f;           // @param(min>0, max=30, step=0.25) Sustained outer-region check end past edge
+    float edge_saturation = 22.0f;        // @param(min>0, max=100, step=1) Soft M-estimator saturation E_sat
+    float min_uniformity = 0.45f;         // @param(min=0, max=1, step=0.05, strict=T) Minimum fraction [0..1] of local arc stations supporting edge
+    float smooth_sigma_steps = 1.4f;      // @param(min=0, max=10, step=0.1, strict_min=T) Ridge scale proxy when grad_sigma <= 0
+    float step_v = 0.35f;                 // @param(min>0, max=5, step=0.05) Transverse ribbon / radial sampling resolution
 
     // Region-homogeneity leak guard (RawIntensity mode)
-    bool use_interior_guard = true;       // Prevent portals (outward) or concavity bridges (inward) from leaking across faint edges
-    float interior_sigma_mult = 4.5f;     // Max deviation from reference region model before stopping expansion/cinching
+    bool use_interior_guard = true;       // Prevent portals or concavity bridges from leaking across faint edges
+    float interior_sigma_mult = 4.5f;     // @param(min>0, max=20, step=0.25) Max deviation from reference region model before stopping
 
     // Expansion / Cinching & Continuous Newton polish
-    int max_outer_iters = 24;             // Max Stage 2 ribbon-Radon migration/redistribution rounds
-    int polish_iters = 5;                 // Stage 3 sub-pixel Continuous Newton iterations (fixed K for spline; 3-DOF for circle)
-    float migration_bend_stiffness = 0.35f; // Annealed bending stiffness during Stage 2 migration
-    float final_bend_stiffness = 0.015f;    // Residual bending stiffness during Stage 3 polish
-    float msac_inlier_tol = 1.5f;         // Radial inlier tolerance for Circular Stage 2 MSAC+Taubin fit
+    int max_outer_iters = 24;             // @param(min=1, max=100, step=1, strict_min=T) Max Stage 2 ribbon-Radon migration/redistribution rounds
+    int polish_iters = 5;                 // @param(min=0, max=30, step=1, strict_min=T) Stage 3 sub-pixel Continuous Newton iterations
+    float migration_bend_stiffness = 0.35f; // @param(min=0, max=5, step=0.05, strict_min=T) Annealed bending stiffness during Stage 2 migration
+    float final_bend_stiffness = 0.015f;    // @param(min=0, max=5, step=0.005, strict_min=T) Residual bending stiffness during Stage 3 polish
+    float msac_inlier_tol = 1.5f;         // @param(min>0, max=20, step=0.1) Radial inlier tolerance for Circular Stage 2 MSAC+Taubin fit
     RobustWeightMode robust_mode = RobustWeightMode::Cauchy;
-    float robust_delta = 0.45f;           // M-estimator residual scale delta (search-space units)
-    float robust_power_p = 2.0f;          // Exponent p for GeneralizedPower
+    float robust_delta = 0.45f;           // @param(min>0, max=10, step=0.05) M-estimator residual scale delta
+    float robust_power_p = 2.0f;          // @param(min>0, max=10, step=0.1) Exponent p for GeneralizedPower
     bool consistency_weighting = true;    // Down-weight stations whose edge strength deviates from contour median
 };
 

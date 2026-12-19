@@ -1,4 +1,5 @@
 #include "fia/tools/morphology.hpp"
+#include "fia/tools/param_checks_autogen.hpp"
 
 #include "fia/tools/filter.hpp"
 
@@ -190,7 +191,7 @@ MaskU8 hysteresisThresholdMask(const ImageF32& img,
 }
 
 MaskU8 erodeMask(const MaskU8& mask, int radius, StructElemShape shape) {
-    if (mask.empty() || radius <= 0) return mask;
+    if (mask.empty() || !validate_erodeMask(radius) || radius == 0) return mask;
     const int w = mask.width;
     const int h = mask.height;
 
@@ -238,7 +239,7 @@ MaskU8 erodeMask(const MaskU8& mask, int radius, StructElemShape shape) {
 }
 
 MaskU8 dilateMask(const MaskU8& mask, int radius, StructElemShape shape) {
-    if (mask.empty() || radius <= 0) return mask;
+    if (mask.empty() || !validate_dilateMask(radius) || radius == 0) return mask;
     const int w = mask.width;
     const int h = mask.height;
 

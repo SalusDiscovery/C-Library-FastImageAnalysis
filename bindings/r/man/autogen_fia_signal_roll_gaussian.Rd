@@ -11,7 +11,7 @@ fia_signal_roll_gaussian(x, w)
 }
 \arguments{
   \item{x}{Numeric 1D vector.}
-  \item{w}{Numeric scalar.}
+  \item{w}{Numeric scalar. Range: \code{> 0; slider ..50}.}
 }
 \value{
 Numeric vector.

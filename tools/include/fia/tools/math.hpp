@@ -45,6 +45,7 @@ ImageF32 mathAbs(const ImageF32& img);
 
 // Gamma transform on [min_val, max_val]. When min_val or max_val is NaN, the
 // missing bound is inferred from the finite min/max of `img`.
+// @param gamma(min>0, max=5, step=0.05)
 ImageF32 mathGamma(const ImageF32& img,
                    float gamma,
                    float min_val = std::numeric_limits<float>::quiet_NaN(),
@@ -52,6 +53,11 @@ ImageF32 mathGamma(const ImageF32& img,
 
 // Affine intensity remapping [old_min, old_max] -> [new_min, new_max] with optional
 // gamma transform and output clipping. NaN old_min/old_max are inferred from finite img min/max.
+// @param old_min(min=-1000, max=1000, step=1)
+// @param old_max(min=-1000, max=1000, step=1)
+// @param new_min(min=-1000, max=1000, step=1)
+// @param new_max(min=-1000, max=1000, step=1)
+// @param gamma(min>0, max=5, step=0.05)
 ImageF32 mathAdjust(const ImageF32& img,
                     float old_min = std::numeric_limits<float>::quiet_NaN(),
                     float old_max = std::numeric_limits<float>::quiet_NaN(),
@@ -62,6 +68,7 @@ ImageF32 mathAdjust(const ImageF32& img,
 
 ImageF32 mathExp(const ImageF32& img);
 
+// @param eps(min=0, max=1, step=0.01, strict_min=T)
 ImageF32 mathLog(const ImageF32& img, float eps = 0.0f);
 
 ImageF32 mathSquare(const ImageF32& img);
@@ -70,6 +77,7 @@ ImageF32 mathSqrt(const ImageF32& img);
 
 ImageF32 mathReciprocal(const ImageF32& img, float div_zero = 0.0f);
 
+// @param exponent(min=-5, max=5, step=0.1)
 ImageF32 mathPow(const ImageF32& img, float exponent);
 
 // ============================================================================

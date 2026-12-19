@@ -41,10 +41,14 @@ struct Roi {
 };
 
 // Rasterize a single vector ROI onto a binary MaskU8 of size (width x height).
+// @param width(min=1, max=8192, step=1, strict_min=T)
+// @param height(min=1, max=8192, step=1, strict_min=T)
 MaskU8 roiToMask(const Roi& roi, int width, int height);
 
 // Rasterize a list of vector ROIs onto a LabelImageI32 (later ROIs overwrite earlier on overlap).
 // Uses roi.id if > 0, else 1-based index in `rois`.
+// @param width(min=1, max=8192, step=1, strict_min=T)
+// @param height(min=1, max=8192, step=1, strict_min=T)
 LabelImageI32 roisToLabels(const std::vector<Roi>& rois, int width, int height);
 
 // Trace outer boundary contours of each label ID in `labels` as Polygon ROIs.
@@ -56,7 +60,7 @@ struct RegionMeasureConfig {
     bool compute_intensity = true;
     bool compute_quantiles = true;
     bool compute_moments = true;
-    int threads = 0; // 0 = auto (up to 4 threads when num_labels >= 64); 1 = strictly single-threaded
+    int threads = 0; // @param(min=0, max=32, step=1, strict_min=T) 0 = auto (up to 4 threads when num_labels >= 64); 1 = single-threaded
 };
 
 // Per-region shape, intensity, quantile, and weighted-moment measurements.
@@ -139,13 +143,14 @@ std::vector<LabelScalarRow> computeRegionMedian(const ImageF32& img, const Label
 
 // Inclusive quantile range [lo, hi] in [0, 1] for trimmed / quantile-mean region features.
 struct QuantileRange {
-    float lo = 0.25f;
-    float hi = 0.75f;
+    float lo = 0.25f; // @param(min=0, max=1, step=0.05, strict=T) Lower quantile bound in [0, 1]
+    float hi = 0.75f; // @param(min=0, max=1, step=0.05, strict=T) Upper quantile bound in [0, 1]
 };
 
 // Multi-threaded per-label quantile-range means (matches JEX StatisticsUtility.quantileMean).
 // Returns [n_labels x ranges.size()] ordered identically to measureRegions() sorted ascending label_ids.
 // If `labels` is empty, computes whole-image quantile means (1 row).
+// @param threads(min=0, max=32, step=1, strict_min=T)
 std::vector<std::vector<float>> computeRegionQuantileMeans(
     const ImageF32& img,
     const LabelImageI32& labels,

@@ -1771,12 +1771,11 @@ test_that("Ported JEX algorithms: fia_math_adjust(), fia_feat_quantile_mean(), W
   expect_s3_class(wmf_sub$mask, "fia_mask")
   expect_gt(sum(fia_image_to_matrix(wmf_sub$mask)), 50)
 
-  # Custom binary foreground mask + division mode + fia_opts
+  # Custom binary foreground mask + division mode (all params are direct function args, no opts)
   wmf_mask <- fia_filter_weighted_mean(g_cells, operation = "divide", mean_radius = 30,
                                        mask = wmf_sub$mask, nominal = 100, darkfield = 0)
   expect_s3_class(wmf_mask$image, "fia_image")
-  opts_wmf <- fia_opts(fia_filter_weighted_mean, mean_radius = 25)
-  expect_equal(opts_wmf$mean_radius, 25)
+  expect_false("opts" %in% names(formals(fia_filter_weighted_mean)))
 
   rb_par <- fia_filter_rolling_ball(g_cells, radius = 25, paraboloid = TRUE)
   rb_bg  <- fia_filter_rolling_ball(g_cells, radius = 25, paraboloid = TRUE, create_background = TRUE)
@@ -1800,7 +1799,8 @@ test_that("Ported JEX algorithms: fia_math_adjust(), fia_feat_quantile_mean(), W
   r2 <- xs^2 + ys^2
   phi_true <- A_rad * exp(-0.5 * r2 / (s_m^2))
   lap_phi <- phi_true * (r2 / (s_m^4) - 2 / (s_m^2))
-  dI <- (dz_m / k_rad) * 100 * lap_phi
+  # Exact physical TIE PDE: div(I0 grad phi) = -k dI/dz  =>  dI = -(dz/k) I0 lap(phi)
+  dI <- -(dz_m / k_rad) * 100 * lap_phi
   im_lo  <- fia_image_from_matrix(100 - 0.5 * dI)
   im_mid <- fia_image_from_matrix(matrix(100, nrow = th, ncol = tw))
   im_hi  <- fia_image_from_matrix(100 + 0.5 * dI)
@@ -1816,11 +1816,58 @@ test_that("Ported JEX algorithms: fia_math_adjust(), fia_feat_quantile_mean(), W
   expect_equal(pm_s[33, 33] - pm_s[3, 3], A_rad, tolerance = 0.08)
   expect_equal(pm_f[33, 33] - pm_f[3, 3], A_rad, tolerance = 0.08)
 
-  # Default bg_method matches JEX TIEPhaseCalculator ("combo_weighted") & fia_opts
+  # Default bg_method ("combo_weighted") & dz_um = 3.0 default
+  expect_equal(formals(fia_filter_tie_phase)$dz_um, 3.0)
   tie_bg <- fia_filter_tie_phase(im_lo, im_hi)
   expect_s3_class(tie_bg$phase, "fia_image")
   expect_s3_class(tie_bg$background, "fia_image")
   expect_s3_class(tie_bg$bg_mask, "fia_mask")
+
+  # Auto-generated C++ Rcpp boundary checks (#1) on direct R calls & opts
+  expect_error(fia_filter_tie_phase(im_lo, im_hi, dz_um = 0), "dz_um")
+  expect_error(fia_filter_tie_phase(im_lo, im_hi, rbf_percentile = -1), "rbf_percentile")
+  expect_error(fia_filter_tie_phase(im_lo, im_hi, rbf_percentile = 101), "rbf_percentile")
+  expect_error(fia_filter_tie_phase(im_lo, im_hi, var_radius = 0.5), "var_radius")
+  expect_error(fia_filter_tie_phase(im_lo, im_hi, opts = list(intensity_floor_frac = 1)), "intensity_floor_frac")
+  expect_error(fia_filter_local_sd(im_lo, radius = 0.5), "radius")
+  expect_error(fia_filter_rolling_ball(im_lo, radius = 0), "radius")
+  expect_error(fia_filter_decay_convolve(im_lo, radius = 5, power = 0), "power")
+  expect_error(fia_filter_weighted_mean(im_lo, mean_radius = 0), "mean_radius")
+  # Phase 2 library-wide C++ @param checks (math, signal, filter, morphology)
+  expect_error(fia_math_gamma(im_lo, gamma = 0), "gamma")
+  expect_error(fia_math_adjust(im_lo, gamma = -1), "gamma")
+  expect_error(fia_math_log(im_lo, eps = -0.1), "eps")
+  expect_error(fia_signal_quantile_mean(1:10, q_lo = -0.1, q_hi = 0.5), "q_lo")
+  expect_error(fia_signal_quantile_median(1:10, q_lo = 0.2, q_hi = 1.2), "q_hi")
+  expect_error(fia_signal_baseline_als(as.numeric(1:20), lambda = 0), "lambda")
+  expect_error(fia_filter_gaussian(im_lo, sigma_x = -1), "sigma_x")
+  expect_warning(
+    fia_workflow("bad_q") + fia_step("qm", fia_signal_quantile_mean(x, q_lo = -0.1, q_hi = 0.9)),
+    "q_lo"
+  )
+  expect_warning(
+    fia_workflow("bad_g") + fia_step("gm", fia_math_gamma(im_lo, gamma = 0)),
+    "gamma"
+  )
+
+  # Compile-time workflow warnings & C++ @param metadata in .extract_tunable_params()
+  expect_warning(
+    expect_warning(
+      wf_bad <- fia_workflow("bad_tie") +
+        fia_step("tie", fia_filter_tie_phase(im_lo, im_hi, dz_um = 0, rbf_percentile = -5)),
+      "dz_um"
+    ),
+    "rbf_percentile"
+  )
+  tp_bad <- rfia:::.extract_tunable_params(unclass(wf_bad)$steps[[1]]$expr, step_id = "tie")
+  dz_tp <- Filter(function(x) identical(x$name, "dz_um"), tp_bad)[[1]]
+  expect_true(isTRUE(dz_tp$strict_min) && isTRUE(dz_tp$excl_min) && !isTRUE(dz_tp$strict_max))
+  expect_false(isTRUE(dz_tp$valid))
+
+  expect_silent(
+    wf_ok <- fia_workflow("ok_tie") +
+      fia_step("tie", fia_filter_tie_phase(im_lo, im_hi, dz_um = 50, cutoff_px = 0, rbf_percentile = 0))
+  )
   fia_release(im_lo, im_mid, im_hi, tie_s, tie_f, tie_bg)
 
   # Catalog check

@@ -12,8 +12,8 @@ fia_signal_peaks(x, y, neigh_lim = 5, min_h = 0.1, min_h_rel = TRUE, valleys = F
 \arguments{
   \item{x}{Numeric 1D vector.}
   \item{y}{Numeric 1D vector.}
-  \item{neigh_lim}{Integer scalar. Default: 5.}
-  \item{min_h}{Numeric scalar. Default: 0.1.}
+  \item{neigh_lim}{Integer scalar. Default: 5. Range: \code{>= 1; slider ..100}.}
+  \item{min_h}{Numeric scalar. Default: 0.1. Range: \code{slider 0..1}.}
   \item{min_h_rel}{Logical scalar. Default: TRUE.}
   \item{valleys}{Logical scalar. Default: FALSE.}
 }

@@ -419,6 +419,10 @@
                 border-radius: 6px; padding: 6px 8px; }
   .param-item.pending { border-color: #f59e0b; box-shadow: inset 2px 0 0 #f59e0b; }
   .param-item.tuned:not(.pending) { border-color: #0284c7; }
+  .param-item.invalid { border-color: #ef4444 !important; box-shadow: inset 2px 0 0 #ef4444 !important; }
+  .param-item.invalid input[type="number"] { border-color: #ef4444; color: #fca5a5; }
+  .param-hint { font-size: 9.5px; color: #64748b; font-family: ui-monospace, monospace; margin-left: auto; margin-right: 4px; }
+  .param-err { font-size: 10px; color: #f87171; line-height: 1.25; }
   .param-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
   .param-lbl { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; color: #e2e8f0;
                display: flex; align-items: center; gap: 5px; }
@@ -1374,24 +1378,63 @@ function setLiveStatus(txt, cls) {
   el.className = "live-status" + (cls ? (" " + cls) : "");
 }
 
+function validateParamValue(tp, val) {
+  if (!tp) return { valid: true, msg: "" };
+  if (tp.kind === "num" || tp.kind === "int") {
+    const v = Number(val);
+    if (!Number.isFinite(v)) return { valid: false, msg: "Must be a finite number" };
+    if (tp.strict_min && tp.bound_min !== null && tp.bound_min !== undefined) {
+      const lo = Number(tp.bound_min);
+      if (tp.excl_min ? !(v > lo) : !(v >= lo)) {
+        return { valid: false, msg: "Must be " + (tp.excl_min ? "> " : ">= ") + lo };
+      }
+    }
+    if (tp.strict_max && tp.bound_max !== null && tp.bound_max !== undefined) {
+      const hi = Number(tp.bound_max);
+      if (tp.excl_max ? !(v < hi) : !(v <= hi)) {
+        return { valid: false, msg: "Must be " + (tp.excl_max ? "< " : "<= ") + hi };
+      }
+    }
+  } else if (tp.kind === "enum" && tp.valid === false && String(val) === String(tp.orig_value)) {
+    return { valid: false, msg: tp.validation_msg || "Invalid choice" };
+  }
+  return { valid: true, msg: "" };
+}
+function getInvalidParams() {
+  if (!LIVE.enabled || !LIVE.tunables) return [];
+  const bad = [];
+  for (const tp of LIVE.tunables) {
+    const chk = validateParamValue(tp, liveState.draft[paramKey(tp)]);
+    if (!chk.valid) bad.push({ tp, msg: chk.msg });
+  }
+  return bad;
+}
 function updateLiveButtons() {
   if (!LIVE.enabled) return;
   const pending = getPendingUpdates();
+  const invalid = getInvalidParams();
   const btnRun = document.getElementById("btnRunUpdates");
   const btnReset = document.getElementById("btnResetParams");
   if (liveState.running) {
     btnRun.disabled = true;
     btnRun.classList.remove("dirty");
     btnRun.textContent = "\\u27F3 Running...";
+  } else if (invalid.length > 0) {
+    btnRun.disabled = true;
+    btnRun.classList.remove("dirty");
+    btnRun.textContent = "\\u26A0 Fix " + invalid.length + " Invalid Param" + (invalid.length === 1 ? "" : "s");
+    btnRun.title = invalid.map(x => x.tp.step_id + "." + x.tp.name + ": " + x.msg).join("\\n");
   } else if (pending.length > 0) {
     btnRun.disabled = false;
     btnRun.classList.add("dirty");
+    btnRun.title = "";
     btnRun.textContent = pending.length === 1
       ? "\\u25B6 Run Update (Shift+Enter)"
       : ("\\u25B6 Run " + pending.length + " Updates (Shift+Enter)");
   } else {
     btnRun.disabled = true;
     btnRun.classList.remove("dirty");
+    btnRun.title = "";
     btnRun.textContent = "\\u25B6 Run (Shift+Enter)";
   }
   btnReset.disabled = liveState.running || !hasAnyTunedOrPending();
@@ -1452,9 +1495,10 @@ function renderParamPanel() {
       const val = liveState.draft[k];
       const pend = isParamPending(tp);
       const tuned = isParamTuned(tp);
+      const initChk = validateParamValue(tp, val);
 
       const card = document.createElement("div");
-      card.className = "param-item" + (pend ? " pending" : (tuned ? " tuned" : ""));
+      card.className = "param-item" + (!initChk.valid ? " invalid" : (pend ? " pending" : (tuned ? " tuned" : "")));
 
       const head = document.createElement("div");
       head.className = "param-head";
@@ -1464,6 +1508,12 @@ function renderParamPanel() {
       else if (tuned) { const d = document.createElement("span"); d.className = "pdot tuned"; lbl.appendChild(d); }
       lbl.appendChild(document.createTextNode(tp.name));
       head.appendChild(lbl);
+      if (tp.range_hint) {
+        const hEl = document.createElement("span");
+        hEl.className = "param-hint";
+        hEl.textContent = tp.range_hint;
+        head.appendChild(hEl);
+      }
 
       if (pend || tuned) {
         const rev = document.createElement("button");
@@ -1480,9 +1530,17 @@ function renderParamPanel() {
       }
       card.appendChild(head);
 
+      const errEl = document.createElement("div");
+      errEl.className = "param-err";
+      errEl.style.display = initChk.valid ? "none" : "block";
+      errEl.textContent = initChk.valid ? "" : initChk.msg;
+
       const onDraftChange = (newVal, rerenderCard = false) => {
         liveState.draft[k] = newVal;
-        card.className = "param-item" + (isParamPending(tp) ? " pending" : (isParamTuned(tp) ? " tuned" : ""));
+        const chk = validateParamValue(tp, newVal);
+        errEl.style.display = chk.valid ? "none" : "block";
+        errEl.textContent = chk.valid ? "" : chk.msg;
+        card.className = "param-item" + (!chk.valid ? " invalid" : (isParamPending(tp) ? " pending" : (isParamTuned(tp) ? " tuned" : "")));
         updateLiveButtons();
         renderStepBar();
         if (rerenderCard) renderParamPanel();
@@ -1511,17 +1569,19 @@ function renderParamPanel() {
         const numIn = document.createElement("input");
         numIn.type = "number";
         numIn.step = tp.kind === "int" ? "1" : "any";
+        if (tp.strict_min && tp.bound_min !== null && tp.bound_min !== undefined) numIn.min = Number(tp.bound_min);
+        if (tp.strict_max && tp.bound_max !== null && tp.bound_max !== undefined) numIn.max = Number(tp.bound_max);
         numIn.value = Number(val);
         numIn.style.width = "100%";
 
         let sMin = Number(tp.min), sMax = Number(tp.max), sStep = Number(tp.step || (tp.kind === "int" ? 1 : 0.1));
-        if (Number(val) < sMin) sMin = Number(val);
-        if (Number(val) > sMax) sMax = Number(val);
+        if (!tp.strict_min && Number(val) < sMin) sMin = Number(val);
+        if (!tp.strict_max && Number(val) > sMax) sMax = Number(val);
 
         const rng = document.createElement("input");
         rng.type = "range";
         rng.min = sMin; rng.max = sMax; rng.step = sStep;
-        rng.value = Number(val);
+        rng.value = Math.min(Math.max(Number(val), sMin), sMax);
         rng.style.width = "100%";
 
         rng.oninput = () => {
@@ -1530,21 +1590,29 @@ function renderParamPanel() {
           onDraftChange(v, false);
         };
         numIn.oninput = () => {
-          const v = tp.kind === "int" ? parseInt(numIn.value, 10) : parseFloat(numIn.value);
-          if (!Number.isFinite(v)) return;
-          if (v < parseFloat(rng.min)) rng.min = v;
-          if (v > parseFloat(rng.max)) rng.max = v;
-          rng.value = v;
+          const raw = numIn.value.trim();
+          const v = tp.kind === "int" ? parseInt(raw, 10) : parseFloat(raw);
+          if (!raw.length || !Number.isFinite(v)) {
+            onDraftChange(NaN, false);
+            return;
+          }
+          const chk = validateParamValue(tp, v);
+          if (chk.valid) {
+            if (!tp.strict_min && v < parseFloat(rng.min)) rng.min = v;
+            if (!tp.strict_max && v > parseFloat(rng.max)) rng.max = v;
+            rng.value = Math.min(Math.max(v, parseFloat(rng.min)), parseFloat(rng.max));
+          }
           onDraftChange(v, false);
         };
         numIn.onkeydown = (e) => {
           if (e.key === "Enter") {
             e.preventDefault();
-            if (getPendingUpdates().length > 0) runPendingUpdates();
+            if (getInvalidParams().length === 0 && getPendingUpdates().length > 0) runPendingUpdates();
           }
         };
         card.appendChild(numIn);
         card.appendChild(rng);
+        card.appendChild(errEl);
       } else {
         const txtIn = document.createElement("input");
         txtIn.type = "text";
@@ -1580,6 +1648,7 @@ function applyStepPatches(stepsMap) {
 
 async function runPendingUpdates() {
   if (!LIVE.enabled || liveState.running) return;
+  if (getInvalidParams().length > 0) return;
   const updates = getPendingUpdates();
   if (updates.length === 0) return;
 

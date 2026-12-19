@@ -2084,16 +2084,24 @@ BEGIN_RCPP
 END_RCPP
 }
 // rfia_cpp_filter_weighted_mean
-Rcpp::List rfia_cpp_filter_weighted_mean(SEXP img, SEXP cfg, SEXP custom_weights, SEXP flat_field);
-RcppExport SEXP _rfia_rfia_cpp_filter_weighted_mean(SEXP imgSEXP, SEXP cfgSEXP, SEXP custom_weightsSEXP, SEXP flat_fieldSEXP) {
+Rcpp::List rfia_cpp_filter_weighted_mean(SEXP img, std::string operation, double mean_radius, double var_radius, double sub_scale, double thresh_scale, double nominal, double threshold_sigma, double darkfield, double mean_outer_radius, SEXP custom_weights, SEXP flat_field);
+RcppExport SEXP _rfia_rfia_cpp_filter_weighted_mean(SEXP imgSEXP, SEXP operationSEXP, SEXP mean_radiusSEXP, SEXP var_radiusSEXP, SEXP sub_scaleSEXP, SEXP thresh_scaleSEXP, SEXP nominalSEXP, SEXP threshold_sigmaSEXP, SEXP darkfieldSEXP, SEXP mean_outer_radiusSEXP, SEXP custom_weightsSEXP, SEXP flat_fieldSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
-    Rcpp::traits::input_parameter< SEXP >::type cfg(cfgSEXP);
+    Rcpp::traits::input_parameter< std::string >::type operation(operationSEXP);
+    Rcpp::traits::input_parameter< double >::type mean_radius(mean_radiusSEXP);
+    Rcpp::traits::input_parameter< double >::type var_radius(var_radiusSEXP);
+    Rcpp::traits::input_parameter< double >::type sub_scale(sub_scaleSEXP);
+    Rcpp::traits::input_parameter< double >::type thresh_scale(thresh_scaleSEXP);
+    Rcpp::traits::input_parameter< double >::type nominal(nominalSEXP);
+    Rcpp::traits::input_parameter< double >::type threshold_sigma(threshold_sigmaSEXP);
+    Rcpp::traits::input_parameter< double >::type darkfield(darkfieldSEXP);
+    Rcpp::traits::input_parameter< double >::type mean_outer_radius(mean_outer_radiusSEXP);
     Rcpp::traits::input_parameter< SEXP >::type custom_weights(custom_weightsSEXP);
     Rcpp::traits::input_parameter< SEXP >::type flat_field(flat_fieldSEXP);
-    rcpp_result_gen = Rcpp::wrap(rfia_cpp_filter_weighted_mean(img, cfg, custom_weights, flat_field));
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_filter_weighted_mean(img, operation, mean_radius, var_radius, sub_scale, thresh_scale, nominal, threshold_sigma, darkfield, mean_outer_radius, custom_weights, flat_field));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -2498,7 +2506,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_rfia_rfia_cpp_math_set_image", (DL_FUNC) &_rfia_rfia_cpp_math_set_image, 4},
     {"_rfia_rfia_cpp_math_adjust", (DL_FUNC) &_rfia_rfia_cpp_math_adjust, 7},
     {"_rfia_rfia_cpp_measure_quantile_means", (DL_FUNC) &_rfia_rfia_cpp_measure_quantile_means, 5},
-    {"_rfia_rfia_cpp_filter_weighted_mean", (DL_FUNC) &_rfia_rfia_cpp_filter_weighted_mean, 4},
+    {"_rfia_rfia_cpp_filter_weighted_mean", (DL_FUNC) &_rfia_rfia_cpp_filter_weighted_mean, 12},
     {"_rfia_rfia_cpp_filter_tie_phase", (DL_FUNC) &_rfia_rfia_cpp_filter_tie_phase, 4},
     {"_rfia_fia_lfa_create", (DL_FUNC) &_rfia_fia_lfa_create, 0},
     {"_rfia_fia_lfa_configure", (DL_FUNC) &_rfia_fia_lfa_configure, 2},

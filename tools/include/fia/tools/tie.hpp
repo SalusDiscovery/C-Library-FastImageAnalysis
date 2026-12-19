@@ -14,23 +14,23 @@ enum class TieBgMethod : uint8_t {
 };
 
 struct TieConfig {
-    bool simple = true;                   // true: uniform-I 1-Poisson; false: full Teague 2-Poisson
-    float dz_um = 1.0f;                   // Effective z-separation between `lo` and `hi` in microns
-    float pixel_size_um = 6.45f;          // Camera sensor pixel size in microns
-    float magnification = 20.0f;          // Objective magnification (sample pixel = pixel_size_um / magnification)
-    float wavelength_nm = 600.0f;         // Spectrally weighted brightfield illumination wavelength (nm)
-    float cutoff_px = 250.0f;             // Physical Tikhonov high-pass feature-size cutoff in pixels (<= 0 disables)
-    float intensity_floor_frac = 0.001f;  // Floor fraction of max(I0) for safe division in simple=false mode
+    bool simple = true;                  // true: uniform-I 1-Poisson; false: full Teague 2-Poisson
+    float dz_um = 3.0f;                  // @param(min>0, max=25, step=0.25) Strictly positive z-separation between lo and hi (um)
+    float pixel_size_um = 6.45f;         // @param(min>0, max=20, step=0.05) Camera sensor pixel size (um)
+    float magnification = 20.0f;         // @param(min>0, max=100, step=1) Objective magnification (sample pixel = pixel_size_um / magnification)
+    float wavelength_nm = 600.0f;        // @param(min>0, max=900, step=5) Spectrally weighted brightfield illumination wavelength (nm)
+    float cutoff_px = 250.0f;            // @param(min=0, max=1000, step=5, strict_min=T) Physical Tikhonov high-pass feature-size cutoff in pixels (0 disables)
+    float intensity_floor_frac = 0.001f; // @param(min>0, max<1, step=0.001) Floor fraction of max(I0) for safe division in simple=false mode
     TieBgMethod bg_method = TieBgMethod::ComboWeighted;
 
     // Optional post-TIE background removal parameters (used when bg_method != None)
-    float rbf_radius = 5.0f;
-    bool rbf_paraboloid = true;
-    bool rbf_presmooth = true;
-    float rbf_percentile = 0.5f;          // Lowest X% (0..100) of RBF-subtracted pixels treated as background (< 0 ignores RBF)
-    float var_radius = 4.0f;              // Circular local SD radius on `hi` for VarWeighted / ComboWeighted
-    float decay_radius = 5.0f;            // Power-decay convolution radius R for weighted background smoothing
-    float decay_power = 3.5f;             // Power-decay convolution exponent p
+    float rbf_radius = 5.0f;             // @param(min>0, max=100, step=0.5) Rolling-ball / sliding-paraboloid radius (px)
+    bool rbf_paraboloid = true;          // true: sliding paraboloid; false: classic rolling ball
+    bool rbf_presmooth = true;           // Apply 3x3 mean presmoothing before rolling-ball subtraction
+    float rbf_percentile = 0.5f;         // @param(min=0, max=100, step=0.1, strict=T) Lowest X% (0..100) of RBF-subtracted pixels treated as background (0 disables RBF)
+    float var_radius = 4.0f;             // @param(min=1, max=25, step=0.5, strict_min=T) Circular local SD disk radius on hi for VarWeighted / ComboWeighted (px)
+    float decay_radius = 5.0f;           // @param(min>0, max=50, step=0.5) Power-decay convolution half-weight radius R (px)
+    float decay_power = 3.5f;            // @param(min>0, max=10, step=0.1) Power-decay convolution exponent p
 };
 
 struct TieResult {

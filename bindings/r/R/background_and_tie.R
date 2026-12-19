@@ -24,7 +24,6 @@
 #' @param invert_mask Logical; if `TRUE` and `mask` is a `fia_mask`/`fia_labels`, treats `mask > 0`
 #'   as background (`weight = 1.0`) instead of foreground objects (default `FALSE`).
 #' @param flat_field Optional 1-channel illumination flat-field `fia_image` (divides corrected image prior to adding `nominal`).
-#' @param opts Optional JSON/list config overrides (`fia_opts(fia_filter_weighted_mean)`).
 #' @return A `fia_weighted_mean_result` (`fia_result`) named list with fields `image`, `background`, `snr`, and `mask`.
 #' @export
 fia_filter_weighted_mean <- function(
@@ -41,23 +40,11 @@ fia_filter_weighted_mean <- function(
     mean_outer_radius = 0,
     mask = NULL,
     invert_mask = FALSE,
-    flat_field = NULL,
-    opts = NULL) {
+    flat_field = NULL) {
   if (inherits(img, "fia_file_ref")) img <- fia_load(img)
   if (inherits(mask, "fia_file_ref")) mask <- fia_load(mask)
   if (inherits(flat_field, "fia_file_ref")) flat_field <- fia_load(flat_field)
   operation <- match.arg(operation)
-
-  cfg <- if (is.list(opts)) opts else if (is.character(opts)) fia_from_json(opts) else list()
-  if (is.null(cfg$operation) || !missing(operation)) cfg$operation <- operation
-  if (is.null(cfg$mean_radius) || !missing(mean_radius)) cfg$mean_radius <- as.numeric(mean_radius)
-  if (is.null(cfg$mean_outer_radius) || !missing(mean_outer_radius)) cfg$mean_outer_radius <- as.numeric(mean_outer_radius)
-  if (is.null(cfg$var_radius) || !missing(var_radius)) cfg$var_radius <- as.numeric(var_radius)
-  if (is.null(cfg$sub_scale) || !missing(sub_scale)) cfg$sub_scale <- as.numeric(sub_scale)
-  if (is.null(cfg$thresh_scale) || !missing(thresh_scale)) cfg$thresh_scale <- as.numeric(thresh_scale)
-  if (is.null(cfg$nominal) || !missing(nominal)) cfg$nominal <- as.numeric(nominal)
-  if (is.null(cfg$threshold_sigma) || !missing(threshold_sigma)) cfg$threshold_sigma <- as.numeric(threshold_sigma)
-  if (is.null(cfg$darkfield) || !missing(darkfield)) cfg$darkfield <- as.numeric(darkfield)
 
   weight_img <- NULL
   temp_weight <- FALSE
@@ -78,7 +65,20 @@ fia_filter_weighted_mean <- function(
   }
   on.exit(if (temp_weight && !is.null(weight_img)) fia_release(weight_img), add = TRUE)
 
-  rfia_cpp_filter_weighted_mean(img, cfg, weight_img, flat_field)
+  rfia_cpp_filter_weighted_mean(
+    img,
+    operation         = operation,
+    mean_radius       = as.numeric(mean_radius),
+    var_radius        = as.numeric(var_radius),
+    sub_scale         = as.numeric(sub_scale),
+    thresh_scale      = as.numeric(thresh_scale),
+    nominal           = as.numeric(nominal),
+    threshold_sigma   = as.numeric(threshold_sigma),
+    darkfield         = as.numeric(darkfield),
+    mean_outer_radius = as.numeric(mean_outer_radius),
+    custom_weights    = weight_img,
+    flat_field        = flat_field
+  )
 }
 
 #' Transport of Intensity Equation (TIE) Quantitative Phase Retrieval
@@ -89,11 +89,11 @@ fia_filter_weighted_mean <- function(
 #' Teague 2-Poisson (`simple = FALSE`) solvers, exact physical Tikhonov high-pass regularization
 #' (`cutoff_px`), and optional post-TIE background removal (`bg_method`).
 #'
-#' @param lo Below-focus 1-channel brightfield `fia_image` (`Z - dz/2` or `Z - dz`).
+#' @param lo Below-focus 1-channel brightfield `fia_image` (`Z - dz/2` or `Z - dz`; swap `lo` and `hi` to invert phase sign).
 #' @param hi Above-focus 1-channel brightfield `fia_image` (`Z + dz/2` or `Z + dz`).
 #' @param mid Optional in-focus 1-channel brightfield `fia_image` (for 3-plane stacks; default `NULL` = 2-plane method).
 #' @param simple Logical; `TRUE` (default) uses fast uniform-illumination 1-Poisson solver; `FALSE` uses full non-uniform Teague 2-Poisson solver.
-#' @param dz_um Effective z-separation between `lo` and `hi` in microns (for 3-plane stacks spanning `2*step`, pass `2*step`; default `1.0`).
+#' @param dz_um Strictly positive effective z-separation between `lo` and `hi` in microns (`> 0`; for 3-plane stacks spanning `2*step`, pass `2*step`; default `3.0`).
 #' @param pixel_size_um Camera sensor pixel pitch in microns (default `6.45`).
 #' @param magnification Objective magnification (sample pixel size = `pixel_size_um / magnification`; default `20.0`).
 #' @param wavelength_nm Spectrally weighted brightfield wavelength in nanometers (default `600.0`).
@@ -102,8 +102,8 @@ fia_filter_weighted_mean <- function(
 #' @param rbf_radius Rolling-ball / sliding-paraboloid radius in pixels (default `5.0`; for `bg_method = "combo_weighted"`, ~2x `var_radius`; for `"rolling_ball"` only, use a larger radius near `cutoff_px`; small paraboloid radii `0.1-0.25` also supported).
 #' @param rbf_paraboloid Logical; `TRUE` (default) uses sliding paraboloid, `FALSE` uses classic hemisphere rolling ball.
 #' @param rbf_presmooth Logical; `TRUE` (default) applies 3x3 mean presmoothing before rolling-ball estimation.
-#' @param rbf_percentile Lowest X percent (`0..100`) of rolling-ball-subtracted pixels treated as background for `"rbf_weighted"` / `"combo_weighted"` (default `0.5`; `< 0` ignores RBF points).
-#' @param var_radius Circular local standard-deviation filter radius in pixels on `hi` for `"var_weighted"` / `"combo_weighted"` (default `4.0`).
+#' @param rbf_percentile Lowest X percent (`0..100`) of rolling-ball-subtracted pixels treated as background for `"rbf_weighted"` / `"combo_weighted"` (default `0.5`; `0` disables RBF points).
+#' @param var_radius Circular local standard-deviation disk radius in pixels on `hi` (`>= 1`) for `"var_weighted"` / `"combo_weighted"` (default `4.0`).
 #' @param decay_radius Power-decay convolution half-weight radius `R` in pixels for weighted background interpolation (`1 / (1 + (r / R)^p)`, default `5.0`).
 #' @param decay_power Power-decay convolution exponent `p` (default `3.5`).
 #' @param opts Optional JSON/list overrides for rarely changed parameters such as `intensity_floor_frac` (default `0.001`; build with `fia_opts(fia_filter_tie_phase)`).
@@ -114,7 +114,7 @@ fia_filter_tie_phase <- function(
     hi,
     mid = NULL,
     simple = TRUE,
-    dz_um = 1.0,
+    dz_um = 3.0,
     pixel_size_um = 6.45,
     magnification = 20.0,
     wavelength_nm = 600.0,

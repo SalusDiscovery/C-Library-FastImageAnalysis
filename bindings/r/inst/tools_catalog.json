@@ -138,7 +138,6 @@
     "TieResult",
     "VarianceWeightsResult",
     "WeightedBGOptions",
-    "WeightedMeanConfig",
     "WeightedMeanResult",
     "WeightedMeanSubResult",
     "WindowPeakAUC"
@@ -214,21 +213,42 @@
           "type": "num",
           "cpp_type": "float",
           "default": 12.0,
-          "doc": "Target arc-length spacing between spline handles (smaller = sharper corners, larger = stiffer/smoother)"
+          "doc": "Target arc-length spacing between spline handles",
+          "min": 0.0,
+          "max": 100.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "min_control_points",
           "type": "int",
           "cpp_type": "int",
           "default": 8,
-          "doc": "Minimum K for closed periodic cubic B-spline"
+          "doc": "Minimum K for closed periodic cubic B-spline",
+          "min": 3.0,
+          "max": 64.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "max_control_points",
           "type": "int",
           "cpp_type": "int",
           "default": 128,
-          "doc": "Safety cap on K"
+          "doc": "Safety cap on K",
+          "min": 4.0,
+          "max": 512.0,
+          "step": 4.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "redistribute_mode",
@@ -242,14 +262,28 @@
           "type": "num",
           "cpp_type": "float",
           "default": 0.75,
-          "doc": "> 0 clusters handles near bends (used by CurvatureWeighted / MaxCurvatureAnchored)"
+          "doc": "> 0 clusters handles near bends",
+          "min": 0.0,
+          "max": 5.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "samples_per_span",
           "type": "int",
           "cpp_type": "int",
           "default": 4,
-          "doc": "Curvilinear ribbon stations per B-spline span"
+          "doc": "Curvilinear ribbon stations per B-spline span",
+          "min": 1.0,
+          "max": 32.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "init_mode",
@@ -263,28 +297,56 @@
           "type": "num",
           "cpp_type": "float",
           "default": 2.5,
-          "doc": "Inner deadzone around seed (outward) or minimum target circle radius (inward)"
+          "doc": "Inner deadzone around seed or minimum target circle radius",
+          "min": 0.0,
+          "max": 100.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "max_radius",
           "type": "num",
           "cpp_type": "float",
           "default": 150.0,
-          "doc": "Max search radius from seed (Stage 1 & outer safety bound)"
+          "doc": "Max search radius from seed",
+          "min": 0.0,
+          "max": 500.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "polar_rays",
           "type": "int",
           "cpp_type": "int",
           "default": 72,
-          "doc": "Angular rays for Stage 1 Polar Local Radon & Circular Newton"
+          "doc": "Angular rays for Stage 1 Polar Local Radon & Circular Newton",
+          "min": 8.0,
+          "max": 360.0,
+          "step": 4.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "seed_sample_radius",
           "type": "num",
           "cpp_type": "float",
           "default": 4.0,
-          "doc": "Disk radius around seed (outward) or perimeter ring width (inward)"
+          "doc": "Disk radius around seed or perimeter ring width",
+          "min": 0.0,
+          "max": 50.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "allow_offcenter_rescue",
@@ -298,7 +360,14 @@
           "type": "num",
           "cpp_type": "float",
           "default": 1.1,
-          "doc": "2D isotropic Gaussian sigma for GradientField2D (used if precomputed_grad == nullptr)"
+          "doc": "2D isotropic Gaussian sigma for GradientField2D",
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "input_mode",
@@ -312,7 +381,7 @@
           "type": "\"start_any\"|\"start_light\"|\"start_dark\"",
           "cpp_type": "EdgePolarity",
           "default": "start_any",
-          "doc": "Seed/start intensity: StartLight (light->dark), StartDark (dark->light), StartAny (either)"
+          "doc": "Seed/start intensity: StartLight, StartDark, StartAny"
         },
         {
           "name": "adaptive_noise",
@@ -326,126 +395,245 @@
           "type": "num",
           "cpp_type": "float",
           "default": 3.5,
-          "doc": "Multiplier on estimated baseline gradient noise"
+          "doc": "Multiplier on estimated baseline gradient noise",
+          "min": 0.0,
+          "max": 20.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "intensity_edge_frac",
           "type": "num",
           "cpp_type": "float",
           "default": 0.015,
-          "doc": "RawIntensity gradient floor as fraction of intensity scale"
+          "doc": "RawIntensity gradient floor as fraction of intensity scale",
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.005,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "min_edge_strength",
           "type": "num",
           "cpp_type": "float",
           "default": 2.0,
-          "doc": "Absolute minimum gradient / edge strength"
+          "doc": "Absolute minimum gradient / edge strength",
+          "min": 0.0,
+          "max": 100.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "min_step_contrast",
           "type": "num",
           "cpp_type": "float",
           "default": 8.0,
-          "doc": "Minimum sustained intensity step across boundary (RawIntensity)"
+          "doc": "Minimum sustained intensity step across boundary",
+          "min": 0.0,
+          "max": 255.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "intensity_step_frac",
           "type": "num",
           "cpp_type": "float",
           "default": 0.06,
-          "doc": "RawIntensity step floor as fraction of intensity scale"
+          "doc": "RawIntensity step floor as fraction of intensity scale",
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.01,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "outer_step_lo",
           "type": "num",
           "cpp_type": "float",
           "default": 1.0,
-          "doc": "Sustained outer-region check start past edge (search-space units)"
+          "doc": "Sustained outer-region check start past edge",
+          "min": 0.0,
+          "max": 20.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "outer_step_hi",
           "type": "num",
           "cpp_type": "float",
           "default": 3.5,
-          "doc": "Sustained outer-region check end past edge (search-space units)"
+          "doc": "Sustained outer-region check end past edge",
+          "min": 0.0,
+          "max": 30.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "edge_saturation",
           "type": "num",
           "cpp_type": "float",
           "default": 22.0,
-          "doc": "Soft M-estimator saturation E_sat"
+          "doc": "Soft M-estimator saturation E_sat",
+          "min": 0.0,
+          "max": 100.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "min_uniformity",
           "type": "num",
           "cpp_type": "float",
           "default": 0.45,
-          "doc": "Minimum fraction [0..1] of local arc stations supporting edge"
+          "doc": "Minimum fraction [0..1] of local arc stations supporting edge",
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "smooth_sigma_steps",
           "type": "num",
           "cpp_type": "float",
           "default": 1.4,
-          "doc": "Kept for compatibility (ridge scale proxy when grad_sigma <= 0)"
+          "doc": "Ridge scale proxy when grad_sigma <= 0",
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "step_v",
           "type": "num",
           "cpp_type": "float",
           "default": 0.35,
-          "doc": "Transverse ribbon / radial sampling resolution (search-space units)"
+          "doc": "Transverse ribbon / radial sampling resolution",
+          "min": 0.0,
+          "max": 5.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "use_interior_guard",
           "type": "lgl",
           "cpp_type": "bool",
           "default": true,
-          "doc": "Prevent portals (outward) or concavity bridges (inward) from leaking across faint edges"
+          "doc": "Prevent portals or concavity bridges from leaking across faint edges"
         },
         {
           "name": "interior_sigma_mult",
           "type": "num",
           "cpp_type": "float",
           "default": 4.5,
-          "doc": "Max deviation from reference region model before stopping expansion/cinching"
+          "doc": "Max deviation from reference region model before stopping",
+          "min": 0.0,
+          "max": 20.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "max_outer_iters",
           "type": "int",
           "cpp_type": "int",
           "default": 24,
-          "doc": "Max Stage 2 ribbon-Radon migration/redistribution rounds"
+          "doc": "Max Stage 2 ribbon-Radon migration/redistribution rounds",
+          "min": 1.0,
+          "max": 100.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "polish_iters",
           "type": "int",
           "cpp_type": "int",
           "default": 5,
-          "doc": "Stage 3 sub-pixel Continuous Newton iterations (fixed K for spline; 3-DOF for circle)"
+          "doc": "Stage 3 sub-pixel Continuous Newton iterations",
+          "min": 0.0,
+          "max": 30.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "migration_bend_stiffness",
           "type": "num",
           "cpp_type": "float",
           "default": 0.35,
-          "doc": "Annealed bending stiffness during Stage 2 migration"
+          "doc": "Annealed bending stiffness during Stage 2 migration",
+          "min": 0.0,
+          "max": 5.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "final_bend_stiffness",
           "type": "num",
           "cpp_type": "float",
           "default": 0.015,
-          "doc": "Residual bending stiffness during Stage 3 polish"
+          "doc": "Residual bending stiffness during Stage 3 polish",
+          "min": 0.0,
+          "max": 5.0,
+          "step": 0.005,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "msac_inlier_tol",
           "type": "num",
           "cpp_type": "float",
           "default": 1.5,
-          "doc": "Radial inlier tolerance for Circular Stage 2 MSAC+Taubin fit"
+          "doc": "Radial inlier tolerance for Circular Stage 2 MSAC+Taubin fit",
+          "min": 0.0,
+          "max": 20.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "robust_mode",
@@ -459,14 +647,28 @@
           "type": "num",
           "cpp_type": "float",
           "default": 0.45,
-          "doc": "M-estimator residual scale delta (search-space units)"
+          "doc": "M-estimator residual scale delta",
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "robust_power_p",
           "type": "num",
           "cpp_type": "float",
           "default": 2.0,
-          "doc": "Exponent p for GeneralizedPower"
+          "doc": "Exponent p for GeneralizedPower",
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "consistency_weighting",
@@ -866,56 +1068,112 @@
           "type": "num",
           "cpp_type": "float",
           "default": 10.0,
-          "doc": "+/- slope search fan relative to guess segment"
+          "doc": "+/- slope search fan relative to guess segment",
+          "min": 0.0,
+          "max": 90.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "angle_steps",
           "type": "int",
           "cpp_type": "int",
           "default": 9,
-          "doc": "Coarse Radon slope grid samples (odd, >= 3)"
+          "doc": "Coarse Radon slope grid samples (odd, >= 3)",
+          "min": 3.0,
+          "max": 99.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "longitudinal_samples",
           "type": "int",
           "cpp_type": "int",
           "default": 13,
-          "doc": "Number of longitudinal stations u_k along guess segment"
+          "doc": "Number of longitudinal stations u_k along guess segment",
+          "min": 3.0,
+          "max": 101.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "longitudinal_avg_taps",
           "type": "int",
           "cpp_type": "int",
           "default": 3,
-          "doc": "1 or 3 sub-taps averaged along u at each station to suppress sensor noise"
+          "doc": "1 or 3 sub-taps averaged along u at each station",
+          "min": 1.0,
+          "max": 9.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "min_offset",
           "type": "num",
           "cpp_type": "float",
           "default": 0.7,
-          "doc": "Inner deadzone outward from guess line"
+          "doc": "Inner deadzone outward from guess line",
+          "min": 0.0,
+          "max": 50.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "max_offset",
           "type": "num",
           "cpp_type": "float",
           "default": 4.5,
-          "doc": "Maximum outward search distance in search_dir"
+          "doc": "Maximum outward search distance in search_dir",
+          "min": 0.0,
+          "max": 200.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "step_v",
           "type": "num",
           "cpp_type": "float",
           "default": 0.12,
-          "doc": "Transverse sampling resolution"
+          "doc": "Transverse sampling resolution",
+          "min": 0.0,
+          "max": 5.0,
+          "step": 0.02,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "smooth_sigma_steps",
           "type": "num",
           "cpp_type": "float",
           "default": 1.4,
-          "doc": "Transverse Gaussian smoothing sigma (in step_v units; 0 disables)"
+          "doc": "Transverse Gaussian smoothing sigma (0 disables)",
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "adaptive_noise",
@@ -929,91 +1187,175 @@
           "type": "num",
           "cpp_type": "float",
           "default": 3.5,
-          "doc": "Adaptive threshold multiplier on estimated interior noise"
+          "doc": "Adaptive threshold multiplier on interior noise",
+          "min": 0.0,
+          "max": 20.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "intensity_edge_frac",
           "type": "num",
           "cpp_type": "float",
           "default": 0.014,
-          "doc": "RawIntensity floor: fraction of interior core intensity for gradient peak"
+          "doc": "RawIntensity floor: fraction of interior intensity",
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.005,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "min_edge_strength",
           "type": "num",
           "cpp_type": "float",
           "default": 1.8,
-          "doc": "Absolute minimum gradient / edge peak strength"
+          "doc": "Absolute minimum gradient / edge peak strength",
+          "min": 0.0,
+          "max": 100.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "min_step_contrast",
           "type": "num",
           "cpp_type": "float",
           "default": 8.5,
-          "doc": "Minimum sustained intensity step across edge (RawIntensity only)"
+          "doc": "Minimum sustained intensity step across edge",
+          "min": 0.0,
+          "max": 255.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "intensity_step_frac",
           "type": "num",
           "cpp_type": "float",
           "default": 0.06,
-          "doc": "RawIntensity floor: fraction of interior core intensity for step contrast"
+          "doc": "RawIntensity floor: fraction for step contrast",
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.01,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "outer_step_lo",
           "type": "num",
           "cpp_type": "float",
           "default": 0.15,
-          "doc": "Sustained outer-region check start past edge (search-space units)"
+          "doc": "Sustained outer-region check start past edge",
+          "min": 0.0,
+          "max": 20.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "outer_step_hi",
           "type": "num",
           "cpp_type": "float",
           "default": 0.55,
-          "doc": "Sustained outer-region check end past edge (search-space units)"
+          "doc": "Sustained outer-region check end past edge",
+          "min": 0.0,
+          "max": 30.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "edge_saturation",
           "type": "num",
           "cpp_type": "float",
           "default": 22.0,
-          "doc": "Soft M-estimator saturation E_sat (prevents localized artifacts dominating)"
+          "doc": "Soft M-estimator saturation E_sat",
+          "min": 0.0,
+          "max": 100.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "min_uniformity",
           "type": "num",
           "cpp_type": "float",
           "default": 0.4,
-          "doc": "Minimum fraction [0..1] of longitudinal stations supporting the edge"
+          "doc": "Minimum fraction [0..1] of stations supporting edge",
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "migration_slope_stiffness",
           "type": "num",
           "cpp_type": "float",
           "default": 0.25,
-          "doc": "Dimensionless slope stiffness k during migration (annealed to 0 on polish!)"
+          "doc": "Slope stiffness k during migration",
+          "min": 0.0,
+          "max": 5.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "balloon_force_mult",
           "type": "num",
           "cpp_type": "float",
           "default": 0.24,
-          "doc": "BalloonSnake uniform outward pressure as fraction of saturated ridge wall"
+          "doc": "BalloonSnake uniform outward pressure",
+          "min": 0.0,
+          "max": 2.0,
+          "step": 0.02,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "bounded_pivot_torque",
           "type": "lgl",
           "cpp_type": "bool",
           "default": true,
-          "doc": "Bound lever arm during BalloonSnake migration to prevent endpoint pivoting"
+          "doc": "Bound lever arm during BalloonSnake migration"
         },
         {
           "name": "max_migration_steps",
           "type": "int",
           "cpp_type": "int",
           "default": 90,
-          "doc": "Max overdamped migration steps for BalloonSnake"
+          "doc": "Max overdamped migration steps",
+          "min": 1.0,
+          "max": 500.0,
+          "step": 5.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "spatial_window",
@@ -1027,14 +1369,28 @@
           "type": "num",
           "cpp_type": "float",
           "default": 0.25,
-          "doc": "Outer taper fraction for TukeyTaper (0..1)"
+          "doc": "Outer taper fraction for TukeyTaper (0..1)",
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "endpoint_floor",
           "type": "num",
           "cpp_type": "float",
           "default": 0.2,
-          "doc": "Minimum spatial weight at segment endpoints [0..1]"
+          "doc": "Minimum spatial weight at segment endpoints [0..1]",
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "custom_u_weights",
@@ -1055,14 +1411,28 @@
           "type": "num",
           "cpp_type": "float",
           "default": 0.25,
-          "doc": "Scale parameter delta for residual M-estimator (search-space units)"
+          "doc": "Scale parameter delta for residual M-estimator",
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "robust_power_p",
           "type": "num",
           "cpp_type": "float",
           "default": 2.0,
-          "doc": "Exponent p for GeneralizedPower: 1 / (1 + (|r| / delta)^p)"
+          "doc": "Exponent p for GeneralizedPower",
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "consistency_weighting",
@@ -1076,28 +1446,56 @@
           "type": "num",
           "cpp_type": "float",
           "default": 0.35,
-          "doc": "Physical inlier tolerance for OutwardPoints MSAC (search-space units)"
+          "doc": "Physical inlier tolerance for OutwardPoints MSAC",
+          "min": 0.0,
+          "max": 20.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "min_corridor_width",
           "type": "num",
           "cpp_type": "float",
           "default": 0.0,
-          "doc": "Corridor sanity bounds (for snapCorridorEdges; <= 0 disables)"
+          "doc": "Minimum corridor width (0 disables)",
+          "min": 0.0,
+          "max": 500.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "max_corridor_width",
           "type": "num",
           "cpp_type": "float",
           "default": 0.0,
-          "doc": ""
+          "doc": "Maximum corridor width (0 disables)",
+          "min": 0.0,
+          "max": 1000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "max_non_parallel_slope",
           "type": "num",
           "cpp_type": "float",
           "default": 0.1,
-          "doc": "Max |mR - mL| when parallel == false before single-wall fallback"
+          "doc": "Max |mR - mL| when parallel == false",
+          "min": 0.0,
+          "max": 2.0,
+          "step": 0.02,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ],
       "meta_fields": []
@@ -1490,14 +1888,28 @@
           "type": "num",
           "cpp_type": "float",
           "default": 0.25,
-          "doc": ""
+          "doc": "Lower quantile bound in [0, 1]",
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "hi",
           "type": "num",
           "cpp_type": "float",
           "default": 0.75,
-          "doc": ""
+          "doc": "Upper quantile bound in [0, 1]",
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         }
       ],
       "meta_fields": []
@@ -1846,7 +2258,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": 0,
-          "doc": "0 = auto (up to 4 threads when num_labels >= 64); 1 = strictly single-threaded"
+          "doc": "0 = auto (up to 4 threads when num_labels >= 64); 1 = single-threaded",
+          "min": 0.0,
+          "max": 32.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ],
       "meta_fields": []
@@ -2535,43 +2954,85 @@
           "name": "dz_um",
           "type": "num",
           "cpp_type": "float",
-          "default": 1.0,
-          "doc": "Effective z-separation between `lo` and `hi` in microns"
+          "default": 3.0,
+          "doc": "Strictly positive z-separation between lo and hi (um)",
+          "min": 0.0,
+          "max": 25.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "pixel_size_um",
           "type": "num",
           "cpp_type": "float",
           "default": 6.45,
-          "doc": "Camera sensor pixel size in microns"
+          "doc": "Camera sensor pixel size (um)",
+          "min": 0.0,
+          "max": 20.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "magnification",
           "type": "num",
           "cpp_type": "float",
           "default": 20.0,
-          "doc": "Objective magnification (sample pixel = pixel_size_um / magnification)"
+          "doc": "Objective magnification (sample pixel = pixel_size_um / magnification)",
+          "min": 0.0,
+          "max": 100.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "wavelength_nm",
           "type": "num",
           "cpp_type": "float",
           "default": 600.0,
-          "doc": "Spectrally weighted brightfield illumination wavelength (nm)"
+          "doc": "Spectrally weighted brightfield illumination wavelength (nm)",
+          "min": 0.0,
+          "max": 900.0,
+          "step": 5.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "cutoff_px",
           "type": "num",
           "cpp_type": "float",
           "default": 250.0,
-          "doc": "Physical Tikhonov high-pass feature-size cutoff in pixels (<= 0 disables)"
+          "doc": "Physical Tikhonov high-pass feature-size cutoff in pixels (0 disables)",
+          "min": 0.0,
+          "max": 1000.0,
+          "step": 5.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "intensity_floor_frac",
           "type": "num",
           "cpp_type": "float",
           "default": 0.001,
-          "doc": "Floor fraction of max(I0) for safe division in simple=false mode"
+          "doc": "Floor fraction of max(I0) for safe division in simple=false mode",
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.001,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": true,
+          "excl_max": true
         },
         {
           "name": "bg_method",
@@ -2585,49 +3046,84 @@
           "type": "num",
           "cpp_type": "float",
           "default": 5.0,
-          "doc": "Optional post-TIE background removal parameters (used when bg_method != None)"
+          "doc": "Rolling-ball / sliding-paraboloid radius (px)",
+          "min": 0.0,
+          "max": 100.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "rbf_paraboloid",
           "type": "lgl",
           "cpp_type": "bool",
           "default": true,
-          "doc": ""
+          "doc": "true: sliding paraboloid; false: classic rolling ball"
         },
         {
           "name": "rbf_presmooth",
           "type": "lgl",
           "cpp_type": "bool",
           "default": true,
-          "doc": ""
+          "doc": "Apply 3x3 mean presmoothing before rolling-ball subtraction"
         },
         {
           "name": "rbf_percentile",
           "type": "num",
           "cpp_type": "float",
           "default": 0.5,
-          "doc": "Lowest X% (0..100) of RBF-subtracted pixels treated as background (< 0 ignores RBF)"
+          "doc": "Lowest X% (0..100) of RBF-subtracted pixels treated as background (0 disables RBF)",
+          "min": 0.0,
+          "max": 100.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "var_radius",
           "type": "num",
           "cpp_type": "float",
           "default": 4.0,
-          "doc": "Circular local SD radius on `hi` for VarWeighted / ComboWeighted"
+          "doc": "Circular local SD disk radius on hi for VarWeighted / ComboWeighted (px)",
+          "min": 1.0,
+          "max": 25.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "decay_radius",
           "type": "num",
           "cpp_type": "float",
           "default": 5.0,
-          "doc": "Power-decay convolution radius R for weighted background smoothing"
+          "doc": "Power-decay convolution half-weight radius R (px)",
+          "min": 0.0,
+          "max": 50.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "decay_power",
           "type": "num",
           "cpp_type": "float",
           "default": 3.5,
-          "doc": "Power-decay convolution exponent p"
+          "doc": "Power-decay convolution exponent p",
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         }
       ],
       "meta_fields": []
@@ -2738,79 +3234,14 @@
           "type": "num",
           "cpp_type": "float",
           "default": 1.0,
-          "doc": ""
-        }
-      ],
-      "meta_fields": []
-    },
-    "WeightedMeanConfig": {
-      "r_class": "fia_weighted_mean_config",
-      "doc": "",
-      "tabular": true,
-      "columnar": false,
-      "fields": [
-        {
-          "name": "operation",
-          "type": "\"subtract\"|\"background\"|\"divide\"|\"threshold\"|\"subtract_and_threshold\"|...",
-          "cpp_type": "WeightedMeanOp",
-          "default": "subtract",
-          "doc": ""
-        },
-        {
-          "name": "mean_radius",
-          "type": "num",
-          "cpp_type": "float",
-          "default": 50.0,
-          "doc": "Gaussian smoothing scale (sigma = 0.4 * mean_radius)"
-        },
-        {
-          "name": "mean_outer_radius",
-          "type": "num",
-          "cpp_type": "float",
-          "default": 0.0,
-          "doc": "Kernel cutoff radius in px (<= 0 auto-uses 5 * sigma)"
-        },
-        {
-          "name": "var_radius",
-          "type": "num",
-          "cpp_type": "float",
-          "default": 2.0,
-          "doc": "Local SD filter radius for automatic background weighting"
-        },
-        {
-          "name": "sub_scale",
-          "type": "num",
-          "cpp_type": "float",
-          "default": 2.0,
-          "doc": "Inverse-variance exponent for background subtraction/division"
-        },
-        {
-          "name": "thresh_scale",
-          "type": "num",
-          "cpp_type": "float",
-          "default": 0.75,
-          "doc": "Inverse-variance exponent for local SNR thresholding"
-        },
-        {
-          "name": "nominal",
-          "type": "num",
-          "cpp_type": "float",
-          "default": 0.0,
-          "doc": "Constant offset added after subtraction/division"
-        },
-        {
-          "name": "threshold_sigma",
-          "type": "num",
-          "cpp_type": "float",
-          "default": 0.0,
-          "doc": ">0: mask(SNR >= sigma); ==0: SNR image only; <0: brightfield weight mask"
-        },
-        {
-          "name": "darkfield",
-          "type": "num",
-          "cpp_type": "float",
-          "default": 0.0,
-          "doc": "Dark-field offset subtracted prior to division modes"
+          "doc": "Scale adjustment multiplier",
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         }
       ],
       "meta_fields": []
@@ -2999,7 +3430,14 @@
           "type": "num",
           "cpp_type": "float",
           "default": "2.0",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 25.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -3062,14 +3500,28 @@
           "type": "num",
           "cpp_type": "float",
           "default": "2.0",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 25.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "scale",
           "type": "num",
           "cpp_type": "float",
           "default": "2.0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         }
       ]
     },
@@ -3106,7 +3558,14 @@
           "type": "num",
           "cpp_type": "float",
           "default": "50.0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 250.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "light_background",
@@ -3168,14 +3627,28 @@
           "type": "num",
           "cpp_type": "float",
           "default": "5.0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "power",
           "type": "num",
           "cpp_type": "float",
           "default": "3.5",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         }
       ]
     },
@@ -3215,7 +3688,7 @@
       "return_fields": [],
       "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "src<fia_image(1ch)>, mode<\"red\"|\"green\"|\"blue\"|\"luma\"|\"green_over_red\"|... = \"green\">, roi<c(x,y,w,h)<int> = NULL>, rotate_cw_deg<int = 0>",
+      "inputs_sig": "src<fia_image(1ch)>, mode<\"red\"|\"green\"|\"blue\"|\"luma\"|\"green_over_red\"|\"red_over_green\" = \"green\">, roi<c(x,y,w,h)<int> = NULL>, rotate_cw_deg<int = 0>",
       "params": [
         "src",
         "mode",
@@ -3232,7 +3705,7 @@
         },
         {
           "name": "mode",
-          "type": "\"red\"|\"green\"|\"blue\"|\"luma\"|\"green_over_red\"|...",
+          "type": "\"red\"|\"green\"|\"blue\"|\"luma\"|\"green_over_red\"|\"red_over_green\"",
           "cpp_type": "ChannelMode",
           "default": "\"green\"",
           "required": false
@@ -3353,35 +3826,70 @@
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "min": -180.0,
+          "max": 180.0,
+          "step": 1.0,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "out_w",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 4096.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "out_h",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 4096.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "src_step_x",
           "type": "num",
           "cpp_type": "float",
           "default": "1.0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "src_step_y",
           "type": "num",
           "cpp_type": "float",
           "default": "1.0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "clamp_border",
@@ -3428,7 +3936,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 16.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -4092,14 +4607,28 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 101.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "kernel_h",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 101.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -4134,14 +4663,28 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 201.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "stripe_height",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 201.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "dark_stripe",
@@ -4184,28 +4727,56 @@
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 0.0,
+          "max": 25.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "sigma_y",
           "type": "num",
           "cpp_type": "float",
           "default": "-1.0",
-          "required": false
+          "required": false,
+          "min": -1.0,
+          "max": 25.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "radius_x",
           "type": "int",
           "cpp_type": "int",
           "default": "0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "radius_y",
           "type": "int",
           "cpp_type": "int",
           "default": "0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -4239,14 +4810,28 @@
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "sigma_y",
           "type": "num",
           "cpp_type": "float",
           "default": "-1.0",
-          "required": false
+          "required": false,
+          "min": -1.0,
+          "max": 50.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -4303,7 +4888,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 100.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "min_value",
@@ -4317,7 +4909,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": "0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 100.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -4366,7 +4965,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": "256",
-          "required": false
+          "required": false,
+          "min": 2.0,
+          "max": 4096.0,
+          "step": 16.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -4657,7 +5263,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": "10",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 10000.0,
+          "step": 10.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "eight_connected",
@@ -4758,14 +5371,28 @@
           "type": "num",
           "cpp_type": "float",
           "default": "6.0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 100.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "max_candidates",
           "type": "int",
           "cpp_type": "int",
           "default": "64",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 500.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "flank_brightness_img",
@@ -4813,7 +5440,14 @@
           "type": "num",
           "cpp_type": "float",
           "default": "1.1",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 15.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "roi",
@@ -4863,14 +5497,28 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 4096.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "out_h",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 4096.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "fill_value",
@@ -4919,14 +5567,28 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 4096.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "out_h",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 4096.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -4968,14 +5630,28 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 4096.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "out_h",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 4096.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -5017,14 +5693,28 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 4096.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "out_h",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 4096.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -5239,7 +5929,14 @@
           "type": "num",
           "cpp_type": "float",
           "default": "2.5",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         }
       ]
     },
@@ -5272,7 +5969,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 2.0,
+          "max": 4096.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -5419,7 +6123,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": "256",
-          "required": false
+          "required": false,
+          "min": 2.0,
+          "max": 4096.0,
+          "step": 16.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -5455,14 +6166,28 @@
           "type": "int",
           "cpp_type": "int",
           "default": "15",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 100.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "offset",
           "type": "num",
           "cpp_type": "float",
           "default": "0.0",
-          "required": false
+          "required": false,
+          "min": -50.0,
+          "max": 50.0,
+          "step": 0.5,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "gaussian",
@@ -5607,7 +6332,14 @@
           "type": "num",
           "cpp_type": "float",
           "default": "1.0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 100.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "agg",
@@ -5621,14 +6353,28 @@
           "type": "num",
           "cpp_type": "float",
           "default": "0.5",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "num_samples",
           "type": "int",
           "cpp_type": "int",
           "default": "0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 2000.0,
+          "step": 10.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -5661,7 +6407,14 @@
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         }
       ]
     },
@@ -5694,7 +6447,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 101.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -5729,21 +6489,42 @@
           "type": "int",
           "cpp_type": "int",
           "default": "1",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 51.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "noise_level",
           "type": "num",
           "cpp_type": "float",
           "default": "1.0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 100.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "suppression_factor",
           "type": "num",
           "cpp_type": "float",
           "default": "1.0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -5778,21 +6559,42 @@
           "type": "int",
           "cpp_type": "int",
           "default": "1",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 51.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "noise_level",
           "type": "num",
           "cpp_type": "float",
           "default": "1.0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 100.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "suppression_factor",
           "type": "num",
           "cpp_type": "float",
           "default": "1.0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -5866,35 +6668,70 @@
           "type": "num",
           "cpp_type": "double",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 0.0,
+          "max": 1000000.0,
+          "step": 100.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "p",
           "type": "num",
           "cpp_type": "double",
           "default": "0.002",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.001,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": true,
+          "excl_max": true
         },
         {
           "name": "max_iter",
           "type": "int",
           "cpp_type": "int",
           "default": "30",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 200.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "presmooth_w",
           "type": "num",
           "cpp_type": "float",
           "default": "0.0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "postsmooth_w",
           "type": "num",
           "cpp_type": "float",
           "default": "0.0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -6174,7 +7011,7 @@
       "cpp_name": "fia::tools::quantileMean",
       "header": "signal.hpp",
       "type": "workflow",
-      "doc": "Mean / median of values falling within [quantile(q_lo), quantile(q_hi)] (jbase.quantile_mean/median).",
+      "doc": "Mean of values falling within [quantile(q_lo), quantile(q_hi)] (jbase.quantile_mean).",
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
@@ -6199,14 +7036,28 @@
           "type": "num",
           "cpp_type": "float",
           "default": "0.5",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "q_hi",
           "type": "num",
           "cpp_type": "float",
           "default": "1.0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -6215,7 +7066,7 @@
       "cpp_name": "fia::tools::quantileMedian",
       "header": "signal.hpp",
       "type": "workflow",
-      "doc": "",
+      "doc": "Median of values falling within [quantile(q_lo), quantile(q_hi)] (jbase.quantile_median).",
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
@@ -6240,14 +7091,28 @@
           "type": "num",
           "cpp_type": "float",
           "default": "0.5",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "q_hi",
           "type": "num",
           "cpp_type": "float",
           "default": "1.0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -6288,7 +7153,14 @@
           "type": "num",
           "cpp_type": "float",
           "default": "0.5",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -6322,14 +7194,28 @@
           "type": "int",
           "cpp_type": "int",
           "default": "5",
-          "required": false
+          "required": false,
+          "min": 2.0,
+          "max": 51.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "n_range",
           "type": "int",
           "cpp_type": "int",
           "default": "7",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 51.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -6414,14 +7300,28 @@
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 0.0,
+          "max": 200.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "pow_base",
           "type": "num",
           "cpp_type": "float",
           "default": "2.0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "reflect",
@@ -6469,7 +7369,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 101.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "align",
@@ -6510,7 +7417,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 101.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "align",
@@ -6551,7 +7465,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 101.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "align",
@@ -6592,7 +7513,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 2.0,
+          "max": 101.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "align",
@@ -6633,7 +7561,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 101.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "align",
@@ -6747,7 +7682,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": "8",
-          "required": false
+          "required": false,
+          "min": 3.0,
+          "max": 101.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -6813,14 +7755,28 @@
           "type": "int",
           "cpp_type": "int",
           "default": "5",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 100.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "min_h",
           "type": "num",
           "cpp_type": "float",
           "default": "0.1",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.05,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "min_h_rel",
@@ -6929,21 +7885,42 @@
           "type": "int",
           "cpp_type": "int",
           "default": "5",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 100.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "valley_neigh_lim",
           "type": "int",
           "cpp_type": "int",
           "default": "5",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 100.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "min_h",
           "type": "num",
           "cpp_type": "float",
           "default": "0.1",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.05,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "min_h_rel",
@@ -7085,7 +8062,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 3.0,
+          "max": 201.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "subtract_chord",
@@ -7099,7 +8083,14 @@
           "type": "num",
           "cpp_type": "float",
           "default": "1e-4",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.0001,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -7219,7 +8210,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": "15",
-          "required": false
+          "required": false,
+          "min": 3.0,
+          "max": 201.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "subtract_chord",
@@ -7233,7 +8231,14 @@
           "type": "num",
           "cpp_type": "float",
           "default": "1e-4",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.0001,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -7259,14 +8264,28 @@
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 0.0,
+          "max": 0.5,
+          "step": 0.001,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": true,
+          "excl_max": true
         },
         {
           "name": "df",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 1000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -7292,14 +8311,28 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 3.0,
+          "max": 1000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "alpha",
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.005,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": true,
+          "excl_max": true
         }
       ]
     },
@@ -7308,7 +8341,7 @@
       "cpp_name": "fia::tools::detectUpperOutliersESD",
       "header": "signal.hpp",
       "type": "workflow",
-      "doc": "Iterative one-sided upper Rosner Generalized ESD test on non-negative discrepancy values `vals`. `confidence` is 1 - alpha (e.g., 0.95 or 0.99); <= 0 disables culling cleanly. `min_rel_scale` floors the sample SD at min_rel_scale * median(vals) to avoid false culling on ultra-clean low-variance benches.",
+      "doc": "Iterative one-sided upper Rosner Generalized ESD test on non-negative discrepancy values `vals`. `confidence` is 1 - alpha (e.g., 0.95 or 0.99); 0 disables culling cleanly. `min_rel_scale` floors the sample SD at min_rel_scale * median(vals) to avoid false culling on ultra-clean low-variance benches.",
       "return_type": "EsdOutlierResult",
       "return_tag": "dt(is_outlier<lgl>)",
       "return_fields": [
@@ -7350,21 +8383,42 @@
           "type": "num",
           "cpp_type": "float",
           "default": "0.99",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.01,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": true
         },
         {
           "name": "max_outliers",
           "type": "int",
           "cpp_type": "int",
           "default": "0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "min_rel_scale",
           "type": "num",
           "cpp_type": "float",
           "default": "0.15",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.01,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -7463,7 +8517,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": "1",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "undetected_val",
@@ -8518,13 +9579,27 @@
           "name": "out_w",
           "type": "int",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 4096.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "out_h",
           "type": "int",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 4096.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "fill_value",
@@ -8761,7 +9836,14 @@
           "name": "radius",
           "type": "int",
           "default": "1",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "shape",
@@ -8799,7 +9881,14 @@
           "name": "radius",
           "type": "int",
           "default": "1",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "shape",
@@ -8842,7 +9931,14 @@
           "name": "radius",
           "type": "int",
           "default": "1",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "shape",
@@ -8879,7 +9975,14 @@
           "name": "radius",
           "type": "int",
           "default": "1",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "shape",
@@ -8916,7 +10019,14 @@
           "name": "radius",
           "type": "int",
           "default": "1",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "shape",
@@ -8953,7 +10063,14 @@
           "name": "radius",
           "type": "int",
           "default": "3",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "shape",
@@ -8990,7 +10107,14 @@
           "name": "radius",
           "type": "int",
           "default": "3",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "shape",
@@ -9080,7 +10204,14 @@
           "name": "min_area",
           "type": "int",
           "default": "20",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10000.0,
+          "step": 10.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "eight_connected",
@@ -9116,7 +10247,14 @@
           "name": "max_hole_area",
           "type": "int",
           "default": "20",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10000.0,
+          "step": 10.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -9319,7 +10457,14 @@
           "name": "min_area",
           "type": "int",
           "default": "1",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10000.0,
+          "step": 10.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -9351,13 +10496,27 @@
           "name": "min_peak_distance",
           "type": "int",
           "default": "5",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 100.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "min_peak_height",
           "type": "num",
           "default": "2",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 100.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "eight_connected",
@@ -9504,7 +10663,14 @@
           "name": "label_id",
           "type": "int",
           "default": "0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -9956,7 +11122,14 @@
           "name": "gamma",
           "type": "num",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 0.0,
+          "max": 5.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "min_val",
@@ -10021,7 +11194,14 @@
           "name": "eps",
           "type": "num",
           "default": "0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.01,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -10127,7 +11307,14 @@
           "name": "exponent",
           "type": "num",
           "default": null,
-          "required": true
+          "required": true,
+          "min": -5.0,
+          "max": 5.0,
+          "step": 0.1,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -10206,31 +11393,66 @@
           "name": "old_min",
           "type": "num",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "min": -1000.0,
+          "max": 1000.0,
+          "step": 1.0,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "old_max",
           "type": "num",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "min": -1000.0,
+          "max": 1000.0,
+          "step": 1.0,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "new_min",
           "type": "num",
           "default": "0",
-          "required": false
+          "required": false,
+          "min": -1000.0,
+          "max": 1000.0,
+          "step": 1.0,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "new_max",
           "type": "num",
           "default": "255",
-          "required": false
+          "required": false,
+          "min": -1000.0,
+          "max": 1000.0,
+          "step": 1.0,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "gamma",
           "type": "num",
           "default": "1",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 5.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "clip",
@@ -10271,7 +11493,7 @@
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, operation<\"subtract\"|\"background\"|\"divide\"|\"threshold\"|\"subtract_and_threshold\"|\"divide_and_threshold\" = \"subtract\">, mean_radius<num = 50>, var_radius<num = 2>, sub_scale<num = 2>, thresh_scale<num = 0.75>, nominal<num = 0>, threshold_sigma<num = 0>, darkfield<num = 0>, mean_outer_radius<num = 0>, mask<fia_mask|fia_labels|fia_image(1ch)|NULL = NULL>, invert_mask<lgl = FALSE>, flat_field<fia_image(1ch)|NULL = NULL>, opts<json = NULL>",
+      "inputs_sig": "img<fia_image(1ch)>, operation<\"subtract\"|\"background\"|\"divide\"|\"threshold\"|\"subtract_and_threshold\"|\"divide_and_threshold\" = \"subtract\">, mean_radius<num = 50>, var_radius<num = 2>, sub_scale<num = 2>, thresh_scale<num = 0.75>, nominal<num = 0>, threshold_sigma<num = 0>, darkfield<num = 0>, mean_outer_radius<num = 0>, mask<fia_mask|fia_labels|fia_image(1ch)|NULL = NULL>, invert_mask<lgl = FALSE>, flat_field<fia_image(1ch)|NULL = NULL>",
       "params": [
         "img",
         "operation",
@@ -10285,8 +11507,7 @@
         "mean_outer_radius",
         "mask",
         "invert_mask",
-        "flat_field",
-        "opts"
+        "flat_field"
       ],
       "params_detailed": [
         {
@@ -10305,49 +11526,105 @@
           "name": "mean_radius",
           "type": "num",
           "default": "50",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 300.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "var_radius",
           "type": "num",
           "default": "2",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 25.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "sub_scale",
           "type": "num",
           "default": "2",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "thresh_scale",
           "type": "num",
           "default": "0.75",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "nominal",
           "type": "num",
           "default": "0",
-          "required": false
+          "required": false,
+          "min": -1000.0,
+          "max": 1000.0,
+          "step": 1.0,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "threshold_sigma",
           "type": "num",
           "default": "0",
-          "required": false
+          "required": false,
+          "min": -10.0,
+          "max": 10.0,
+          "step": 0.25,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "darkfield",
           "type": "num",
           "default": "0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1000.0,
+          "step": 1.0,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "mean_outer_radius",
           "type": "num",
           "default": "0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 500.0,
+          "step": 5.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "mask",
@@ -10366,13 +11643,6 @@
           "type": "fia_image(1ch)|NULL",
           "default": "NULL",
           "required": false
-        },
-        {
-          "name": "opts",
-          "type": "json",
-          "default": "NULL",
-          "required": false,
-          "config_struct": "WeightedMeanConfig"
         }
       ]
     },
@@ -10402,7 +11672,7 @@
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "lo<fia_image(1ch)>, hi<fia_image(1ch)>, mid<fia_image(1ch)|NULL = NULL>, simple<lgl = TRUE>, dz_um<num = 1>, pixel_size_um<num = 6.45>, magnification<num = 20>, wavelength_nm<num = 600>, cutoff_px<num = 250>, bg_method<\"combo_weighted\"|\"none\"|\"rolling_ball\"|\"rbf_weighted\"|\"var_weighted\" = \"combo_weighted\">, rbf_radius<num = 5>, rbf_paraboloid<lgl = TRUE>, rbf_presmooth<lgl = TRUE>, rbf_percentile<num = 0.5>, var_radius<num = 4>, decay_radius<num = 5>, decay_power<num = 3.5>, opts<json = NULL>",
+      "inputs_sig": "lo<fia_image(1ch)>, hi<fia_image(1ch)>, mid<fia_image(1ch)|NULL = NULL>, simple<lgl = TRUE>, dz_um<num = 3>, pixel_size_um<num = 6.45>, magnification<num = 20>, wavelength_nm<num = 600>, cutoff_px<num = 250>, bg_method<\"combo_weighted\"|\"none\"|\"rolling_ball\"|\"rbf_weighted\"|\"var_weighted\" = \"combo_weighted\">, rbf_radius<num = 5>, rbf_paraboloid<lgl = TRUE>, rbf_presmooth<lgl = TRUE>, rbf_percentile<num = 0.5>, var_radius<num = 4>, decay_radius<num = 5>, decay_power<num = 3.5>, opts<json = NULL>",
       "params": [
         "lo",
         "hi",
@@ -10451,32 +11721,67 @@
         {
           "name": "dz_um",
           "type": "num",
-          "default": "1",
-          "required": false
+          "default": "3",
+          "required": false,
+          "min": 0.0,
+          "max": 25.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "pixel_size_um",
           "type": "num",
           "default": "6.45",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 20.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "magnification",
           "type": "num",
           "default": "20",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 100.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "wavelength_nm",
           "type": "num",
           "default": "600",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 900.0,
+          "step": 5.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "cutoff_px",
           "type": "num",
           "default": "250",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1000.0,
+          "step": 5.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "bg_method",
@@ -10488,7 +11793,14 @@
           "name": "rbf_radius",
           "type": "num",
           "default": "5",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 100.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "rbf_paraboloid",
@@ -10506,25 +11818,53 @@
           "name": "rbf_percentile",
           "type": "num",
           "default": "0.5",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 100.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "var_radius",
           "type": "num",
           "default": "4",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 25.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "decay_radius",
           "type": "num",
           "default": "5",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "decay_power",
           "type": "num",
           "default": "3.5",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "opts",
@@ -10572,7 +11912,14 @@
           "name": "max_dim",
           "type": "int",
           "default": "1024",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 4096.0,
+          "step": 16.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -10874,19 +12221,40 @@
           "name": "max_radius",
           "type": "num",
           "default": "150",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 500.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "handle_spacing",
           "type": "num",
           "default": "12",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 100.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "grad_sigma",
           "type": "num",
           "default": "1.1",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "opts",
@@ -11150,13 +12518,27 @@
           "name": "handle_spacing",
           "type": "num",
           "default": "12",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 100.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "grad_sigma",
           "type": "num",
           "default": "1.1",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "opts",
@@ -11413,13 +12795,27 @@
           "name": "handle_spacing",
           "type": "num",
           "default": "12",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 100.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "grad_sigma",
           "type": "num",
           "default": "1.1",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "opts",
@@ -11676,13 +13072,27 @@
           "name": "handle_spacing",
           "type": "num",
           "default": "12",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 100.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "grad_sigma",
           "type": "num",
           "default": "1.1",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "opts",
@@ -11946,13 +13356,27 @@
           "name": "max_radius",
           "type": "num",
           "default": "150",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 500.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "grad_sigma",
           "type": "num",
           "default": "1.1",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "opts",
@@ -12126,13 +13550,27 @@
           "name": "max_offset",
           "type": "num",
           "default": "25",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 200.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "max_angle_deg",
           "type": "num",
           "default": "10",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 90.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "nearest_edge",
@@ -12285,13 +13723,27 @@
           "name": "max_offset",
           "type": "num",
           "default": "25",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 200.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "max_angle_deg",
           "type": "num",
           "default": "10",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 90.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "parallel",
@@ -12462,13 +13914,27 @@
           "name": "max_offset",
           "type": "num",
           "default": "25",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 200.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "max_angle_deg",
           "type": "num",
           "default": "10",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 90.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "opts",
@@ -12620,13 +14086,27 @@
           "name": "max_offset",
           "type": "num",
           "default": "25",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 200.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "max_angle_deg",
           "type": "num",
           "default": "10",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 90.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "opts",
@@ -12778,13 +14258,27 @@
           "name": "max_offset",
           "type": "num",
           "default": "25",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 200.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "max_angle_deg",
           "type": "num",
           "default": "10",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 90.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "opts",
@@ -12936,13 +14430,27 @@
           "name": "max_offset",
           "type": "num",
           "default": "25",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 200.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "max_angle_deg",
           "type": "num",
           "default": "10",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 90.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "opts",
@@ -13199,13 +14707,27 @@
           "name": "width",
           "type": "int|fia_image|fia_mask|fia_labels|vec<int>|list",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 8192.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "height",
           "type": "int",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 8192.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "dim",
@@ -13243,13 +14765,27 @@
           "name": "width",
           "type": "int|fia_image|fia_mask|fia_labels|vec<int>|list",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 8192.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "height",
           "type": "int",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 8192.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "dim",
@@ -13487,7 +15023,14 @@
           "type": "num",
           "cpp_type": "float",
           "default": "2.0",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 25.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -13550,14 +15093,28 @@
           "type": "num",
           "cpp_type": "float",
           "default": "2.0",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 25.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "scale",
           "type": "num",
           "cpp_type": "float",
           "default": "2.0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         }
       ]
     },
@@ -13594,7 +15151,14 @@
           "type": "num",
           "cpp_type": "float",
           "default": "50.0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 250.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "light_background",
@@ -13656,14 +15220,28 @@
           "type": "num",
           "cpp_type": "float",
           "default": "5.0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "power",
           "type": "num",
           "cpp_type": "float",
           "default": "3.5",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         }
       ]
     },
@@ -13703,7 +15281,7 @@
       "return_fields": [],
       "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "src<fia_image(1ch)>, mode<\"red\"|\"green\"|\"blue\"|\"luma\"|\"green_over_red\"|... = \"green\">, roi<c(x,y,w,h)<int> = NULL>, rotate_cw_deg<int = 0>",
+      "inputs_sig": "src<fia_image(1ch)>, mode<\"red\"|\"green\"|\"blue\"|\"luma\"|\"green_over_red\"|\"red_over_green\" = \"green\">, roi<c(x,y,w,h)<int> = NULL>, rotate_cw_deg<int = 0>",
       "params": [
         "src",
         "mode",
@@ -13720,7 +15298,7 @@
         },
         {
           "name": "mode",
-          "type": "\"red\"|\"green\"|\"blue\"|\"luma\"|\"green_over_red\"|...",
+          "type": "\"red\"|\"green\"|\"blue\"|\"luma\"|\"green_over_red\"|\"red_over_green\"",
           "cpp_type": "ChannelMode",
           "default": "\"green\"",
           "required": false
@@ -13841,35 +15419,70 @@
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "min": -180.0,
+          "max": 180.0,
+          "step": 1.0,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "out_w",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 4096.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "out_h",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 4096.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "src_step_x",
           "type": "num",
           "cpp_type": "float",
           "default": "1.0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "src_step_y",
           "type": "num",
           "cpp_type": "float",
           "default": "1.0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "clamp_border",
@@ -13916,7 +15529,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 16.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -14580,14 +16200,28 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 101.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "kernel_h",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 101.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -14622,14 +16256,28 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 201.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "stripe_height",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 201.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "dark_stripe",
@@ -14672,28 +16320,56 @@
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 0.0,
+          "max": 25.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "sigma_y",
           "type": "num",
           "cpp_type": "float",
           "default": "-1.0",
-          "required": false
+          "required": false,
+          "min": -1.0,
+          "max": 25.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "radius_x",
           "type": "int",
           "cpp_type": "int",
           "default": "0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "radius_y",
           "type": "int",
           "cpp_type": "int",
           "default": "0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -14727,14 +16403,28 @@
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "sigma_y",
           "type": "num",
           "cpp_type": "float",
           "default": "-1.0",
-          "required": false
+          "required": false,
+          "min": -1.0,
+          "max": 50.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -14791,7 +16481,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 100.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "min_value",
@@ -14805,7 +16502,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": "0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 100.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -14854,7 +16558,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": "256",
-          "required": false
+          "required": false,
+          "min": 2.0,
+          "max": 4096.0,
+          "step": 16.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -15145,7 +16856,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": "10",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 10000.0,
+          "step": 10.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "eight_connected",
@@ -15246,14 +16964,28 @@
           "type": "num",
           "cpp_type": "float",
           "default": "6.0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 100.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "max_candidates",
           "type": "int",
           "cpp_type": "int",
           "default": "64",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 500.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "flank_brightness_img",
@@ -15301,7 +17033,14 @@
           "type": "num",
           "cpp_type": "float",
           "default": "1.1",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 15.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "roi",
@@ -15351,14 +17090,28 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 4096.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "out_h",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 4096.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "fill_value",
@@ -15407,14 +17160,28 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 4096.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "out_h",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 4096.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -15456,14 +17223,28 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 4096.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "out_h",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 4096.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -15505,14 +17286,28 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 4096.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "out_h",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 4096.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -15727,7 +17522,14 @@
           "type": "num",
           "cpp_type": "float",
           "default": "2.5",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         }
       ]
     },
@@ -15760,7 +17562,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 2.0,
+          "max": 4096.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -15907,7 +17716,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": "256",
-          "required": false
+          "required": false,
+          "min": 2.0,
+          "max": 4096.0,
+          "step": 16.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -15943,14 +17759,28 @@
           "type": "int",
           "cpp_type": "int",
           "default": "15",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 100.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "offset",
           "type": "num",
           "cpp_type": "float",
           "default": "0.0",
-          "required": false
+          "required": false,
+          "min": -50.0,
+          "max": 50.0,
+          "step": 0.5,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "gaussian",
@@ -16095,7 +17925,14 @@
           "type": "num",
           "cpp_type": "float",
           "default": "1.0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 100.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "agg",
@@ -16109,14 +17946,28 @@
           "type": "num",
           "cpp_type": "float",
           "default": "0.5",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "num_samples",
           "type": "int",
           "cpp_type": "int",
           "default": "0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 2000.0,
+          "step": 10.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -16149,7 +18000,14 @@
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         }
       ]
     },
@@ -16182,7 +18040,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 101.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -16217,21 +18082,42 @@
           "type": "int",
           "cpp_type": "int",
           "default": "1",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 51.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "noise_level",
           "type": "num",
           "cpp_type": "float",
           "default": "1.0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 100.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "suppression_factor",
           "type": "num",
           "cpp_type": "float",
           "default": "1.0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -16266,21 +18152,42 @@
           "type": "int",
           "cpp_type": "int",
           "default": "1",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 51.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "noise_level",
           "type": "num",
           "cpp_type": "float",
           "default": "1.0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 100.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "suppression_factor",
           "type": "num",
           "cpp_type": "float",
           "default": "1.0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -16354,35 +18261,70 @@
           "type": "num",
           "cpp_type": "double",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 0.0,
+          "max": 1000000.0,
+          "step": 100.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "p",
           "type": "num",
           "cpp_type": "double",
           "default": "0.002",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.001,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": true,
+          "excl_max": true
         },
         {
           "name": "max_iter",
           "type": "int",
           "cpp_type": "int",
           "default": "30",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 200.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "presmooth_w",
           "type": "num",
           "cpp_type": "float",
           "default": "0.0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "postsmooth_w",
           "type": "num",
           "cpp_type": "float",
           "default": "0.0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -16662,7 +18604,7 @@
       "cpp_name": "fia::tools::quantileMean",
       "header": "signal.hpp",
       "type": "workflow",
-      "doc": "Mean / median of values falling within [quantile(q_lo), quantile(q_hi)] (jbase.quantile_mean/median).",
+      "doc": "Mean of values falling within [quantile(q_lo), quantile(q_hi)] (jbase.quantile_mean).",
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
@@ -16687,14 +18629,28 @@
           "type": "num",
           "cpp_type": "float",
           "default": "0.5",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "q_hi",
           "type": "num",
           "cpp_type": "float",
           "default": "1.0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -16703,7 +18659,7 @@
       "cpp_name": "fia::tools::quantileMedian",
       "header": "signal.hpp",
       "type": "workflow",
-      "doc": "",
+      "doc": "Median of values falling within [quantile(q_lo), quantile(q_hi)] (jbase.quantile_median).",
       "return_type": "float",
       "return_tag": "num",
       "return_fields": [],
@@ -16728,14 +18684,28 @@
           "type": "num",
           "cpp_type": "float",
           "default": "0.5",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "q_hi",
           "type": "num",
           "cpp_type": "float",
           "default": "1.0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -16776,7 +18746,14 @@
           "type": "num",
           "cpp_type": "float",
           "default": "0.5",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -16810,14 +18787,28 @@
           "type": "int",
           "cpp_type": "int",
           "default": "5",
-          "required": false
+          "required": false,
+          "min": 2.0,
+          "max": 51.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "n_range",
           "type": "int",
           "cpp_type": "int",
           "default": "7",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 51.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -16902,14 +18893,28 @@
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 0.0,
+          "max": 200.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "pow_base",
           "type": "num",
           "cpp_type": "float",
           "default": "2.0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "reflect",
@@ -16957,7 +18962,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 101.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "align",
@@ -16998,7 +19010,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 101.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "align",
@@ -17039,7 +19058,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 101.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "align",
@@ -17080,7 +19106,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 2.0,
+          "max": 101.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "align",
@@ -17121,7 +19154,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 101.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "align",
@@ -17235,7 +19275,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": "8",
-          "required": false
+          "required": false,
+          "min": 3.0,
+          "max": 101.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -17301,14 +19348,28 @@
           "type": "int",
           "cpp_type": "int",
           "default": "5",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 100.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "min_h",
           "type": "num",
           "cpp_type": "float",
           "default": "0.1",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.05,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "min_h_rel",
@@ -17417,21 +19478,42 @@
           "type": "int",
           "cpp_type": "int",
           "default": "5",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 100.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "valley_neigh_lim",
           "type": "int",
           "cpp_type": "int",
           "default": "5",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 100.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "min_h",
           "type": "num",
           "cpp_type": "float",
           "default": "0.1",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.05,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "min_h_rel",
@@ -17573,7 +19655,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 3.0,
+          "max": 201.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "subtract_chord",
@@ -17587,7 +19676,14 @@
           "type": "num",
           "cpp_type": "float",
           "default": "1e-4",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.0001,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -17707,7 +19803,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": "15",
-          "required": false
+          "required": false,
+          "min": 3.0,
+          "max": 201.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "subtract_chord",
@@ -17721,7 +19824,14 @@
           "type": "num",
           "cpp_type": "float",
           "default": "1e-4",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.0001,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -17747,14 +19857,28 @@
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 0.0,
+          "max": 0.5,
+          "step": 0.001,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": true,
+          "excl_max": true
         },
         {
           "name": "df",
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 1.0,
+          "max": 1000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -17780,14 +19904,28 @@
           "type": "int",
           "cpp_type": "int",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 3.0,
+          "max": 1000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "alpha",
           "type": "num",
           "cpp_type": "float",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.005,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": true,
+          "excl_max": true
         }
       ]
     },
@@ -17796,7 +19934,7 @@
       "cpp_name": "fia::tools::detectUpperOutliersESD",
       "header": "signal.hpp",
       "type": "workflow",
-      "doc": "Iterative one-sided upper Rosner Generalized ESD test on non-negative discrepancy values `vals`. `confidence` is 1 - alpha (e.g., 0.95 or 0.99); <= 0 disables culling cleanly. `min_rel_scale` floors the sample SD at min_rel_scale * median(vals) to avoid false culling on ultra-clean low-variance benches.",
+      "doc": "Iterative one-sided upper Rosner Generalized ESD test on non-negative discrepancy values `vals`. `confidence` is 1 - alpha (e.g., 0.95 or 0.99); 0 disables culling cleanly. `min_rel_scale` floors the sample SD at min_rel_scale * median(vals) to avoid false culling on ultra-clean low-variance benches.",
       "return_type": "EsdOutlierResult",
       "return_tag": "dt(is_outlier<lgl>)",
       "return_fields": [
@@ -17838,21 +19976,42 @@
           "type": "num",
           "cpp_type": "float",
           "default": "0.99",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.01,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": true
         },
         {
           "name": "max_outliers",
           "type": "int",
           "cpp_type": "int",
           "default": "0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "min_rel_scale",
           "type": "num",
           "cpp_type": "float",
           "default": "0.15",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.01,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -17951,7 +20110,14 @@
           "type": "int",
           "cpp_type": "int",
           "default": "1",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "undetected_val",
@@ -19004,13 +21170,27 @@
           "name": "out_w",
           "type": "int",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 4096.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "out_h",
           "type": "int",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 4096.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "fill_value",
@@ -19247,7 +21427,14 @@
           "name": "radius",
           "type": "int",
           "default": "1",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "shape",
@@ -19285,7 +21472,14 @@
           "name": "radius",
           "type": "int",
           "default": "1",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "shape",
@@ -19328,7 +21522,14 @@
           "name": "radius",
           "type": "int",
           "default": "1",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "shape",
@@ -19365,7 +21566,14 @@
           "name": "radius",
           "type": "int",
           "default": "1",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "shape",
@@ -19402,7 +21610,14 @@
           "name": "radius",
           "type": "int",
           "default": "1",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "shape",
@@ -19439,7 +21654,14 @@
           "name": "radius",
           "type": "int",
           "default": "3",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "shape",
@@ -19476,7 +21698,14 @@
           "name": "radius",
           "type": "int",
           "default": "3",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "shape",
@@ -19566,7 +21795,14 @@
           "name": "min_area",
           "type": "int",
           "default": "20",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10000.0,
+          "step": 10.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "eight_connected",
@@ -19602,7 +21838,14 @@
           "name": "max_hole_area",
           "type": "int",
           "default": "20",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10000.0,
+          "step": 10.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -19805,7 +22048,14 @@
           "name": "min_area",
           "type": "int",
           "default": "1",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10000.0,
+          "step": 10.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -19837,13 +22087,27 @@
           "name": "min_peak_distance",
           "type": "int",
           "default": "5",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 100.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "min_peak_height",
           "type": "num",
           "default": "2",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 100.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "eight_connected",
@@ -19990,7 +22254,14 @@
           "name": "label_id",
           "type": "int",
           "default": "0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -20442,7 +22713,14 @@
           "name": "gamma",
           "type": "num",
           "default": null,
-          "required": true
+          "required": true,
+          "min": 0.0,
+          "max": 5.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "min_val",
@@ -20507,7 +22785,14 @@
           "name": "eps",
           "type": "num",
           "default": "0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.01,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -20613,7 +22898,14 @@
           "name": "exponent",
           "type": "num",
           "default": null,
-          "required": true
+          "required": true,
+          "min": -5.0,
+          "max": 5.0,
+          "step": 0.1,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -20692,31 +22984,66 @@
           "name": "old_min",
           "type": "num",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "min": -1000.0,
+          "max": 1000.0,
+          "step": 1.0,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "old_max",
           "type": "num",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "min": -1000.0,
+          "max": 1000.0,
+          "step": 1.0,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "new_min",
           "type": "num",
           "default": "0",
-          "required": false
+          "required": false,
+          "min": -1000.0,
+          "max": 1000.0,
+          "step": 1.0,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "new_max",
           "type": "num",
           "default": "255",
-          "required": false
+          "required": false,
+          "min": -1000.0,
+          "max": 1000.0,
+          "step": 1.0,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "gamma",
           "type": "num",
           "default": "1",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 5.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "clip",
@@ -20757,7 +23084,7 @@
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, operation<\"subtract\"|\"background\"|\"divide\"|\"threshold\"|\"subtract_and_threshold\"|\"divide_and_threshold\" = \"subtract\">, mean_radius<num = 50>, var_radius<num = 2>, sub_scale<num = 2>, thresh_scale<num = 0.75>, nominal<num = 0>, threshold_sigma<num = 0>, darkfield<num = 0>, mean_outer_radius<num = 0>, mask<fia_mask|fia_labels|fia_image(1ch)|NULL = NULL>, invert_mask<lgl = FALSE>, flat_field<fia_image(1ch)|NULL = NULL>, opts<json = NULL>",
+      "inputs_sig": "img<fia_image(1ch)>, operation<\"subtract\"|\"background\"|\"divide\"|\"threshold\"|\"subtract_and_threshold\"|\"divide_and_threshold\" = \"subtract\">, mean_radius<num = 50>, var_radius<num = 2>, sub_scale<num = 2>, thresh_scale<num = 0.75>, nominal<num = 0>, threshold_sigma<num = 0>, darkfield<num = 0>, mean_outer_radius<num = 0>, mask<fia_mask|fia_labels|fia_image(1ch)|NULL = NULL>, invert_mask<lgl = FALSE>, flat_field<fia_image(1ch)|NULL = NULL>",
       "params": [
         "img",
         "operation",
@@ -20771,8 +23098,7 @@
         "mean_outer_radius",
         "mask",
         "invert_mask",
-        "flat_field",
-        "opts"
+        "flat_field"
       ],
       "params_detailed": [
         {
@@ -20791,49 +23117,105 @@
           "name": "mean_radius",
           "type": "num",
           "default": "50",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 300.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "var_radius",
           "type": "num",
           "default": "2",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 25.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "sub_scale",
           "type": "num",
           "default": "2",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "thresh_scale",
           "type": "num",
           "default": "0.75",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "nominal",
           "type": "num",
           "default": "0",
-          "required": false
+          "required": false,
+          "min": -1000.0,
+          "max": 1000.0,
+          "step": 1.0,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "threshold_sigma",
           "type": "num",
           "default": "0",
-          "required": false
+          "required": false,
+          "min": -10.0,
+          "max": 10.0,
+          "step": 0.25,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "darkfield",
           "type": "num",
           "default": "0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1000.0,
+          "step": 1.0,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "mean_outer_radius",
           "type": "num",
           "default": "0",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 500.0,
+          "step": 5.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "mask",
@@ -20852,13 +23234,6 @@
           "type": "fia_image(1ch)|NULL",
           "default": "NULL",
           "required": false
-        },
-        {
-          "name": "opts",
-          "type": "json",
-          "default": "NULL",
-          "required": false,
-          "config_struct": "WeightedMeanConfig"
         }
       ]
     },
@@ -20888,7 +23263,7 @@
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "lo<fia_image(1ch)>, hi<fia_image(1ch)>, mid<fia_image(1ch)|NULL = NULL>, simple<lgl = TRUE>, dz_um<num = 1>, pixel_size_um<num = 6.45>, magnification<num = 20>, wavelength_nm<num = 600>, cutoff_px<num = 250>, bg_method<\"combo_weighted\"|\"none\"|\"rolling_ball\"|\"rbf_weighted\"|\"var_weighted\" = \"combo_weighted\">, rbf_radius<num = 5>, rbf_paraboloid<lgl = TRUE>, rbf_presmooth<lgl = TRUE>, rbf_percentile<num = 0.5>, var_radius<num = 4>, decay_radius<num = 5>, decay_power<num = 3.5>, opts<json = NULL>",
+      "inputs_sig": "lo<fia_image(1ch)>, hi<fia_image(1ch)>, mid<fia_image(1ch)|NULL = NULL>, simple<lgl = TRUE>, dz_um<num = 3>, pixel_size_um<num = 6.45>, magnification<num = 20>, wavelength_nm<num = 600>, cutoff_px<num = 250>, bg_method<\"combo_weighted\"|\"none\"|\"rolling_ball\"|\"rbf_weighted\"|\"var_weighted\" = \"combo_weighted\">, rbf_radius<num = 5>, rbf_paraboloid<lgl = TRUE>, rbf_presmooth<lgl = TRUE>, rbf_percentile<num = 0.5>, var_radius<num = 4>, decay_radius<num = 5>, decay_power<num = 3.5>, opts<json = NULL>",
       "params": [
         "lo",
         "hi",
@@ -20937,32 +23312,67 @@
         {
           "name": "dz_um",
           "type": "num",
-          "default": "1",
-          "required": false
+          "default": "3",
+          "required": false,
+          "min": 0.0,
+          "max": 25.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "pixel_size_um",
           "type": "num",
           "default": "6.45",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 20.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "magnification",
           "type": "num",
           "default": "20",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 100.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "wavelength_nm",
           "type": "num",
           "default": "600",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 900.0,
+          "step": 5.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "cutoff_px",
           "type": "num",
           "default": "250",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 1000.0,
+          "step": 5.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "bg_method",
@@ -20974,7 +23384,14 @@
           "name": "rbf_radius",
           "type": "num",
           "default": "5",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 100.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "rbf_paraboloid",
@@ -20992,25 +23409,53 @@
           "name": "rbf_percentile",
           "type": "num",
           "default": "0.5",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 100.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "var_radius",
           "type": "num",
           "default": "4",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 25.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "decay_radius",
           "type": "num",
           "default": "5",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "decay_power",
           "type": "num",
           "default": "3.5",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "opts",
@@ -21058,7 +23503,14 @@
           "name": "max_dim",
           "type": "int",
           "default": "1024",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 4096.0,
+          "step": 16.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         }
       ]
     },
@@ -21360,19 +23812,40 @@
           "name": "max_radius",
           "type": "num",
           "default": "150",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 500.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "handle_spacing",
           "type": "num",
           "default": "12",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 100.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "grad_sigma",
           "type": "num",
           "default": "1.1",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "opts",
@@ -21636,13 +24109,27 @@
           "name": "handle_spacing",
           "type": "num",
           "default": "12",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 100.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "grad_sigma",
           "type": "num",
           "default": "1.1",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "opts",
@@ -21899,13 +24386,27 @@
           "name": "handle_spacing",
           "type": "num",
           "default": "12",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 100.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "grad_sigma",
           "type": "num",
           "default": "1.1",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "opts",
@@ -22162,13 +24663,27 @@
           "name": "handle_spacing",
           "type": "num",
           "default": "12",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 100.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "grad_sigma",
           "type": "num",
           "default": "1.1",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "opts",
@@ -22432,13 +24947,27 @@
           "name": "max_radius",
           "type": "num",
           "default": "150",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 500.0,
+          "step": 2.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "grad_sigma",
           "type": "num",
           "default": "1.1",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "opts",
@@ -22612,13 +25141,27 @@
           "name": "max_offset",
           "type": "num",
           "default": "25",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 200.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "max_angle_deg",
           "type": "num",
           "default": "10",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 90.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "nearest_edge",
@@ -22771,13 +25314,27 @@
           "name": "max_offset",
           "type": "num",
           "default": "25",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 200.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "max_angle_deg",
           "type": "num",
           "default": "10",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 90.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "parallel",
@@ -22948,13 +25505,27 @@
           "name": "max_offset",
           "type": "num",
           "default": "25",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 200.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "max_angle_deg",
           "type": "num",
           "default": "10",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 90.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "opts",
@@ -23106,13 +25677,27 @@
           "name": "max_offset",
           "type": "num",
           "default": "25",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 200.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "max_angle_deg",
           "type": "num",
           "default": "10",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 90.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "opts",
@@ -23264,13 +25849,27 @@
           "name": "max_offset",
           "type": "num",
           "default": "25",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 200.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "max_angle_deg",
           "type": "num",
           "default": "10",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 90.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "opts",
@@ -23422,13 +26021,27 @@
           "name": "max_offset",
           "type": "num",
           "default": "25",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 200.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
         },
         {
           "name": "max_angle_deg",
           "type": "num",
           "default": "10",
-          "required": false
+          "required": false,
+          "min": 0.0,
+          "max": 90.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "opts",
@@ -23685,13 +26298,27 @@
           "name": "width",
           "type": "int|fia_image|fia_mask|fia_labels|vec<int>|list",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 8192.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "height",
           "type": "int",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 8192.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "dim",
@@ -23729,13 +26356,27 @@
           "name": "width",
           "type": "int|fia_image|fia_mask|fia_labels|vec<int>|list",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 8192.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "height",
           "type": "int",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "min": 1.0,
+          "max": 8192.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
         },
         {
           "name": "dim",

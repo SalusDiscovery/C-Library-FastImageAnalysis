@@ -1,4 +1,5 @@
 #include "fia/tools/edge_snap.hpp"
+#include "fia/tools/param_checks_autogen.hpp"
 #include "fia/tools/signal.hpp"
 
 #include <algorithm>
@@ -1578,7 +1579,7 @@ SingleEdgeResult snapSingleEdge(const ImageF32& img_in,
                                 int search_dir,
                                 const EdgeSnapConfig& cfg) {
     SearchFrame sf;
-    if (img_in.empty() || !buildSearchFrame(guess_p0, guess_p1, nullptr, sf)) return {};
+    if (img_in.empty() || !validate(cfg) || !buildSearchFrame(guess_p0, guess_p1, nullptr, sf)) return {};
     ImageF32 scaled_buf;
     const ImageF32& img = normalizeEdgeImgForSnap(img_in, scaled_buf);
     float v_min = 0.0f, step_v = 1.0f;
@@ -1594,7 +1595,7 @@ CorridorEdgeResult snapCorridorEdges(const ImageF32& img_in,
                                      Point2f guess_p1,
                                      const EdgeSnapConfig& cfg) {
     SearchFrame sf;
-    if (img_in.empty() || !buildSearchFrame(guess_p0, guess_p1, nullptr, sf)) return {};
+    if (img_in.empty() || !validate(cfg) || !buildSearchFrame(guess_p0, guess_p1, nullptr, sf)) return {};
     ImageF32 scaled_buf;
     const ImageF32& img = normalizeEdgeImgForSnap(img_in, scaled_buf);
     float v_min = 0.0f, step_v = 1.0f;

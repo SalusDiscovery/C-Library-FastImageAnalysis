@@ -11,7 +11,7 @@ fia_signal_roll_auc_diff(y, window_size = 8)
 }
 \arguments{
   \item{y}{Numeric 1D vector.}
-  \item{window_size}{Integer scalar. Default: 8.}
+  \item{window_size}{Integer scalar. Default: 8. Range: \code{>= 3; slider ..101}.}
 }
 \value{
 Numeric vector.

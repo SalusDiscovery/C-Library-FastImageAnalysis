@@ -1,4 +1,5 @@
 #include "fia/tools/filter.hpp"
+#include "fia/tools/param_checks_autogen.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -181,7 +182,7 @@ double IntegralImage::rectMean(int x0, int y0, int x1, int y1) const {
 }
 
 ImageF32 boxFilter(const ImageF32& img, int kernel_w, int kernel_h) {
-    if (img.empty()) return {};
+    if (img.empty() || !validate_boxFilter(kernel_w, kernel_h)) return {};
     const int kw = makeOdd(kernel_w);
     const int kh = makeOdd(kernel_h);
     const int rx = kw / 2;
@@ -202,7 +203,7 @@ ImageF32 stripeMatchedFilter(const ImageF32& img,
                              int stripe_width,
                              int stripe_height,
                              bool dark_stripe) {
-    if (img.empty()) return {};
+    if (img.empty() || !validate_stripeMatchedFilter(stripe_width, stripe_height)) return {};
     const int sw = makeOdd(stripe_width);
     const int sh = makeOdd(stripe_height);
     const int half_w = sw / 2;
@@ -234,7 +235,7 @@ ImageF32 gaussianBlur2D(const ImageF32& img,
                         float sigma_y,
                         int radius_x,
                         int radius_y) {
-    if (img.empty()) return {};
+    if (img.empty() || !validate_gaussianBlur2D(sigma_x, sigma_y, radius_x, radius_y)) return {};
     if (sigma_y < 0.0f) sigma_y = sigma_x;
     if (radius_y <= 0 && radius_x > 0 && sigma_y == sigma_x) radius_y = radius_x;
 
@@ -286,7 +287,7 @@ ImageF32 gaussianBlur2D(const ImageF32& img,
 }
 
 ImageF32 fastGaussianBlur2D(const ImageF32& img, float sigma_x, float sigma_y) {
-    if (img.empty()) return {};
+    if (img.empty() || !validate_fastGaussianBlur2D(sigma_x, sigma_y)) return {};
     if (sigma_y < 0.0f) sigma_y = sigma_x;
     if (sigma_x <= 0.0f && sigma_y <= 0.0f) return img;
 

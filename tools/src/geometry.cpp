@@ -1,4 +1,5 @@
 #include "fia/tools/geometry.hpp"
+#include "fia/tools/param_checks_autogen.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -324,7 +325,7 @@ ImageF32 warpImageHomography(const ImageF32& src,
                              int out_w,
                              int out_h,
                              float fill_value) {
-    if (src.empty() || !dst_to_src.valid || out_w <= 0 || out_h <= 0) return {};
+    if (src.empty() || !dst_to_src.valid || !validate_warpImageHomography(out_w, out_h)) return {};
     ImageF32 out(out_w, out_h, fill_value);
     const float max_sx = static_cast<float>(src.width - 1);
     const float max_sy = static_cast<float>(src.height - 1);
@@ -358,7 +359,7 @@ MaskU8 warpMaskHomography(const MaskU8& src,
                           const Homography3x3& dst_to_src,
                           int out_w,
                           int out_h) {
-    if (src.empty() || !dst_to_src.valid || out_w <= 0 || out_h <= 0) return {};
+    if (src.empty() || !dst_to_src.valid || !validate_warpMaskHomography(out_w, out_h)) return {};
     MaskU8 out(out_w, out_h, 0);
     for (int y = 0; y < out_h; ++y) {
         uint8_t* row = out.row(y);
@@ -379,7 +380,7 @@ LabelImageI32 warpLabelsHomography(const LabelImageI32& src,
                                    const Homography3x3& dst_to_src,
                                    int out_w,
                                    int out_h) {
-    if (src.empty() || !dst_to_src.valid || out_w <= 0 || out_h <= 0) return {};
+    if (src.empty() || !dst_to_src.valid || !validate_warpLabelsHomography(out_w, out_h)) return {};
     LabelImageI32 out(out_w, out_h, 0);
     int32_t max_lbl = 0;
     for (int y = 0; y < out_h; ++y) {
@@ -404,7 +405,7 @@ ImageF32 sampleRectifiedQuad(const ImageF32& src,
                              const std::array<Point2f, 4>& quad_tl_tr_bl_br,
                              int out_w,
                              int out_h) {
-    if (src.empty() || out_w <= 0 || out_h <= 0) return {};
+    if (src.empty() || !validate_sampleRectifiedQuad(out_w, out_h)) return {};
     const Homography3x3 H = Homography3x3::fromOutputToQuad(quad_tl_tr_bl_br, out_w, out_h);
     return warpImageHomography(src, H, out_w, out_h, 0.0f);
 }

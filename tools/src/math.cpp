@@ -1,4 +1,5 @@
 #include "fia/tools/math.hpp"
+#include "fia/tools/param_checks_autogen.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -150,7 +151,7 @@ ImageF32 mathAbs(const ImageF32& img) {
 }
 
 ImageF32 mathGamma(const ImageF32& img, float gamma, float min_val, float max_val) {
-    if (img.empty()) return {};
+    if (img.empty() || !validate_mathGamma(gamma)) return {};
     float lo = min_val;
     float hi = max_val;
     if (!std::isfinite(lo) || !std::isfinite(hi)) {
@@ -187,7 +188,7 @@ ImageF32 mathAdjust(const ImageF32& img,
                     float new_max,
                     float gamma,
                     bool clip) {
-    if (img.empty()) return {};
+    if (img.empty() || !validate_mathAdjust(gamma)) return {};
     float lo = old_min;
     float hi = old_max;
     if (!std::isfinite(lo) || !std::isfinite(hi)) {
@@ -240,7 +241,7 @@ ImageF32 mathExp(const ImageF32& img) {
 }
 
 ImageF32 mathLog(const ImageF32& img, float eps) {
-    if (img.empty()) return {};
+    if (img.empty() || !validate_mathLog(eps)) return {};
     ImageF32 out(img.width, img.height, 0.0f);
     if (eps > 0.0f) {
         for (size_t i = 0; i < out.size(); ++i) {

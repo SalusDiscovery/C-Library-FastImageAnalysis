@@ -12,7 +12,7 @@ fia_find_connected_regions(img, threshold, min_area = 10, eight_connected = TRUE
 \arguments{
   \item{img}{A 1-channel \code{fia_image} (e.g., \code{img$g}).}
   \item{threshold}{Numeric scalar.}
-  \item{min_area}{Integer scalar. Default: 10.}
+  \item{min_area}{Integer scalar. Default: 10. Range: \code{>= 1; slider ..10000}.}
   \item{eight_connected}{Logical scalar. Default: TRUE.}
   \item{invert}{Logical scalar. Default: FALSE.}
 }

@@ -12,11 +12,11 @@ fia_sample_oriented_patch(src, center, angle_deg, out_w, out_h, src_step_x = 1.0
 \arguments{
   \item{src}{A 1-channel \code{fia_image} (e.g., \code{img$g}).}
   \item{center}{Point coordinates \code{c(x, y)} or \code{list(x = ..., y = ...)} in (0, 0) upper-left pixel space.}
-  \item{angle_deg}{Numeric scalar.}
-  \item{out_w}{Integer scalar.}
-  \item{out_h}{Integer scalar.}
-  \item{src_step_x}{Numeric scalar. Default: 1.0.}
-  \item{src_step_y}{Numeric scalar. Default: 1.0.}
+  \item{angle_deg}{Numeric scalar. Range: \code{slider -180..180}.}
+  \item{out_w}{Integer scalar. Range: \code{>= 1; slider ..4096}.}
+  \item{out_h}{Integer scalar. Range: \code{>= 1; slider ..4096}.}
+  \item{src_step_x}{Numeric scalar. Default: 1.0. Range: \code{> 0; slider ..10}.}
+  \item{src_step_y}{Numeric scalar. Default: 1.0. Range: \code{> 0; slider ..10}.}
   \item{clamp_border}{Logical scalar. Default: TRUE.}
   \item{border_val}{Numeric scalar. Default: 0.0.}
 }

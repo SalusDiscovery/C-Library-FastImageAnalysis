@@ -57,49 +57,49 @@ struct EdgeSnapConfig {
     bool parallel = false;    // For snapCorridorEdges(): true = co-optimize shared slope m with free offsets (aL, aR)
 
     // Search geometry (units match search space: pixels if H == nullptr, rectified units e.g. mm if H != nullptr)
-    float max_angle_deg = 10.0f;    // +/- slope search fan relative to guess segment
-    int angle_steps = 9;            // Coarse Radon slope grid samples (odd, >= 3)
-    int longitudinal_samples = 13;  // Number of longitudinal stations u_k along guess segment
-    int longitudinal_avg_taps = 3;  // 1 or 3 sub-taps averaged along u at each station to suppress sensor noise
-    float min_offset = 0.7f;        // Inner deadzone outward from guess line
-    float max_offset = 4.5f;        // Maximum outward search distance in search_dir
-    float step_v = 0.12f;           // Transverse sampling resolution
+    float max_angle_deg = 10.0f;    // @param(min=0, max=90, step=0.5, strict=T) +/- slope search fan relative to guess segment
+    int angle_steps = 9;            // @param(min=3, max=99, step=2, strict_min=T) Coarse Radon slope grid samples (odd, >= 3)
+    int longitudinal_samples = 13;  // @param(min=3, max=101, step=2, strict_min=T) Number of longitudinal stations u_k along guess segment
+    int longitudinal_avg_taps = 3;  // @param(min=1, max=9, step=2, strict_min=T) 1 or 3 sub-taps averaged along u at each station
+    float min_offset = 0.7f;        // @param(min=0, max=50, step=0.25, strict_min=T) Inner deadzone outward from guess line
+    float max_offset = 4.5f;        // @param(min>0, max=200, step=1) Maximum outward search distance in search_dir
+    float step_v = 0.12f;           // @param(min>0, max=5, step=0.02) Transverse sampling resolution
 
     // Filtering, adaptive interior noise floor & edge acceptance
-    float smooth_sigma_steps = 1.4f;  // Transverse Gaussian smoothing sigma (in step_v units; 0 disables)
+    float smooth_sigma_steps = 1.4f;  // @param(min=0, max=10, step=0.1, strict_min=T) Transverse Gaussian smoothing sigma (0 disables)
     bool adaptive_noise = true;       // Estimate interior noise (median across u of local |grad|) to floor thresholds
-    float noise_mult = 3.5f;          // Adaptive threshold multiplier on estimated interior noise
-    float intensity_edge_frac = 0.014f; // RawIntensity floor: fraction of interior core intensity for gradient peak
-    float min_edge_strength = 1.8f;   // Absolute minimum gradient / edge peak strength
-    float min_step_contrast = 8.5f;   // Minimum sustained intensity step across edge (RawIntensity only)
-    float intensity_step_frac = 0.060f; // RawIntensity floor: fraction of interior core intensity for step contrast
-    float outer_step_lo = 0.15f;      // Sustained outer-region check start past edge (search-space units)
-    float outer_step_hi = 0.55f;      // Sustained outer-region check end past edge (search-space units)
-    float edge_saturation = 22.0f;    // Soft M-estimator saturation E_sat (prevents localized artifacts dominating)
-    float min_uniformity = 0.40f;     // Minimum fraction [0..1] of longitudinal stations supporting the edge
+    float noise_mult = 3.5f;          // @param(min=0, max=20, step=0.25, strict_min=T) Adaptive threshold multiplier on interior noise
+    float intensity_edge_frac = 0.014f; // @param(min=0, max=1, step=0.005, strict=T) RawIntensity floor: fraction of interior intensity
+    float min_edge_strength = 1.8f;   // @param(min=0, max=100, step=0.5, strict_min=T) Absolute minimum gradient / edge peak strength
+    float min_step_contrast = 8.5f;   // @param(min=0, max=255, step=1, strict_min=T) Minimum sustained intensity step across edge
+    float intensity_step_frac = 0.060f; // @param(min=0, max=1, step=0.01, strict=T) RawIntensity floor: fraction for step contrast
+    float outer_step_lo = 0.15f;      // @param(min=0, max=20, step=0.1, strict_min=T) Sustained outer-region check start past edge
+    float outer_step_hi = 0.55f;      // @param(min>0, max=30, step=0.1) Sustained outer-region check end past edge
+    float edge_saturation = 22.0f;    // @param(min>0, max=100, step=1) Soft M-estimator saturation E_sat
+    float min_uniformity = 0.40f;     // @param(min=0, max=1, step=0.05, strict=T) Minimum fraction [0..1] of stations supporting edge
 
     // Migration dynamics (ContinuousRadonNewton & BalloonSnake)
-    float migration_slope_stiffness = 0.25f; // Dimensionless slope stiffness k during migration (annealed to 0 on polish!)
-    float balloon_force_mult = 0.24f;        // BalloonSnake uniform outward pressure as fraction of saturated ridge wall
-    bool bounded_pivot_torque = true;        // Bound lever arm during BalloonSnake migration to prevent endpoint pivoting
-    int max_migration_steps = 90;            // Max overdamped migration steps for BalloonSnake
+    float migration_slope_stiffness = 0.25f; // @param(min=0, max=5, step=0.05, strict_min=T) Slope stiffness k during migration
+    float balloon_force_mult = 0.24f;        // @param(min>0, max=2, step=0.02) BalloonSnake uniform outward pressure
+    bool bounded_pivot_torque = true;        // Bound lever arm during BalloonSnake migration
+    int max_migration_steps = 90;            // @param(min=1, max=500, step=5, strict_min=T) Max overdamped migration steps
 
     // Flexible two-layer weighting (spatial prior + residual M-estimator + self-consistency)
     SpatialWindowMode spatial_window = SpatialWindowMode::TukeyTaper;
-    float tukey_taper_frac = 0.25f;          // Outer taper fraction for TukeyTaper (0..1)
-    float endpoint_floor = 0.20f;            // Minimum spatial weight at segment endpoints [0..1]
+    float tukey_taper_frac = 0.25f;          // @param(min=0, max=1, step=0.05, strict=T) Outer taper fraction for TukeyTaper (0..1)
+    float endpoint_floor = 0.20f;            // @param(min=0, max=1, step=0.05, strict=T) Minimum spatial weight at segment endpoints [0..1]
     std::vector<float> custom_u_weights;     // Optional custom weights (when spatial_window == Custom)
 
     RobustWeightMode robust_mode = RobustWeightMode::Cauchy;
-    float robust_delta = 0.25f;              // Scale parameter delta for residual M-estimator (search-space units)
-    float robust_power_p = 2.0f;             // Exponent p for GeneralizedPower: 1 / (1 + (|r| / delta)^p)
+    float robust_delta = 0.25f;              // @param(min>0, max=10, step=0.05) Scale parameter delta for residual M-estimator
+    float robust_power_p = 2.0f;             // @param(min>0, max=10, step=0.1) Exponent p for GeneralizedPower
     bool consistency_weighting = true;       // De-weight stations whose edge strength deviates from line median
-    float msac_inlier_tol = 0.35f;           // Physical inlier tolerance for OutwardPoints MSAC (search-space units)
+    float msac_inlier_tol = 0.35f;           // @param(min>0, max=20, step=0.05) Physical inlier tolerance for OutwardPoints MSAC
 
-    // Corridor sanity bounds (for snapCorridorEdges; <= 0 disables)
-    float min_corridor_width = 0.0f;
-    float max_corridor_width = 0.0f;
-    float max_non_parallel_slope = 0.10f;    // Max |mR - mL| when parallel == false before single-wall fallback
+    // Corridor sanity bounds (for snapCorridorEdges; 0 disables)
+    float min_corridor_width = 0.0f;         // @param(min=0, max=500, step=1, strict_min=T) Minimum corridor width (0 disables)
+    float max_corridor_width = 0.0f;         // @param(min=0, max=1000, step=1, strict_min=T) Maximum corridor width (0 disables)
+    float max_non_parallel_slope = 0.10f;    // @param(min=0, max=2, step=0.02, strict_min=T) Max |mR - mL| when parallel == false
 };
 
 struct SingleEdgeResult {

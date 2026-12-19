@@ -11,8 +11,8 @@ fia_signal_baseline_wms(x, width, pow_base = 2.0, reflect = TRUE, custom_weights
 }
 \arguments{
   \item{x}{Numeric 1D vector.}
-  \item{width}{Numeric scalar.}
-  \item{pow_base}{Numeric scalar. Default: 2.0.}
+  \item{width}{Numeric scalar. Range: \code{> 0; slider ..200}.}
+  \item{pow_base}{Numeric scalar. Default: 2.0. Range: \code{> 0; slider ..10}.}
   \item{reflect}{Logical scalar. Default: TRUE.}
   \item{custom_weights}{Numeric 1D vector (optional; default NULL).}
 }

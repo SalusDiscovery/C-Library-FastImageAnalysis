@@ -13,7 +13,7 @@ fia_thresh_otsu_value(img, min_val = 0.0, max_val = 255.0, bins = 256)
   \item{img}{A 1-channel \code{fia_image} (e.g., \code{img$g}).}
   \item{min_val}{Numeric scalar. Default: 0.0.}
   \item{max_val}{Numeric scalar. Default: 255.0.}
-  \item{bins}{Integer scalar. Default: 256.}
+  \item{bins}{Integer scalar. Default: 256. Range: \code{>= 2; slider ..4096}.}
 }
 \value{
 Numeric scalar.

@@ -12,8 +12,8 @@ fia_warp_labels_homography(src, dst_to_src, out_w, out_h)
 \arguments{
   \item{src}{An integer \code{fia_labels} label image.}
   \item{dst_to_src}{A \code{fia_homography} 3x3 projective transform handle.}
-  \item{out_w}{Integer scalar.}
-  \item{out_h}{Integer scalar.}
+  \item{out_w}{Integer scalar. Range: \code{>= 1; slider ..4096}.}
+  \item{out_h}{Integer scalar. Range: \code{>= 1; slider ..4096}.}
 }
 \value{
 An integer \code{fia_labels} label image (0 = background, 1..N = ROI IDs, stored on the C++ heap).

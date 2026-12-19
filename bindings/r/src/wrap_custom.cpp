@@ -400,11 +400,15 @@ Rcpp::List fia_evaluate_closed_bspline(SEXP control_points, int samples_per_span
 
 // [[Rcpp::export]]
 SEXP rfia_cpp_roi_to_mask(SEXP roi, int width, int height) {
+    std::string perr;
+    if (!fia::tools::validate_roiToMask(width, height, &perr)) Rcpp::stop("%s", perr.c_str());
     return fia_r::wrap_fia_mask(fia::tools::roiToMask(fia_r::roi_from_r(roi), width, height));
 }
 
 // [[Rcpp::export]]
 SEXP rfia_cpp_rois_to_labels(SEXP rois, int width, int height) {
+    std::string perr;
+    if (!fia::tools::validate_roisToLabels(width, height, &perr)) Rcpp::stop("%s", perr.c_str());
     return fia_r::wrap_fia_labels(fia::tools::roisToLabels(fia_r::rois_from_r(rois), width, height));
 }
 
@@ -436,6 +440,10 @@ Rcpp::List rfia_cpp_measure_whole_image(SEXP img, SEXP cfg = R_NilValue) {
 // [[Rcpp::export]]
 SEXP rfia_cpp_mask_erode(SEXP x, int radius = 1, std::string shape = "disk") {
     const auto se = fia_r::struct_elem_shape_from_string(shape);
+    {
+        std::string perr;
+        if (!fia::tools::validate_erodeMask(radius, &perr)) Rcpp::stop("%s", perr.c_str());
+    }
     if (Rf_inherits(x, "fia_labels")) {
         const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(x, "fia_labels");
         return fia_r::wrap_fia_labels(fia::tools::erodeLabels(lbl, radius, se));
@@ -446,6 +454,10 @@ SEXP rfia_cpp_mask_erode(SEXP x, int radius = 1, std::string shape = "disk") {
 
 // [[Rcpp::export]]
 SEXP rfia_cpp_mask_dilate(SEXP x, int radius = 1, std::string shape = "disk", SEXP restrict_mask = R_NilValue) {
+    {
+        std::string perr;
+        if (!fia::tools::validate_dilateMask(radius, &perr)) Rcpp::stop("%s", perr.c_str());
+    }
     const auto se = fia_r::struct_elem_shape_from_string(shape);
     fia::MaskU8 rmask_buf;
     const fia::MaskU8* rmask_ptr = nullptr;
@@ -472,6 +484,10 @@ SEXP rfia_cpp_mask_dilate(SEXP x, int radius = 1, std::string shape = "disk", SE
 
 // [[Rcpp::export]]
 SEXP rfia_cpp_mask_open(SEXP x, int radius = 1, std::string shape = "disk") {
+    {
+        std::string perr;
+        if (!fia::tools::validate_morphOpenMask(radius, &perr)) Rcpp::stop("%s", perr.c_str());
+    }
     const auto se = fia_r::struct_elem_shape_from_string(shape);
     if (Rf_inherits(x, "fia_labels")) {
         const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(x, "fia_labels");
@@ -483,6 +499,10 @@ SEXP rfia_cpp_mask_open(SEXP x, int radius = 1, std::string shape = "disk") {
 
 // [[Rcpp::export]]
 SEXP rfia_cpp_mask_close(SEXP x, int radius = 1, std::string shape = "disk") {
+    {
+        std::string perr;
+        if (!fia::tools::validate_morphCloseMask(radius, &perr)) Rcpp::stop("%s", perr.c_str());
+    }
     const auto se = fia_r::struct_elem_shape_from_string(shape);
     if (Rf_inherits(x, "fia_labels")) {
         const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(x, "fia_labels");
@@ -494,6 +514,10 @@ SEXP rfia_cpp_mask_close(SEXP x, int radius = 1, std::string shape = "disk") {
 
 // [[Rcpp::export]]
 SEXP rfia_cpp_mask_gradient(SEXP x, int radius = 1, std::string shape = "disk") {
+    {
+        std::string perr;
+        if (!fia::tools::validate_morphGradientMask(radius, &perr)) Rcpp::stop("%s", perr.c_str());
+    }
     const auto se = fia_r::struct_elem_shape_from_string(shape);
     if (Rf_inherits(x, "fia_labels")) {
         const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(x, "fia_labels");
@@ -505,6 +529,10 @@ SEXP rfia_cpp_mask_gradient(SEXP x, int radius = 1, std::string shape = "disk") 
 
 // [[Rcpp::export]]
 SEXP rfia_cpp_mask_top_hat(SEXP x, int radius = 3, std::string shape = "disk") {
+    {
+        std::string perr;
+        if (!fia::tools::validate_topHatMask(radius, &perr)) Rcpp::stop("%s", perr.c_str());
+    }
     const auto se = fia_r::struct_elem_shape_from_string(shape);
     if (Rf_inherits(x, "fia_labels")) {
         const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(x, "fia_labels");
@@ -516,6 +544,10 @@ SEXP rfia_cpp_mask_top_hat(SEXP x, int radius = 3, std::string shape = "disk") {
 
 // [[Rcpp::export]]
 SEXP rfia_cpp_mask_black_hat(SEXP x, int radius = 3, std::string shape = "disk") {
+    {
+        std::string perr;
+        if (!fia::tools::validate_blackHatMask(radius, &perr)) Rcpp::stop("%s", perr.c_str());
+    }
     const auto se = fia_r::struct_elem_shape_from_string(shape);
     if (Rf_inherits(x, "fia_labels")) {
         const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(x, "fia_labels");
@@ -547,6 +579,10 @@ SEXP rfia_cpp_mask_clear_border(SEXP x, bool eight_connected = true) {
 
 // [[Rcpp::export]]
 SEXP rfia_cpp_mask_remove_small_objects(SEXP x, int min_area = 20, bool eight_connected = true) {
+    {
+        std::string perr;
+        if (!fia::tools::validate_removeSmallObjectsMask(min_area, &perr)) Rcpp::stop("%s", perr.c_str());
+    }
     if (Rf_inherits(x, "fia_labels")) {
         const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(x, "fia_labels");
         return fia_r::wrap_fia_labels(fia::tools::removeSmallObjectsLabels(lbl, min_area));
@@ -557,6 +593,10 @@ SEXP rfia_cpp_mask_remove_small_objects(SEXP x, int min_area = 20, bool eight_co
 
 // [[Rcpp::export]]
 SEXP rfia_cpp_mask_remove_small_holes(SEXP x, int max_hole_area = 20) {
+    {
+        std::string perr;
+        if (!fia::tools::validate_removeSmallHolesMask(max_hole_area, &perr)) Rcpp::stop("%s", perr.c_str());
+    }
     if (Rf_inherits(x, "fia_labels")) {
         const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(x, "fia_labels");
         return fia_r::wrap_fia_labels(fia::tools::removeSmallHolesLabels(lbl, max_hole_area));
@@ -655,6 +695,10 @@ SEXP rfia_cpp_mask_distance_transform(SEXP x) {
 
 // [[Rcpp::export]]
 SEXP rfia_cpp_mask_connected(SEXP x, bool eight_connected = true, int min_area = 1) {
+    {
+        std::string perr;
+        if (!fia::tools::validate_labelConnectedComponents(min_area, &perr)) Rcpp::stop("%s", perr.c_str());
+    }
     if (Rf_inherits(x, "fia_labels")) {
         const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(x, "fia_labels");
         return fia_r::wrap_fia_labels(
@@ -667,6 +711,12 @@ SEXP rfia_cpp_mask_connected(SEXP x, bool eight_connected = true, int min_area =
 // [[Rcpp::export]]
 SEXP rfia_cpp_mask_watershed_distance(SEXP x, int min_peak_distance = 5, double min_peak_height = 2.0,
                                       bool eight_connected = true) {
+    {
+        std::string perr;
+        if (!fia::tools::validate_watershedDistanceLabels(min_peak_distance, static_cast<float>(min_peak_height), &perr)) {
+            Rcpp::stop("%s", perr.c_str());
+        }
+    }
     if (Rf_inherits(x, "fia_labels")) {
         const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(x, "fia_labels");
         return fia_r::wrap_fia_labels(fia::tools::watershedDistanceLabels(
@@ -821,6 +871,8 @@ SEXP rfia_cpp_math_unary(SEXP img, std::string op, double param1 = 0.0, double p
     fia::ImageF32 out;
     if (op == "abs") out = fia::tools::mathAbs(b.ref());
     else if (op == "gamma") {
+        std::string perr;
+        if (!fia::tools::validate_mathGamma(static_cast<float>(param1), &perr)) Rcpp::stop("%s", perr.c_str());
         const float lo = R_IsNA(param2) || !std::isfinite(param2)
             ? std::numeric_limits<float>::quiet_NaN() : static_cast<float>(param2);
         const float hi = R_IsNA(param3) || !std::isfinite(param3)
@@ -828,7 +880,11 @@ SEXP rfia_cpp_math_unary(SEXP img, std::string op, double param1 = 0.0, double p
         out = fia::tools::mathGamma(b.ref(), static_cast<float>(param1), lo, hi);
     }
     else if (op == "exp") out = fia::tools::mathExp(b.ref());
-    else if (op == "log") out = fia::tools::mathLog(b.ref(), static_cast<float>(param1));
+    else if (op == "log") {
+        std::string perr;
+        if (!fia::tools::validate_mathLog(static_cast<float>(param1), &perr)) Rcpp::stop("%s", perr.c_str());
+        out = fia::tools::mathLog(b.ref(), static_cast<float>(param1));
+    }
     else if (op == "square") out = fia::tools::mathSquare(b.ref());
     else if (op == "sqrt") out = fia::tools::mathSqrt(b.ref());
     else if (op == "reciprocal") out = fia::tools::mathReciprocal(b.ref(), static_cast<float>(param1));
@@ -891,6 +947,10 @@ SEXP rfia_cpp_math_set_image(SEXP img, SEXP src, SEXP mask = R_NilValue, bool in
 // [[Rcpp::export]]
 SEXP rfia_cpp_math_adjust(SEXP img, double old_min, double old_max,
                           double new_min, double new_max, double gamma, bool clip) {
+    {
+        std::string perr;
+        if (!fia::tools::validate_mathAdjust(static_cast<float>(gamma), &perr)) Rcpp::stop("%s", perr.c_str());
+    }
     auto b = fia_r::borrow_image_f32(img, "fia_math_adjust");
     const float lo = (R_IsNA(old_min) || !std::isfinite(old_min))
         ? std::numeric_limits<float>::quiet_NaN() : static_cast<float>(old_min);
@@ -912,7 +972,14 @@ Rcpp::NumericMatrix rfia_cpp_measure_quantile_means(SEXP img, SEXP labels,
     std::vector<fia::tools::QuantileRange> ranges;
     ranges.reserve(static_cast<size_t>(nr));
     for (R_xlen_t i = 0; i < nr; ++i) {
-        ranges.push_back({static_cast<float>(lo_vec[i]), static_cast<float>(hi_vec[i])});
+        fia::tools::QuantileRange qr{static_cast<float>(lo_vec[i]), static_cast<float>(hi_vec[i])};
+        std::string perr;
+        if (!fia::tools::validate(qr, &perr)) Rcpp::stop("%s", perr.c_str());
+        ranges.push_back(qr);
+    }
+    {
+        std::string perr;
+        if (!fia::tools::validate_computeRegionQuantileMeans(threads, &perr)) Rcpp::stop("%s", perr.c_str());
     }
     fia::LabelImageI32 empty_lbl;
     const fia::LabelImageI32& lbl = Rf_isNull(labels)
@@ -930,11 +997,32 @@ Rcpp::NumericMatrix rfia_cpp_measure_quantile_means(SEXP img, SEXP labels,
 }
 
 // [[Rcpp::export]]
-Rcpp::List rfia_cpp_filter_weighted_mean(SEXP img, SEXP cfg = R_NilValue,
+Rcpp::List rfia_cpp_filter_weighted_mean(SEXP img,
+                                         std::string operation = "subtract",
+                                         double mean_radius = 50.0,
+                                         double var_radius = 2.0,
+                                         double sub_scale = 2.0,
+                                         double thresh_scale = 0.75,
+                                         double nominal = 0.0,
+                                         double threshold_sigma = 0.0,
+                                         double darkfield = 0.0,
+                                         double mean_outer_radius = 0.0,
                                          SEXP custom_weights = R_NilValue,
                                          SEXP flat_field = R_NilValue) {
     auto b = fia_r::borrow_image_f32(img, "fia_filter_weighted_mean");
-    const auto c = fia_r::weighted_mean_config_from_r(cfg);
+    const auto op = fia_r::weighted_mean_op_from_string(operation);
+    {
+        std::string perr;
+        if (!fia::tools::validate_weightedMeanFilter(
+                static_cast<float>(mean_radius),
+                static_cast<float>(var_radius),
+                static_cast<float>(sub_scale),
+                static_cast<float>(thresh_scale),
+                static_cast<float>(mean_outer_radius),
+                &perr)) {
+            Rcpp::stop("fia_filter_weighted_mean: %s", perr.c_str());
+        }
+    }
     std::unique_ptr<fia_r::ImageF32Borrow> bw;
     std::unique_ptr<fia_r::ImageF32Borrow> bff;
     if (!Rf_isNull(custom_weights)) {
@@ -946,7 +1034,18 @@ Rcpp::List rfia_cpp_filter_weighted_mean(SEXP img, SEXP cfg = R_NilValue,
             fia_r::borrow_image_f32(flat_field, "fia_filter_weighted_mean"));
     }
     auto res = fia::tools::weightedMeanFilter(
-        b.ref(), c, bw ? &bw->ref() : nullptr, bff ? &bff->ref() : nullptr);
+        b.ref(),
+        op,
+        static_cast<float>(mean_radius),
+        static_cast<float>(var_radius),
+        static_cast<float>(sub_scale),
+        static_cast<float>(thresh_scale),
+        static_cast<float>(nominal),
+        static_cast<float>(threshold_sigma),
+        static_cast<float>(darkfield),
+        static_cast<float>(mean_outer_radius),
+        bw ? &bw->ref() : nullptr,
+        bff ? &bff->ref() : nullptr);
     Rcpp::List out = Rcpp::List::create(
         Rcpp::Named("image") = res.image.empty() ? R_NilValue : Rcpp::wrap(fia_r::wrap_fia_image_f32(std::move(res.image), "m")),
         Rcpp::Named("background") = res.background.empty() ? R_NilValue : Rcpp::wrap(fia_r::wrap_fia_image_f32(std::move(res.background), "m")),

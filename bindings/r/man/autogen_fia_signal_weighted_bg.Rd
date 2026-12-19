@@ -25,7 +25,7 @@ All spatial coordinates use (0, 0) at the upper-left corner with +x right and +y
   \item \code{use_mad_scale}: default=TRUE; true = MAD, false = sample SD
   \item \code{weight_mode}: one of: "d_norm", "inverse_rank"; default="d_norm"
   \item \code{bg_type}: one of: "lower", "middle", "upper"; default="lower"
-  \item \code{sd_adj}: default=1.0
+  \item \code{sd_adj}: default=1.0; Scale adjustment multiplier; range: > 0; slider ..10
 }
 }
 }

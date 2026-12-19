@@ -22,6 +22,9 @@ struct LineProfileResult : ColumnarTable {
 // Extract a 1D intensity profile from p1 to p2 aggregating across perpendicular `band_width`.
 // Uses a fast column-wise path for horizontal scans and exact bilinear perpendicular sampling
 // for arbitrary angles (fixing the angled-profile bug in ROIs.py:77).
+// @param band_width(min>0, max=100, step=1)
+// @param quantile(min=0, max=1, step=0.05, strict=T)
+// @param num_samples(min=0, max=2000, step=10, strict_min=T)
 LineProfileResult extractLineProfile(const ImageF32& img,
                                      Point2f p1,
                                      Point2f p2,
@@ -45,18 +48,26 @@ std::vector<float> adjustIntensity(const std::vector<float>& x,
 
 // 1D Gaussian smoothing matching jbase.rollGaussian(x, w):
 // sigma = w / 2, kernel half-width = 5 * round(w), edge-replication padding.
+// @param w(min>0, max=50, step=0.5)
 std::vector<float> rollGaussian1D(const std::vector<float>& x, float w);
 
 // Centered 1D rolling median matching jbase.rollingMedian(x, window_size) with edge padding.
+// @param window_size(min=1, max=101, step=2, strict_min=T)
 std::vector<float> rollingMedian1D(const std::vector<float>& x, int window_size);
 
 // Nonlinear noise suppression matching jbase.suppressNoise / .Rprofile::suppressNoise.
+// @param median_window(min=1, max=51, step=2, strict_min=T)
+// @param noise_level(min>0, max=100, step=0.5)
+// @param suppression_factor(min=0, max=10, step=0.1, strict_min=T)
 std::vector<float> suppressNoise(const std::vector<float>& x,
                                  int median_window = 1,
                                  float noise_level = 1.0f,
                                  float suppression_factor = 1.0f);
 
 // Linear-ramp exponent variant matching .Rprofile::suppressNoise2.
+// @param median_window(min=1, max=51, step=2, strict_min=T)
+// @param noise_level(min>0, max=100, step=0.5)
+// @param suppression_factor(min=0, max=10, step=0.1, strict_min=T)
 std::vector<float> suppressNoise2(const std::vector<float>& x,
                                   int median_window = 1,
                                   float noise_level = 1.0f,
@@ -74,6 +85,11 @@ struct BaselineALSResult : ColumnarTable {
 // using a dedicated SPD Pentadiagonal Cholesky (LDL^T) solver for (W + lambda * D^T D) z = W x.
 // Note: `lambda` is linear (matching Python jbase.baselineALS). For R baseline::baseline.als
 // compatibility where R takes log10(lambda), pass `std::pow(10.0, r_lambda)`.
+// @param lambda(min>0, max=1000000, step=100)
+// @param p(min>0, max<1, step=0.001)
+// @param max_iter(min=1, max=200, step=1, strict_min=T)
+// @param presmooth_w(min=0, max=50, step=0.5, strict_min=T)
+// @param postsmooth_w(min=0, max=50, step=0.5, strict_min=T)
 BaselineALSResult baselineALS(const std::vector<float>& x,
                               double lambda,
                               double p = 0.002,
@@ -122,11 +138,18 @@ struct MedMadResult {
 // Robust location and scale (matches jbase.med_mad and .Rprofile::myMAD).
 MedMadResult medMAD(const std::vector<float>& x);
 
-// Mean / median of values falling within [quantile(q_lo), quantile(q_hi)] (jbase.quantile_mean/median).
+// Mean of values falling within [quantile(q_lo), quantile(q_hi)] (jbase.quantile_mean).
+// @param q_lo(min=0, max=1, step=0.05, strict=T)
+// @param q_hi(min=0, max=1, step=0.05, strict=T)
 float quantileMean(const std::vector<float>& x, float q_lo = 0.5f, float q_hi = 1.0f);
+
+// Median of values falling within [quantile(q_lo), quantile(q_hi)] (jbase.quantile_median).
+// @param q_lo(min=0, max=1, step=0.05, strict=T)
+// @param q_hi(min=0, max=1, step=0.05, strict=T)
 float quantileMedian(const std::vector<float>& x, float q_lo = 0.5f, float q_hi = 1.0f);
 
 // Weighted percentile/quantile in [0, 1] (matches .Rprofile::weighted.percentile).
+// @param q(min=0, max=1, step=0.05, strict=T)
 float weightedQuantile(const std::vector<float>& x, const std::vector<float>& weights, float q = 0.5f);
 
 // --- Background & Noise-Floor Estimation ---
@@ -134,6 +157,8 @@ float weightedQuantile(const std::vector<float>& x, const std::vector<float>& we
 // Automatic quiet-background noise-floor estimator (matches jbase.getBGMad):
 // computes centered rolling MAD (window=n_mad), sorts valid MADs, and returns the MAD at the
 // minimum rolling range plateau (window=n_range).
+// @param n_mad(min=2, max=51, step=1, strict_min=T)
+// @param n_range(min=1, max=51, step=1, strict_min=T)
 float estimateBackgroundMAD(const std::vector<float>& x, int n_mad = 5, int n_range = 7);
 
 enum class WeightedBGWeight : uint8_t { DNorm = 0, InverseRank = 1 };
@@ -144,7 +169,7 @@ struct WeightedBGOptions {
     bool use_mad_scale = true;      // true = MAD, false = sample SD
     WeightedBGWeight weight_mode = WeightedBGWeight::DNorm;
     WeightedBGType bg_type = WeightedBGType::Lower;
-    float sd_adj = 1.0f;
+    float sd_adj = 1.0f;            // @param(min>0, max=10, step=0.1) Scale adjustment multiplier
 };
 
 // Outlier-downweighted scalar background estimator (matches .Rprofile::getWeightedBG).
@@ -157,6 +182,8 @@ struct WeightedMeanSubResult : ColumnarTable {
 
 // Single-pass asymmetric weighted-Gaussian background subtraction (matches .Rprofile::weightedMeanSubtraction).
 // If custom_weights is empty, computes weights = 1 / pow^(x - smooth) automatically.
+// @param width(min>0, max=200, step=1)
+// @param pow_base(min>0, max=10, step=0.1)
 WeightedMeanSubResult weightedMeanSubtraction(const std::vector<float>& x,
                                               float width,
                                               float pow_base = 2.0f,
@@ -168,10 +195,15 @@ WeightedMeanSubResult weightedMeanSubtraction(const std::vector<float>& x,
 enum class RollAlign : uint8_t { Center = 0, Left = 1, Right = 2 };
 
 // Partial-window rolling statistics matching .Rprofile roll.mean / roll.min / roll.max / roll.sd / roll.rank.
+// @param window_size(min=1, max=101, step=2, strict_min=T)
 std::vector<float> rollingMean1D(const std::vector<float>& x, int window_size, RollAlign align = RollAlign::Center);
+// @param window_size(min=1, max=101, step=2, strict_min=T)
 std::vector<float> rollingMin1D(const std::vector<float>& x, int window_size, RollAlign align = RollAlign::Center);
+// @param window_size(min=1, max=101, step=2, strict_min=T)
 std::vector<float> rollingMax1D(const std::vector<float>& x, int window_size, RollAlign align = RollAlign::Center);
+// @param window_size(min=2, max=101, step=1, strict_min=T)
 std::vector<float> rollingSD1D(const std::vector<float>& x, int window_size, RollAlign align = RollAlign::Center);
+// @param window_size(min=1, max=101, step=2, strict_min=T)
 std::vector<float> rollingRank1D(const std::vector<float>& x, int window_size, RollAlign align = RollAlign::Center);
 
 // 3-point Lagrange quadratic derivative (handles both evenly & unevenly spaced x; .Rprofile::getDerivative).
@@ -180,6 +212,7 @@ std::vector<float> derivative1D(const std::vector<float>& y, const std::vector<f
 
 // Chord-minus-curve curvature integral (jbase.AUCdiff & jbase.rollAUCdiff).
 float aucDiff(const std::vector<float>& y, int idx_start, int idx_end);
+// @param window_size(min=3, max=101, step=1, strict_min=T)
 std::vector<float> rollingAUCDiff(const std::vector<float>& y, int window_size = 8);
 
 // --- Multi-Peak / Valley Detection, Peak AUCs & Threshold Crossings ---
@@ -192,6 +225,8 @@ struct Peak1D {
 
 // Detect all local peaks (or valleys if valleys=true) separated by >= neigh_lim samples
 // with height >= (min_h_rel ? min_h * max(y) : min_h) (matches .Rprofile::getPeaks).
+// @param neigh_lim(min=1, max=100, step=1, strict_min=T)
+// @param min_h(min=0, max=1, step=0.05)
 std::vector<Peak1D> findPeaks1D(const std::vector<float>& x,
                                 const std::vector<float>& y,
                                 int neigh_lim = 5,
@@ -211,6 +246,9 @@ struct PeakAUCResult {
 
 // Automated peak/valley boundary detection + trapezoidal peak AUC integration (.Rprofile::calculate.peak.AUCs).
 // If x is empty, assumes unit spacing (0, 1, ..., n-1).
+// @param peak_neigh_lim(min=1, max=100, step=1, strict_min=T)
+// @param valley_neigh_lim(min=1, max=100, step=1, strict_min=T)
+// @param min_h(min=0, max=1, step=0.05)
 std::vector<PeakAUCResult> calculatePeakAUCs(const std::vector<float>& x,
                                              const std::vector<float>& y,
                                              int peak_neigh_lim = 5,
@@ -238,6 +276,8 @@ struct WindowPeakAUC {
 
 // Evaluate a single window y[win_start .. win_start + win_width - 1] using the Warrick
 // endpoint-chord crossing rule (exact match to R window.auc).
+// @param win_width(min=3, max=201, step=2, strict_min=T)
+// @param y_precision(min=0, max=1, step=0.0001, strict_min=T)
 WindowPeakAUC evalWindowAUC(const std::vector<float>& y,
                             int win_start,
                             int win_width,
@@ -247,6 +287,8 @@ WindowPeakAUC evalWindowAUC(const std::vector<float>& y,
 // Centered rolling window peak & shoulder detector (exact match to R find.peaks):
 // deduplicates unique (x1, x2, peak_index) peaks with auc > 0, sorted descending by auc,
 // then peak_max, then ascending peak_index.
+// @param win_width(min=3, max=201, step=2, strict_min=T)
+// @param y_precision(min=0, max=1, step=0.0001, strict_min=T)
 std::vector<WindowPeakAUC> findPeaksWindowAUC(const std::vector<float>& y,
                                               int win_width = 15,
                                               bool subtract_chord = false,
@@ -256,9 +298,13 @@ std::vector<WindowPeakAUC> findPeaksWindowAUC(const std::vector<float>& y,
 
 // Upper-tail Student's-t quantile t_{1 - p_upper, df} via 1 KB exact table + log-p interpolation.
 // Accurate to <0.2% across df >= 1 and p_upper in [0.0001, 0.10].
+// @param p_upper(min>0, max<0.5, step=0.001)
+// @param df(min=1, max=1000, step=1, strict_min=T)
 float studentTQuantile(float p_upper, int df);
 
 // One-sided upper Grubbs / ESD critical value G_crit(n, alpha) for sample size n >= 3.
+// @param n(min=3, max=1000, step=1, strict_min=T)
+// @param alpha(min>0, max<1, step=0.005)
 float grubbsUpperCriticalValue(int n, float alpha);
 
 struct EsdOutlierResult : ColumnarTable {
@@ -267,9 +313,12 @@ struct EsdOutlierResult : ColumnarTable {
 };
 
 // Iterative one-sided upper Rosner Generalized ESD test on non-negative discrepancy values `vals`.
-// `confidence` is 1 - alpha (e.g., 0.95 or 0.99); <= 0 disables culling cleanly.
+// `confidence` is 1 - alpha (e.g., 0.95 or 0.99); 0 disables culling cleanly.
 // `min_rel_scale` floors the sample SD at min_rel_scale * median(vals) to avoid false culling
 // on ultra-clean low-variance benches.
+// @param confidence(min=0, max<1, step=0.01, strict_min=T)
+// @param max_outliers(min=0, max=50, step=1, strict_min=T)
+// @param min_rel_scale(min=0, max=1, step=0.01, strict_min=T)
 EsdOutlierResult detectUpperOutliersESD(const std::vector<float>& vals,
                                         float confidence = 0.99f,
                                         int max_outliers = 0,
@@ -281,6 +330,7 @@ float findFirstUpCrossing(const std::vector<float>& x,
                           float thresh,
                           float undetected_val = -1.0f);
 
+// @param min_consecutive(min=1, max=50, step=1, strict_min=T)
 float findFirstReliableUpCrossing(const std::vector<float>& x,
                                   const std::vector<float>& y,
                                   float thresh,

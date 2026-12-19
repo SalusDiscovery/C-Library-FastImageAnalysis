@@ -12,8 +12,8 @@ fia_warp_mask_homography(src, dst_to_src, out_w, out_h)
 \arguments{
   \item{src}{A binary \code{fia_mask} object.}
   \item{dst_to_src}{A \code{fia_homography} 3x3 projective transform handle.}
-  \item{out_w}{Integer scalar.}
-  \item{out_h}{Integer scalar.}
+  \item{out_w}{Integer scalar. Range: \code{>= 1; slider ..4096}.}
+  \item{out_h}{Integer scalar. Range: \code{>= 1; slider ..4096}.}
 }
 \value{
 A binary \code{fia_mask} (0/1 uint8 stored on the C++ heap).

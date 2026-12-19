@@ -1,4 +1,5 @@
 #include "fia/tools/signal.hpp"
+#include "fia/tools/param_checks_autogen.hpp"
 #include "fia/tools/color.hpp"
 
 #include <algorithm>
@@ -48,7 +49,7 @@ LineProfileResult extractLineProfile(const ImageF32& img,
                                      float quantile,
                                      int num_samples) {
     LineProfileResult res;
-    if (img.empty()) return res;
+    if (img.empty() || !validate_extractLineProfile(band_width, quantile, num_samples)) return res;
 
     const float dx = p2.x - p1.x;
     const float dy = p2.y - p1.y;
@@ -363,7 +364,7 @@ BaselineALSResult baselineALS(const std::vector<float>& x,
                               float postsmooth_w) {
     BaselineALSResult res;
     const size_t n = x.size();
-    if (n == 0) return res;
+    if (n == 0 || !validate_baselineALS(lambda, p, max_iter, presmooth_w, postsmooth_w)) return res;
 
     res.smoothed = (presmooth_w > 0.0f) ? rollGaussian1D(x, presmooth_w) : x;
 
@@ -617,7 +618,7 @@ MedMadResult medMAD(const std::vector<float>& x) {
 }
 
 float quantileMean(const std::vector<float>& x, float q_lo, float q_hi) {
-    if (x.empty()) return 0.0f;
+    if (x.empty() || !validate_quantileMean(q_lo, q_hi)) return 0.0f;
     std::vector<float> b1 = x, b2 = x;
     const float lo = computeQuantileInPlace(b1, q_lo);
     const float hi = computeQuantileInPlace(b2, q_hi);
@@ -633,7 +634,7 @@ float quantileMean(const std::vector<float>& x, float q_lo, float q_hi) {
 }
 
 float quantileMedian(const std::vector<float>& x, float q_lo, float q_hi) {
-    if (x.empty()) return 0.0f;
+    if (x.empty() || !validate_quantileMedian(q_lo, q_hi)) return 0.0f;
     std::vector<float> b1 = x, b2 = x;
     const float lo = computeQuantileInPlace(b1, q_lo);
     const float hi = computeQuantileInPlace(b2, q_hi);
@@ -647,7 +648,7 @@ float quantileMedian(const std::vector<float>& x, float q_lo, float q_hi) {
 
 float weightedQuantile(const std::vector<float>& x, const std::vector<float>& weights, float q) {
     const size_t n = std::min(x.size(), weights.size());
-    if (n == 0) return 0.0f;
+    if (n == 0 || !validate_weightedQuantile(q)) return 0.0f;
     if (n == 1) return x[0];
 
     std::vector<std::pair<float, double>> pairs;
@@ -1450,7 +1451,7 @@ EsdOutlierResult detectUpperOutliersESD(const std::vector<float>& vals,
     EsdOutlierResult res;
     const int N = static_cast<int>(vals.size());
     res.is_outlier.assign(static_cast<size_t>(N), false);
-    if (N < 4 || confidence <= 0.0f || confidence >= 1.0f) {
+    if (N < 4 || !validate_detectUpperOutliersESD(confidence, max_outliers, min_rel_scale) || confidence <= 0.0f) {
         return res;
     }
 

@@ -3,6 +3,7 @@
 #include "fia/tools/background.hpp"
 #include "fia/tools/fft.hpp"
 #include "fia/tools/morphology.hpp"
+#include "fia/tools/param_checks_autogen.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -53,6 +54,9 @@ TieResult computeTiePhase(const ImageF32& lo,
     if (lo.empty() || hi.empty() || lo.width != hi.width || lo.height != hi.height) {
         return res;
     }
+    if (!validate(cfg)) {
+        return res;
+    }
     const bool has_mid = (mid != nullptr && !mid->empty() &&
                           mid->width == lo.width && mid->height == lo.height);
 
@@ -66,7 +70,7 @@ TieResult computeTiePhase(const ImageF32& lo,
                         std::max(1e-6, static_cast<double>(cfg.magnification));
     const double dz_m = std::max(1e-12, static_cast<double>(cfg.dz_um) * 1e-6);
     const double wl_m = std::max(1e-12, static_cast<double>(cfg.wavelength_nm) * 1e-9);
-    const double k_over_dz = (2.0 * kPi / wl_m) / dz_m;
+    const double neg_k_over_dz = -(2.0 * kPi / wl_m) / dz_m;
 
     // 1. Build frequency axes u, v and exact Tikhonov inverse Laplacian H_TIE(u, v)
     const double L0X = dx_m * static_cast<double>(M);
@@ -95,7 +99,7 @@ TieResult computeTiePhase(const ImageF32& lo,
         }
     }
 
-    // 2. Compute k * dI/dz (and normalize by mean intensity in simple mode)
+    // 2. Compute -k * dI/dz (Teague/Zuo TIE: div(I grad phi) = -k dI/dz)
     ImageF32 kdIdz(w, h, 0.0f);
     double inv_mean_i = 1.0;
     if (cfg.simple) {
@@ -110,7 +114,7 @@ TieResult computeTiePhase(const ImageF32& lo,
         const double mean_i = sum_i / static_cast<double>(npix);
         if (std::abs(mean_i) > 1e-12) inv_mean_i = 1.0 / mean_i;
     }
-    const double scale_factor = k_over_dz * inv_mean_i;
+    const double scale_factor = neg_k_over_dz * inv_mean_i;
     for (size_t i = 0; i < npix; ++i) {
         kdIdz.data[i] = static_cast<float>((static_cast<double>(hi.data[i]) - static_cast<double>(lo.data[i])) * scale_factor);
     }
@@ -215,10 +219,10 @@ TieResult computeTiePhase(const ImageF32& lo,
 
     if (cfg.bg_method == TieBgMethod::RbfWeighted || cfg.bg_method == TieBgMethod::ComboWeighted) {
         rbf_bg = MaskU8(w, h, 0);
-        if (cfg.rbf_percentile >= 0.0f) {
+        if (cfg.rbf_percentile > 0.0f) {
             ImageF32 rbf_sub = rollingBallBackground(phase, cfg.rbf_radius, false,
                                                      cfg.rbf_paraboloid, cfg.rbf_presmooth, false);
-            const float cut = percentileValue(rbf_sub, cfg.rbf_percentile);
+            const float cut = percentileValue(rbf_sub, std::min(100.0f, cfg.rbf_percentile));
             for (size_t i = 0; i < npix; ++i) {
                 rbf_bg.data[i] = (rbf_sub.data[i] <= cut) ? 1 : 0;
             }

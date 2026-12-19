@@ -11,7 +11,7 @@ fia_filter_local_sd(img, radius = 2.0)
 }
 \arguments{
   \item{img}{A 1-channel \code{fia_image} (e.g., \code{img$g}).}
-  \item{radius}{Numeric scalar. Default: 2.0.}
+  \item{radius}{Numeric scalar. Default: 2.0. Range: \code{>= 1; slider ..25}.}
 }
 \value{
 A 1-channel \code{fia_image} (float32 stored on the C++ heap).

@@ -11,7 +11,7 @@ fia_downsample_area(src, factor)
 }
 \arguments{
   \item{src}{A 1-channel \code{fia_image} (e.g., \code{img$g}).}
-  \item{factor}{Integer scalar.}
+  \item{factor}{Integer scalar. Range: \code{>= 1; slider ..16}.}
 }
 \value{
 A 1-channel \code{fia_image} (float32 stored on the C++ heap).

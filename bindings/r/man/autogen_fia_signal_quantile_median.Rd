@@ -2,17 +2,17 @@
 \encoding{UTF-8}
 \name{fia_signal_quantile_median}
 \alias{fia_signal_quantile_median}
-\title{C++ fia::tools::quantileMedian wrapper}
+\title{Median of values falling within [quantile(q_lo), quantile(q_hi)] (jbase.quantile_median)}
 \description{
-Auto-wrapped C++17 primitive fia::tools::quantileMedian() from tools/include/fia/tools/signal.hpp.
+Median of values falling within [quantile(q_lo), quantile(q_hi)] (jbase.quantile_median).
 }
 \usage{
 fia_signal_quantile_median(x, q_lo = 0.5, q_hi = 1.0)
 }
 \arguments{
   \item{x}{Numeric 1D vector.}
-  \item{q_lo}{Numeric scalar. Default: 0.5.}
-  \item{q_hi}{Numeric scalar. Default: 1.0.}
+  \item{q_lo}{Numeric scalar. Default: 0.5. Range: \code{[0, 1]}.}
+  \item{q_hi}{Numeric scalar. Default: 1.0. Range: \code{[0, 1]}.}
 }
 \value{
 Numeric scalar.

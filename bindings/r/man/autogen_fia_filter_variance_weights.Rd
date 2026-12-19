@@ -11,8 +11,8 @@ fia_filter_variance_weights(img, var_radius = 2.0, scale = 2.0)
 }
 \arguments{
   \item{img}{A 1-channel \code{fia_image} (e.g., \code{img$g}).}
-  \item{var_radius}{Numeric scalar. Default: 2.0.}
-  \item{scale}{Numeric scalar. Default: 2.0.}
+  \item{var_radius}{Numeric scalar. Default: 2.0. Range: \code{>= 1; slider ..25}.}
+  \item{scale}{Numeric scalar. Default: 2.0. Range: \code{> 0; slider ..10}.}
 }
 \value{
 Named \code{list} (class \code{fia_variance_weights_result}) with fields: \code{weights, local_sd, mode, mad}.

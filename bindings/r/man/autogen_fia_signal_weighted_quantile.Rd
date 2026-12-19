@@ -12,7 +12,7 @@ fia_signal_weighted_quantile(x, weights, q = 0.5)
 \arguments{
   \item{x}{Numeric 1D vector.}
   \item{weights}{Numeric 1D vector.}
-  \item{q}{Numeric scalar. Default: 0.5.}
+  \item{q}{Numeric scalar. Default: 0.5. Range: \code{[0, 1]}.}
 }
 \value{
 Numeric scalar.

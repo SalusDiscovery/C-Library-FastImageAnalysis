@@ -20,10 +20,11 @@ TOOLS_INC = FIA_ROOT / "tools" / "include" / "fia" / "tools"
 TOOLS_SRC = FIA_ROOT / "tools" / "src"
 OUT_CONVERT = PKG_DIR / "src" / "generated_convert.hpp"
 OUT_AUTOGEN = PKG_DIR / "src" / "wrap_autogen.cpp"
+OUT_PARAM_CHECKS = TOOLS_INC / "param_checks_autogen.hpp"
 OUT_INST = PKG_DIR / "inst"
 OUT_MAN = PKG_DIR / "man"
 
-SKIP_HEADERS = {"types.hpp", "result.hpp", "computer.hpp", "fft.hpp"}
+SKIP_HEADERS = {"types.hpp", "result.hpp", "computer.hpp", "fft.hpp", "param_checks_autogen.hpp"}
 
 # Types already handled natively in fia_handles.hpp / fia_convert.hpp
 HANDLED_OPAQUE = {
@@ -297,14 +298,168 @@ def split_top_level(s: str, sep: str = ",") -> list:
     return parts
 
 
+def _parse_bool_flag(raw: str) -> bool:
+    v = raw.strip().lower()
+    if v in ("t", "true", "1", "yes"):
+        return True
+    if v in ("f", "false", "0", "no"):
+        return False
+    raise ValueError(f"Invalid boolean flag in @param: {raw!r}")
+
+
+def _fmt_num(x: float) -> str:
+    if float(x).is_integer():
+        return str(int(x))
+    return f"{float(x):.10g}"
+
+
+def parse_param_spec(spec_str: str) -> dict:
+    """Parse @param(...) key/inequality tokens:
+       min=X, min>X, max=X, max<X, step=S, strict=T|F, strict_min=T|F, strict_max=T|F, default=V.
+    """
+    spec = {}
+    explicit_strict_min = None
+    explicit_strict_max = None
+    explicit_strict_both = None
+
+    for raw_tok in spec_str.split(","):
+        tok = raw_tok.strip()
+        if not tok:
+            continue
+        m_min_gt = re.match(r"^min\s*>\s*([+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)$", tok)
+        if m_min_gt:
+            spec["min"] = float(m_min_gt.group(1))
+            spec["excl_min"] = True
+            spec["strict_min"] = True
+            continue
+        m_min_eq = re.match(r"^min\s*=\s*([+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)$", tok)
+        if m_min_eq:
+            spec["min"] = float(m_min_eq.group(1))
+            spec["excl_min"] = False
+            spec.setdefault("strict_min", False)
+            continue
+        m_max_lt = re.match(r"^max\s*<\s*([+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)$", tok)
+        if m_max_lt:
+            spec["max"] = float(m_max_lt.group(1))
+            spec["excl_max"] = True
+            spec["strict_max"] = True
+            continue
+        m_max_eq = re.match(r"^max\s*=\s*([+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)$", tok)
+        if m_max_eq:
+            spec["max"] = float(m_max_eq.group(1))
+            spec["excl_max"] = False
+            spec.setdefault("strict_max", False)
+            continue
+        m_kv = re.match(r"^(\w+)\s*=\s*(.+)$", tok)
+        if m_kv:
+            k = m_kv.group(1).strip().lower()
+            v = m_kv.group(2).strip()
+            if k == "step":
+                spec["step"] = float(v)
+            elif k == "strict":
+                explicit_strict_both = _parse_bool_flag(v)
+            elif k == "strict_min":
+                explicit_strict_min = _parse_bool_flag(v)
+            elif k == "strict_max":
+                explicit_strict_max = _parse_bool_flag(v)
+            elif k == "default":
+                spec["default"] = v
+
+    if explicit_strict_both is not None:
+        if "min" in spec:
+            spec["strict_min"] = explicit_strict_both
+        if "max" in spec:
+            spec["strict_max"] = explicit_strict_both
+    if explicit_strict_min is not None:
+        spec["strict_min"] = explicit_strict_min
+    if explicit_strict_max is not None:
+        spec["strict_max"] = explicit_strict_max
+    spec.setdefault("strict_min", False)
+    spec.setdefault("strict_max", False)
+    spec.setdefault("excl_min", False)
+    spec.setdefault("excl_max", False)
+    return spec
+
+
+def spec_has_strict(spec: dict) -> bool:
+    if not spec:
+        return False
+    return (spec.get("min") is not None and bool(spec.get("strict_min"))) or (
+        spec.get("max") is not None and bool(spec.get("strict_max"))
+    )
+
+
+def format_param_range_note(spec: dict) -> str:
+    if not spec:
+        return ""
+    has_min = spec.get("min") is not None
+    has_max = spec.get("max") is not None
+    if not has_min and not has_max:
+        return ""
+    smin = bool(spec.get("strict_min"))
+    smax = bool(spec.get("strict_max"))
+    emin = bool(spec.get("excl_min"))
+    emax = bool(spec.get("excl_max"))
+    lo_s = _fmt_num(spec["min"]) if has_min else ""
+    hi_s = _fmt_num(spec["max"]) if has_max else ""
+
+    if has_min and has_max and smin and smax:
+        lb = "(" if emin else "["
+        rb = ")" if emax else "]"
+        return f"{lb}{lo_s}, {hi_s}{rb}"
+    parts = []
+    if has_min and smin:
+        parts.append(f"{'>' if emin else '>='} {lo_s}")
+    if has_max and smax:
+        parts.append(f"{'<' if emax else '<='} {hi_s}")
+    soft = []
+    if has_min and not smin:
+        soft.append(f"min {lo_s}")
+    if has_max and not smax:
+        soft.append(f"max {hi_s}")
+    if soft:
+        if has_min and not smin and has_max and not smax:
+            parts.append(f"slider {lo_s}..{hi_s}")
+        elif has_max and not smax:
+            parts.append(f"slider ..{hi_s}")
+        else:
+            parts.append(f"slider {lo_s}..")
+    return "; ".join(parts)
+
+
+def apply_param_spec(target: dict, spec: dict):
+    if not spec:
+        return
+    for k in ("min", "max", "step", "strict_min", "strict_max", "excl_min", "excl_max"):
+        if k in spec and spec[k] is not None:
+            target[k] = spec[k]
+    if target.get("default") is None and spec.get("default") is not None:
+        target["default"] = spec["default"]
+
+
+def _extract_inline_param_directive(text: str):
+    """Extract @param(...) from a struct field comment; returns (cleaned_comment, spec_or_None)."""
+    m = re.search(r"@param\s*\(([^)]*)\)", text)
+    if not m:
+        return text.strip(), None
+    spec = parse_param_spec(m.group(1))
+    cleaned = (text[:m.start()] + " " + text[m.end():]).strip()
+    cleaned = re.sub(r"\s+", " ", cleaned)
+    return cleaned, spec
+
+
 def extract_doc_comments_from_header(raw: str):
-    """Extract leading // doc blocks for functions/structs/enums and inline // comments on struct fields."""
-    func_docs = {}   # cpp_func_name -> str
-    struct_docs = {} # struct_name -> str
-    field_docs = {}  # (struct_name, field_name) -> (default_str, comment_str)
+    """Extract leading // doc blocks, inline struct field comments, and // @param(...) range specs."""
+    func_docs = {}        # cpp_func_name -> str
+    struct_docs = {}      # struct_name -> str
+    field_docs = {}       # (struct_name, field_name) -> (default_str, comment_str)
+    func_param_specs = {} # (cpp_func_name, param_name) -> spec dict
+    field_param_specs = {}# (struct_name, field_name) -> spec dict
 
     lines = raw.splitlines()
     pending_comments = []
+    pending_func_params = {}
+    pending_field_spec = None
     cur_struct = None
     struct_depth = 0
 
@@ -312,15 +467,30 @@ def extract_doc_comments_from_header(raw: str):
         s = line.strip()
         if not s:
             pending_comments = []
+            pending_func_params = {}
+            pending_field_spec = None
             continue
         if s.startswith("//"):
             body = s[2:].strip()
+            # Free-function parameter directive: // @param name(min>0, max=25, ...)
+            m_fp = re.match(r"^@param\s+(\w+)\s*\(([^)]*)\)\s*(.*)$", body)
+            if m_fp and cur_struct is None:
+                pending_func_params[m_fp.group(1)] = parse_param_spec(m_fp.group(2))
+                continue
+            # Struct-field preceding directive: // @param(min>0, max=25, ...)
+            m_sp = re.match(r"^@param\s*\(([^)]*)\)\s*(.*)$", body)
+            if m_sp and cur_struct is not None:
+                pending_field_spec = parse_param_spec(m_sp.group(1))
+                rest = m_sp.group(2).strip()
+                if rest:
+                    pending_comments.append(rest)
+                continue
             # Ignore decorative banner lines like // ===== or // ---
             if body and not re.match(r"^[=\-*#]+$", body) and not (body.startswith("---") and body.endswith("---")):
                 pending_comments.append(body)
             continue
 
-        # Inside a struct body: capture inline field comments and default values
+        # Inside a struct body: capture inline field comments, @param(...) directives, and defaults
         if cur_struct is not None:
             code_part = line.split("//", 1)[0]
             inline_cmt = line.split("//", 1)[1].strip() if "//" in line else ""
@@ -333,13 +503,18 @@ def extract_doc_comments_from_header(raw: str):
                     fm = re.match(r"^(.*?)(\w+)$", lhs)
                     if fm:
                         fn = fm.group(2).strip()
-                        cmt = inline_cmt or (" ".join(pending_comments) if pending_comments else "")
+                        cleaned_inline, inline_spec = _extract_inline_param_directive(inline_cmt)
+                        spec = inline_spec or pending_field_spec
+                        if spec:
+                            field_param_specs[(cur_struct, fn)] = spec
+                        cmt = cleaned_inline or (" ".join(pending_comments) if pending_comments else "")
                         field_docs[(cur_struct, fn)] = (dval, cmt)
             struct_depth += code_part.count("{") - code_part.count("}")
             if struct_depth <= 0:
                 cur_struct = None
                 struct_depth = 0
             pending_comments = []
+            pending_field_spec = None
             continue
 
         # Top-level struct/class start (supports optional `: ColumnarTable` base tag)
@@ -353,6 +528,8 @@ def extract_doc_comments_from_header(raw: str):
             if struct_depth <= 0:
                 cur_struct = None
             pending_comments = []
+            pending_func_params = {}
+            pending_field_spec = None
             continue
 
         # Top-level free function declaration start: e.g. `ImageF32 extractChannel(`
@@ -361,12 +538,18 @@ def extract_doc_comments_from_header(raw: str):
             fname = m_fn.group(1)
             if pending_comments and fname not in func_docs:
                 func_docs[fname] = " ".join(pending_comments)
+            for pname, pspec in pending_func_params.items():
+                func_param_specs[(fname, pname)] = pspec
             pending_comments = []
+            pending_func_params = {}
+            pending_field_spec = None
             continue
 
         pending_comments = []
+        pending_func_params = {}
+        pending_field_spec = None
 
-    return func_docs, struct_docs, field_docs
+    return func_docs, struct_docs, field_docs, func_param_specs, field_param_specs
 
 
 def rd_escape(text: str) -> str:
@@ -507,8 +690,11 @@ def describe_return_r(ret_t: str, enums: dict, structs: dict, columnar_structs: 
     return f"Converted R representation of C++ \\code{{{rd_escape(ret_t)}}}."
 
 
-def write_autogen_rd_files(wrapped, funcs_by_rname, enums, structs, all_func_docs, all_struct_docs, all_field_docs, columnar_structs=None):
+def write_autogen_rd_files(wrapped, funcs_by_rname, enums, structs, all_func_docs, all_struct_docs, all_field_docs,
+                           columnar_structs=None, all_func_param_specs=None, all_field_param_specs=None):
     columnar_structs = columnar_structs or set()
+    all_func_param_specs = all_func_param_specs or {}
+    all_field_param_specs = all_field_param_specs or {}
     OUT_MAN.mkdir(parents=True, exist_ok=True)
     # Clean stale autogen_*.Rd files
     for old in OUT_MAN.glob("autogen_*.Rd"):
@@ -550,7 +736,11 @@ def write_autogen_rd_files(wrapped, funcs_by_rname, enums, structs, all_func_doc
         if f["params"]:
             rd.append("\\arguments{")
             for p in f["params"]:
-                rd.append(f"  \\item{{{p['name']}}}{{{describe_param_r(p, enums, structs)}}}")
+                pdesc = describe_param_r(p, enums, structs)
+                rnote = format_param_range_note(all_func_param_specs.get((fname, p["name"])))
+                if rnote:
+                    pdesc = f"{pdesc} Range: \\code{{{rd_escape(rnote)}}}."
+                rd.append(f"  \\item{{{p['name']}}}{{{pdesc}}}")
             rd.append("}")
         rd.append("\\value{")
         rd.append(describe_return_r(f["ret"], enums, structs, columnar_structs))
@@ -587,6 +777,9 @@ def write_autogen_rd_files(wrapped, funcs_by_rname, enums, structs, all_func_doc
                         extra.append(f"default={dval.rstrip('fF')}")
                 if fcmt:
                     extra.append(fcmt)
+                rnote = format_param_range_note(all_field_param_specs.get((cs, fn)))
+                if rnote:
+                    extra.append(f"range: {rnote}")
                 desc = "; ".join(extra) if extra else ft
                 rd.append(f"  \\item \\code{{{fn}}}: {rd_escape(desc)}")
             rd.append("}")
@@ -600,12 +793,15 @@ def write_autogen_rd_files(wrapped, funcs_by_rname, enums, structs, all_func_doc
 def parse_headers():
     enums = {}    # name -> list of enumerator names
     structs = {}  # name -> list of (type, field_name)
+    struct_headers = {}  # struct_name -> header basename
     columnar_structs = set()  # structs inheriting from fia::ColumnarTable
     funcs = []    # list of dict(header, ret, name, params)
     headers_used = []
     all_func_docs = {}
     all_struct_docs = {}
     all_field_docs = {}
+    all_func_param_specs = {}
+    all_field_param_specs = {}
 
     hpp_files = sorted(TOOLS_INC.glob("*.hpp"))
     for hp in hpp_files:
@@ -613,10 +809,12 @@ def parse_headers():
             continue
         headers_used.append(hp.name)
         raw = hp.read_text(encoding="utf-8")
-        fdocs, sdocs, flddocs = extract_doc_comments_from_header(raw)
+        fdocs, sdocs, flddocs, fpspecs, fldspecs = extract_doc_comments_from_header(raw)
         all_func_docs.update(fdocs)
         all_struct_docs.update(sdocs)
         all_field_docs.update(flddocs)
+        all_func_param_specs.update(fpspecs)
+        all_field_param_specs.update(fldspecs)
         body = extract_tools_namespace_body(strip_comments(raw))
         if not body:
             continue
@@ -667,6 +865,7 @@ def parse_headers():
                 if kind == "struct" and sname not in HANDLED_OPAQUE and sname not in HANDLED_PRIMITIVES and sname not in SKIP_STRUCTS:
                     fields = parse_struct_fields(sbody)
                     structs[sname] = fields
+                    struct_headers[sname] = hp.name
                     if base_cls.split("::")[-1] == "ColumnarTable":
                         columnar_structs.add(sname)
                 continue
@@ -740,7 +939,9 @@ def parse_headers():
                 "params": params,
             })
 
-    return headers_used, enums, structs, columnar_structs, funcs, all_func_docs, all_struct_docs, all_field_docs
+    return (headers_used, enums, structs, struct_headers, columnar_structs, funcs,
+            all_func_docs, all_struct_docs, all_field_docs,
+            all_func_param_specs, all_field_param_specs)
 
 
 def parse_struct_fields(sbody: str) -> list:
@@ -839,14 +1040,144 @@ def struct_is_tabular(fields: list, enums: dict) -> bool:
     return True
 
 
-def generate_convert_hpp(headers_used, enums, structs, columnar_structs=None):
+def _cpp_strict_check_lines(expr: str, ft: str, label: str, spec: dict) -> list:
+    """Emit exception-free C++17 strict-bound check lines for one scalar variable/field."""
+    if not spec_has_strict(spec):
+        return []
+    is_fp = base_type(ft) in ("float", "double")
+    v_expr = f"static_cast<double>({expr})"
+    conds = []
+    req_parts = []
+    if is_fp:
+        conds.append(f"std::isfinite({v_expr})")
+    has_min = spec.get("min") is not None and bool(spec.get("strict_min"))
+    has_max = spec.get("max") is not None and bool(spec.get("strict_max"))
+    if has_min:
+        op = ">" if spec.get("excl_min") else ">="
+        lo_lit = f"{float(spec['min']):.17g}"
+        conds.append(f"({v_expr} {op} {lo_lit})")
+        req_parts.append(f"{op} {_fmt_num(spec['min'])}")
+    if has_max:
+        op = "<" if spec.get("excl_max") else "<="
+        hi_lit = f"{float(spec['max']):.17g}"
+        conds.append(f"({v_expr} {op} {hi_lit})")
+        req_parts.append(f"{op} {_fmt_num(spec['max'])}")
+    if has_min and has_max:
+        lb = "(" if spec.get("excl_min") else "["
+        rb = ")" if spec.get("excl_max") else "]"
+        req_str = f"in {lb}{_fmt_num(spec['min'])}, {_fmt_num(spec['max'])}{rb}"
+    else:
+        req_str = " and ".join(req_parts)
+    full_cond = " && ".join(conds)
+    return [
+        f"    if (!({full_cond})) {{",
+        f'        if (err) *err = detail::formatParamError("{label}", "{req_str}", {v_expr});',
+        "        return false;",
+        "    }",
+    ]
+
+
+def generate_param_checks_hpp(structs, struct_headers, funcs, all_func_param_specs, all_field_param_specs):
+    """Generate pure C++17 / WASM-safe (-fno-exceptions) parameter validators from // @param(...) annotations."""
+    validated_structs = set()
+    validated_funcs = {}  # cpp_func_name -> list of (param_type, param_name) checked in validator
+
+    # Count occurrences of each C++ function name to skip overloaded free functions
+    counts = {}
+    for f in funcs:
+        counts[f["name"]] = counts.get(f["name"], 0) + 1
+
+    # Determine which headers need to be included for validated structs
+    needed_headers = []
+    struct_blocks = []
+    for sname in sorted(structs.keys()):
+        fields = structs[sname]
+        checks = []
+        for ft, fn in fields:
+            spec = all_field_param_specs.get((sname, fn))
+            if spec_has_strict(spec):
+                checks.extend(_cpp_strict_check_lines(f"cfg.{fn}", ft, f"{sname}.{fn}", spec))
+        if checks:
+            validated_structs.add(sname)
+            sh = struct_headers.get(sname)
+            if sh and sh not in needed_headers:
+                needed_headers.append(sh)
+            blk = [f"inline bool validate(const {sname}& cfg, std::string* err = nullptr) {{"]
+            blk.extend(checks)
+            blk.append("    return true;")
+            blk.append("}")
+            blk.append("")
+            struct_blocks.extend(blk)
+
+    func_blocks = []
+    for f in funcs:
+        fname = f["name"]
+        if counts[fname] > 1 or fname in validated_funcs:
+            continue
+        checked_params = []
+        checks = []
+        for p in f["params"]:
+            spec = all_func_param_specs.get((fname, p["name"]))
+            bt = base_type(p["type"])
+            if spec_has_strict(spec) and bt in ("int", "int32_t", "uint8_t", "float", "double"):
+                checked_params.append((bt, p["name"]))
+                checks.extend(_cpp_strict_check_lines(p["name"], bt, f"{fname}::{p['name']}", spec))
+        if checks:
+            validated_funcs[fname] = checked_params
+            sig_args = ", ".join([f"{pt} {pn}" for pt, pn in checked_params])
+            blk = [f"inline bool validate_{fname}({sig_args}, std::string* err = nullptr) {{"]
+            blk.extend(checks)
+            blk.append("    return true;")
+            blk.append("}")
+            blk.append("")
+            func_blocks.extend(blk)
+
+    lines = [
+        "#pragma once",
+        "// AUTO-GENERATED by bindings/r/tools/autogen_rfia.py from // @param(...) annotations.",
+        "// Pure C++17, -fno-exceptions / WASM-safe. DO NOT EDIT MANUALLY.",
+        "",
+        "#include <cmath>",
+        "#include <cstdio>",
+        "#include <string>",
+        "",
+    ]
+    for h in sorted(needed_headers):
+        lines.append(f'#include "fia/tools/{h}"')
+    lines.extend([
+        "",
+        "namespace fia {",
+        "namespace tools {",
+        "",
+        "namespace detail {",
+        "inline std::string formatParamError(const char* label, const char* req, double got) {",
+        "    char buf[64];",
+        '    std::snprintf(buf, sizeof(buf), "%.10g", got);',
+        '    return std::string(label) + " must be " + req + " (got " + buf + ")";',
+        "}",
+        "} // namespace detail",
+        "",
+    ])
+    lines.extend(struct_blocks)
+    lines.extend(func_blocks)
+    lines.extend([
+        "} // namespace tools",
+        "} // namespace fia",
+        "",
+    ])
+    return "\n".join(lines), validated_structs, validated_funcs
+
+
+def generate_convert_hpp(headers_used, enums, structs, columnar_structs=None, validated_structs=None):
     columnar_structs = columnar_structs or set()
+    validated_structs = validated_structs or set()
     lines = []
     lines.append("#pragma once")
     lines.append("// AUTO-GENERATED by tools/autogen_rfia.py — DO NOT EDIT MANUALLY.")
     lines.append('#include "fia_convert.hpp"')
     for h in headers_used:
         lines.append(f'#include "fia/tools/{h}"')
+    lines.append('#include "fia/tools/param_checks_autogen.hpp"')
     lines.append("")
     lines.append("namespace fia_r {")
     lines.append("")
@@ -937,6 +1268,9 @@ def generate_convert_hpp(headers_used, enums, structs, columnar_structs=None):
                 lines.append('        if (mm.nrow() != 3 || mm.ncol() != 3) Rcpp::stop("Expected 3x3 numeric matrix");')
                 lines.append(f'        for (int r = 0; r < 3; ++r) for (int c = 0; c < 3; ++c) cfg.{fn}[static_cast<size_t>(r)][static_cast<size_t>(c)] = static_cast<float>(mm(r, c));')
                 lines.append("    }")
+        if sname in validated_structs:
+            lines.append("    std::string _perr;")
+            lines.append('    if (!fia::tools::validate(cfg, &_perr)) Rcpp::stop("%s", _perr.c_str());')
         lines.append("    return cfg;")
         lines.append("}")
         lines.append("")
@@ -1327,7 +1661,7 @@ def cpp_type_to_currency_tag(cpp_type: str, enums: dict, structs: dict, expand_s
         return "chr"
     if bt in enums:
         vals = [f'"{camel_to_snake(v)}"' for v in enums[bt]]
-        return "|".join(vals[:5]) + ("|..." if len(vals) > 5 else "")
+        return "|".join(vals)
     if bt == "Point2f":
         return "c(x,y)<num>"
     if bt == "Rect":
@@ -1382,9 +1716,11 @@ def cpp_type_to_currency_tag(cpp_type: str, enums: dict, structs: dict, expand_s
     return bt
 
 
-def get_return_fields(ret_t: str, enums: dict, structs: dict, all_field_docs: dict, columnar_structs: set = None) -> list:
-    """Return list of {name, type, cpp_type, default, doc} for struct returns or tabular dt returns."""
+def get_return_fields(ret_t: str, enums: dict, structs: dict, all_field_docs: dict,
+                      columnar_structs: set = None, all_field_param_specs: dict = None) -> list:
+    """Return list of {name, type, cpp_type, default, doc, ...} for struct returns or tabular dt returns."""
     columnar_structs = columnar_structs or set()
+    all_field_param_specs = all_field_param_specs or {}
     bt = base_type(ret_t)
     if bt in structs:
         if bt in columnar_structs:
@@ -1406,13 +1742,15 @@ def get_return_fields(ret_t: str, enums: dict, structs: dict, all_field_docs: di
             if not field_convertible_to_r(ft, enums, structs):
                 continue
             raw_def, fdoc = all_field_docs.get((bt, fn), ("", ""))
-            out.append({
+            f_entry = {
                 "name": fn,
                 "type": cpp_type_to_currency_tag(ft, enums, structs, expand_struct=False, columnar_structs=columnar_structs),
                 "cpp_type": ft,
                 "default": parse_cpp_field_default(ft, raw_def, enums),
                 "doc": fdoc,
-            })
+            }
+            apply_param_spec(f_entry, all_field_param_specs.get((bt, fn)))
+            out.append(f_entry)
         return out
     m_vec = re.match(r"^std::vector<(\w+)>$", bt)
     if m_vec and m_vec.group(1) in structs and struct_is_tabular(structs[m_vec.group(1)], enums):
@@ -1450,9 +1788,37 @@ def format_param_default_display(ptype: str, dval, enums: dict, structs: dict):
     return dval
 
 
-def build_custom_tools_catalog(enums: dict, structs: dict, all_field_docs: dict) -> list:
+def build_custom_tools_catalog(enums: dict, structs: dict, all_field_docs: dict,
+                               all_func_param_specs: dict = None, all_field_param_specs: dict = None) -> list:
     """Curated catalog entries for custom R / wrap_io / wrap_custom / snap_tools workflow tools."""
-    def entry(r_name, header, doc, params_detailed, return_tag, return_fields=None, tool_type="workflow", cpp_name=""):
+    all_func_param_specs = all_func_param_specs or {}
+    all_field_param_specs = all_field_param_specs or {}
+
+    def entry(r_name, header, doc, params_detailed, return_tag, return_fields=None,
+              tool_type="workflow", cpp_name="", source_struct=None):
+        # Auto-inherit C++ @param(...) range specs from linked cpp_name function(s) or config/source struct!
+        cpp_fns = []
+        if cpp_name:
+            for part in cpp_name.split("/"):
+                bn = part.strip().split("::")[-1].strip()
+                if bn:
+                    cpp_fns.append(bn)
+        cfg_structs = [p["config_struct"] for p in params_detailed if p.get("config_struct")]
+        if source_struct:
+            cfg_structs.append(source_struct)
+        for p in params_detailed:
+            spec = None
+            for cf in cpp_fns:
+                spec = all_func_param_specs.get((cf, p["name"]))
+                if spec:
+                    break
+            if not spec:
+                for cs in cfg_structs:
+                    spec = all_field_param_specs.get((cs, p["name"]))
+                    if spec:
+                        break
+            if spec:
+                apply_param_spec(p, spec)
         sig_parts = []
         for p in params_detailed:
             opt = f" = {p['default']}" if p.get("default") is not None else ("?" if not p.get("required", True) else "")
@@ -1994,8 +2360,7 @@ def build_custom_tools_catalog(enums: dict, structs: dict, all_field_docs: dict)
              {"name": "mean_outer_radius", "type": "num", "default": "0", "required": False},
              {"name": "mask", "type": "fia_mask|fia_labels|fia_image(1ch)|NULL", "default": "NULL", "required": False},
              {"name": "invert_mask", "type": "lgl", "default": "FALSE", "required": False},
-             {"name": "flat_field", "type": "fia_image(1ch)|NULL", "default": "NULL", "required": False},
-             {"name": "opts", "type": "json", "default": "NULL", "required": False, "config_struct": "WeightedMeanConfig"}],
+             {"name": "flat_field", "type": "fia_image(1ch)|NULL", "default": "NULL", "required": False}],
             "list(image<fia_image(1ch)>, background<fia_image(1ch)>, snr<fia_image(1ch)>, mask<fia_mask>)",
             [{"name": "image", "type": "fia_image(1ch)", "doc": "Corrected image (or background)"},
              {"name": "background", "type": "fia_image(1ch)", "doc": "Estimated weighted Gaussian background"},
@@ -2010,7 +2375,7 @@ def build_custom_tools_catalog(enums: dict, structs: dict, all_field_docs: dict)
              {"name": "hi", "type": "fia_image(1ch)", "default": None, "required": True},
              {"name": "mid", "type": "fia_image(1ch)|NULL", "default": "NULL", "required": False},
              {"name": "simple", "type": "lgl", "default": "TRUE", "required": False},
-             {"name": "dz_um", "type": "num", "default": "1", "required": False},
+             {"name": "dz_um", "type": "num", "default": "3", "required": False},
              {"name": "pixel_size_um", "type": "num", "default": "6.45", "required": False},
              {"name": "magnification", "type": "num", "default": "20", "required": False},
              {"name": "wavelength_nm", "type": "num", "default": "600", "required": False},
@@ -2327,8 +2692,11 @@ def get_columnar_meta_fields(ret_t: str, enums: dict, structs: dict, all_field_d
     return out
 
 
-def generate_autogen_cpp(headers_used, enums, structs, funcs, all_func_docs, all_field_docs, columnar_structs=None):
+def generate_autogen_cpp(headers_used, enums, structs, funcs, all_func_docs, all_field_docs,
+                         columnar_structs=None, all_func_param_specs=None, validated_funcs=None):
     columnar_structs = columnar_structs or set()
+    all_func_param_specs = all_func_param_specs or {}
+    validated_funcs = validated_funcs or {}
     # Count occurrences of each C++ function name to detect overloads
     counts = {}
     for f in funcs:
@@ -2380,6 +2748,15 @@ def generate_autogen_cpp(headers_used, enums, structs, funcs, all_func_docs, all
         lines.append(f"// [[Rcpp::export]]")
         lines.append(f"{rcpp_ret} {r_name}({', '.join(param_decls)}) {{")
         lines.extend(prep_lines)
+        if fname in validated_funcs:
+            v_args = []
+            for pt, pn in validated_funcs[fname]:
+                if pt == "float":
+                    v_args.append(f"static_cast<float>({pn})")
+                else:
+                    v_args.append(pn)
+            lines.append("    std::string _perr;")
+            lines.append(f'    if (!fia::tools::validate_{fname}({", ".join(v_args)}, &_perr)) Rcpp::stop("%s", _perr.c_str());')
         lines.append(f"    auto _res = fia::tools::{fname}({', '.join(call_args)});")
         lines.append(f"    return {ret_tpl.format(RES='_res')};")
         lines.append("}")
@@ -2401,6 +2778,7 @@ def generate_autogen_cpp(headers_used, enums, structs, funcs, all_func_docs, all
             }
             if bt_p in structs:
                 p_info["config_struct"] = bt_p
+            apply_param_spec(p_info, all_func_param_specs.get((fname, p["name"])))
             params_detailed.append(p_info)
             opt = f" = {pdef}" if pdef is not None else ("?" if not req else "")
             sig_parts.append(f"{p['name']}<{ptag}{opt}>")
@@ -2445,9 +2823,23 @@ def newest_cpp_mtime() -> float:
 
 
 def main():
-    headers_used, enums, structs, columnar_structs, funcs, all_func_docs, all_struct_docs, all_field_docs = parse_headers()
-    conv_code = generate_convert_hpp(headers_used, enums, structs, columnar_structs=columnar_structs)
-    auto_code, wrapped, skipped = generate_autogen_cpp(headers_used, enums, structs, funcs, all_func_docs, all_field_docs, columnar_structs=columnar_structs)
+    (headers_used, enums, structs, struct_headers, columnar_structs, funcs,
+     all_func_docs, all_struct_docs, all_field_docs,
+     all_func_param_specs, all_field_param_specs) = parse_headers()
+    param_checks_code, validated_structs, validated_funcs = generate_param_checks_hpp(
+        structs, struct_headers, funcs, all_func_param_specs, all_field_param_specs
+    )
+    conv_code = generate_convert_hpp(
+        headers_used, enums, structs,
+        columnar_structs=columnar_structs,
+        validated_structs=validated_structs,
+    )
+    auto_code, wrapped, skipped = generate_autogen_cpp(
+        headers_used, enums, structs, funcs, all_func_docs, all_field_docs,
+        columnar_structs=columnar_structs,
+        all_func_param_specs=all_func_param_specs,
+        validated_funcs=validated_funcs,
+    )
 
     funcs_by_rname = {}
     for f in funcs:
@@ -2455,11 +2847,17 @@ def main():
         if rn not in funcs_by_rname:
             funcs_by_rname[rn] = f
 
+    OUT_PARAM_CHECKS.write_text(param_checks_code, encoding="utf-8")
     OUT_CONVERT.write_text(conv_code, encoding="utf-8")
     OUT_AUTOGEN.write_text(auto_code, encoding="utf-8")
     OUT_INST.mkdir(parents=True, exist_ok=True)
 
-    write_autogen_rd_files(wrapped, funcs_by_rname, enums, structs, all_func_docs, all_struct_docs, all_field_docs, columnar_structs=columnar_structs)
+    write_autogen_rd_files(
+        wrapped, funcs_by_rname, enums, structs, all_func_docs, all_struct_docs, all_field_docs,
+        columnar_structs=columnar_structs,
+        all_func_param_specs=all_func_param_specs,
+        all_field_param_specs=all_field_param_specs,
+    )
 
     struct_schemas = {}
     for sname in sorted(structs.keys()):
@@ -2469,11 +2867,17 @@ def main():
             "doc": all_struct_docs.get(sname, ""),
             "tabular": struct_is_tabular(structs[sname], enums) or (sname in columnar_structs),
             "columnar": sname in columnar_structs,
-            "fields": get_return_fields(sname, enums, structs, all_field_docs, columnar_structs=columnar_structs),
+            "fields": get_return_fields(sname, enums, structs, all_field_docs,
+                                        columnar_structs=columnar_structs,
+                                        all_field_param_specs=all_field_param_specs),
             "meta_fields": get_columnar_meta_fields(sname, enums, structs, all_field_docs, columnar_structs=columnar_structs),
         }
 
-    custom_tools = build_custom_tools_catalog(enums, structs, all_field_docs)
+    custom_tools = build_custom_tools_catalog(
+        enums, structs, all_field_docs,
+        all_func_param_specs=all_func_param_specs,
+        all_field_param_specs=all_field_param_specs,
+    )
     all_tools = wrapped + custom_tools
 
     catalog = {

@@ -1,4 +1,5 @@
 #include "fia/tools/roi.hpp"
+#include "fia/tools/param_checks_autogen.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -307,7 +308,7 @@ std::vector<Point2f> traceOuterContour(const LabelImageI32& labels, int32_t targ
 } // namespace
 
 MaskU8 roiToMask(const Roi& roi, int width, int height) {
-    if (width <= 0 || height <= 0) return {};
+    if (!validate_roiToMask(width, height)) return {};
     LabelImageI32 tmp(width, height, 0);
     rasterizeRoiIntoLabels(roi, tmp.data.data(), width, height, 1);
     MaskU8 out(width, height, 0);
@@ -316,7 +317,7 @@ MaskU8 roiToMask(const Roi& roi, int width, int height) {
 }
 
 LabelImageI32 roisToLabels(const std::vector<Roi>& rois, int width, int height) {
-    if (width <= 0 || height <= 0) return {};
+    if (!validate_roisToLabels(width, height)) return {};
     LabelImageI32 out(width, height, 0);
     int max_id = 0;
     for (size_t i = 0; i < rois.size(); ++i) {

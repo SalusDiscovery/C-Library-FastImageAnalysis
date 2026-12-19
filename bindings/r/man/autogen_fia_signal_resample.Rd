@@ -11,7 +11,7 @@ fia_signal_resample(src, target_len)
 }
 \arguments{
   \item{src}{Numeric 1D vector.}
-  \item{target_len}{Integer scalar.}
+  \item{target_len}{Integer scalar. Range: \code{>= 2; slider ..4096}.}
 }
 \value{
 Numeric vector.

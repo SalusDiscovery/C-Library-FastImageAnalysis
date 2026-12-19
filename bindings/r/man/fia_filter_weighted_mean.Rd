@@ -18,8 +18,7 @@ fia_filter_weighted_mean(
   mean_outer_radius = 0,
   mask = NULL,
   invert_mask = FALSE,
-  flat_field = NULL,
-  opts = NULL
+  flat_field = NULL
 )
 }
 \arguments{
@@ -52,8 +51,6 @@ and background \code{0} gets weight \code{1.0}) OR continuous float weight \code
 as background (\code{weight = 1.0}) instead of foreground objects (default \code{FALSE}).}
 
 \item{flat_field}{Optional 1-channel illumination flat-field \code{fia_image} (divides corrected image prior to adding \code{nominal}).}
-
-\item{opts}{Optional JSON/list config overrides (\code{fia_opts(fia_filter_weighted_mean)}).}
 }
 \value{
 A \code{fia_weighted_mean_result} (\code{fia_result}) named list with fields \code{image}, \code{background}, \code{snr}, and \code{mask}.

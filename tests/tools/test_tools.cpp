@@ -9,6 +9,7 @@
 #include "fia/tools/geometry.hpp"
 #include "fia/tools/math.hpp"
 #include "fia/tools/morphology.hpp"
+#include "fia/tools/param_checks_autogen.hpp"
 #include "fia/tools/result.hpp"
 #include "fia/tools/roi.hpp"
 #include "fia/tools/signal.hpp"
@@ -1908,20 +1909,17 @@ void testJexPortedAlgorithms() {
     EXPECT_TRUE(vw.weights.at(10, 10) > 0.3f);
     EXPECT_TRUE(vw.weights.at(47, 50) < 0.2f); // cell edge has low bg weight!
 
-    WeightedMeanConfig wcfg;
-    wcfg.operation = WeightedMeanOp::SubtractAndThreshold;
-    wcfg.mean_radius = 25.0f;
-    wcfg.var_radius = 2.0f;
-    wcfg.sub_scale = 2.0f;
-    wcfg.thresh_scale = 0.75f;
-    wcfg.threshold_sigma = 5.0f;
-    wcfg.nominal = 0.0f;
-    auto wres = weightedMeanFilter(syn, wcfg);
+    auto wres = weightedMeanFilter(syn,
+                                   WeightedMeanOp::SubtractAndThreshold,
+                                   25.0f, 2.0f, 2.0f, 0.75f, 0.0f, 5.0f);
     // Background recovered accurately even right under cell center!
     EXPECT_NEAR(wres.background.at(40, 50), true_bg.at(40, 50), 6.0);
     EXPECT_NEAR(wres.background.at(15, 15), true_bg.at(15, 15), 3.0);
     EXPECT_TRUE(wres.mask.at(40, 50) == 1 && wres.mask.at(88, 78) == 1);
     EXPECT_TRUE(wres.mask.at(10, 10) == 0 && wres.mask.at(115, 115) == 0);
+    // Strict @param validation check for weightedMeanFilter
+    EXPECT_TRUE(weightedMeanFilter(syn, WeightedMeanOp::Subtract, 0.0f).image.empty());
+    EXPECT_TRUE(weightedMeanFilter(syn, WeightedMeanOp::Subtract, 25.0f, 0.5f).image.empty());
 
     // 5. Rolling Ball (paraboloid & classic) + Decay Kernel Convolution
     auto rb_sub = rollingBallBackground(syn, 25.0f, false, true, true, false);
@@ -1961,8 +1959,9 @@ void testJexPortedAlgorithms() {
             const double lap_phi = phi * (r2 / (s2 * s2) - 2.0 / s2);
             phi_true.at(x, y) = static_cast<float>(phi);
 
+            // Exact physical TIE PDE: div(I0 * grad(phi)) = -k * dI/dz  =>  dI = -(dz/k) * div(I0 * grad(phi))
             // Uniform illumination I0 = 100
-            const double dI_uni = (dz_m / k_rad) * 100.0 * lap_phi;
+            const double dI_uni = -(dz_m / k_rad) * 100.0 * lap_phi;
             lo_uni.at(x, y) = static_cast<float>(100.0 - 0.5 * dI_uni);
             hi_uni.at(x, y) = static_cast<float>(100.0 + 0.5 * dI_uni);
 
@@ -1973,7 +1972,7 @@ void testJexPortedAlgorithms() {
             const double dI0_dx = -35.0 * std::sin(ax) * (3.14159265358979323846 / (tw * dx_m)) * std::cos(ay);
             const double dI0_dy = -35.0 * std::cos(ax) * std::sin(ay) * (3.14159265358979323846 / (th * dx_m));
             const double div_Igrad = dI0_dx * dphi_dx + dI0_dy * dphi_dy + I0 * lap_phi;
-            const double dI_non = (dz_m / k_rad) * div_Igrad;
+            const double dI_non = -(dz_m / k_rad) * div_Igrad;
             mid_non.at(x, y) = static_cast<float>(I0);
             lo_non.at(x, y) = static_cast<float>(I0 - 0.5 * dI_non);
             hi_non.at(x, y) = static_cast<float>(I0 + 0.5 * dI_non);
@@ -1982,6 +1981,7 @@ void testJexPortedAlgorithms() {
 
     TieConfig tcfg;
     EXPECT_TRUE(tcfg.bg_method == TieBgMethod::ComboWeighted); // matches JEX TIEPhaseCalculator default
+    EXPECT_NEAR(tcfg.dz_um, 3.0f, 1e-6);                       // user-preferred 3.0 um default
     tcfg.dz_um = dz_um;
     tcfg.pixel_size_um = pix_um;
     tcfg.magnification = mag;
@@ -1992,12 +1992,12 @@ void testJexPortedAlgorithms() {
     tcfg.simple = true;
     auto res_uni = computeTiePhase(lo_uni, hi_uni, &mid_uni, tcfg);
     const float pv_uni = res_uni.phase.at(32, 32) - res_uni.phase.at(2, 2);
-    EXPECT_NEAR(pv_uni, A_rad, 0.08); // exact peak-to-valley ~2.0 rad!
+    EXPECT_NEAR(pv_uni, A_rad, 0.08); // exact positive peak-to-valley ~2.0 rad!
 
     tcfg.simple = false;
     auto res_non = computeTiePhase(lo_non, hi_non, &mid_non, tcfg);
     const float pv_non = res_non.phase.at(32, 32) - res_non.phase.at(2, 2);
-    EXPECT_NEAR(pv_non, A_rad, 0.08); // full Teague solver recovers exact 2.0 rad under non-uniform illumination!
+    EXPECT_NEAR(pv_non, A_rad, 0.08); // full Teague solver recovers exact +2.0 rad under non-uniform illumination!
 
     // Exercise all 4 post-TIE background removal methods with regularization enabled
     tcfg.simple = true;
@@ -2008,6 +2008,33 @@ void testJexPortedAlgorithms() {
         EXPECT_TRUE(rb_tie.phase.width == tw && rb_tie.phase.height == th);
         EXPECT_TRUE(rb_tie.phase.at(32, 32) > rb_tie.phase.at(2, 2));
     }
+
+    // Exercise auto-generated #2 C++17 param validators (param_checks_autogen.hpp)
+    std::string verr;
+    TieConfig bad_tie;
+    EXPECT_TRUE(validate(bad_tie, &verr));
+    bad_tie.dz_um = 0.0f;
+    EXPECT_TRUE(!validate(bad_tie, &verr) && verr.find("dz_um") != std::string::npos);
+    EXPECT_TRUE(computeTiePhase(lo_uni, hi_uni, &mid_uni, bad_tie).phase.empty());
+    bad_tie = TieConfig{};
+    bad_tie.rbf_percentile = 101.0f;
+    EXPECT_TRUE(!validate(bad_tie, &verr) && verr.find("rbf_percentile") != std::string::npos);
+    bad_tie = TieConfig{};
+    bad_tie.var_radius = 0.5f;
+    EXPECT_TRUE(!validate(bad_tie, &verr) && verr.find("var_radius") != std::string::npos);
+    bad_tie = TieConfig{};
+    bad_tie.intensity_floor_frac = 1.0f;
+    EXPECT_TRUE(!validate(bad_tie, &verr) && verr.find("intensity_floor_frac") != std::string::npos);
+    // Valid boundary edge cases: cutoff_px == 0, rbf_percentile == 0, large soft dz_um == 50
+    TieConfig ok_edge;
+    ok_edge.cutoff_px = 0.0f;
+    ok_edge.rbf_percentile = 0.0f;
+    ok_edge.dz_um = 50.0f;
+    EXPECT_TRUE(validate(ok_edge, &verr));
+    EXPECT_TRUE(!validate_localStdDev2D(0.5f, &verr));
+    EXPECT_TRUE(validate_localStdDev2D(1.0f, &verr));
+    EXPECT_TRUE(!validate_decayKernelConvolve(5.0f, 0.0f, &verr));
+    EXPECT_TRUE(validate_rollingBallBackground(0.15f, &verr));
 }
 
 } // namespace

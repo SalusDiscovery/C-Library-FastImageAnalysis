@@ -1,4 +1,5 @@
 #include "fia/tools/color.hpp"
+#include "fia/tools/param_checks_autogen.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -144,7 +145,7 @@ ImageF32 sampleOrientedPatch(const ImageF32& src,
                              float src_step_y,
                              bool clamp_border,
                              float border_val) {
-    if (src.empty() || out_w <= 0 || out_h <= 0) return {};
+    if (src.empty() || !validate_sampleOrientedPatch(out_w, out_h, src_step_x, src_step_y)) return {};
 
     ImageF32 dst(out_w, out_h);
     constexpr float kDegToRad = 3.14159265358979323846f / 180.0f;
@@ -176,7 +177,7 @@ ImageF32 sampleOrientedPatch(const ImageF32& src,
 }
 
 ImageF32 downsampleArea(const ImageF32& src, int factor) {
-    if (src.empty()) return {};
+    if (src.empty() || !validate_downsampleArea(factor)) return {};
     if (factor <= 1) return src;
 
     const int dw = src.width / factor;
@@ -204,7 +205,7 @@ ImageF32 downsampleArea(const ImageF32& src, int factor) {
 }
 
 ImageF32 downsampleToMaxDim(const ImageF32& src, int max_dim, float& out_scale) {
-    if (src.empty() || max_dim <= 0) {
+    if (src.empty() || !validate_downsampleToMaxDim(max_dim)) {
         out_scale = 1.0f;
         return src;
     }

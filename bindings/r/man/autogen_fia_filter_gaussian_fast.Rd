@@ -11,8 +11,8 @@ fia_filter_gaussian_fast(img, sigma_x, sigma_y = -1.0)
 }
 \arguments{
   \item{img}{A 1-channel \code{fia_image} (e.g., \code{img$g}).}
-  \item{sigma_x}{Numeric scalar.}
-  \item{sigma_y}{Numeric scalar. Default: -1.0.}
+  \item{sigma_x}{Numeric scalar. Range: \code{> 0; slider ..50}.}
+  \item{sigma_y}{Numeric scalar. Default: -1.0. Range: \code{>= -1; slider ..50}.}
 }
 \value{
 A 1-channel \code{fia_image} (float32 stored on the C++ heap).

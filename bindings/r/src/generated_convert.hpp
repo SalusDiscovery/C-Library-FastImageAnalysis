@@ -14,6 +14,7 @@
 #include "fia/tools/signal.hpp"
 #include "fia/tools/snap_engine.hpp"
 #include "fia/tools/tie.hpp"
+#include "fia/tools/param_checks_autogen.hpp"
 
 namespace fia_r {
 
@@ -318,8 +319,6 @@ inline const char* tie_bg_method_to_string(fia::tools::TieBgMethod v) {
 
 inline fia::tools::VarianceWeightsResult variance_weights_result_from_r(SEXP x);
 inline Rcpp::List variance_weights_result_to_r(const fia::tools::VarianceWeightsResult& v);
-inline fia::tools::WeightedMeanConfig weighted_mean_config_from_r(SEXP x);
-inline Rcpp::List weighted_mean_config_to_r(const fia::tools::WeightedMeanConfig& v);
 inline fia::tools::WeightedMeanResult weighted_mean_result_from_r(SEXP x);
 inline Rcpp::List weighted_mean_result_to_r(const fia::tools::WeightedMeanResult& v);
 inline fia::tools::BlobSnapConfig blob_snap_config_from_r(SEXP x);
@@ -408,76 +407,6 @@ inline Rcpp::List variance_weights_result_to_r(const fia::tools::VarianceWeights
     return out;
 }
 
-inline fia::tools::WeightedMeanConfig weighted_mean_config_from_r(SEXP x) {
-    fia::tools::WeightedMeanConfig cfg;
-    if (Rf_isNull(x)) return cfg;
-    Rcpp::List opts = as_config_list(x);
-    static const std::set<std::string> kAllowed = {"operation", "mean_radius", "mean_outer_radius", "var_radius", "sub_scale", "thresh_scale", "nominal", "threshold_sigma", "darkfield"};
-    validate_opt_keys(opts, kAllowed, "WeightedMeanConfig");
-    if (opts.containsElementNamed("operation") && !Rf_isNull(opts["operation"])) {
-        cfg.operation = weighted_mean_op_from_string(Rcpp::as<std::string>(opts["operation"]));
-    }
-    get_opt(opts, "mean_radius", cfg.mean_radius);
-    get_opt(opts, "mean_outer_radius", cfg.mean_outer_radius);
-    get_opt(opts, "var_radius", cfg.var_radius);
-    get_opt(opts, "sub_scale", cfg.sub_scale);
-    get_opt(opts, "thresh_scale", cfg.thresh_scale);
-    get_opt(opts, "nominal", cfg.nominal);
-    get_opt(opts, "threshold_sigma", cfg.threshold_sigma);
-    get_opt(opts, "darkfield", cfg.darkfield);
-    return cfg;
-}
-
-inline Rcpp::List weighted_mean_config_to_r(const fia::tools::WeightedMeanConfig& v) {
-    Rcpp::List out;
-    out["operation"] = std::string(weighted_mean_op_to_string(v.operation));
-    out["mean_radius"] = v.mean_radius;
-    out["mean_outer_radius"] = v.mean_outer_radius;
-    out["var_radius"] = v.var_radius;
-    out["sub_scale"] = v.sub_scale;
-    out["thresh_scale"] = v.thresh_scale;
-    out["nominal"] = v.nominal;
-    out["threshold_sigma"] = v.threshold_sigma;
-    out["darkfield"] = v.darkfield;
-    out.attr("class") = Rcpp::CharacterVector::create("fia_weighted_mean_config", "fia_result", "list");
-    return out;
-}
-
-inline Rcpp::List vec_weighted_mean_config_to_dt(const std::vector<fia::tools::WeightedMeanConfig>& vec) {
-    const R_xlen_t n = static_cast<R_xlen_t>(vec.size());
-    Rcpp::CharacterVector col_operation(n);
-    Rcpp::NumericVector col_mean_radius(n);
-    Rcpp::NumericVector col_mean_outer_radius(n);
-    Rcpp::NumericVector col_var_radius(n);
-    Rcpp::NumericVector col_sub_scale(n);
-    Rcpp::NumericVector col_thresh_scale(n);
-    Rcpp::NumericVector col_nominal(n);
-    Rcpp::NumericVector col_threshold_sigma(n);
-    Rcpp::NumericVector col_darkfield(n);
-    for (R_xlen_t i = 0; i < n; ++i) {
-        col_operation[i] = weighted_mean_op_to_string(vec[static_cast<size_t>(i)].operation);
-        col_mean_radius[i] = static_cast<double>(vec[static_cast<size_t>(i)].mean_radius);
-        col_mean_outer_radius[i] = static_cast<double>(vec[static_cast<size_t>(i)].mean_outer_radius);
-        col_var_radius[i] = static_cast<double>(vec[static_cast<size_t>(i)].var_radius);
-        col_sub_scale[i] = static_cast<double>(vec[static_cast<size_t>(i)].sub_scale);
-        col_thresh_scale[i] = static_cast<double>(vec[static_cast<size_t>(i)].thresh_scale);
-        col_nominal[i] = static_cast<double>(vec[static_cast<size_t>(i)].nominal);
-        col_threshold_sigma[i] = static_cast<double>(vec[static_cast<size_t>(i)].threshold_sigma);
-        col_darkfield[i] = static_cast<double>(vec[static_cast<size_t>(i)].darkfield);
-    }
-    Rcpp::List cols;
-    cols["operation"] = col_operation;
-    cols["mean_radius"] = col_mean_radius;
-    cols["mean_outer_radius"] = col_mean_outer_radius;
-    cols["var_radius"] = col_var_radius;
-    cols["sub_scale"] = col_sub_scale;
-    cols["thresh_scale"] = col_thresh_scale;
-    cols["nominal"] = col_nominal;
-    cols["threshold_sigma"] = col_threshold_sigma;
-    cols["darkfield"] = col_darkfield;
-    return as_data_table(cols);
-}
-
 inline fia::tools::WeightedMeanResult weighted_mean_result_from_r(SEXP x) {
     fia::tools::WeightedMeanResult cfg;
     if (Rf_isNull(x)) return cfg;
@@ -553,6 +482,8 @@ inline fia::tools::BlobSnapConfig blob_snap_config_from_r(SEXP x) {
     get_opt(opts, "robust_delta", cfg.robust_delta);
     get_opt(opts, "robust_power_p", cfg.robust_power_p);
     get_opt(opts, "consistency_weighting", cfg.consistency_weighting);
+    std::string _perr;
+    if (!fia::tools::validate(cfg, &_perr)) Rcpp::stop("%s", _perr.c_str());
     return cfg;
 }
 
@@ -925,6 +856,8 @@ inline fia::tools::EdgeSnapConfig edge_snap_config_from_r(SEXP x) {
     get_opt(opts, "min_corridor_width", cfg.min_corridor_width);
     get_opt(opts, "max_corridor_width", cfg.max_corridor_width);
     get_opt(opts, "max_non_parallel_slope", cfg.max_non_parallel_slope);
+    std::string _perr;
+    if (!fia::tools::validate(cfg, &_perr)) Rcpp::stop("%s", _perr.c_str());
     return cfg;
 }
 
@@ -1363,6 +1296,8 @@ inline fia::tools::RegionMeasureConfig region_measure_config_from_r(SEXP x) {
     get_opt(opts, "compute_quantiles", cfg.compute_quantiles);
     get_opt(opts, "compute_moments", cfg.compute_moments);
     get_opt(opts, "threads", cfg.threads);
+    std::string _perr;
+    if (!fia::tools::validate(cfg, &_perr)) Rcpp::stop("%s", _perr.c_str());
     return cfg;
 }
 
@@ -1639,6 +1574,8 @@ inline fia::tools::QuantileRange quantile_range_from_r(SEXP x) {
     validate_opt_keys(opts, kAllowed, "QuantileRange");
     get_opt(opts, "lo", cfg.lo);
     get_opt(opts, "hi", cfg.hi);
+    std::string _perr;
+    if (!fia::tools::validate(cfg, &_perr)) Rcpp::stop("%s", _perr.c_str());
     return cfg;
 }
 
@@ -1807,6 +1744,8 @@ inline fia::tools::WeightedBGOptions weighted_bg_options_from_r(SEXP x) {
         cfg.bg_type = weighted_bg_type_from_string(Rcpp::as<std::string>(opts["bg_type"]));
     }
     get_opt(opts, "sd_adj", cfg.sd_adj);
+    std::string _perr;
+    if (!fia::tools::validate(cfg, &_perr)) Rcpp::stop("%s", _perr.c_str());
     return cfg;
 }
 
@@ -2348,6 +2287,8 @@ inline fia::tools::TieConfig tie_config_from_r(SEXP x) {
     get_opt(opts, "var_radius", cfg.var_radius);
     get_opt(opts, "decay_radius", cfg.decay_radius);
     get_opt(opts, "decay_power", cfg.decay_power);
+    std::string _perr;
+    if (!fia::tools::validate(cfg, &_perr)) Rcpp::stop("%s", _perr.c_str());
     return cfg;
 }
 

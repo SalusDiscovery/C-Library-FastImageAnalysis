@@ -11,9 +11,9 @@ fia_signal_peaks_auc(y, win_width = 15, subtract_chord = FALSE, y_precision = 1e
 }
 \arguments{
   \item{y}{Numeric 1D vector.}
-  \item{win_width}{Integer scalar. Default: 15.}
+  \item{win_width}{Integer scalar. Default: 15. Range: \code{>= 3; slider ..201}.}
   \item{subtract_chord}{Logical scalar. Default: FALSE.}
-  \item{y_precision}{Numeric scalar. Default: 1e-4.}
+  \item{y_precision}{Numeric scalar. Default: 1e-4. Range: \code{>= 0; slider ..1}.}
 }
 \value{
 A \code{data.table} with columns derived from \code{WindowPeakAUC} (\code{valid, x1, x2, peak_index, peak_sub_index, peak_max, chord_m, chord_b, chord_at_peak, auc, auc_to_zero, auc_above_chord}).

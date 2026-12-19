@@ -29,6 +29,11 @@ float sampleBilinear(const ImageF32& img, float x, float y,
 // Sample an oriented rectangular patch centered at `center` with primary axis along `angle_deg`
 // (0 deg = +x horizontal right; positive = clockwise in standard image coordinates with +y down).
 // Each patch pixel advances by `src_step_x` / `src_step_y` source pixels (1.0 = native 1:1 resolution).
+// @param angle_deg(min=-180, max=180, step=1)
+// @param out_w(min=1, max=4096, step=1, strict_min=T)
+// @param out_h(min=1, max=4096, step=1, strict_min=T)
+// @param src_step_x(min>0, max=10, step=0.1)
+// @param src_step_y(min>0, max=10, step=0.1)
 ImageF32 sampleOrientedPatch(const ImageF32& src,
                              Point2f center,
                              float angle_deg,
@@ -41,10 +46,12 @@ ImageF32 sampleOrientedPatch(const ImageF32& src,
 
 // Anti-aliased area/box-averaged downsampling by an integer factor (>= 1).
 // Never skips pixels, preventing high-frequency aliasing and boosting coarse SNR.
+// @param factor(min=1, max=16, step=1, strict_min=T)
 ImageF32 downsampleArea(const ImageF32& src, int factor);
 
 // Anti-aliased area-averaged downsampling so max(width, height) <= max_dim.
 // Sets out_scale = dst_dim / src_dim (<= 1.0).
+// @param max_dim(min=1, max=4096, step=16, strict_min=T)
 ImageF32 downsampleToMaxDim(const ImageF32& src, int max_dim, float& out_scale);
 
 // Focus/sharpness metric: variance of the discrete 3x3 Laplacian response inside roi (or full image).

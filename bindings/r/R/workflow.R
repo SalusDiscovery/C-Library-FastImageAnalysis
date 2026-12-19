@@ -84,13 +84,69 @@ fia_workflow <- function(name = "workflow") {
   node
 }
 
+.check_param_value_constraint <- function(val, p_info, kind = NULL) {
+  if (is.null(p_info) || !is.list(p_info)) return(list(valid = TRUE, msg = "", hint = ""))
+  # Enum check for character literals
+  if (is.character(val) && !is.null(p_info$type) && startsWith(p_info$type, "\"")) {
+    raw_ch <- strsplit(p_info$type, "|", fixed = TRUE)[[1L]]
+    raw_ch <- gsub('^\\s*"|"\\s*$', "", raw_ch)
+    raw_ch <- raw_ch[nzchar(raw_ch) & raw_ch != "..."]
+    if (length(raw_ch) > 0L && !(val %in% raw_ch)) {
+      return(list(
+        valid = FALSE,
+        msg = paste0("must be one of: ", paste(sprintf('"%s"', raw_ch), collapse = ", ")),
+        hint = ""
+      ))
+    }
+    return(list(valid = TRUE, msg = "", hint = ""))
+  }
+  if (!(is.numeric(val) || identical(kind, "num") || identical(kind, "int"))) {
+    return(list(valid = TRUE, msg = "", hint = ""))
+  }
+  v <- suppressWarnings(as.numeric(val))
+  has_min <- !is.null(p_info$min) && is.finite(as.numeric(p_info$min))
+  has_max <- !is.null(p_info$max) && is.finite(as.numeric(p_info$max))
+  smin <- has_min && isTRUE(p_info$strict_min)
+  smax <- has_max && isTRUE(p_info$strict_max)
+  emin <- isTRUE(p_info$excl_min)
+  emax <- isTRUE(p_info$excl_max)
+  fmt <- function(x) trimws(formatC(as.numeric(x), digits = 10, format = "g"))
+
+  hint <- ""
+  if (smin && smax) {
+    hint <- paste0(if (emin) "(" else "[", fmt(p_info$min), ", ", fmt(p_info$max), if (emax) ")" else "]")
+  } else if (smin) {
+    hint <- paste0(if (emin) "> " else ">= ", fmt(p_info$min))
+  } else if (smax) {
+    hint <- paste0(if (emax) "< " else "<= ", fmt(p_info$max))
+  }
+
+  if (length(v) != 1L || !is.finite(v)) {
+    return(list(valid = FALSE, msg = "must be a finite number", hint = hint))
+  }
+  if (smin) {
+    lo <- as.numeric(p_info$min)
+    if ((emin && !(v > lo)) || (!emin && !(v >= lo))) {
+      return(list(valid = FALSE, msg = paste0("must be ", if (emin) "> " else ">= ", fmt(lo)), hint = hint))
+    }
+  }
+  if (smax) {
+    hi <- as.numeric(p_info$max)
+    if ((emax && !(v < hi)) || (!emax && !(v <= hi))) {
+      return(list(valid = FALSE, msg = paste0("must be ", if (emax) "< " else "<= ", fmt(hi)), hint = hint))
+    }
+  }
+  list(valid = TRUE, msg = "", hint = hint)
+}
+
 # Extract every user-supplied atomic literal (num, int, lgl, enum, chr) with exact AST index path.
 # Skips upstream step symbols (`g`, `blur`, `thresh`), `$` refs (`prof$signal`), and `c(...)` vectors.
 .extract_tunable_params <- function(expr, step_id = "") {
   results <- list()
   counter <- 0L
 
-  add_param <- function(label, val, path, p_type = NULL) {
+  add_param <- function(label, val, path, p_info = NULL, fn_name = NULL) {
+    p_type <- if (!is.null(p_info)) p_info$type else NULL
     # Skip file paths in character literals
     if (is.character(val) && (grepl("[/\\\\]", val) || grepl("\\.(png|tif|tiff|jpg|jpeg|json|csv)$", val, ignore.case = TRUE))) {
       return()
@@ -119,10 +175,35 @@ fia_workflow <- function(name = "workflow") {
     }
 
     counter <<- counter + 1L
-    bounds <- if (kind %in% c("num", "int")) .compute_slider_bounds(val, kind) else list(min = NULL, max = NULL, step = NULL)
+    strict_min <- FALSE
+    strict_max <- FALSE
+    excl_min <- FALSE
+    excl_max <- FALSE
+    bound_min <- NULL
+    bound_max <- NULL
+    if (kind %in% c("num", "int")) {
+      fallback <- .compute_slider_bounds(val, kind)
+      s_step <- if (!is.null(p_info$step) && is.finite(as.numeric(p_info$step))) as.numeric(p_info$step) else fallback$step
+      has_pmin <- !is.null(p_info$min) && is.finite(as.numeric(p_info$min))
+      has_pmax <- !is.null(p_info$max) && is.finite(as.numeric(p_info$max))
+      strict_min <- has_pmin && isTRUE(p_info$strict_min)
+      strict_max <- has_pmax && isTRUE(p_info$strict_max)
+      excl_min <- has_pmin && isTRUE(p_info$excl_min)
+      excl_max <- has_pmax && isTRUE(p_info$excl_max)
+      if (has_pmin) bound_min <- as.numeric(p_info$min)
+      if (has_pmax) bound_max <- as.numeric(p_info$max)
+      s_min <- if (has_pmin) (if (excl_min) bound_min + s_step else bound_min) else fallback$min
+      s_max <- if (has_pmax) (if (excl_max) bound_max - s_step else bound_max) else fallback$max
+      if (s_max <= s_min) s_max <- s_min + max(s_step * 10, 1)
+      bounds <- list(min = s_min, max = s_max, step = s_step)
+    } else {
+      bounds <- list(min = NULL, max = NULL, step = NULL)
+    }
+    chk <- .check_param_value_constraint(val, p_info, kind = kind)
     results[[length(results) + 1L]] <<- list(
       id = paste0("p", counter),
       step_id = step_id,
+      fn_name = fn_name %||% "",
       name = label,
       kind = kind,
       value = val,
@@ -131,6 +212,15 @@ fia_workflow <- function(name = "workflow") {
       min = bounds$min,
       max = bounds$max,
       step = bounds$step,
+      bound_min = bound_min,
+      bound_max = bound_max,
+      strict_min = isTRUE(strict_min),
+      strict_max = isTRUE(strict_max),
+      excl_min = isTRUE(excl_min),
+      excl_max = isTRUE(excl_max),
+      range_hint = chk$hint,
+      valid = isTRUE(chk$valid),
+      validation_msg = chk$msg,
       choices = if (!is.null(choices)) as.list(choices) else list()
     )
   }
@@ -220,7 +310,7 @@ fia_workflow <- function(name = "workflow") {
       }
 
       if (.is_atomic_literal_node(a)) {
-        add_param(anm, .literal_node_value(a), c(path, i), p_type = if (!is.null(p_info)) p_info$type else NULL)
+        add_param(anm, .literal_node_value(a), c(path, i), p_info = p_info, fn_name = fn_bare)
       } else if (is.call(a)) {
         walk(a, c(path, i))
       }
@@ -229,6 +319,22 @@ fia_workflow <- function(name = "workflow") {
 
   walk(expr, integer(0))
   results
+}
+
+# Compile-time validation of literal parameters in a workflow step against C++ @param constraints
+.validate_step_params <- function(expr, step_id = "") {
+  tps <- tryCatch(.extract_tunable_params(expr, step_id = step_id), error = function(e) list())
+  for (tp in tps) {
+    if (!isTRUE(tp$valid) && nzchar(tp$validation_msg %||% "")) {
+      fn_lbl <- if (nzchar(tp$fn_name %||% "")) paste0(" (", tp$fn_name, ")") else ""
+      warning(
+        sprintf("[fia_workflow] Step '%s'%s: parameter '%s' = %s %s.",
+                step_id, fn_lbl, tp$name, as.character(tp$value), tp$validation_msg),
+        call. = FALSE
+      )
+    }
+  }
+  invisible(tps)
 }
 
 # Apply a list of {step_id, path, value, kind} AST mutations to a fia_workflow cleanly
@@ -491,6 +597,7 @@ fia_drop <- function(id) {
   existing_ids <- vapply(wf$steps, function(s) s$id, character(1))
 
   if (e2$op == "add") {
+    .validate_step_params(e2$expr, e2$id)
     idx <- match(e2$id, existing_ids)
     if (!is.na(idx)) {
       wf$steps[[idx]] <- e2
@@ -498,10 +605,12 @@ fia_drop <- function(id) {
       wf$steps[[length(wf$steps) + 1L]] <- e2
     }
   } else if (e2$op == "replace") {
+    .validate_step_params(e2$expr, e2$id)
     idx <- match(e2$id, existing_ids)
     if (is.na(idx)) stop("Cannot replace step '", e2$id, "': not found in workflow")
     wf$steps[[idx]] <- e2
   } else if (e2$op == "insert_after") {
+    .validate_step_params(e2$expr, e2$id)
     idx <- match(e2$after_id, existing_ids)
     if (is.na(idx)) stop("Cannot insert after '", e2$after_id, "': not found in workflow")
     wf$steps <- append(wf$steps, list(e2), after = idx)

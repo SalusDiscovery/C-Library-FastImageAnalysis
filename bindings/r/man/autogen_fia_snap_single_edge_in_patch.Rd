@@ -31,40 +31,40 @@ All spatial coordinates use (0, 0) at the upper-left corner with +x right and +y
   \item \code{polarity}: one of: "start_any", "start_light", "start_dark"; default="start_any"
   \item \code{nearest_edge}: default=TRUE; true = stop at FIRST outward consensus edge; false = global strongest
   \item \code{parallel}: default=FALSE; For snapCorridorEdges(): true = co-optimize shared slope m with free offsets (aL, aR)
-  \item \code{max_angle_deg}: default=10.0; +/- slope search fan relative to guess segment
-  \item \code{angle_steps}: default=9; Coarse Radon slope grid samples (odd, >= 3)
-  \item \code{longitudinal_samples}: default=13; Number of longitudinal stations u_k along guess segment
-  \item \code{longitudinal_avg_taps}: default=3; 1 or 3 sub-taps averaged along u at each station to suppress sensor noise
-  \item \code{min_offset}: default=0.7; Inner deadzone outward from guess line
-  \item \code{max_offset}: default=4.5; Maximum outward search distance in search_dir
-  \item \code{step_v}: default=0.12; Transverse sampling resolution
-  \item \code{smooth_sigma_steps}: default=1.4; Transverse Gaussian smoothing sigma (in step_v units; 0 disables)
+  \item \code{max_angle_deg}: default=10.0; +/- slope search fan relative to guess segment; range: [0, 90]
+  \item \code{angle_steps}: default=9; Coarse Radon slope grid samples (odd, >= 3); range: >= 3; slider ..99
+  \item \code{longitudinal_samples}: default=13; Number of longitudinal stations u_k along guess segment; range: >= 3; slider ..101
+  \item \code{longitudinal_avg_taps}: default=3; 1 or 3 sub-taps averaged along u at each station; range: >= 1; slider ..9
+  \item \code{min_offset}: default=0.7; Inner deadzone outward from guess line; range: >= 0; slider ..50
+  \item \code{max_offset}: default=4.5; Maximum outward search distance in search_dir; range: > 0; slider ..200
+  \item \code{step_v}: default=0.12; Transverse sampling resolution; range: > 0; slider ..5
+  \item \code{smooth_sigma_steps}: default=1.4; Transverse Gaussian smoothing sigma (0 disables); range: >= 0; slider ..10
   \item \code{adaptive_noise}: default=TRUE; Estimate interior noise (median across u of local |grad|) to floor thresholds
-  \item \code{noise_mult}: default=3.5; Adaptive threshold multiplier on estimated interior noise
-  \item \code{intensity_edge_frac}: default=0.014; RawIntensity floor: fraction of interior core intensity for gradient peak
-  \item \code{min_edge_strength}: default=1.8; Absolute minimum gradient / edge peak strength
-  \item \code{min_step_contrast}: default=8.5; Minimum sustained intensity step across edge (RawIntensity only)
-  \item \code{intensity_step_frac}: default=0.060; RawIntensity floor: fraction of interior core intensity for step contrast
-  \item \code{outer_step_lo}: default=0.15; Sustained outer-region check start past edge (search-space units)
-  \item \code{outer_step_hi}: default=0.55; Sustained outer-region check end past edge (search-space units)
-  \item \code{edge_saturation}: default=22.0; Soft M-estimator saturation E_sat (prevents localized artifacts dominating)
-  \item \code{min_uniformity}: default=0.40; Minimum fraction [0..1] of longitudinal stations supporting the edge
-  \item \code{migration_slope_stiffness}: default=0.25; Dimensionless slope stiffness k during migration (annealed to 0 on polish!)
-  \item \code{balloon_force_mult}: default=0.24; BalloonSnake uniform outward pressure as fraction of saturated ridge wall
-  \item \code{bounded_pivot_torque}: default=TRUE; Bound lever arm during BalloonSnake migration to prevent endpoint pivoting
-  \item \code{max_migration_steps}: default=90; Max overdamped migration steps for BalloonSnake
+  \item \code{noise_mult}: default=3.5; Adaptive threshold multiplier on interior noise; range: >= 0; slider ..20
+  \item \code{intensity_edge_frac}: default=0.014; RawIntensity floor: fraction of interior intensity; range: [0, 1]
+  \item \code{min_edge_strength}: default=1.8; Absolute minimum gradient / edge peak strength; range: >= 0; slider ..100
+  \item \code{min_step_contrast}: default=8.5; Minimum sustained intensity step across edge; range: >= 0; slider ..255
+  \item \code{intensity_step_frac}: default=0.060; RawIntensity floor: fraction for step contrast; range: [0, 1]
+  \item \code{outer_step_lo}: default=0.15; Sustained outer-region check start past edge; range: >= 0; slider ..20
+  \item \code{outer_step_hi}: default=0.55; Sustained outer-region check end past edge; range: > 0; slider ..30
+  \item \code{edge_saturation}: default=22.0; Soft M-estimator saturation E_sat; range: > 0; slider ..100
+  \item \code{min_uniformity}: default=0.40; Minimum fraction [0..1] of stations supporting edge; range: [0, 1]
+  \item \code{migration_slope_stiffness}: default=0.25; Slope stiffness k during migration; range: >= 0; slider ..5
+  \item \code{balloon_force_mult}: default=0.24; BalloonSnake uniform outward pressure; range: > 0; slider ..2
+  \item \code{bounded_pivot_torque}: default=TRUE; Bound lever arm during BalloonSnake migration
+  \item \code{max_migration_steps}: default=90; Max overdamped migration steps; range: >= 1; slider ..500
   \item \code{spatial_window}: one of: "uniform", "tukey_taper", "gaussian", "custom"; default="tukey_taper"; Flexible two-layer weighting (spatial prior + residual M-estimator + self-consistency)
-  \item \code{tukey_taper_frac}: default=0.25; Outer taper fraction for TukeyTaper (0..1)
-  \item \code{endpoint_floor}: default=0.20; Minimum spatial weight at segment endpoints [0..1]
+  \item \code{tukey_taper_frac}: default=0.25; Outer taper fraction for TukeyTaper (0..1); range: [0, 1]
+  \item \code{endpoint_floor}: default=0.20; Minimum spatial weight at segment endpoints [0..1]; range: [0, 1]
   \item \code{custom_u_weights}: Optional custom weights (when spatial_window == Custom)
   \item \code{robust_mode}: one of: "huber", "cauchy", "generalized_power", "tukey_biweight"; default="cauchy"
-  \item \code{robust_delta}: default=0.25; Scale parameter delta for residual M-estimator (search-space units)
-  \item \code{robust_power_p}: default=2.0; Exponent p for GeneralizedPower: 1 / (1 + (|r| / delta)^p)
+  \item \code{robust_delta}: default=0.25; Scale parameter delta for residual M-estimator; range: > 0; slider ..10
+  \item \code{robust_power_p}: default=2.0; Exponent p for GeneralizedPower; range: > 0; slider ..10
   \item \code{consistency_weighting}: default=TRUE; De-weight stations whose edge strength deviates from line median
-  \item \code{msac_inlier_tol}: default=0.35; Physical inlier tolerance for OutwardPoints MSAC (search-space units)
-  \item \code{min_corridor_width}: default=0.0; Corridor sanity bounds (for snapCorridorEdges; <= 0 disables)
-  \item \code{max_corridor_width}: default=0.0
-  \item \code{max_non_parallel_slope}: default=0.10; Max |mR - mL| when parallel == false before single-wall fallback
+  \item \code{msac_inlier_tol}: default=0.35; Physical inlier tolerance for OutwardPoints MSAC; range: > 0; slider ..20
+  \item \code{min_corridor_width}: default=0.0; Minimum corridor width (0 disables); range: >= 0; slider ..500
+  \item \code{max_corridor_width}: default=0.0; Maximum corridor width (0 disables); range: >= 0; slider ..1000
+  \item \code{max_non_parallel_slope}: default=0.10; Max |mR - mL| when parallel == false; range: >= 0; slider ..2
 }
 }
 }

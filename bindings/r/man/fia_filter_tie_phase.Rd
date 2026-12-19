@@ -9,7 +9,7 @@ fia_filter_tie_phase(
   hi,
   mid = NULL,
   simple = TRUE,
-  dz_um = 1,
+  dz_um = 3,
   pixel_size_um = 6.45,
   magnification = 20,
   wavelength_nm = 600,
@@ -26,7 +26,7 @@ fia_filter_tie_phase(
 )
 }
 \arguments{
-\item{lo}{Below-focus 1-channel brightfield \code{fia_image} (\code{Z - dz/2} or \code{Z - dz}).}
+\item{lo}{Below-focus 1-channel brightfield \code{fia_image} (\code{Z - dz/2} or \code{Z - dz}; swap \code{lo} and \code{hi} to invert phase sign).}
 
 \item{hi}{Above-focus 1-channel brightfield \code{fia_image} (\code{Z + dz/2} or \code{Z + dz}).}
 
@@ -34,7 +34,7 @@ fia_filter_tie_phase(
 
 \item{simple}{Logical; \code{TRUE} (default) uses fast uniform-illumination 1-Poisson solver; \code{FALSE} uses full non-uniform Teague 2-Poisson solver.}
 
-\item{dz_um}{Effective z-separation between \code{lo} and \code{hi} in microns (for 3-plane stacks spanning \code{2*step}, pass \code{2*step}; default \code{1.0}).}
+\item{dz_um}{Strictly positive effective z-separation between \code{lo} and \code{hi} in microns (\verb{> 0}; for 3-plane stacks spanning \code{2*step}, pass \code{2*step}; default \code{3.0}).}
 
 \item{pixel_size_um}{Camera sensor pixel pitch in microns (default \code{6.45}).}
 
@@ -52,9 +52,9 @@ fia_filter_tie_phase(
 
 \item{rbf_presmooth}{Logical; \code{TRUE} (default) applies 3x3 mean presmoothing before rolling-ball estimation.}
 
-\item{rbf_percentile}{Lowest X percent (\verb{0..100}) of rolling-ball-subtracted pixels treated as background for \code{"rbf_weighted"} / \code{"combo_weighted"} (default \code{0.5}; \verb{< 0} ignores RBF points).}
+\item{rbf_percentile}{Lowest X percent (\verb{0..100}) of rolling-ball-subtracted pixels treated as background for \code{"rbf_weighted"} / \code{"combo_weighted"} (default \code{0.5}; \code{0} disables RBF points).}
 
-\item{var_radius}{Circular local standard-deviation filter radius in pixels on \code{hi} for \code{"var_weighted"} / \code{"combo_weighted"} (default \code{4.0}).}
+\item{var_radius}{Circular local standard-deviation disk radius in pixels on \code{hi} (\verb{>= 1}) for \code{"var_weighted"} / \code{"combo_weighted"} (default \code{4.0}).}
 
 \item{decay_radius}{Power-decay convolution half-weight radius \code{R} in pixels for weighted background interpolation (\code{1 / (1 + (r / R)^p)}, default \code{5.0}).}
 

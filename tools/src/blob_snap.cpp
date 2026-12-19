@@ -1,4 +1,5 @@
 #include "fia/tools/blob_snap.hpp"
+#include "fia/tools/param_checks_autogen.hpp"
 #include "fia/tools/snap_engine.hpp"
 
 #include <algorithm>
@@ -1700,7 +1701,7 @@ const ImageF32& normalizeBlobImgForSnap(const ImageF32& img, ImageF32& owned_sca
 BlobSnapResult snapBlobFromSeed(const ImageF32& img_in,
                                 Point2f seed,
                                 const BlobSnapConfig& cfg) {
-    if (img_in.empty()) return {};
+    if (img_in.empty() || !validate(cfg)) return {};
     ImageF32 scaled_buf;
     const ImageF32& img = normalizeBlobImgForSnap(img_in, scaled_buf);
     const Homography3x3* H = nullptr;
@@ -1741,7 +1742,7 @@ BlobSnapResult snapBlobFromCircle(const ImageF32& img_in,
                                   Point2f center,
                                   float radius,
                                   const BlobSnapConfig& cfg) {
-    if (img_in.empty() || radius <= 1.0f) return {};
+    if (img_in.empty() || radius <= 1.0f || !validate(cfg)) return {};
     ImageF32 scaled_buf;
     const ImageF32& img = normalizeBlobImgForSnap(img_in, scaled_buf);
     const Homography3x3* H = nullptr;
@@ -1791,7 +1792,7 @@ BlobSnapResult snapBlobFromCircle(const ImageF32& img_in,
 BlobSnapResult snapBlobFromContour(const ImageF32& img_in,
                                    const std::vector<Point2f>& init_contour,
                                    const BlobSnapConfig& cfg) {
-    if (img_in.empty() || init_contour.size() < 3) return {};
+    if (img_in.empty() || init_contour.size() < 3 || !validate(cfg)) return {};
     ImageF32 scaled_buf;
     const ImageF32& img = normalizeBlobImgForSnap(img_in, scaled_buf);
     const Homography3x3* H = nullptr;
