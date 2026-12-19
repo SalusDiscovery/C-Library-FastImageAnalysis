@@ -137,5 +137,20 @@ std::vector<LabelScalarRow> computeRegionMean(const ImageF32& img, const LabelIm
 std::vector<LabelScalarRow> computeRegionSum(const ImageF32& img, const LabelImageI32& labels);
 std::vector<LabelScalarRow> computeRegionMedian(const ImageF32& img, const LabelImageI32& labels);
 
+// Inclusive quantile range [lo, hi] in [0, 1] for trimmed / quantile-mean region features.
+struct QuantileRange {
+    float lo = 0.25f;
+    float hi = 0.75f;
+};
+
+// Multi-threaded per-label quantile-range means (matches JEX StatisticsUtility.quantileMean).
+// Returns [n_labels x ranges.size()] ordered identically to measureRegions() sorted ascending label_ids.
+// If `labels` is empty, computes whole-image quantile means (1 row).
+std::vector<std::vector<float>> computeRegionQuantileMeans(
+    const ImageF32& img,
+    const LabelImageI32& labels,
+    const std::vector<QuantileRange>& ranges,
+    int threads = 0);
+
 } // namespace tools
 } // namespace fia

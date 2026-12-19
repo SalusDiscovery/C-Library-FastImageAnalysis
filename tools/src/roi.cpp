@@ -719,5 +719,121 @@ std::vector<LabelScalarRow> computeRegionMedian(const ImageF32& img, const Label
     return out;
 }
 
+std::vector<std::vector<float>> computeRegionQuantileMeans(
+    const ImageF32& img,
+    const LabelImageI32& labels,
+    const std::vector<QuantileRange>& ranges,
+    int threads) {
+    if (img.empty() || ranges.empty()) return {};
+
+    auto evalSortedRanges = [&](std::vector<float>& vals) -> std::vector<float> {
+        std::vector<float> row(ranges.size(), 0.0f);
+        if (vals.empty()) return row;
+        std::sort(vals.begin(), vals.end());
+        const size_t n = vals.size();
+        for (size_t r = 0; r < ranges.size(); ++r) {
+            float lo = std::clamp(ranges[r].lo, 0.0f, 1.0f);
+            float hi = std::clamp(ranges[r].hi, 0.0f, 1.0f);
+            if (lo > hi) std::swap(lo, hi);
+            size_t lo_i = static_cast<size_t>(std::ceil(static_cast<double>(n - 1) * static_cast<double>(lo)));
+            size_t hi_i = static_cast<size_t>(std::ceil(static_cast<double>(n - 1) * static_cast<double>(hi)));
+            if (lo_i >= n) lo_i = n - 1;
+            if (hi_i >= n) hi_i = n - 1;
+            if (hi_i < lo_i) hi_i = lo_i;
+            double acc = 0.0;
+            for (size_t k = lo_i; k <= hi_i; ++k) acc += static_cast<double>(vals[k]);
+            row[r] = static_cast<float>(acc / static_cast<double>(hi_i - lo_i + 1));
+        }
+        return row;
+    };
+
+    // Whole-image mode when `labels` is empty
+    if (labels.empty()) {
+        std::vector<float> vals(img.data.begin(), img.data.end());
+        return {evalSortedRanges(vals)};
+    }
+    if (labels.width != img.width || labels.height != img.height) return {};
+
+    const int w = labels.width;
+    const int h = labels.height;
+    std::unordered_map<int32_t, size_t> id_to_idx;
+    std::vector<int32_t> ids;
+    std::vector<size_t> counts;
+    for (size_t i = 0; i < labels.size(); ++i) {
+        const int32_t id = labels.data[i];
+        if (id <= 0) continue;
+        auto it = id_to_idx.find(id);
+        if (it == id_to_idx.end()) {
+            id_to_idx[id] = ids.size();
+            ids.push_back(id);
+            counts.push_back(1);
+        } else {
+            ++counts[it->second];
+        }
+    }
+    const size_t n_lbl = ids.size();
+    if (n_lbl == 0) return {};
+
+    std::vector<size_t> order(n_lbl);
+    for (size_t i = 0; i < n_lbl; ++i) order[i] = i;
+    std::sort(order.begin(), order.end(), [&](size_t a, size_t b) { return ids[a] < ids[b]; });
+
+    std::vector<size_t> sorted_counts(n_lbl);
+    for (size_t i = 0; i < n_lbl; ++i) {
+        sorted_counts[i] = counts[order[i]];
+        id_to_idx[ids[order[i]]] = i;
+    }
+
+    std::vector<size_t> offsets(n_lbl + 1, 0);
+    for (size_t i = 0; i < n_lbl; ++i) offsets[i + 1] = offsets[i] + sorted_counts[i];
+    std::vector<size_t> cursor = offsets;
+    std::vector<int> px_indices(offsets[n_lbl], 0);
+    for (int i = 0; i < w * h; ++i) {
+        const int32_t id = labels.data[static_cast<size_t>(i)];
+        if (id <= 0) continue;
+        px_indices[cursor[id_to_idx[id]]++] = i;
+    }
+
+    std::vector<std::vector<float>> results(n_lbl);
+    auto computeOne = [&](size_t b) {
+        const size_t beg = offsets[b];
+        const size_t end = offsets[b + 1];
+        std::vector<float> vals;
+        vals.reserve(end - beg);
+        for (size_t k = beg; k < end; ++k) {
+            vals.push_back(img.data[static_cast<size_t>(px_indices[k])]);
+        }
+        results[b] = evalSortedRanges(vals);
+    };
+
+#ifndef __EMSCRIPTEN__
+    int n_threads = threads;
+    if (n_threads <= 0) {
+        const unsigned hw = std::thread::hardware_concurrency();
+        n_threads = (n_lbl >= 64) ? static_cast<int>(std::min<unsigned>(4u, std::max<unsigned>(1u, hw))) : 1;
+    }
+    if (n_threads > 1 && n_lbl > 1) {
+        n_threads = std::min<int>(n_threads, static_cast<int>(n_lbl));
+        std::vector<std::thread> workers;
+        workers.reserve(static_cast<size_t>(n_threads));
+        for (int t = 0; t < n_threads; ++t) {
+            const size_t lo_b = (static_cast<size_t>(t) * n_lbl) / static_cast<size_t>(n_threads);
+            const size_t hi_b = (static_cast<size_t>(t + 1) * n_lbl) / static_cast<size_t>(n_threads);
+            workers.emplace_back([&, lo_b, hi_b]() {
+                for (size_t b = lo_b; b < hi_b; ++b) computeOne(b);
+            });
+        }
+        for (auto& th : workers) th.join();
+    } else {
+        for (size_t b = 0; b < n_lbl; ++b) computeOne(b);
+    }
+#else
+    (void)threads;
+    for (size_t b = 0; b < n_lbl; ++b) computeOne(b);
+#endif
+
+    return results;
+}
+
 } // namespace tools
 } // namespace fia

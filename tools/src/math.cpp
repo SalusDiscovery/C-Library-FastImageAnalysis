@@ -180,6 +180,58 @@ ImageF32 mathGamma(const ImageF32& img, float gamma, float min_val, float max_va
     return out;
 }
 
+ImageF32 mathAdjust(const ImageF32& img,
+                    float old_min,
+                    float old_max,
+                    float new_min,
+                    float new_max,
+                    float gamma,
+                    bool clip) {
+    if (img.empty()) return {};
+    float lo = old_min;
+    float hi = old_max;
+    if (!std::isfinite(lo) || !std::isfinite(hi)) {
+        float scan_lo = std::numeric_limits<float>::infinity();
+        float scan_hi = -std::numeric_limits<float>::infinity();
+        for (float v : img.data) {
+            if (std::isfinite(v)) {
+                if (v < scan_lo) scan_lo = v;
+                if (v > scan_hi) scan_hi = v;
+            }
+        }
+        if (!std::isfinite(lo)) lo = std::isfinite(scan_lo) ? scan_lo : 0.0f;
+        if (!std::isfinite(hi)) hi = std::isfinite(scan_hi) ? scan_hi : lo;
+    }
+    const double old_span = static_cast<double>(hi) - static_cast<double>(lo);
+    const double new_span = static_cast<double>(new_max) - static_cast<double>(new_min);
+    if (std::abs(old_span) <= 1e-12) {
+        return ImageF32(img.width, img.height, new_min);
+    }
+    const double ratio = new_span / old_span;
+    const double offset = static_cast<double>(new_min) - ratio * static_cast<double>(lo);
+    const bool do_gamma = std::isfinite(gamma) && std::abs(gamma - 1.0f) > 1e-7f && std::abs(new_span) > 1e-12;
+    const float clip_lo = std::min(new_min, new_max);
+    const float clip_hi = std::max(new_min, new_max);
+
+    ImageF32 out(img.width, img.height, 0.0f);
+    for (size_t i = 0; i < out.size(); ++i) {
+        double y = static_cast<double>(img.data[i]) * ratio + offset;
+        if (do_gamma) {
+            double t = (y - static_cast<double>(new_min)) / new_span;
+            if (t < 0.0) t = 0.0;
+            else if (t > 1.0) t = 1.0;
+            y = static_cast<double>(new_min) + std::pow(t, static_cast<double>(gamma)) * new_span;
+        }
+        float yf = static_cast<float>(y);
+        if (clip) {
+            if (yf < clip_lo) yf = clip_lo;
+            else if (yf > clip_hi) yf = clip_hi;
+        }
+        out.data[i] = yf;
+    }
+    return out;
+}
+
 ImageF32 mathExp(const ImageF32& img) {
     if (img.empty()) return {};
     ImageF32 out(img.width, img.height, 0.0f);

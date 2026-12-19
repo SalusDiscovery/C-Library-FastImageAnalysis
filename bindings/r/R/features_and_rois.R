@@ -343,6 +343,7 @@ fia_features <- function() {
       shape = character(0),
       intensity = character(0),
       moments = FALSE,
+      quantile_means = list(),
       custom = list()
     ),
     class = "fia_features"
@@ -375,6 +376,38 @@ fia_feat_moments <- function() {
   structure(list(type = "moments"), class = "fia_feature_term")
 }
 
+#' Add a Native C++17 Quantile-Range Mean Feature (e.g., Interquartile Mean) to `fia_features()`
+#'
+#' Computes the mean of sorted pixel values inside each region between inclusive lower
+#' quantile `lo` and upper quantile `hi` (in `[0, 1]`), matching JEX `MeasureMaxima_v2` /
+#' `StatisticsUtility.quantileMean()`. Runs multi-threaded in C++17 inside `fia_measure_regions()`.
+#' Multiple ranges can be chained with `+` (e.g., `+ fia_feat_quantile_mean(0.25, 0.75) +
+#' fia_feat_quantile_mean(0.75, 1.0, name = "top25_mean")`).
+#'
+#' @param lo Lower inclusive quantile in `[0, 1]` (default `0.25`).
+#' @param hi Upper inclusive quantile in `[0, 1]` (default `0.75`).
+#' @param name Optional output column name (default auto-formats e.g. `"qmean_25_75"`).
+#' @export
+fia_feat_quantile_mean <- function(lo = 0.25, hi = 0.75, name = NULL) {
+  lo <- as.numeric(lo)[1L]
+  hi <- as.numeric(hi)[1L]
+  if (!is.finite(lo) || !is.finite(hi)) stop("`lo` and `hi` must be finite numbers in [0, 1].", call. = FALSE)
+  if (lo < 0 || hi > 1) {
+    stop("`lo` and `hi` must be quantiles in [0, 1] (e.g., lo = 0.25, hi = 0.75).", call. = FALSE)
+  }
+  if (lo > hi) stop("`lo` must be <= `hi`.", call. = FALSE)
+  fmt_q <- function(q) {
+    s <- formatC(q * 100, format = "fg", digits = 4)
+    gsub("\\.", "p", trimws(s))
+  }
+  if (is.null(name) || !nzchar(as.character(name)[1L])) {
+    name <- paste0("qmean_", fmt_q(lo), "_", fmt_q(hi))
+  } else {
+    name <- as.character(name)[1L]
+  }
+  structure(list(type = "quantile_mean", name = name, lo = lo, hi = hi), class = "fia_feature_term")
+}
+
 #' Add a Custom Per-Region R Function `fn(pixels)` to a `fia_features()` Specification
 #' @export
 fia_feat_custom <- function(name, fn) {
@@ -401,6 +434,9 @@ fia_features_default <- function() {
     out$intensity <- unique(c(out$intensity, e2$cols))
   } else if (e2$type == "moments") {
     out$moments <- TRUE
+  } else if (e2$type == "quantile_mean") {
+    if (is.null(out$quantile_means)) out$quantile_means <- list()
+    out$quantile_means[[e2$name]] <- list(lo = e2$lo, hi = e2$hi)
   } else if (e2$type == "custom") {
     out$custom[[e2$name]] <- e2$fn
   }
@@ -413,6 +449,13 @@ print.fia_features <- function(x, ...) {
   if (length(x$shape)) cat("  shape    :", paste(x$shape, collapse = ", "), "\n")
   if (length(x$intensity)) cat("  intensity:", paste(x$intensity, collapse = ", "), "\n")
   if (isTRUE(x$moments)) cat("  moments  : weighted_cx, weighted_cy\n")
+  if (length(x$quantile_means)) {
+    qtxt <- vapply(names(x$quantile_means), function(nm) {
+      q <- x$quantile_means[[nm]]
+      sprintf("%s [%.3g..%.3g]", nm, q$lo, q$hi)
+    }, character(1))
+    cat("  qmeans   :", paste(qtxt, collapse = ", "), "\n")
+  }
   if (length(x$custom)) cat("  custom   :", paste(names(x$custom), collapse = ", "), "\n")
   invisible(x)
 }
@@ -526,6 +569,18 @@ fia_measure_regions <- function(img = NULL, region = NULL, features = fia_featur
         data.table::setnames(sub_dt, ic, paste0(ch_name, "_", ic))
       }
       res_dt <- cbind(res_dt, sub_dt)
+    }
+
+    # Native C++17 parallel quantile-range means (if any)
+    if (length(features$quantile_means) > 0L) {
+      qnms <- names(features$quantile_means)
+      lo_v <- vapply(features$quantile_means, function(q) q$lo, numeric(1))
+      hi_v <- vapply(features$quantile_means, function(q) q$hi, numeric(1))
+      qm_mat <- rfia_cpp_measure_quantile_means(ch_img, labels_obj, lo_v, hi_v, as.integer(threads))
+      for (qi in seq_along(qnms)) {
+        col_nm <- if (nzchar(ch_name)) paste0(ch_name, "_", qnms[qi]) else qnms[qi]
+        res_dt[, (col_nm) := as.numeric(qm_mat[, qi])]
+      }
     }
 
     # Custom R per-ROI functions (if any)

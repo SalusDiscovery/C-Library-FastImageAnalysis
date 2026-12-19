@@ -1,8 +1,10 @@
+#include "fia/tools/background.hpp"
 #include "fia/tools/blob_snap.hpp"
 #include "fia/tools/color.hpp"
 #include "fia/tools/color_calib.hpp"
 #include "fia/tools/computer.hpp"
 #include "fia/tools/edge_snap.hpp"
+#include "fia/tools/fft.hpp"
 #include "fia/tools/filter.hpp"
 #include "fia/tools/geometry.hpp"
 #include "fia/tools/math.hpp"
@@ -10,6 +12,7 @@
 #include "fia/tools/result.hpp"
 #include "fia/tools/roi.hpp"
 #include "fia/tools/signal.hpp"
+#include "fia/tools/tie.hpp"
 #include "fia/tools/types.hpp"
 
 #include <chrono>
@@ -1818,6 +1821,193 @@ void testLabelMorphologyAndImageMath() {
     EXPECT_NEAR(s3.at(3, 0), 16.0, 1e-5);
 }
 
+void testJexPortedAlgorithms() {
+    using namespace fia::tools;
+
+    // 1. mathAdjust (linear, gamma, clipping, auto-bounds)
+    fia::ImageF32 adj_in(4, 2, 0.0f);
+    adj_in.at(0, 0) = 0.0f; adj_in.at(1, 0) = 25.0f; adj_in.at(2, 0) = 100.0f; adj_in.at(3, 0) = 150.0f;
+    auto adj_lin = mathAdjust(adj_in, 0.0f, 100.0f, 0.0f, 200.0f, 1.0f, false);
+    EXPECT_NEAR(adj_lin.at(1, 0), 50.0, 1e-4);
+    EXPECT_NEAR(adj_lin.at(3, 0), 300.0, 1e-4); // unclipped
+    auto adj_clip = mathAdjust(adj_in, 0.0f, 100.0f, 0.0f, 200.0f, 1.0f, true);
+    EXPECT_NEAR(adj_clip.at(3, 0), 200.0, 1e-4); // clipped
+    auto adj_gam = mathAdjust(adj_in, 0.0f, 100.0f, 0.0f, 200.0f, 0.5f, false);
+    // 25 -> 50 -> t=0.25 -> sqrt(0.25)=0.5 -> 100
+    EXPECT_NEAR(adj_gam.at(1, 0), 100.0, 1e-4);
+
+    // 2. computeRegionQuantileMeans (exact sorted slice + 1-thread vs 4-thread parity)
+    fia::ImageF32 qimg(10, 10, 0.0f);
+    fia::LabelImageI32 qlbl(10, 10, 0);
+    for (int i = 0; i < 10; ++i) {
+        qimg.at(i, 0) = static_cast<float>(i + 1); // 1..10
+        qlbl.at(i, 0) = 1;
+        qimg.at(i, 1) = static_cast<float>((i + 1) * 10); // 10..100
+        qlbl.at(i, 1) = 2;
+    }
+    qlbl.num_labels = 2;
+    std::vector<QuantileRange> qrs = {{0.25f, 0.75f}, {0.5f, 0.5f}, {0.0f, 1.0f}};
+    auto qm1 = computeRegionQuantileMeans(qimg, qlbl, qrs, 1);
+    auto qm4 = computeRegionQuantileMeans(qimg, qlbl, qrs, 4);
+    EXPECT_TRUE(qm1.size() == 2 && qm4.size() == 2);
+    // For N=10 [1..10]: ceil(9*0.25)=3 (val 4) .. ceil(9*0.75)=7 (val 8) -> mean(4,5,6,7,8)=6
+    EXPECT_NEAR(qm1[0][0], 6.0, 1e-4);
+    EXPECT_NEAR(qm1[0][1], 6.0, 1e-4); // ceil(9*0.5)=5 -> val 6
+    EXPECT_NEAR(qm1[0][2], 5.5, 1e-4); // full mean
+    EXPECT_NEAR(qm1[1][0], 60.0, 1e-4);
+    EXPECT_NEAR(qm1[0][0], qm4[0][0], 1e-5);
+    EXPECT_NEAR(qm1[1][0], qm4[1][0], 1e-5);
+
+    // 3. 2D FFT round-trip on power-of-2, composite, and prime sizes
+    const int dims[3][2] = {{64, 64}, {60, 48}, {37, 29}};
+    for (int d = 0; d < 3; ++d) {
+        const int fw = dims[d][0], fh = dims[d][1];
+        fia::ImageF32 src(fw, fh, 0.0f);
+        for (int y = 0; y < fh; ++y) {
+            for (int x = 0; x < fw; ++x) {
+                src.at(x, y) = std::sin(0.2f * x) + 0.5f * std::cos(0.3f * y) + 0.1f * ((x + y) % 5);
+            }
+        }
+        auto F = fft2DForward(src);
+        auto rec = fft2DInverseReal(F);
+        float max_err = 0.0f;
+        for (size_t i = 0; i < src.size(); ++i) {
+            max_err = std::max(max_err, std::abs(src.data[i] - rec.data[i]));
+        }
+        EXPECT_TRUE(max_err < 1e-4f);
+    }
+
+    // 4. Local SD, Variance Weights, Weighted Mean Filter (background recovery + SNR threshold)
+    const int bw = 128, bh = 128;
+    fia::ImageF32 syn(bw, bh, 0.0f);
+    fia::ImageF32 true_bg(bw, bh, 0.0f);
+    uint32_t rng = 12345u;
+    auto randNorm = [&]() -> float {
+        auto nextU = [&]() -> float {
+            rng = rng * 1664525u + 1013904223u;
+            return static_cast<float>(rng & 0xFFFFFFu) / static_cast<float>(0x1000000u);
+        };
+        return (nextU() + nextU() + nextU() - 1.5f) * 2.0f; // approx mean 0, sd ~ 1
+    };
+    for (int y = 0; y < bh; ++y) {
+        for (int x = 0; x < bw; ++x) {
+            const float bg = 100.0f + 0.3f * x + 0.2f * y;
+            true_bg.at(x, y) = bg;
+            float sig = bg + 1.5f * randNorm();
+            // Add two bright circular cells
+            const float d1 = std::hypot(x - 40.0f, y - 50.0f);
+            const float d2 = std::hypot(x - 88.0f, y - 78.0f);
+            if (d1 < 8.0f) sig += 80.0f * (1.0f - (d1 / 8.0f) * (d1 / 8.0f));
+            if (d2 < 7.0f) sig += 70.0f * (1.0f - (d2 / 7.0f) * (d2 / 7.0f));
+            syn.at(x, y) = sig;
+        }
+    }
+    auto sd_img = localStdDev2D(syn, 2.0f);
+    EXPECT_TRUE(sd_img.at(40, 50) > sd_img.at(10, 10)); // higher SD at cell edge/core than bg
+    auto vw = computeVarianceWeights(syn, 2.0f, 2.0f);
+    EXPECT_TRUE(vw.weights.at(10, 10) > 0.3f);
+    EXPECT_TRUE(vw.weights.at(47, 50) < 0.2f); // cell edge has low bg weight!
+
+    WeightedMeanConfig wcfg;
+    wcfg.operation = WeightedMeanOp::SubtractAndThreshold;
+    wcfg.mean_radius = 25.0f;
+    wcfg.var_radius = 2.0f;
+    wcfg.sub_scale = 2.0f;
+    wcfg.thresh_scale = 0.75f;
+    wcfg.threshold_sigma = 5.0f;
+    wcfg.nominal = 0.0f;
+    auto wres = weightedMeanFilter(syn, wcfg);
+    // Background recovered accurately even right under cell center!
+    EXPECT_NEAR(wres.background.at(40, 50), true_bg.at(40, 50), 6.0);
+    EXPECT_NEAR(wres.background.at(15, 15), true_bg.at(15, 15), 3.0);
+    EXPECT_TRUE(wres.mask.at(40, 50) == 1 && wres.mask.at(88, 78) == 1);
+    EXPECT_TRUE(wres.mask.at(10, 10) == 0 && wres.mask.at(115, 115) == 0);
+
+    // 5. Rolling Ball (paraboloid & classic) + Decay Kernel Convolution
+    auto rb_sub = rollingBallBackground(syn, 25.0f, false, true, true, false);
+    auto rb_bg  = rollingBallBackground(syn, 25.0f, false, true, true, true);
+    auto rb_cls = rollingBallBackground(syn, 25.0f, false, false, true, false);
+    EXPECT_TRUE(rb_sub.at(40, 50) > 50.0f);
+    EXPECT_TRUE(std::abs(rb_sub.at(15, 15)) < 8.0f);
+    EXPECT_NEAR(rb_bg.at(15, 15), true_bg.at(15, 15), 8.0);
+    EXPECT_TRUE(rb_cls.at(40, 50) > 50.0f);
+
+    fia::ImageF32 const_im(48, 36, 7.5f);
+    auto dconv = decayKernelConvolve(const_im, 5.0f, 3.5f);
+    EXPECT_NEAR(dconv.at(24, 18), 7.5, 1e-4);
+
+    // 6. Exact Analytical TIE Phase Retrieval Physics Test (simple=true AND simple=false!)
+    const int tw = 64, th = 64;
+    const float pix_um = 6.45f, mag = 20.0f, dz_um = 1.0f, wl_nm = 600.0f;
+    const double dx_m = (pix_um * 1e-6) / mag;
+    const double dz_m = dz_um * 1e-6;
+    const double k_rad = 2.0 * 3.14159265358979323846 / (wl_nm * 1e-9);
+    const double sigma_px = 6.0;
+    const double sigma_m = sigma_px * dx_m;
+    const double A_rad = 2.0; // 2.0 radians peak phase
+
+    fia::ImageF32 phi_true(tw, th, 0.0f);
+    fia::ImageF32 lo_uni(tw, th, 0.0f), hi_uni(tw, th, 0.0f), mid_uni(tw, th, 100.0f);
+    fia::ImageF32 lo_non(tw, th, 0.0f), hi_non(tw, th, 0.0f), mid_non(tw, th, 0.0f);
+    for (int y = 0; y < th; ++y) {
+        for (int x = 0; x < tw; ++x) {
+            const double rx = (x - 31.5) * dx_m;
+            const double ry = (y - 31.5) * dx_m;
+            const double r2 = rx * rx + ry * ry;
+            const double s2 = sigma_m * sigma_m;
+            const double phi = A_rad * std::exp(-0.5 * r2 / s2);
+            const double dphi_dx = -phi * rx / s2;
+            const double dphi_dy = -phi * ry / s2;
+            const double lap_phi = phi * (r2 / (s2 * s2) - 2.0 / s2);
+            phi_true.at(x, y) = static_cast<float>(phi);
+
+            // Uniform illumination I0 = 100
+            const double dI_uni = (dz_m / k_rad) * 100.0 * lap_phi;
+            lo_uni.at(x, y) = static_cast<float>(100.0 - 0.5 * dI_uni);
+            hi_uni.at(x, y) = static_cast<float>(100.0 + 0.5 * dI_uni);
+
+            // Non-uniform Neumann-compatible illumination I0(x, y) = 100 + 35*cos(pi*x/W)*cos(pi*y/H)
+            const double ax = 3.14159265358979323846 * (x + 0.5) / tw;
+            const double ay = 3.14159265358979323846 * (y + 0.5) / th;
+            const double I0 = 100.0 + 35.0 * std::cos(ax) * std::cos(ay);
+            const double dI0_dx = -35.0 * std::sin(ax) * (3.14159265358979323846 / (tw * dx_m)) * std::cos(ay);
+            const double dI0_dy = -35.0 * std::cos(ax) * std::sin(ay) * (3.14159265358979323846 / (th * dx_m));
+            const double div_Igrad = dI0_dx * dphi_dx + dI0_dy * dphi_dy + I0 * lap_phi;
+            const double dI_non = (dz_m / k_rad) * div_Igrad;
+            mid_non.at(x, y) = static_cast<float>(I0);
+            lo_non.at(x, y) = static_cast<float>(I0 - 0.5 * dI_non);
+            hi_non.at(x, y) = static_cast<float>(I0 + 0.5 * dI_non);
+        }
+    }
+
+    TieConfig tcfg;
+    tcfg.dz_um = dz_um;
+    tcfg.pixel_size_um = pix_um;
+    tcfg.magnification = mag;
+    tcfg.wavelength_nm = wl_nm;
+    tcfg.cutoff_px = 0.0f; // pure unregularized TIE for exact analytical check
+
+    tcfg.simple = true;
+    auto res_uni = computeTiePhase(lo_uni, hi_uni, &mid_uni, tcfg);
+    const float pv_uni = res_uni.phase.at(32, 32) - res_uni.phase.at(2, 2);
+    EXPECT_NEAR(pv_uni, A_rad, 0.08); // exact peak-to-valley ~2.0 rad!
+
+    tcfg.simple = false;
+    auto res_non = computeTiePhase(lo_non, hi_non, &mid_non, tcfg);
+    const float pv_non = res_non.phase.at(32, 32) - res_non.phase.at(2, 2);
+    EXPECT_NEAR(pv_non, A_rad, 0.08); // full Teague solver recovers exact 2.0 rad under non-uniform illumination!
+
+    // Exercise all 4 post-TIE background removal methods with regularization enabled
+    tcfg.simple = true;
+    tcfg.cutoff_px = 250.0f;
+    for (auto m : {TieBgMethod::RollingBall, TieBgMethod::RbfWeighted, TieBgMethod::VarWeighted, TieBgMethod::ComboWeighted}) {
+        tcfg.bg_method = m;
+        auto rb_tie = computeTiePhase(lo_uni, hi_uni, &mid_uni, tcfg);
+        EXPECT_TRUE(rb_tie.phase.width == tw && rb_tie.phase.height == th);
+        EXPECT_TRUE(rb_tie.phase.at(32, 32) > rb_tie.phase.at(2, 2));
+    }
+}
+
 } // namespace
 
 int main() {
@@ -1833,6 +2023,7 @@ int main() {
     testBlobSnapClosedSplinesAndTargetShapes();
     testMorphologyRoiAndParallelMeasure();
     testLabelMorphologyAndImageMath();
+    testJexPortedAlgorithms();
 
     if (g_failures == 0) {
         std::cout << "[PASS] All fia::tools unit tests passed!\n";

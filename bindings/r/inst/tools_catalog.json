@@ -1,5 +1,6 @@
 {
   "headers": [
+    "background.hpp",
     "blob_snap.hpp",
     "color.hpp",
     "color_calib.hpp",
@@ -10,7 +11,8 @@
     "morphology.hpp",
     "roi.hpp",
     "signal.hpp",
-    "snap_engine.hpp"
+    "snap_engine.hpp",
+    "tie.hpp"
   ],
   "enums": {
     "BlobInitMode": [
@@ -79,6 +81,13 @@
       "box",
       "cross"
     ],
+    "TieBgMethod": [
+      "none",
+      "rolling_ball",
+      "rbf_weighted",
+      "var_weighted",
+      "combo_weighted"
+    ],
     "WeightedBGType": [
       "lower",
       "middle",
@@ -87,6 +96,14 @@
     "WeightedBGWeight": [
       "d_norm",
       "inverse_rank"
+    ],
+    "WeightedMeanOp": [
+      "subtract",
+      "background",
+      "divide",
+      "threshold",
+      "subtract_and_threshold",
+      "divide_and_threshold"
     ]
   },
   "structs": [
@@ -105,6 +122,7 @@
     "Peak1D",
     "Peak2D",
     "PeakAUCResult",
+    "QuantileRange",
     "RadonRidgeHit",
     "RegionFeatureRow",
     "RegionMeasureConfig",
@@ -116,7 +134,12 @@
     "SnapRegionModel",
     "StationNewtonTerm",
     "SubpixelPeak1D",
+    "TieConfig",
+    "TieResult",
+    "VarianceWeightsResult",
     "WeightedBGOptions",
+    "WeightedMeanConfig",
+    "WeightedMeanResult",
     "WeightedMeanSubResult",
     "WindowPeakAUC"
   ],
@@ -1456,6 +1479,29 @@
       ],
       "meta_fields": []
     },
+    "QuantileRange": {
+      "r_class": "fia_quantile_range",
+      "doc": "Inclusive quantile range [lo, hi] in [0, 1] for trimmed / quantile-mean region features.",
+      "tabular": true,
+      "columnar": false,
+      "fields": [
+        {
+          "name": "lo",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.25,
+          "doc": ""
+        },
+        {
+          "name": "hi",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.75,
+          "doc": ""
+        }
+      ],
+      "meta_fields": []
+    },
     "RadonRidgeHit": {
       "r_class": "fia_radon_ridge_hit",
       "doc": "Result of a Local Saturated Radon first-consensus-ridge scan (outward OR inward).",
@@ -2472,6 +2518,187 @@
       ],
       "meta_fields": []
     },
+    "TieConfig": {
+      "r_class": "fia_tie_config",
+      "doc": "",
+      "tabular": true,
+      "columnar": false,
+      "fields": [
+        {
+          "name": "simple",
+          "type": "lgl",
+          "cpp_type": "bool",
+          "default": true,
+          "doc": "true: uniform-I 1-Poisson; false: full Teague 2-Poisson"
+        },
+        {
+          "name": "dz_um",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 1.0,
+          "doc": "Effective z-separation between `lo` and `hi` in microns"
+        },
+        {
+          "name": "pixel_size_um",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 6.45,
+          "doc": "Camera sensor pixel size in microns"
+        },
+        {
+          "name": "magnification",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 20.0,
+          "doc": "Objective magnification (sample pixel = pixel_size_um / magnification)"
+        },
+        {
+          "name": "wavelength_nm",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 600.0,
+          "doc": "Spectrally weighted brightfield illumination wavelength (nm)"
+        },
+        {
+          "name": "cutoff_px",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 250.0,
+          "doc": "Physical Tikhonov high-pass feature-size cutoff in pixels (<= 0 disables)"
+        },
+        {
+          "name": "intensity_floor_frac",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.001,
+          "doc": "Floor fraction of max(I0) for safe division in simple=false mode"
+        },
+        {
+          "name": "bg_method",
+          "type": "\"none\"|\"rolling_ball\"|\"rbf_weighted\"|\"var_weighted\"|\"combo_weighted\"",
+          "cpp_type": "TieBgMethod",
+          "default": "none",
+          "doc": ""
+        },
+        {
+          "name": "rbf_radius",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 5.0,
+          "doc": "Optional post-TIE background removal parameters (used when bg_method != None)"
+        },
+        {
+          "name": "rbf_paraboloid",
+          "type": "lgl",
+          "cpp_type": "bool",
+          "default": true,
+          "doc": ""
+        },
+        {
+          "name": "rbf_presmooth",
+          "type": "lgl",
+          "cpp_type": "bool",
+          "default": true,
+          "doc": ""
+        },
+        {
+          "name": "rbf_percentile",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.5,
+          "doc": "Lowest X% (0..100) of RBF-subtracted pixels treated as background"
+        },
+        {
+          "name": "var_radius",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 4.0,
+          "doc": "Circular local SD radius on `hi` for VarWeighted / ComboWeighted"
+        },
+        {
+          "name": "decay_radius",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 5.0,
+          "doc": "Power-decay convolution radius R for weighted background smoothing"
+        },
+        {
+          "name": "decay_power",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 3.5,
+          "doc": "Power-decay convolution exponent p"
+        }
+      ],
+      "meta_fields": []
+    },
+    "TieResult": {
+      "r_class": "fia_tie_result",
+      "doc": "",
+      "tabular": false,
+      "columnar": false,
+      "fields": [
+        {
+          "name": "phase",
+          "type": "fia_image(1ch)",
+          "cpp_type": "ImageF32",
+          "default": null,
+          "doc": "Retrieved optical phase shift (radians), background-corrected if bg_method != None"
+        },
+        {
+          "name": "background",
+          "type": "fia_image(1ch)",
+          "cpp_type": "ImageF32",
+          "default": null,
+          "doc": "Estimated phase background surface (empty if bg_method == None)"
+        },
+        {
+          "name": "bg_mask",
+          "type": "fia_mask",
+          "cpp_type": "MaskU8",
+          "default": null,
+          "doc": "Background weight mask (populated for weighted bg_methods)"
+        }
+      ],
+      "meta_fields": []
+    },
+    "VarianceWeightsResult": {
+      "r_class": "fia_variance_weights_result",
+      "doc": "",
+      "tabular": false,
+      "columnar": false,
+      "fields": [
+        {
+          "name": "weights",
+          "type": "fia_image(1ch)",
+          "cpp_type": "ImageF32",
+          "default": null,
+          "doc": ""
+        },
+        {
+          "name": "local_sd",
+          "type": "fia_image(1ch)",
+          "cpp_type": "ImageF32",
+          "default": null,
+          "doc": ""
+        },
+        {
+          "name": "mode",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        },
+        {
+          "name": "mad",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        }
+      ],
+      "meta_fields": []
+    },
     "WeightedBGOptions": {
       "r_class": "fia_weighted_bg_options",
       "doc": "",
@@ -2512,6 +2739,115 @@
           "cpp_type": "float",
           "default": 1.0,
           "doc": ""
+        }
+      ],
+      "meta_fields": []
+    },
+    "WeightedMeanConfig": {
+      "r_class": "fia_weighted_mean_config",
+      "doc": "",
+      "tabular": true,
+      "columnar": false,
+      "fields": [
+        {
+          "name": "operation",
+          "type": "\"subtract\"|\"background\"|\"divide\"|\"threshold\"|\"subtract_and_threshold\"|...",
+          "cpp_type": "WeightedMeanOp",
+          "default": "subtract",
+          "doc": ""
+        },
+        {
+          "name": "mean_radius",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 50.0,
+          "doc": "Gaussian smoothing scale (sigma = 0.4 * mean_radius)"
+        },
+        {
+          "name": "mean_outer_radius",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Kernel cutoff radius in px (<= 0 auto-uses 5 * sigma)"
+        },
+        {
+          "name": "var_radius",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 2.0,
+          "doc": "Local SD filter radius for automatic background weighting"
+        },
+        {
+          "name": "sub_scale",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 2.0,
+          "doc": "Inverse-variance exponent for background subtraction/division"
+        },
+        {
+          "name": "thresh_scale",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.75,
+          "doc": "Inverse-variance exponent for local SNR thresholding"
+        },
+        {
+          "name": "nominal",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Constant offset added after subtraction/division"
+        },
+        {
+          "name": "threshold_sigma",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ">0: mask(SNR >= sigma); ==0: SNR image only; <0: brightfield weight mask"
+        },
+        {
+          "name": "darkfield",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Dark-field offset subtracted prior to division modes"
+        }
+      ],
+      "meta_fields": []
+    },
+    "WeightedMeanResult": {
+      "r_class": "fia_weighted_mean_result",
+      "doc": "",
+      "tabular": false,
+      "columnar": false,
+      "fields": [
+        {
+          "name": "image",
+          "type": "fia_image(1ch)",
+          "cpp_type": "ImageF32",
+          "default": null,
+          "doc": "Corrected image (or background when operation == Background)"
+        },
+        {
+          "name": "background",
+          "type": "fia_image(1ch)",
+          "cpp_type": "ImageF32",
+          "default": null,
+          "doc": "Estimated weighted Gaussian background surface"
+        },
+        {
+          "name": "snr",
+          "type": "fia_image(1ch)",
+          "cpp_type": "ImageF32",
+          "default": null,
+          "doc": "Local signal-to-noise ratio image (populated in threshold modes when sigma >= 0)"
+        },
+        {
+          "name": "mask",
+          "type": "fia_mask",
+          "cpp_type": "MaskU8",
+          "default": null,
+          "doc": "Binary foreground mask (populated when threshold_sigma != 0 in threshold modes)"
         }
       ],
       "meta_fields": []
@@ -2634,6 +2970,215 @@
     }
   },
   "autogen_tools": [
+    {
+      "r_name": "fia_filter_local_sd",
+      "cpp_name": "fia::tools::localStdDev2D",
+      "header": "background.hpp",
+      "type": "workflow",
+      "doc": "Circular-neighborhood local standard deviation filter (edge-clamped, matches ImageJ RankFilters.STDEV).",
+      "return_type": "ImageF32",
+      "return_tag": "fia_image(1ch)",
+      "return_fields": [],
+      "return_meta_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, radius<num = 2.0>",
+      "params": [
+        "img",
+        "radius"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "cpp_type": "const ImageF32&",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "num",
+          "cpp_type": "float",
+          "default": "2.0",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_filter_variance_weights",
+      "cpp_name": "fia::tools::computeVarianceWeights",
+      "header": "background.hpp",
+      "type": "workflow",
+      "doc": "Compute inverse-variance background weights from circular local SD via lower-half histogram first-mode quadratic regression (exact port of JEX ImageUtility.getImageVarianceWeights).",
+      "return_type": "VarianceWeightsResult",
+      "return_tag": "list(weights<fia_image(1ch)>, local_sd<fia_image(1ch)>, mode<num>, mad<num>)",
+      "return_fields": [
+        {
+          "name": "weights",
+          "type": "fia_image(1ch)",
+          "cpp_type": "ImageF32",
+          "default": null,
+          "doc": ""
+        },
+        {
+          "name": "local_sd",
+          "type": "fia_image(1ch)",
+          "cpp_type": "ImageF32",
+          "default": null,
+          "doc": ""
+        },
+        {
+          "name": "mode",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        },
+        {
+          "name": "mad",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        }
+      ],
+      "return_meta_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, var_radius<num = 2.0>, scale<num = 2.0>",
+      "params": [
+        "img",
+        "var_radius",
+        "scale"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "cpp_type": "const ImageF32&",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "var_radius",
+          "type": "num",
+          "cpp_type": "float",
+          "default": "2.0",
+          "required": false
+        },
+        {
+          "name": "scale",
+          "type": "num",
+          "cpp_type": "float",
+          "default": "2.0",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_filter_rolling_ball",
+      "cpp_name": "fia::tools::rollingBallBackground",
+      "header": "background.hpp",
+      "type": "workflow",
+      "doc": "ImageJ-compatible Sliding Paraboloid (exact O(W*H) 2D parabolic opening) or Rolling Ball background subtraction / estimation.",
+      "return_type": "ImageF32",
+      "return_tag": "fia_image(1ch)",
+      "return_fields": [],
+      "return_meta_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, radius<num = 50.0>, light_background<lgl = FALSE>, paraboloid<lgl = TRUE>, presmooth<lgl = TRUE>, create_background<lgl = FALSE>",
+      "params": [
+        "img",
+        "radius",
+        "light_background",
+        "paraboloid",
+        "presmooth",
+        "create_background"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "cpp_type": "const ImageF32&",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "num",
+          "cpp_type": "float",
+          "default": "50.0",
+          "required": false
+        },
+        {
+          "name": "light_background",
+          "type": "lgl",
+          "cpp_type": "bool",
+          "default": "FALSE",
+          "required": false
+        },
+        {
+          "name": "paraboloid",
+          "type": "lgl",
+          "cpp_type": "bool",
+          "default": "TRUE",
+          "required": false
+        },
+        {
+          "name": "presmooth",
+          "type": "lgl",
+          "cpp_type": "bool",
+          "default": "TRUE",
+          "required": false
+        },
+        {
+          "name": "create_background",
+          "type": "lgl",
+          "cpp_type": "bool",
+          "default": "FALSE",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_filter_decay_convolve",
+      "cpp_name": "fia::tools::decayKernelConvolve",
+      "header": "background.hpp",
+      "type": "workflow",
+      "doc": "Power-law radial decay kernel K(r) = 1 / (1 + (r / radius)^power) convolved via 2D FFT with power-of-2 edge-replicated padding (exact port of JEX_ImageFilters.getDecayKernel + convolve).",
+      "return_type": "ImageF32",
+      "return_tag": "fia_image(1ch)",
+      "return_fields": [],
+      "return_meta_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, radius<num = 5.0>, power<num = 3.5>",
+      "params": [
+        "img",
+        "radius",
+        "power"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "cpp_type": "const ImageF32&",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "num",
+          "cpp_type": "float",
+          "default": "5.0",
+          "required": false
+        },
+        {
+          "name": "power",
+          "type": "num",
+          "cpp_type": "float",
+          "default": "3.5",
+          "required": false
+        }
+      ]
+    },
     {
       "r_name": "fia_interpolate_closed_bspline",
       "cpp_name": "fia::tools::interpolateClosedBSpline",
@@ -9631,6 +10176,317 @@
       ]
     },
     {
+      "r_name": "fia_math_adjust",
+      "cpp_name": "fia::tools::mathAdjust",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Affine intensity remapping [old_min, old_max] -> [new_min, new_max] with optional gamma and clipping (type-aware defaults).",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>, old_min<num = NULL>, old_max<num = NULL>, new_min<num = 0>, new_max<num = 255>, gamma<num = 1>, clip<lgl = FALSE>",
+      "params": [
+        "img",
+        "old_min",
+        "old_max",
+        "new_min",
+        "new_max",
+        "gamma",
+        "clip"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "old_min",
+          "type": "num",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "old_max",
+          "type": "num",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "new_min",
+          "type": "num",
+          "default": "0",
+          "required": false
+        },
+        {
+          "name": "new_max",
+          "type": "num",
+          "default": "255",
+          "required": false
+        },
+        {
+          "name": "gamma",
+          "type": "num",
+          "default": "1",
+          "required": false
+        },
+        {
+          "name": "clip",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_filter_weighted_mean",
+      "cpp_name": "fia::tools::weightedMeanFilter",
+      "header": "background.hpp",
+      "type": "workflow",
+      "doc": "Variance-weighted (or mask-weighted) Gaussian background subtraction, division flat-fielding, and local SNR thresholding.",
+      "return_type": "list(image<fia_image(1ch)>, background<fia_image(1ch)>, snr<fia_image(1ch)>, mask<fia_mask>)",
+      "return_tag": "list(image<fia_image(1ch)>, background<fia_image(1ch)>, snr<fia_image(1ch)>, mask<fia_mask>)",
+      "return_fields": [
+        {
+          "name": "image",
+          "type": "fia_image(1ch)",
+          "doc": "Corrected image (or background)"
+        },
+        {
+          "name": "background",
+          "type": "fia_image(1ch)",
+          "doc": "Estimated weighted Gaussian background"
+        },
+        {
+          "name": "snr",
+          "type": "fia_image(1ch)",
+          "doc": "Local signal-to-noise ratio image"
+        },
+        {
+          "name": "mask",
+          "type": "fia_mask",
+          "doc": "Binary foreground mask"
+        }
+      ],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, operation<\"subtract\"|\"background\"|\"divide\"|\"threshold\"|\"subtract_and_threshold\"|\"divide_and_threshold\" = \"subtract\">, mean_radius<num = 50>, var_radius<num = 2>, sub_scale<num = 2>, thresh_scale<num = 0.75>, nominal<num = 0>, threshold_sigma<num = 0>, darkfield<num = 0>, mean_outer_radius<num = 0>, mask<fia_mask|fia_labels|fia_image(1ch)|NULL = NULL>, invert_mask<lgl = FALSE>, flat_field<fia_image(1ch)|NULL = NULL>, opts<json = NULL>",
+      "params": [
+        "img",
+        "operation",
+        "mean_radius",
+        "var_radius",
+        "sub_scale",
+        "thresh_scale",
+        "nominal",
+        "threshold_sigma",
+        "darkfield",
+        "mean_outer_radius",
+        "mask",
+        "invert_mask",
+        "flat_field",
+        "opts"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "operation",
+          "type": "\"subtract\"|\"background\"|\"divide\"|\"threshold\"|\"subtract_and_threshold\"|\"divide_and_threshold\"",
+          "default": "\"subtract\"",
+          "required": false
+        },
+        {
+          "name": "mean_radius",
+          "type": "num",
+          "default": "50",
+          "required": false
+        },
+        {
+          "name": "var_radius",
+          "type": "num",
+          "default": "2",
+          "required": false
+        },
+        {
+          "name": "sub_scale",
+          "type": "num",
+          "default": "2",
+          "required": false
+        },
+        {
+          "name": "thresh_scale",
+          "type": "num",
+          "default": "0.75",
+          "required": false
+        },
+        {
+          "name": "nominal",
+          "type": "num",
+          "default": "0",
+          "required": false
+        },
+        {
+          "name": "threshold_sigma",
+          "type": "num",
+          "default": "0",
+          "required": false
+        },
+        {
+          "name": "darkfield",
+          "type": "num",
+          "default": "0",
+          "required": false
+        },
+        {
+          "name": "mean_outer_radius",
+          "type": "num",
+          "default": "0",
+          "required": false
+        },
+        {
+          "name": "mask",
+          "type": "fia_mask|fia_labels|fia_image(1ch)|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "invert_mask",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false
+        },
+        {
+          "name": "flat_field",
+          "type": "fia_image(1ch)|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "opts",
+          "type": "json",
+          "default": "NULL",
+          "required": false,
+          "config_struct": "WeightedMeanConfig"
+        }
+      ]
+    },
+    {
+      "r_name": "fia_filter_tie_phase",
+      "cpp_name": "fia::tools::computeTiePhase",
+      "header": "tie.hpp",
+      "type": "workflow",
+      "doc": "Boundary-artifact-free mirror-FFT Transport of Intensity Equation (TIE) quantitative phase retrieval (2- or 3-plane).",
+      "return_type": "list(phase<fia_image(1ch)>, background<fia_image(1ch)>, bg_mask<fia_mask>)",
+      "return_tag": "list(phase<fia_image(1ch)>, background<fia_image(1ch)>, bg_mask<fia_mask>)",
+      "return_fields": [
+        {
+          "name": "phase",
+          "type": "fia_image(1ch)",
+          "doc": "Retrieved optical phase shift (radians)"
+        },
+        {
+          "name": "background",
+          "type": "fia_image(1ch)",
+          "doc": "Estimated phase background (when bg_method != none)"
+        },
+        {
+          "name": "bg_mask",
+          "type": "fia_mask",
+          "doc": "Background weight mask (weighted bg_methods)"
+        }
+      ],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "lo<fia_image(1ch)>, hi<fia_image(1ch)>, mid<fia_image(1ch)|NULL = NULL>, dz_um<num = 1>, pixel_size_um<num = 6.45>, magnification<num = 20>, wavelength_nm<num = 600>, cutoff_px<num = 250>, simple<lgl = TRUE>, bg_method<\"none\"|\"rolling_ball\"|\"rbf_weighted\"|\"var_weighted\"|\"combo_weighted\" = \"none\">, opts<json = NULL>",
+      "params": [
+        "lo",
+        "hi",
+        "mid",
+        "dz_um",
+        "pixel_size_um",
+        "magnification",
+        "wavelength_nm",
+        "cutoff_px",
+        "simple",
+        "bg_method",
+        "opts"
+      ],
+      "params_detailed": [
+        {
+          "name": "lo",
+          "type": "fia_image(1ch)",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "hi",
+          "type": "fia_image(1ch)",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "mid",
+          "type": "fia_image(1ch)|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "dz_um",
+          "type": "num",
+          "default": "1",
+          "required": false
+        },
+        {
+          "name": "pixel_size_um",
+          "type": "num",
+          "default": "6.45",
+          "required": false
+        },
+        {
+          "name": "magnification",
+          "type": "num",
+          "default": "20",
+          "required": false
+        },
+        {
+          "name": "wavelength_nm",
+          "type": "num",
+          "default": "600",
+          "required": false
+        },
+        {
+          "name": "cutoff_px",
+          "type": "num",
+          "default": "250",
+          "required": false
+        },
+        {
+          "name": "simple",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false
+        },
+        {
+          "name": "bg_method",
+          "type": "\"none\"|\"rolling_ball\"|\"rbf_weighted\"|\"var_weighted\"|\"combo_weighted\"",
+          "default": "\"none\"",
+          "required": false
+        },
+        {
+          "name": "opts",
+          "type": "json",
+          "default": "NULL",
+          "required": false,
+          "config_struct": "TieConfig"
+        }
+      ]
+    },
+    {
       "r_name": "fia_downsample_to_max_dim",
       "cpp_name": "fia::tools::downsampleToMaxDim",
       "header": "color.hpp",
@@ -12553,6 +13409,215 @@
     }
   ],
   "all_tools": [
+    {
+      "r_name": "fia_filter_local_sd",
+      "cpp_name": "fia::tools::localStdDev2D",
+      "header": "background.hpp",
+      "type": "workflow",
+      "doc": "Circular-neighborhood local standard deviation filter (edge-clamped, matches ImageJ RankFilters.STDEV).",
+      "return_type": "ImageF32",
+      "return_tag": "fia_image(1ch)",
+      "return_fields": [],
+      "return_meta_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, radius<num = 2.0>",
+      "params": [
+        "img",
+        "radius"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "cpp_type": "const ImageF32&",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "num",
+          "cpp_type": "float",
+          "default": "2.0",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_filter_variance_weights",
+      "cpp_name": "fia::tools::computeVarianceWeights",
+      "header": "background.hpp",
+      "type": "workflow",
+      "doc": "Compute inverse-variance background weights from circular local SD via lower-half histogram first-mode quadratic regression (exact port of JEX ImageUtility.getImageVarianceWeights).",
+      "return_type": "VarianceWeightsResult",
+      "return_tag": "list(weights<fia_image(1ch)>, local_sd<fia_image(1ch)>, mode<num>, mad<num>)",
+      "return_fields": [
+        {
+          "name": "weights",
+          "type": "fia_image(1ch)",
+          "cpp_type": "ImageF32",
+          "default": null,
+          "doc": ""
+        },
+        {
+          "name": "local_sd",
+          "type": "fia_image(1ch)",
+          "cpp_type": "ImageF32",
+          "default": null,
+          "doc": ""
+        },
+        {
+          "name": "mode",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        },
+        {
+          "name": "mad",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        }
+      ],
+      "return_meta_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, var_radius<num = 2.0>, scale<num = 2.0>",
+      "params": [
+        "img",
+        "var_radius",
+        "scale"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "cpp_type": "const ImageF32&",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "var_radius",
+          "type": "num",
+          "cpp_type": "float",
+          "default": "2.0",
+          "required": false
+        },
+        {
+          "name": "scale",
+          "type": "num",
+          "cpp_type": "float",
+          "default": "2.0",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_filter_rolling_ball",
+      "cpp_name": "fia::tools::rollingBallBackground",
+      "header": "background.hpp",
+      "type": "workflow",
+      "doc": "ImageJ-compatible Sliding Paraboloid (exact O(W*H) 2D parabolic opening) or Rolling Ball background subtraction / estimation.",
+      "return_type": "ImageF32",
+      "return_tag": "fia_image(1ch)",
+      "return_fields": [],
+      "return_meta_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, radius<num = 50.0>, light_background<lgl = FALSE>, paraboloid<lgl = TRUE>, presmooth<lgl = TRUE>, create_background<lgl = FALSE>",
+      "params": [
+        "img",
+        "radius",
+        "light_background",
+        "paraboloid",
+        "presmooth",
+        "create_background"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "cpp_type": "const ImageF32&",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "num",
+          "cpp_type": "float",
+          "default": "50.0",
+          "required": false
+        },
+        {
+          "name": "light_background",
+          "type": "lgl",
+          "cpp_type": "bool",
+          "default": "FALSE",
+          "required": false
+        },
+        {
+          "name": "paraboloid",
+          "type": "lgl",
+          "cpp_type": "bool",
+          "default": "TRUE",
+          "required": false
+        },
+        {
+          "name": "presmooth",
+          "type": "lgl",
+          "cpp_type": "bool",
+          "default": "TRUE",
+          "required": false
+        },
+        {
+          "name": "create_background",
+          "type": "lgl",
+          "cpp_type": "bool",
+          "default": "FALSE",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_filter_decay_convolve",
+      "cpp_name": "fia::tools::decayKernelConvolve",
+      "header": "background.hpp",
+      "type": "workflow",
+      "doc": "Power-law radial decay kernel K(r) = 1 / (1 + (r / radius)^power) convolved via 2D FFT with power-of-2 edge-replicated padding (exact port of JEX_ImageFilters.getDecayKernel + convolve).",
+      "return_type": "ImageF32",
+      "return_tag": "fia_image(1ch)",
+      "return_fields": [],
+      "return_meta_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, radius<num = 5.0>, power<num = 3.5>",
+      "params": [
+        "img",
+        "radius",
+        "power"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "cpp_type": "const ImageF32&",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "num",
+          "cpp_type": "float",
+          "default": "5.0",
+          "required": false
+        },
+        {
+          "name": "power",
+          "type": "num",
+          "cpp_type": "float",
+          "default": "3.5",
+          "required": false
+        }
+      ]
+    },
     {
       "r_name": "fia_interpolate_closed_bspline",
       "cpp_name": "fia::tools::interpolateClosedBSpline",
@@ -19544,6 +20609,317 @@
           "type": "lgl",
           "default": "FALSE",
           "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_math_adjust",
+      "cpp_name": "fia::tools::mathAdjust",
+      "header": "math.hpp",
+      "type": "workflow",
+      "doc": "Affine intensity remapping [old_min, old_max] -> [new_min, new_max] with optional gamma and clipping (type-aware defaults).",
+      "return_type": "fia_image",
+      "return_tag": "fia_image",
+      "return_fields": [],
+      "primary_input_type": "fia_image",
+      "inputs_sig": "img<fia_image>, old_min<num = NULL>, old_max<num = NULL>, new_min<num = 0>, new_max<num = 255>, gamma<num = 1>, clip<lgl = FALSE>",
+      "params": [
+        "img",
+        "old_min",
+        "old_max",
+        "new_min",
+        "new_max",
+        "gamma",
+        "clip"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "old_min",
+          "type": "num",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "old_max",
+          "type": "num",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "new_min",
+          "type": "num",
+          "default": "0",
+          "required": false
+        },
+        {
+          "name": "new_max",
+          "type": "num",
+          "default": "255",
+          "required": false
+        },
+        {
+          "name": "gamma",
+          "type": "num",
+          "default": "1",
+          "required": false
+        },
+        {
+          "name": "clip",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_filter_weighted_mean",
+      "cpp_name": "fia::tools::weightedMeanFilter",
+      "header": "background.hpp",
+      "type": "workflow",
+      "doc": "Variance-weighted (or mask-weighted) Gaussian background subtraction, division flat-fielding, and local SNR thresholding.",
+      "return_type": "list(image<fia_image(1ch)>, background<fia_image(1ch)>, snr<fia_image(1ch)>, mask<fia_mask>)",
+      "return_tag": "list(image<fia_image(1ch)>, background<fia_image(1ch)>, snr<fia_image(1ch)>, mask<fia_mask>)",
+      "return_fields": [
+        {
+          "name": "image",
+          "type": "fia_image(1ch)",
+          "doc": "Corrected image (or background)"
+        },
+        {
+          "name": "background",
+          "type": "fia_image(1ch)",
+          "doc": "Estimated weighted Gaussian background"
+        },
+        {
+          "name": "snr",
+          "type": "fia_image(1ch)",
+          "doc": "Local signal-to-noise ratio image"
+        },
+        {
+          "name": "mask",
+          "type": "fia_mask",
+          "doc": "Binary foreground mask"
+        }
+      ],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, operation<\"subtract\"|\"background\"|\"divide\"|\"threshold\"|\"subtract_and_threshold\"|\"divide_and_threshold\" = \"subtract\">, mean_radius<num = 50>, var_radius<num = 2>, sub_scale<num = 2>, thresh_scale<num = 0.75>, nominal<num = 0>, threshold_sigma<num = 0>, darkfield<num = 0>, mean_outer_radius<num = 0>, mask<fia_mask|fia_labels|fia_image(1ch)|NULL = NULL>, invert_mask<lgl = FALSE>, flat_field<fia_image(1ch)|NULL = NULL>, opts<json = NULL>",
+      "params": [
+        "img",
+        "operation",
+        "mean_radius",
+        "var_radius",
+        "sub_scale",
+        "thresh_scale",
+        "nominal",
+        "threshold_sigma",
+        "darkfield",
+        "mean_outer_radius",
+        "mask",
+        "invert_mask",
+        "flat_field",
+        "opts"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "operation",
+          "type": "\"subtract\"|\"background\"|\"divide\"|\"threshold\"|\"subtract_and_threshold\"|\"divide_and_threshold\"",
+          "default": "\"subtract\"",
+          "required": false
+        },
+        {
+          "name": "mean_radius",
+          "type": "num",
+          "default": "50",
+          "required": false
+        },
+        {
+          "name": "var_radius",
+          "type": "num",
+          "default": "2",
+          "required": false
+        },
+        {
+          "name": "sub_scale",
+          "type": "num",
+          "default": "2",
+          "required": false
+        },
+        {
+          "name": "thresh_scale",
+          "type": "num",
+          "default": "0.75",
+          "required": false
+        },
+        {
+          "name": "nominal",
+          "type": "num",
+          "default": "0",
+          "required": false
+        },
+        {
+          "name": "threshold_sigma",
+          "type": "num",
+          "default": "0",
+          "required": false
+        },
+        {
+          "name": "darkfield",
+          "type": "num",
+          "default": "0",
+          "required": false
+        },
+        {
+          "name": "mean_outer_radius",
+          "type": "num",
+          "default": "0",
+          "required": false
+        },
+        {
+          "name": "mask",
+          "type": "fia_mask|fia_labels|fia_image(1ch)|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "invert_mask",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false
+        },
+        {
+          "name": "flat_field",
+          "type": "fia_image(1ch)|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "opts",
+          "type": "json",
+          "default": "NULL",
+          "required": false,
+          "config_struct": "WeightedMeanConfig"
+        }
+      ]
+    },
+    {
+      "r_name": "fia_filter_tie_phase",
+      "cpp_name": "fia::tools::computeTiePhase",
+      "header": "tie.hpp",
+      "type": "workflow",
+      "doc": "Boundary-artifact-free mirror-FFT Transport of Intensity Equation (TIE) quantitative phase retrieval (2- or 3-plane).",
+      "return_type": "list(phase<fia_image(1ch)>, background<fia_image(1ch)>, bg_mask<fia_mask>)",
+      "return_tag": "list(phase<fia_image(1ch)>, background<fia_image(1ch)>, bg_mask<fia_mask>)",
+      "return_fields": [
+        {
+          "name": "phase",
+          "type": "fia_image(1ch)",
+          "doc": "Retrieved optical phase shift (radians)"
+        },
+        {
+          "name": "background",
+          "type": "fia_image(1ch)",
+          "doc": "Estimated phase background (when bg_method != none)"
+        },
+        {
+          "name": "bg_mask",
+          "type": "fia_mask",
+          "doc": "Background weight mask (weighted bg_methods)"
+        }
+      ],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "lo<fia_image(1ch)>, hi<fia_image(1ch)>, mid<fia_image(1ch)|NULL = NULL>, dz_um<num = 1>, pixel_size_um<num = 6.45>, magnification<num = 20>, wavelength_nm<num = 600>, cutoff_px<num = 250>, simple<lgl = TRUE>, bg_method<\"none\"|\"rolling_ball\"|\"rbf_weighted\"|\"var_weighted\"|\"combo_weighted\" = \"none\">, opts<json = NULL>",
+      "params": [
+        "lo",
+        "hi",
+        "mid",
+        "dz_um",
+        "pixel_size_um",
+        "magnification",
+        "wavelength_nm",
+        "cutoff_px",
+        "simple",
+        "bg_method",
+        "opts"
+      ],
+      "params_detailed": [
+        {
+          "name": "lo",
+          "type": "fia_image(1ch)",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "hi",
+          "type": "fia_image(1ch)",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "mid",
+          "type": "fia_image(1ch)|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "dz_um",
+          "type": "num",
+          "default": "1",
+          "required": false
+        },
+        {
+          "name": "pixel_size_um",
+          "type": "num",
+          "default": "6.45",
+          "required": false
+        },
+        {
+          "name": "magnification",
+          "type": "num",
+          "default": "20",
+          "required": false
+        },
+        {
+          "name": "wavelength_nm",
+          "type": "num",
+          "default": "600",
+          "required": false
+        },
+        {
+          "name": "cutoff_px",
+          "type": "num",
+          "default": "250",
+          "required": false
+        },
+        {
+          "name": "simple",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false
+        },
+        {
+          "name": "bg_method",
+          "type": "\"none\"|\"rolling_ball\"|\"rbf_weighted\"|\"var_weighted\"|\"combo_weighted\"",
+          "default": "\"none\"",
+          "required": false
+        },
+        {
+          "name": "opts",
+          "type": "json",
+          "default": "NULL",
+          "required": false,
+          "config_struct": "TieConfig"
         }
       ]
     },

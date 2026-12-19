@@ -258,6 +258,69 @@ fia_math_gamma <- function(img, gamma, min_val = NULL, max_val = NULL) {
   .fia_math_unary_dispatch(img, "gamma", param1 = as.numeric(gamma), param2 = lo, param3 = hi)
 }
 
+#' Affine Intensity Adjustment (`[old_min, old_max] -> [new_min, new_max]`) with Optional Gamma
+#'
+#' Remaps image intensities linearly from `[old_min, old_max]` to `[new_min, new_max]`,
+#' optionally applying a gamma curve on `[new_min, new_max]` and/or clipping outputs to
+#' `[new_min, new_max]` (C++17 port of JEX `AdjustImageIntensities` / `FunctionUtility.imAdjust`).
+#' When `old_min` or `old_max` is `NULL`, defaults to the image type range (`[0, 255]` for 8-bit,
+#' `[0, 65535]` for 16-bit) or the actual finite `[min(img), max(img)]` for float32 images.
+#'
+#' @param img A `fia_image` (1-channel or multi-channel).
+#' @param old_min Optional lower input bound (`NULL` uses image-type default or `min(img)`).
+#' @param old_max Optional upper input bound (`NULL` uses image-type default or `max(img)`).
+#' @param new_min Target lower output bound (default `0`).
+#' @param new_max Target upper output bound (default `255`).
+#' @param gamma Optional gamma exponent applied on `[new_min, new_max]` (default `1.0`, no curve).
+#' @param clip Logical; if `TRUE`, clips outputs to `[new_min, new_max]` (default `FALSE`).
+#' @return A float32 `fia_image`.
+#' @export
+fia_math_adjust <- function(img, old_min = NULL, old_max = NULL,
+                            new_min = 0, new_max = 255, gamma = 1.0, clip = FALSE) {
+  img <- .fia_ensure_image(img, "fia_math_adjust")
+  meta <- fia_meta(img)
+  dt <- tolower(as.character(meta$dtype %||% "f32"))
+  bd <- as.integer(meta$bit_depth %||% 0L)
+  is_u8_handle <- length(img) >= 1L && inherits(unclass(img)[[1L]], "fia_channel_u8")
+
+  type_lo <- NA_real_
+  type_hi <- NA_real_
+  if (is_u8_handle || dt %in% c("u8", "rgb8", "rgba8") || identical(bd, 8L)) {
+    type_lo <- 0.0
+    type_hi <- 255.0
+  } else if (dt %in% c("u16", "rgb16") || identical(bd, 16L)) {
+    type_lo <- 0.0
+    type_hi <- 65535.0
+  } else if (is.null(old_min) || is.null(old_max)) {
+    lo_acc <- Inf
+    hi_acc <- -Inf
+    for (i in seq_len(length(img))) {
+      mm <- rfia_cpp_image_minmax(img[i])
+      if (is.finite(mm["min"]) && mm["min"] < lo_acc) lo_acc <- mm["min"]
+      if (is.finite(mm["max"]) && mm["max"] > hi_acc) hi_acc <- mm["max"]
+    }
+    if (is.finite(lo_acc)) type_lo <- lo_acc
+    if (is.finite(hi_acc)) type_hi <- hi_acc
+  }
+
+  lo <- if (is.null(old_min)) type_lo else as.numeric(old_min)
+  hi <- if (is.null(old_max)) type_hi else as.numeric(old_max)
+  nms <- names(img)
+  nc <- length(img)
+  if (nc == 1L) {
+    out <- rfia_cpp_math_adjust(img, lo, hi, as.numeric(new_min), as.numeric(new_max),
+                                as.numeric(gamma), isTRUE(clip))
+    names(out) <- nms[1L]
+    return(out)
+  }
+  chs <- lapply(seq_len(nc), function(i) {
+    rfia_cpp_math_adjust(img[i], lo, hi, as.numeric(new_min), as.numeric(new_max),
+                         as.numeric(gamma), isTRUE(clip))
+  })
+  names(chs) <- nms
+  fia_combine(chs)
+}
+
 #' Pixelwise Exponential (`exp(img)`)
 #'
 #' @param img A `fia_image` (1-channel or multi-channel).

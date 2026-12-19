@@ -1703,3 +1703,131 @@ test_that("NAMESPACE exports have zero internal *_cpp clutter and full category-
   cat_dt <- fia_list_tools(all = TRUE)
   expect_true(all(c("fia_mask_erode", "fia_math_gamma", "fia_math_set", "fia_rois_to_mask") %in% cat_dt$r_name))
 })
+
+test_that("Ported JEX algorithms: fia_math_adjust(), fia_feat_quantile_mean(), WMF, rolling ball, decay convolve & TIE phase", {
+  # 1. fia_math_adjust (linear, gamma, clipping, RGB, type-aware defaults)
+  m_in <- matrix(c(0, 25, 100, 150), nrow = 2, ncol = 2, byrow = TRUE)
+  im <- fia_image_from_matrix(m_in, "g")
+  a_lin  <- fia_math_adjust(im, old_min = 0, old_max = 100, new_min = 0, new_max = 200, gamma = 1, clip = FALSE)
+  a_clip <- fia_math_adjust(im, old_min = 0, old_max = 100, new_min = 0, new_max = 200, gamma = 1, clip = TRUE)
+  a_gam  <- fia_math_adjust(im, old_min = 0, old_max = 100, new_min = 0, new_max = 200, gamma = 0.5)
+  a_auto <- fia_math_adjust(im, new_min = 0, new_max = 1)
+  expect_equal(fia_image_to_matrix(a_lin)[1, 2], 50, tolerance = 1e-4)
+  expect_equal(fia_image_to_matrix(a_lin)[2, 2], 300, tolerance = 1e-4)
+  expect_equal(fia_image_to_matrix(a_clip)[2, 2], 200, tolerance = 1e-4)
+  expect_equal(fia_image_to_matrix(a_gam)[1, 2], 100, tolerance = 1e-4)
+  expect_equal(fia_image_to_matrix(a_auto)[2, 2], 1, tolerance = 1e-4)
+  expect_equal(fia_image_to_matrix(a_auto)[1, 1], 0, tolerance = 1e-4)
+
+  # 8-bit PNG defaults old_min/old_max to [0, 255]
+  cells_img <- fia_read_image(fia_example_image("cells"))
+  adj_rgb <- fia_math_adjust(cells_img, new_min = 0, new_max = 1)
+  expect_equal(names(adj_rgb), c("r", "g", "b"))
+  expect_equal(fia_image_to_matrix(adj_rgb$g), fia_image_to_matrix(cells_img$g) / 255, tolerance = 1e-4)
+  fia_release(im, a_lin, a_clip, a_gam, a_auto, adj_rgb)
+
+  # 2. fia_feat_quantile_mean() in fia_measure_regions() (1ch + RGB + multiple chained ranges + whole image)
+  qmat <- matrix(0, nrow = 10, ncol = 10)
+  qmat[1, ] <- 1:10
+  qmat[2, ] <- (1:10) * 10
+  lmat <- matrix(0L, nrow = 10, ncol = 10)
+  lmat[1, ] <- 1L
+  lmat[2, ] <- 2L
+  qim <- fia_image_from_matrix(qmat, "m")
+  qlbl <- fia_mask_labels_from_matrix(lmat)
+  qrgb <- fia_combine(r = qim, g = fia_math_multiply(qim, 2))
+  feats_q <- fia_features() +
+    fia_feat_shape("area") +
+    fia_feat_intensity(c("mean", "median")) +
+    fia_feat_quantile_mean(0.25, 0.75) +
+    fia_feat_quantile_mean(0.5, 0.5, name = "q50") +
+    fia_feat_quantile_mean(0.0, 1.0, name = "qfull")
+  dt_1ch <- fia_measure_regions(qim, qlbl, features = feats_q)
+  expect_true(all(c("qmean_25_75", "q50", "qfull") %in% names(dt_1ch)))
+  expect_equal(dt_1ch$qmean_25_75, c(6, 60), tolerance = 1e-4)
+  expect_equal(dt_1ch$q50, c(6, 60), tolerance = 1e-4)
+  expect_equal(dt_1ch$qfull, c(5.5, 55), tolerance = 1e-4)
+
+  dt_rgb <- fia_measure_regions(qrgb, qlbl, features = feats_q)
+  expect_true(all(c("r_qmean_25_75", "g_qmean_25_75", "g_q50") %in% names(dt_rgb)))
+  expect_equal(dt_rgb$g_qmean_25_75, c(12, 120), tolerance = 1e-4)
+  expect_error(fia_feat_quantile_mean(25, 75), "in \\[0, 1\\]")
+  fia_release(qim, qlbl, qrgb)
+
+  # 3. Local SD, Variance Weights, Weighted Mean Filter (auto + custom mask + flat_field + fia_opts), Rolling Ball, Decay Convolve
+  g_cells <- cells_img$g
+  sd_im <- fia_filter_local_sd(g_cells, radius = 2)
+  vw <- fia_filter_variance_weights(g_cells, var_radius = 2, scale = 2)
+  expect_s3_class(sd_im, "fia_image")
+  expect_s3_class(vw$weights, "fia_image")
+  expect_s3_class(vw$local_sd, "fia_image")
+  expect_true(is.numeric(vw$mode) && is.numeric(vw$mad))
+
+  wmf_sub <- fia_filter_weighted_mean(g_cells, operation = "subtract_and_threshold",
+                                      mean_radius = 30, var_radius = 2, threshold_sigma = 4)
+  expect_s3_class(wmf_sub$image, "fia_image")
+  expect_s3_class(wmf_sub$background, "fia_image")
+  expect_s3_class(wmf_sub$snr, "fia_image")
+  expect_s3_class(wmf_sub$mask, "fia_mask")
+  expect_gt(sum(fia_image_to_matrix(wmf_sub$mask)), 50)
+
+  # Custom binary foreground mask + division mode + fia_opts
+  wmf_mask <- fia_filter_weighted_mean(g_cells, operation = "divide", mean_radius = 30,
+                                       mask = wmf_sub$mask, nominal = 100, darkfield = 0)
+  expect_s3_class(wmf_mask$image, "fia_image")
+  opts_wmf <- fia_opts(fia_filter_weighted_mean, mean_radius = 25)
+  expect_equal(opts_wmf$mean_radius, 25)
+
+  rb_par <- fia_filter_rolling_ball(g_cells, radius = 25, paraboloid = TRUE)
+  rb_bg  <- fia_filter_rolling_ball(g_cells, radius = 25, paraboloid = TRUE, create_background = TRUE)
+  rb_cls <- fia_filter_rolling_ball(g_cells, radius = 25, paraboloid = FALSE)
+  dc_im  <- fia_filter_decay_convolve(g_cells, radius = 5, power = 3.5)
+  expect_s3_class(rb_par, "fia_image")
+  expect_s3_class(rb_bg, "fia_image")
+  expect_s3_class(rb_cls, "fia_image")
+  expect_s3_class(dc_im, "fia_image")
+  fia_release(sd_im, vw, wmf_sub, wmf_mask, rb_par, rb_bg, rb_cls, dc_im, cells_img)
+
+  # 4. fia_filter_tie_phase() — exact analytical Gaussian phase recovery (simple = TRUE & FALSE + bg_method)
+  tw <- 64L; th <- 64L
+  dx_m <- (6.45e-6) / 20.0
+  dz_m <- 1.0e-6
+  k_rad <- 2 * pi / 600e-9
+  s_m <- 6.0 * dx_m
+  A_rad <- 2.0
+  xs <- matrix(rep((0:(tw - 1)) - 31.5, each = th), nrow = th, ncol = tw) * dx_m
+  ys <- matrix(rep((0:(th - 1)) - 31.5, times = tw), nrow = th, ncol = tw) * dx_m
+  r2 <- xs^2 + ys^2
+  phi_true <- A_rad * exp(-0.5 * r2 / (s_m^2))
+  lap_phi <- phi_true * (r2 / (s_m^4) - 2 / (s_m^2))
+  dI <- (dz_m / k_rad) * 100 * lap_phi
+  im_lo  <- fia_image_from_matrix(100 - 0.5 * dI)
+  im_mid <- fia_image_from_matrix(matrix(100, nrow = th, ncol = tw))
+  im_hi  <- fia_image_from_matrix(100 + 0.5 * dI)
+
+  tie_s <- fia_filter_tie_phase(im_lo, im_hi, im_mid, dz_um = 1, pixel_size_um = 6.45,
+                                magnification = 20, wavelength_nm = 600, cutoff_px = 0, simple = TRUE)
+  tie_f <- fia_filter_tie_phase(im_lo, im_hi, im_mid, dz_um = 1, pixel_size_um = 6.45,
+                                magnification = 20, wavelength_nm = 600, cutoff_px = 0, simple = FALSE)
+  pm_s <- fia_image_to_matrix(tie_s$phase)
+  pm_f <- fia_image_to_matrix(tie_f$phase)
+  expect_equal(pm_s[33, 33] - pm_s[3, 3], A_rad, tolerance = 0.08)
+  expect_equal(pm_f[33, 33] - pm_f[3, 3], A_rad, tolerance = 0.08)
+
+  # Post-TIE background removal & fia_opts
+  opts_tie <- fia_opts(fia_filter_tie_phase, rbf_radius = 6, decay_radius = 5)
+  tie_bg <- fia_filter_tie_phase(im_lo, im_hi, dz_um = 1, cutoff_px = 250,
+                                 bg_method = "combo_weighted", opts = opts_tie)
+  expect_s3_class(tie_bg$phase, "fia_image")
+  expect_s3_class(tie_bg$background, "fia_image")
+  expect_s3_class(tie_bg$bg_mask, "fia_mask")
+  fia_release(im_lo, im_mid, im_hi, tie_s, tie_f, tie_bg)
+
+  # Catalog check
+  cat_all <- fia_list_tools(all = TRUE)
+  expect_true(all(c(
+    "fia_math_adjust", "fia_filter_local_sd", "fia_filter_variance_weights",
+    "fia_filter_weighted_mean", "fia_filter_rolling_ball",
+    "fia_filter_decay_convolve", "fia_filter_tie_phase"
+  ) %in% cat_all$r_name))
+})

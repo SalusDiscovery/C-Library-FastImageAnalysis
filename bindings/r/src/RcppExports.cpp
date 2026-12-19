@@ -10,6 +10,60 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
+// fia_filter_local_sd
+SEXP fia_filter_local_sd(SEXP img, double radius);
+RcppExport SEXP _rfia_fia_filter_local_sd(SEXP imgSEXP, SEXP radiusSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
+    Rcpp::traits::input_parameter< double >::type radius(radiusSEXP);
+    rcpp_result_gen = Rcpp::wrap(fia_filter_local_sd(img, radius));
+    return rcpp_result_gen;
+END_RCPP
+}
+// fia_filter_variance_weights
+Rcpp::List fia_filter_variance_weights(SEXP img, double var_radius, double scale);
+RcppExport SEXP _rfia_fia_filter_variance_weights(SEXP imgSEXP, SEXP var_radiusSEXP, SEXP scaleSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
+    Rcpp::traits::input_parameter< double >::type var_radius(var_radiusSEXP);
+    Rcpp::traits::input_parameter< double >::type scale(scaleSEXP);
+    rcpp_result_gen = Rcpp::wrap(fia_filter_variance_weights(img, var_radius, scale));
+    return rcpp_result_gen;
+END_RCPP
+}
+// fia_filter_rolling_ball
+SEXP fia_filter_rolling_ball(SEXP img, double radius, bool light_background, bool paraboloid, bool presmooth, bool create_background);
+RcppExport SEXP _rfia_fia_filter_rolling_ball(SEXP imgSEXP, SEXP radiusSEXP, SEXP light_backgroundSEXP, SEXP paraboloidSEXP, SEXP presmoothSEXP, SEXP create_backgroundSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
+    Rcpp::traits::input_parameter< double >::type radius(radiusSEXP);
+    Rcpp::traits::input_parameter< bool >::type light_background(light_backgroundSEXP);
+    Rcpp::traits::input_parameter< bool >::type paraboloid(paraboloidSEXP);
+    Rcpp::traits::input_parameter< bool >::type presmooth(presmoothSEXP);
+    Rcpp::traits::input_parameter< bool >::type create_background(create_backgroundSEXP);
+    rcpp_result_gen = Rcpp::wrap(fia_filter_rolling_ball(img, radius, light_background, paraboloid, presmooth, create_background));
+    return rcpp_result_gen;
+END_RCPP
+}
+// fia_filter_decay_convolve
+SEXP fia_filter_decay_convolve(SEXP img, double radius, double power);
+RcppExport SEXP _rfia_fia_filter_decay_convolve(SEXP imgSEXP, SEXP radiusSEXP, SEXP powerSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
+    Rcpp::traits::input_parameter< double >::type radius(radiusSEXP);
+    Rcpp::traits::input_parameter< double >::type power(powerSEXP);
+    rcpp_result_gen = Rcpp::wrap(fia_filter_decay_convolve(img, radius, power));
+    return rcpp_result_gen;
+END_RCPP
+}
 // fia_interpolate_closed_bspline
 Rcpp::List fia_interpolate_closed_bspline(SEXP curve_points);
 RcppExport SEXP _rfia_fia_interpolate_closed_bspline(SEXP curve_pointsSEXP) {
@@ -1997,6 +2051,66 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// rfia_cpp_math_adjust
+SEXP rfia_cpp_math_adjust(SEXP img, double old_min, double old_max, double new_min, double new_max, double gamma, bool clip);
+RcppExport SEXP _rfia_rfia_cpp_math_adjust(SEXP imgSEXP, SEXP old_minSEXP, SEXP old_maxSEXP, SEXP new_minSEXP, SEXP new_maxSEXP, SEXP gammaSEXP, SEXP clipSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
+    Rcpp::traits::input_parameter< double >::type old_min(old_minSEXP);
+    Rcpp::traits::input_parameter< double >::type old_max(old_maxSEXP);
+    Rcpp::traits::input_parameter< double >::type new_min(new_minSEXP);
+    Rcpp::traits::input_parameter< double >::type new_max(new_maxSEXP);
+    Rcpp::traits::input_parameter< double >::type gamma(gammaSEXP);
+    Rcpp::traits::input_parameter< bool >::type clip(clipSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_math_adjust(img, old_min, old_max, new_min, new_max, gamma, clip));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_measure_quantile_means
+Rcpp::NumericMatrix rfia_cpp_measure_quantile_means(SEXP img, SEXP labels, Rcpp::NumericVector lo_vec, Rcpp::NumericVector hi_vec, int threads);
+RcppExport SEXP _rfia_rfia_cpp_measure_quantile_means(SEXP imgSEXP, SEXP labelsSEXP, SEXP lo_vecSEXP, SEXP hi_vecSEXP, SEXP threadsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type labels(labelsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type lo_vec(lo_vecSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type hi_vec(hi_vecSEXP);
+    Rcpp::traits::input_parameter< int >::type threads(threadsSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_measure_quantile_means(img, labels, lo_vec, hi_vec, threads));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_filter_weighted_mean
+Rcpp::List rfia_cpp_filter_weighted_mean(SEXP img, SEXP cfg, SEXP custom_weights, SEXP flat_field);
+RcppExport SEXP _rfia_rfia_cpp_filter_weighted_mean(SEXP imgSEXP, SEXP cfgSEXP, SEXP custom_weightsSEXP, SEXP flat_fieldSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type cfg(cfgSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type custom_weights(custom_weightsSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type flat_field(flat_fieldSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_filter_weighted_mean(img, cfg, custom_weights, flat_field));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_filter_tie_phase
+Rcpp::List rfia_cpp_filter_tie_phase(SEXP lo, SEXP hi, SEXP mid, SEXP cfg);
+RcppExport SEXP _rfia_rfia_cpp_filter_tie_phase(SEXP loSEXP, SEXP hiSEXP, SEXP midSEXP, SEXP cfgSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type lo(loSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type hi(hiSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type mid(midSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type cfg(cfgSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_filter_tie_phase(lo, hi, mid, cfg));
+    return rcpp_result_gen;
+END_RCPP
+}
 // fia_lfa_create
 SEXP fia_lfa_create();
 RcppExport SEXP _rfia_fia_lfa_create() {
@@ -2230,6 +2344,10 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
+    {"_rfia_fia_filter_local_sd", (DL_FUNC) &_rfia_fia_filter_local_sd, 2},
+    {"_rfia_fia_filter_variance_weights", (DL_FUNC) &_rfia_fia_filter_variance_weights, 3},
+    {"_rfia_fia_filter_rolling_ball", (DL_FUNC) &_rfia_fia_filter_rolling_ball, 6},
+    {"_rfia_fia_filter_decay_convolve", (DL_FUNC) &_rfia_fia_filter_decay_convolve, 3},
     {"_rfia_fia_interpolate_closed_bspline", (DL_FUNC) &_rfia_fia_interpolate_closed_bspline, 1},
     {"_rfia_fia_extract_channel", (DL_FUNC) &_rfia_fia_extract_channel, 4},
     {"_rfia_fia_sample_bilinear", (DL_FUNC) &_rfia_fia_sample_bilinear, 5},
@@ -2378,6 +2496,10 @@ static const R_CallMethodDef CallEntries[] = {
     {"_rfia_rfia_cpp_math_unary", (DL_FUNC) &_rfia_rfia_cpp_math_unary, 5},
     {"_rfia_rfia_cpp_math_set_scalar", (DL_FUNC) &_rfia_rfia_cpp_math_set_scalar, 4},
     {"_rfia_rfia_cpp_math_set_image", (DL_FUNC) &_rfia_rfia_cpp_math_set_image, 4},
+    {"_rfia_rfia_cpp_math_adjust", (DL_FUNC) &_rfia_rfia_cpp_math_adjust, 7},
+    {"_rfia_rfia_cpp_measure_quantile_means", (DL_FUNC) &_rfia_rfia_cpp_measure_quantile_means, 5},
+    {"_rfia_rfia_cpp_filter_weighted_mean", (DL_FUNC) &_rfia_rfia_cpp_filter_weighted_mean, 4},
+    {"_rfia_rfia_cpp_filter_tie_phase", (DL_FUNC) &_rfia_rfia_cpp_filter_tie_phase, 4},
     {"_rfia_fia_lfa_create", (DL_FUNC) &_rfia_fia_lfa_create, 0},
     {"_rfia_fia_lfa_configure", (DL_FUNC) &_rfia_fia_lfa_configure, 2},
     {"_rfia_fia_lfa_reset", (DL_FUNC) &_rfia_fia_lfa_reset, 1},

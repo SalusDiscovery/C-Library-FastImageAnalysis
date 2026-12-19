@@ -1,6 +1,8 @@
 #include "generated_convert.hpp"
 #include "fia/computers/lfa_computer.hpp"
+#include "fia/tools/background.hpp"
 #include "fia/tools/math.hpp"
+#include "fia/tools/tie.hpp"
 
 #include <cmath>
 #include <limits>
@@ -884,6 +886,95 @@ SEXP rfia_cpp_math_set_image(SEXP img, SEXP src, SEXP mask = R_NilValue, bool in
     }
     return fia_r::wrap_fia_image_f32(
         fia::tools::mathSetImage(b.ref(), s.ref(), mptr, invert), "m");
+}
+
+// [[Rcpp::export]]
+SEXP rfia_cpp_math_adjust(SEXP img, double old_min, double old_max,
+                          double new_min, double new_max, double gamma, bool clip) {
+    auto b = fia_r::borrow_image_f32(img, "fia_math_adjust");
+    const float lo = (R_IsNA(old_min) || !std::isfinite(old_min))
+        ? std::numeric_limits<float>::quiet_NaN() : static_cast<float>(old_min);
+    const float hi = (R_IsNA(old_max) || !std::isfinite(old_max))
+        ? std::numeric_limits<float>::quiet_NaN() : static_cast<float>(old_max);
+    return fia_r::wrap_fia_image_f32(
+        fia::tools::mathAdjust(b.ref(), lo, hi,
+                               static_cast<float>(new_min), static_cast<float>(new_max),
+                               static_cast<float>(gamma), clip), "m");
+}
+
+// [[Rcpp::export]]
+Rcpp::NumericMatrix rfia_cpp_measure_quantile_means(SEXP img, SEXP labels,
+                                                    Rcpp::NumericVector lo_vec,
+                                                    Rcpp::NumericVector hi_vec,
+                                                    int threads = 0) {
+    auto b = fia_r::borrow_image_f32(img, "fia_measure_regions");
+    const R_xlen_t nr = std::min(lo_vec.size(), hi_vec.size());
+    std::vector<fia::tools::QuantileRange> ranges;
+    ranges.reserve(static_cast<size_t>(nr));
+    for (R_xlen_t i = 0; i < nr; ++i) {
+        ranges.push_back({static_cast<float>(lo_vec[i]), static_cast<float>(hi_vec[i])});
+    }
+    fia::LabelImageI32 empty_lbl;
+    const fia::LabelImageI32& lbl = Rf_isNull(labels)
+        ? empty_lbl
+        : fia_r::deref_raw_handle<fia::LabelImageI32>(labels, "fia_labels");
+    auto res = fia::tools::computeRegionQuantileMeans(b.ref(), lbl, ranges, threads);
+    const R_xlen_t n_rows = static_cast<R_xlen_t>(res.size());
+    Rcpp::NumericMatrix out(n_rows, nr);
+    for (R_xlen_t r = 0; r < n_rows; ++r) {
+        for (R_xlen_t c = 0; c < nr; ++c) {
+            out(r, c) = static_cast<double>(res[static_cast<size_t>(r)][static_cast<size_t>(c)]);
+        }
+    }
+    return out;
+}
+
+// [[Rcpp::export]]
+Rcpp::List rfia_cpp_filter_weighted_mean(SEXP img, SEXP cfg = R_NilValue,
+                                         SEXP custom_weights = R_NilValue,
+                                         SEXP flat_field = R_NilValue) {
+    auto b = fia_r::borrow_image_f32(img, "fia_filter_weighted_mean");
+    const auto c = fia_r::weighted_mean_config_from_r(cfg);
+    std::unique_ptr<fia_r::ImageF32Borrow> bw;
+    std::unique_ptr<fia_r::ImageF32Borrow> bff;
+    if (!Rf_isNull(custom_weights)) {
+        bw = std::make_unique<fia_r::ImageF32Borrow>(
+            fia_r::borrow_image_f32(custom_weights, "fia_filter_weighted_mean"));
+    }
+    if (!Rf_isNull(flat_field)) {
+        bff = std::make_unique<fia_r::ImageF32Borrow>(
+            fia_r::borrow_image_f32(flat_field, "fia_filter_weighted_mean"));
+    }
+    auto res = fia::tools::weightedMeanFilter(
+        b.ref(), c, bw ? &bw->ref() : nullptr, bff ? &bff->ref() : nullptr);
+    Rcpp::List out = Rcpp::List::create(
+        Rcpp::Named("image") = res.image.empty() ? R_NilValue : Rcpp::wrap(fia_r::wrap_fia_image_f32(std::move(res.image), "m")),
+        Rcpp::Named("background") = res.background.empty() ? R_NilValue : Rcpp::wrap(fia_r::wrap_fia_image_f32(std::move(res.background), "m")),
+        Rcpp::Named("snr") = res.snr.empty() ? R_NilValue : Rcpp::wrap(fia_r::wrap_fia_image_f32(std::move(res.snr), "m")),
+        Rcpp::Named("mask") = res.mask.empty() ? R_NilValue : Rcpp::wrap(fia_r::wrap_fia_mask(std::move(res.mask)))
+    );
+    out.attr("class") = Rcpp::CharacterVector::create("fia_weighted_mean_result", "fia_result", "list");
+    return out;
+}
+
+// [[Rcpp::export]]
+Rcpp::List rfia_cpp_filter_tie_phase(SEXP lo, SEXP hi, SEXP mid = R_NilValue, SEXP cfg = R_NilValue) {
+    auto blo = fia_r::borrow_image_f32(lo, "fia_filter_tie_phase");
+    auto bhi = fia_r::borrow_image_f32(hi, "fia_filter_tie_phase");
+    std::unique_ptr<fia_r::ImageF32Borrow> bmid;
+    if (!Rf_isNull(mid)) {
+        bmid = std::make_unique<fia_r::ImageF32Borrow>(
+            fia_r::borrow_image_f32(mid, "fia_filter_tie_phase"));
+    }
+    const auto c = fia_r::tie_config_from_r(cfg);
+    auto res = fia::tools::computeTiePhase(blo.ref(), bhi.ref(), bmid ? &bmid->ref() : nullptr, c);
+    Rcpp::List out = Rcpp::List::create(
+        Rcpp::Named("phase") = res.phase.empty() ? R_NilValue : Rcpp::wrap(fia_r::wrap_fia_image_f32(std::move(res.phase), "m")),
+        Rcpp::Named("background") = res.background.empty() ? R_NilValue : Rcpp::wrap(fia_r::wrap_fia_image_f32(std::move(res.background), "m")),
+        Rcpp::Named("bg_mask") = res.bg_mask.empty() ? R_NilValue : Rcpp::wrap(fia_r::wrap_fia_mask(std::move(res.bg_mask)))
+    );
+    out.attr("class") = Rcpp::CharacterVector::create("fia_tie_result", "fia_result", "list");
+    return out;
 }
 
 // --- Stateful LfaComputer ---

@@ -18,6 +18,10 @@ add_library(fia_tools STATIC
     tools/src/signal.cpp
     tools/src/morphology.cpp
     tools/src/roi.cpp
+    tools/src/math.cpp
+    tools/src/fft.cpp
+    tools/src/background.cpp
+    tools/src/tie.cpp
 )
 
 target_include_directories(fia_tools PUBLIC

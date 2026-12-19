@@ -23,7 +23,7 @@ OUT_AUTOGEN = PKG_DIR / "src" / "wrap_autogen.cpp"
 OUT_INST = PKG_DIR / "inst"
 OUT_MAN = PKG_DIR / "man"
 
-SKIP_HEADERS = {"types.hpp", "result.hpp", "computer.hpp"}
+SKIP_HEADERS = {"types.hpp", "result.hpp", "computer.hpp", "fft.hpp"}
 
 # Types already handled natively in fia_handles.hpp / fia_convert.hpp
 HANDLED_OPAQUE = {
@@ -141,6 +141,10 @@ CUSTOM_HANDLED_FUNCS = {
     "mathPow",
     "mathSetScalar",
     "mathSetImage",
+    "mathAdjust",
+    "computeRegionQuantileMeans",
+    "weightedMeanFilter",
+    "computeTiePhase",
 }
 
 # Category-first R naming map for auto-wrapped C++17 tools (keeps C++17 & WASM unchanged)
@@ -160,6 +164,10 @@ R_NAME_MAP = {
     "findLocalMaxima2D": "fia_filter_local_maxima",
     "detectDarkRidgesMultiScale": "fia_filter_dark_ridges",
     "computeGradientField2D": "fia_filter_gradient",
+    "localStdDev2D": "fia_filter_local_sd",
+    "computeVarianceWeights": "fia_filter_variance_weights",
+    "rollingBallBackground": "fia_filter_rolling_ball",
+    "decayKernelConvolve": "fia_filter_decay_convolve",
     # Image QC Measurements (fia_measure_*)
     "computeLaplacianVariance": "fia_measure_sharpness",
     "computeSaturationFraction": "fia_measure_saturation",
@@ -811,7 +819,7 @@ def field_convertible_from_r(t: str, enums: dict, structs: dict) -> bool:
 def field_convertible_to_r(t: str, enums: dict, structs: dict) -> bool:
     if is_scalar_type(t):
         return True
-    if t in enums or t in ("Point2f", "Rect", "Pose2D"):
+    if t in enums or t in ("Point2f", "Rect", "Pose2D", "ImageF32", "MaskU8", "LabelImageI32"):
         return True
     if t in ("std::vector<float>", "std::vector<int>", "std::vector<bool>", "std::vector<Point2f>", "std::array<Point2f,4>"):
         return True
@@ -976,6 +984,12 @@ def generate_convert_hpp(headers_used, enums, structs, columnar_structs=None):
                     lines.append(f'    out["{fn}"] = rect_to_r(v.{fn});')
                 elif ft == "Pose2D":
                     lines.append(f'    out["{fn}"] = pose2d_to_r(v.{fn});')
+                elif ft == "ImageF32":
+                    lines.append(f'    out["{fn}"] = v.{fn}.empty() ? R_NilValue : Rcpp::wrap(wrap_fia_image_f32(fia::ImageF32(v.{fn}), "m"));')
+                elif ft == "MaskU8":
+                    lines.append(f'    out["{fn}"] = v.{fn}.empty() ? R_NilValue : Rcpp::wrap(wrap_fia_mask(fia::MaskU8(v.{fn})));')
+                elif ft == "LabelImageI32":
+                    lines.append(f'    out["{fn}"] = v.{fn}.empty() ? R_NilValue : Rcpp::wrap(wrap_fia_labels(fia::LabelImageI32(v.{fn})));')
                 elif ft == "std::vector<float>":
                     lines.append(f'    out["{fn}"] = vec_f32_to_r(v.{fn});')
                 elif ft == "std::vector<int>":
@@ -1950,6 +1964,64 @@ def build_custom_tools_catalog(enums: dict, structs: dict, all_field_docs: dict)
              {"name": "invert", "type": "lgl", "default": "FALSE", "required": False}],
             "fia_image",
             cpp_name="fia::tools::mathSetScalar / mathSetImage",
+        ),
+        entry(
+            "fia_math_adjust", "math.hpp",
+            "Affine intensity remapping [old_min, old_max] -> [new_min, new_max] with optional gamma and clipping (type-aware defaults).",
+            [{"name": "img", "type": "fia_image", "default": None, "required": True},
+             {"name": "old_min", "type": "num", "default": "NULL", "required": False},
+             {"name": "old_max", "type": "num", "default": "NULL", "required": False},
+             {"name": "new_min", "type": "num", "default": "0", "required": False},
+             {"name": "new_max", "type": "num", "default": "255", "required": False},
+             {"name": "gamma", "type": "num", "default": "1", "required": False},
+             {"name": "clip", "type": "lgl", "default": "FALSE", "required": False}],
+            "fia_image",
+            cpp_name="fia::tools::mathAdjust",
+        ),
+        # --- Weighted Mean Background Filter & TIE Phase Retrieval ---
+        entry(
+            "fia_filter_weighted_mean", "background.hpp",
+            "Variance-weighted (or mask-weighted) Gaussian background subtraction, division flat-fielding, and local SNR thresholding.",
+            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True},
+             {"name": "operation", "type": '"subtract"|"background"|"divide"|"threshold"|"subtract_and_threshold"|"divide_and_threshold"', "default": '"subtract"', "required": False},
+             {"name": "mean_radius", "type": "num", "default": "50", "required": False},
+             {"name": "var_radius", "type": "num", "default": "2", "required": False},
+             {"name": "sub_scale", "type": "num", "default": "2", "required": False},
+             {"name": "thresh_scale", "type": "num", "default": "0.75", "required": False},
+             {"name": "nominal", "type": "num", "default": "0", "required": False},
+             {"name": "threshold_sigma", "type": "num", "default": "0", "required": False},
+             {"name": "darkfield", "type": "num", "default": "0", "required": False},
+             {"name": "mean_outer_radius", "type": "num", "default": "0", "required": False},
+             {"name": "mask", "type": "fia_mask|fia_labels|fia_image(1ch)|NULL", "default": "NULL", "required": False},
+             {"name": "invert_mask", "type": "lgl", "default": "FALSE", "required": False},
+             {"name": "flat_field", "type": "fia_image(1ch)|NULL", "default": "NULL", "required": False},
+             {"name": "opts", "type": "json", "default": "NULL", "required": False, "config_struct": "WeightedMeanConfig"}],
+            "list(image<fia_image(1ch)>, background<fia_image(1ch)>, snr<fia_image(1ch)>, mask<fia_mask>)",
+            [{"name": "image", "type": "fia_image(1ch)", "doc": "Corrected image (or background)"},
+             {"name": "background", "type": "fia_image(1ch)", "doc": "Estimated weighted Gaussian background"},
+             {"name": "snr", "type": "fia_image(1ch)", "doc": "Local signal-to-noise ratio image"},
+             {"name": "mask", "type": "fia_mask", "doc": "Binary foreground mask"}],
+            cpp_name="fia::tools::weightedMeanFilter",
+        ),
+        entry(
+            "fia_filter_tie_phase", "tie.hpp",
+            "Boundary-artifact-free mirror-FFT Transport of Intensity Equation (TIE) quantitative phase retrieval (2- or 3-plane).",
+            [{"name": "lo", "type": "fia_image(1ch)", "default": None, "required": True},
+             {"name": "hi", "type": "fia_image(1ch)", "default": None, "required": True},
+             {"name": "mid", "type": "fia_image(1ch)|NULL", "default": "NULL", "required": False},
+             {"name": "dz_um", "type": "num", "default": "1", "required": False},
+             {"name": "pixel_size_um", "type": "num", "default": "6.45", "required": False},
+             {"name": "magnification", "type": "num", "default": "20", "required": False},
+             {"name": "wavelength_nm", "type": "num", "default": "600", "required": False},
+             {"name": "cutoff_px", "type": "num", "default": "250", "required": False},
+             {"name": "simple", "type": "lgl", "default": "TRUE", "required": False},
+             {"name": "bg_method", "type": '"none"|"rolling_ball"|"rbf_weighted"|"var_weighted"|"combo_weighted"', "default": '"none"', "required": False},
+             {"name": "opts", "type": "json", "default": "NULL", "required": False, "config_struct": "TieConfig"}],
+            "list(phase<fia_image(1ch)>, background<fia_image(1ch)>, bg_mask<fia_mask>)",
+            [{"name": "phase", "type": "fia_image(1ch)", "doc": "Retrieved optical phase shift (radians)"},
+             {"name": "background", "type": "fia_image(1ch)", "doc": "Estimated phase background (when bg_method != none)"},
+             {"name": "bg_mask", "type": "fia_mask", "doc": "Background weight mask (weighted bg_methods)"}],
+            cpp_name="fia::tools::computeTiePhase",
         ),
         # --- Color / Intensity ---
         entry(

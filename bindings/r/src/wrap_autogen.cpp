@@ -2,6 +2,34 @@
 #include "generated_convert.hpp"
 
 // [[Rcpp::export]]
+SEXP fia_filter_local_sd(SEXP img, double radius = 2.0) {
+    auto _b_img = fia_r::borrow_image_f32(img, "img");
+    auto _res = fia::tools::localStdDev2D(_b_img.ref(), static_cast<float>(radius));
+    return fia_r::wrap_fia_image_f32(std::move(_res), "m");
+}
+
+// [[Rcpp::export]]
+Rcpp::List fia_filter_variance_weights(SEXP img, double var_radius = 2.0, double scale = 2.0) {
+    auto _b_img = fia_r::borrow_image_f32(img, "img");
+    auto _res = fia::tools::computeVarianceWeights(_b_img.ref(), static_cast<float>(var_radius), static_cast<float>(scale));
+    return fia_r::variance_weights_result_to_r(_res);
+}
+
+// [[Rcpp::export]]
+SEXP fia_filter_rolling_ball(SEXP img, double radius = 50.0, bool light_background = false, bool paraboloid = true, bool presmooth = true, bool create_background = false) {
+    auto _b_img = fia_r::borrow_image_f32(img, "img");
+    auto _res = fia::tools::rollingBallBackground(_b_img.ref(), static_cast<float>(radius), light_background, paraboloid, presmooth, create_background);
+    return fia_r::wrap_fia_image_f32(std::move(_res), "m");
+}
+
+// [[Rcpp::export]]
+SEXP fia_filter_decay_convolve(SEXP img, double radius = 5.0, double power = 3.5) {
+    auto _b_img = fia_r::borrow_image_f32(img, "img");
+    auto _res = fia::tools::decayKernelConvolve(_b_img.ref(), static_cast<float>(radius), static_cast<float>(power));
+    return fia_r::wrap_fia_image_f32(std::move(_res), "m");
+}
+
+// [[Rcpp::export]]
 Rcpp::List fia_interpolate_closed_bspline(SEXP curve_points) {
     auto _res = fia::tools::interpolateClosedBSpline(fia_r::points_from_r(curve_points));
     return fia_r::points_to_dt(_res);

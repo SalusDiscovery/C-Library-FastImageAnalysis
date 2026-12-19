@@ -50,6 +50,16 @@ ImageF32 mathGamma(const ImageF32& img,
                    float min_val = std::numeric_limits<float>::quiet_NaN(),
                    float max_val = std::numeric_limits<float>::quiet_NaN());
 
+// Affine intensity remapping [old_min, old_max] -> [new_min, new_max] with optional
+// gamma transform and output clipping. NaN old_min/old_max are inferred from finite img min/max.
+ImageF32 mathAdjust(const ImageF32& img,
+                    float old_min = std::numeric_limits<float>::quiet_NaN(),
+                    float old_max = std::numeric_limits<float>::quiet_NaN(),
+                    float new_min = 0.0f,
+                    float new_max = 255.0f,
+                    float gamma = 1.0f,
+                    bool clip = false);
+
 ImageF32 mathExp(const ImageF32& img);
 
 ImageF32 mathLog(const ImageF32& img, float eps = 0.0f);
