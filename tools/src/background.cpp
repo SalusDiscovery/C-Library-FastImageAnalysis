@@ -167,7 +167,7 @@ void estimateSdModeAndMad(const ImageF32& local_sd, float& out_mode, float& out_
     vals.reserve(n);
     float s_min = std::numeric_limits<float>::infinity();
     for (float v : local_sd.data) {
-        if (std::isfinite(v) && v > 0.0f) {
+        if (std::isfinite(v)) {
             vals.push_back(v);
             if (v < s_min) s_min = v;
         }
