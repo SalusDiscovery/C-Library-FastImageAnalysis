@@ -1007,6 +1007,7 @@ Rcpp::List rfia_cpp_filter_weighted_mean(SEXP img,
                                          double threshold_sigma = 0.0,
                                          double darkfield = 0.0,
                                          double mean_outer_radius = 0.0,
+                                         bool filter_sd_zeros = false,
                                          SEXP custom_weights = R_NilValue,
                                          SEXP flat_field = R_NilValue) {
     auto b = fia_r::borrow_image_f32(img, "fia_filter_weighted_mean");
@@ -1044,13 +1045,15 @@ Rcpp::List rfia_cpp_filter_weighted_mean(SEXP img,
         static_cast<float>(threshold_sigma),
         static_cast<float>(darkfield),
         static_cast<float>(mean_outer_radius),
+        filter_sd_zeros,
         bw ? &bw->ref() : nullptr,
         bff ? &bff->ref() : nullptr);
     Rcpp::List out = Rcpp::List::create(
         Rcpp::Named("image") = res.image.empty() ? R_NilValue : Rcpp::wrap(fia_r::wrap_fia_image_f32(std::move(res.image), "m")),
         Rcpp::Named("background") = res.background.empty() ? R_NilValue : Rcpp::wrap(fia_r::wrap_fia_image_f32(std::move(res.background), "m")),
         Rcpp::Named("snr") = res.snr.empty() ? R_NilValue : Rcpp::wrap(fia_r::wrap_fia_image_f32(std::move(res.snr), "m")),
-        Rcpp::Named("mask") = res.mask.empty() ? R_NilValue : Rcpp::wrap(fia_r::wrap_fia_mask(std::move(res.mask)))
+        Rcpp::Named("mask") = res.mask.empty() ? R_NilValue : Rcpp::wrap(fia_r::wrap_fia_mask(std::move(res.mask))),
+        Rcpp::Named("var_weights") = res.var_weights.empty() ? R_NilValue : Rcpp::wrap(fia_r::wrap_fia_image_f32(std::move(res.var_weights), "m"))
     );
     out.attr("class") = Rcpp::CharacterVector::create("fia_weighted_mean_result", "fia_result", "list");
     return out;
@@ -1070,7 +1073,10 @@ Rcpp::List rfia_cpp_filter_tie_phase(SEXP lo, SEXP hi, SEXP mid = R_NilValue, SE
     Rcpp::List out = Rcpp::List::create(
         Rcpp::Named("phase") = res.phase.empty() ? R_NilValue : Rcpp::wrap(fia_r::wrap_fia_image_f32(std::move(res.phase), "m")),
         Rcpp::Named("background") = res.background.empty() ? R_NilValue : Rcpp::wrap(fia_r::wrap_fia_image_f32(std::move(res.background), "m")),
-        Rcpp::Named("bg_mask") = res.bg_mask.empty() ? R_NilValue : Rcpp::wrap(fia_r::wrap_fia_mask(std::move(res.bg_mask)))
+        Rcpp::Named("bg_mask") = res.bg_mask.empty() ? R_NilValue : Rcpp::wrap(fia_r::wrap_fia_mask(std::move(res.bg_mask))),
+        Rcpp::Named("var_weights") = res.var_weights.empty() ? R_NilValue : Rcpp::wrap(fia_r::wrap_fia_image_f32(std::move(res.var_weights), "m")),
+        Rcpp::Named("var_mask") = res.var_mask.empty() ? R_NilValue : Rcpp::wrap(fia_r::wrap_fia_mask(std::move(res.var_mask))),
+        Rcpp::Named("rbf_mask") = res.rbf_mask.empty() ? R_NilValue : Rcpp::wrap(fia_r::wrap_fia_mask(std::move(res.rbf_mask)))
     );
     out.attr("class") = Rcpp::CharacterVector::create("fia_tie_result", "fia_result", "list");
     return out;

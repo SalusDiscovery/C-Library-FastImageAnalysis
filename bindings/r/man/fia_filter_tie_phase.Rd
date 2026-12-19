@@ -20,6 +20,8 @@ fia_filter_tie_phase(
   rbf_presmooth = TRUE,
   rbf_percentile = 0.5,
   var_radius = 4,
+  var_sigma = 1,
+  filter_sd_zeros = FALSE,
   decay_radius = 5,
   decay_power = 3.5,
   opts = NULL
@@ -56,6 +58,10 @@ fia_filter_tie_phase(
 
 \item{var_radius}{Circular local standard-deviation disk radius in pixels on \code{hi} (\verb{>= 1}) for \code{"var_weighted"} / \code{"combo_weighted"} (default \code{4.0}).}
 
+\item{var_sigma}{Signed local-SD cutoff in MAD units (\code{sd <= mode + var_sigma * mad}) for \code{"var_weighted"} / \code{"combo_weighted"} (default \code{1.0}, matching JEX \code{w > 0.5}; lower/negative values restrict the background mask to quieter pixels, higher values expand it).}
+
+\item{filter_sd_zeros}{Logical; if \code{TRUE}, exclude \code{local_sd <= 0} pixels (e.g., dead/masked borders) when estimating background SD mode and MAD (default \code{FALSE}).}
+
 \item{decay_radius}{Power-decay convolution half-weight radius \code{R} in pixels for weighted background interpolation (\code{1 / (1 + (r / R)^p)}, default \code{5.0}).}
 
 \item{decay_power}{Power-decay convolution exponent \code{p} (default \code{3.5}).}
@@ -63,7 +69,7 @@ fia_filter_tie_phase(
 \item{opts}{Optional JSON/list overrides for rarely changed parameters such as \code{intensity_floor_frac} (default \code{0.001}; build with \code{fia_opts(fia_filter_tie_phase)}).}
 }
 \value{
-A \code{fia_tie_result} (\code{fia_result}) named list with fields \code{phase} (radians), \code{background}, and \code{bg_mask}.
+A \code{fia_tie_result} (\code{fia_result}) named list with fields \code{phase} (radians), \code{background}, \code{bg_mask}, \code{var_weights}, \code{var_mask}, and \code{rbf_mask} (unused fields for a given \code{bg_method} are \code{NULL}).
 }
 \description{
 Native C++17 port of Zuo et al. (2014) boundary-artifact-free mirror-symmetric 2D-FFT TIE

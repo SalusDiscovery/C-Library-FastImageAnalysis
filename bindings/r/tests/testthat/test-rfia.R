@@ -1769,6 +1769,7 @@ test_that("Ported JEX algorithms: fia_math_adjust(), fia_feat_quantile_mean(), W
   expect_s3_class(wmf_sub$background, "fia_image")
   expect_s3_class(wmf_sub$snr, "fia_image")
   expect_s3_class(wmf_sub$mask, "fia_mask")
+  expect_s3_class(wmf_sub$var_weights, "fia_image")
   expect_gt(sum(fia_image_to_matrix(wmf_sub$mask)), 50)
 
   # Custom binary foreground mask + division mode (all params are direct function args, no opts)
@@ -1816,12 +1817,26 @@ test_that("Ported JEX algorithms: fia_math_adjust(), fia_feat_quantile_mean(), W
   expect_equal(pm_s[33, 33] - pm_s[3, 3], A_rad, tolerance = 0.08)
   expect_equal(pm_f[33, 33] - pm_f[3, 3], A_rad, tolerance = 0.08)
 
-  # Default bg_method ("combo_weighted") & dz_um = 3.0 default
+  # Default bg_method ("combo_weighted"), dz_um = 3.0, var_sigma = 1.0, filter_sd_zeros = FALSE
   expect_equal(formals(fia_filter_tie_phase)$dz_um, 3.0)
+  expect_equal(formals(fia_filter_tie_phase)$var_sigma, 1.0)
+  expect_false(isTRUE(formals(fia_filter_tie_phase)$filter_sd_zeros))
   tie_bg <- fia_filter_tie_phase(im_lo, im_hi)
   expect_s3_class(tie_bg$phase, "fia_image")
   expect_s3_class(tie_bg$background, "fia_image")
   expect_s3_class(tie_bg$bg_mask, "fia_mask")
+  expect_s3_class(tie_bg$var_weights, "fia_image")
+  expect_s3_class(tie_bg$var_mask, "fia_mask")
+  expect_s3_class(tie_bg$rbf_mask, "fia_mask")
+  expect_null(tie_s$var_weights)
+  expect_null(tie_s$var_mask)
+  expect_null(tie_s$rbf_mask)
+
+  # Signed var_sigma skews var_mask low/high without error & filter_sd_zeros works on all 3 tools
+  tie_neg <- fia_filter_tie_phase(im_lo, im_hi, bg_method = "var_weighted", var_sigma = -0.8, filter_sd_zeros = TRUE)
+  tie_pos <- fia_filter_tie_phase(im_lo, im_hi, bg_method = "var_weighted", var_sigma = 4.0, filter_sd_zeros = TRUE)
+  expect_gte(sum(fia_image_to_matrix(tie_pos$var_mask)), sum(fia_image_to_matrix(tie_neg$var_mask)))
+  fia_release(tie_neg, tie_pos)
 
   # Auto-generated C++ Rcpp boundary checks (#1) on direct R calls & opts
   expect_error(fia_filter_tie_phase(im_lo, im_hi, dz_um = 0), "dz_um")

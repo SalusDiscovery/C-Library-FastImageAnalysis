@@ -2007,7 +2007,32 @@ void testJexPortedAlgorithms() {
         auto rb_tie = computeTiePhase(lo_uni, hi_uni, &mid_uni, tcfg);
         EXPECT_TRUE(rb_tie.phase.width == tw && rb_tie.phase.height == th);
         EXPECT_TRUE(rb_tie.phase.at(32, 32) > rb_tie.phase.at(2, 2));
+        if (m == TieBgMethod::VarWeighted || m == TieBgMethod::ComboWeighted) {
+            EXPECT_TRUE(!rb_tie.var_weights.empty() && !rb_tie.var_mask.empty());
+        }
+        if (m == TieBgMethod::RbfWeighted || m == TieBgMethod::ComboWeighted) {
+            EXPECT_TRUE(!rb_tie.rbf_mask.empty());
+        }
     }
+
+    // Verify filter_sd_zeros toggle & signed var_sigma monotonicity on zero-bordered image
+    fia::ImageF32 zborder = syn;
+    for (int y = 0; y < zborder.height; ++y) {
+        for (int x = 0; x < 45; ++x) zborder.at(x, y) = 0.0f;
+    }
+    auto vw_keep0 = computeVarianceWeights(zborder, 2.0f, 2.0f, false);
+    auto vw_skip0 = computeVarianceWeights(zborder, 2.0f, 2.0f, true);
+    EXPECT_TRUE(vw_skip0.mode > vw_keep0.mode);
+    tcfg.bg_method = TieBgMethod::VarWeighted;
+    tcfg.filter_sd_zeros = true;
+    tcfg.var_sigma = -0.8f;
+    auto tie_lo_sig = computeTiePhase(lo_uni, hi_uni, &mid_uni, tcfg);
+    tcfg.var_sigma = 4.0f;
+    auto tie_hi_sig = computeTiePhase(lo_uni, hi_uni, &mid_uni, tcfg);
+    int n_lo_sig = 0, n_hi_sig = 0;
+    for (uint8_t v : tie_lo_sig.var_mask.data) n_lo_sig += (v != 0);
+    for (uint8_t v : tie_hi_sig.var_mask.data) n_hi_sig += (v != 0);
+    EXPECT_TRUE(n_hi_sig >= n_lo_sig);
 
     // Exercise auto-generated #2 C++17 param validators (param_checks_autogen.hpp)
     std::string verr;

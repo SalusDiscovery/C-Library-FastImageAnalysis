@@ -156,7 +156,8 @@ double estimateHistogramFirstMode(const std::vector<double>& values, const std::
     return mode_val;
 }
 
-void estimateSdModeAndMad(const ImageF32& local_sd, float& out_mode, float& out_mad) {
+void estimateSdModeAndMad(const ImageF32& local_sd, float& out_mode, float& out_mad,
+                          bool filter_sd_zeros = false) {
     const size_t n = local_sd.size();
     if (n == 0) {
         out_mode = 0.0f;
@@ -167,7 +168,7 @@ void estimateSdModeAndMad(const ImageF32& local_sd, float& out_mode, float& out_
     vals.reserve(n);
     float s_min = std::numeric_limits<float>::infinity();
     for (float v : local_sd.data) {
-        if (std::isfinite(v)) {
+        if (std::isfinite(v) && (!filter_sd_zeros || v > 0.0f)) {
             vals.push_back(v);
             if (v < s_min) s_min = v;
         }
@@ -439,11 +440,12 @@ ImageF32 localStdDev2D(const ImageF32& img, float radius) {
     return out;
 }
 
-VarianceWeightsResult computeVarianceWeights(const ImageF32& img, float var_radius, float scale) {
+VarianceWeightsResult computeVarianceWeights(const ImageF32& img, float var_radius, float scale,
+                                             bool filter_sd_zeros) {
     VarianceWeightsResult res;
     if (img.empty() || !validate_computeVarianceWeights(var_radius, scale)) return res;
     res.local_sd = localStdDev2D(img, var_radius);
-    estimateSdModeAndMad(res.local_sd, res.mode, res.mad);
+    estimateSdModeAndMad(res.local_sd, res.mode, res.mad, filter_sd_zeros);
     res.weights = sdToWeights(res.local_sd, res.mode, res.mad, scale);
     return res;
 }
@@ -458,6 +460,7 @@ WeightedMeanResult weightedMeanFilter(const ImageF32& img,
                                       float threshold_sigma,
                                       float darkfield,
                                       float mean_outer_radius,
+                                      bool filter_sd_zeros,
                                       const ImageF32* custom_weights,
                                       const ImageF32* flat_field) {
     WeightedMeanResult res;
@@ -502,7 +505,7 @@ WeightedMeanResult weightedMeanFilter(const ImageF32& img,
     } else {
         local_sd = localStdDev2D(img, var_radius);
         float sd_mode = 0.0f, sd_mad = 1.0f;
-        estimateSdModeAndMad(local_sd, sd_mode, sd_mad);
+        estimateSdModeAndMad(local_sd, sd_mode, sd_mad, filter_sd_zeros);
         if (need_bg_surface) {
             sub_weights = sdToWeights(local_sd, sd_mode, sd_mad, sub_scale);
         }
@@ -593,6 +596,12 @@ WeightedMeanResult weightedMeanFilter(const ImageF32& img,
                 }
             }
         }
+    }
+
+    if (!sub_weights.empty()) {
+        res.var_weights = std::move(sub_weights);
+    } else if (!thresh_weights.empty()) {
+        res.var_weights = std::move(thresh_weights);
     }
 
     return res;

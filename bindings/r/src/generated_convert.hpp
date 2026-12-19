@@ -420,6 +420,7 @@ inline Rcpp::List weighted_mean_result_to_r(const fia::tools::WeightedMeanResult
     out["background"] = v.background.empty() ? R_NilValue : Rcpp::wrap(wrap_fia_image_f32(fia::ImageF32(v.background), "m"));
     out["snr"] = v.snr.empty() ? R_NilValue : Rcpp::wrap(wrap_fia_image_f32(fia::ImageF32(v.snr), "m"));
     out["mask"] = v.mask.empty() ? R_NilValue : Rcpp::wrap(wrap_fia_mask(fia::MaskU8(v.mask)));
+    out["var_weights"] = v.var_weights.empty() ? R_NilValue : Rcpp::wrap(wrap_fia_image_f32(fia::ImageF32(v.var_weights), "m"));
     out.attr("class") = Rcpp::CharacterVector::create("fia_weighted_mean_result", "fia_result", "list");
     return out;
 }
@@ -2268,7 +2269,7 @@ inline fia::tools::TieConfig tie_config_from_r(SEXP x) {
     fia::tools::TieConfig cfg;
     if (Rf_isNull(x)) return cfg;
     Rcpp::List opts = as_config_list(x);
-    static const std::set<std::string> kAllowed = {"simple", "dz_um", "pixel_size_um", "magnification", "wavelength_nm", "cutoff_px", "intensity_floor_frac", "bg_method", "rbf_radius", "rbf_paraboloid", "rbf_presmooth", "rbf_percentile", "var_radius", "decay_radius", "decay_power"};
+    static const std::set<std::string> kAllowed = {"simple", "dz_um", "pixel_size_um", "magnification", "wavelength_nm", "cutoff_px", "intensity_floor_frac", "bg_method", "rbf_radius", "rbf_paraboloid", "rbf_presmooth", "rbf_percentile", "var_radius", "var_sigma", "filter_sd_zeros", "decay_radius", "decay_power"};
     validate_opt_keys(opts, kAllowed, "TieConfig");
     get_opt(opts, "simple", cfg.simple);
     get_opt(opts, "dz_um", cfg.dz_um);
@@ -2285,6 +2286,8 @@ inline fia::tools::TieConfig tie_config_from_r(SEXP x) {
     get_opt(opts, "rbf_presmooth", cfg.rbf_presmooth);
     get_opt(opts, "rbf_percentile", cfg.rbf_percentile);
     get_opt(opts, "var_radius", cfg.var_radius);
+    get_opt(opts, "var_sigma", cfg.var_sigma);
+    get_opt(opts, "filter_sd_zeros", cfg.filter_sd_zeros);
     get_opt(opts, "decay_radius", cfg.decay_radius);
     get_opt(opts, "decay_power", cfg.decay_power);
     std::string _perr;
@@ -2307,6 +2310,8 @@ inline Rcpp::List tie_config_to_r(const fia::tools::TieConfig& v) {
     out["rbf_presmooth"] = v.rbf_presmooth;
     out["rbf_percentile"] = v.rbf_percentile;
     out["var_radius"] = v.var_radius;
+    out["var_sigma"] = v.var_sigma;
+    out["filter_sd_zeros"] = v.filter_sd_zeros;
     out["decay_radius"] = v.decay_radius;
     out["decay_power"] = v.decay_power;
     out.attr("class") = Rcpp::CharacterVector::create("fia_tie_config", "fia_result", "list");
@@ -2328,6 +2333,8 @@ inline Rcpp::List vec_tie_config_to_dt(const std::vector<fia::tools::TieConfig>&
     Rcpp::LogicalVector col_rbf_presmooth(n);
     Rcpp::NumericVector col_rbf_percentile(n);
     Rcpp::NumericVector col_var_radius(n);
+    Rcpp::NumericVector col_var_sigma(n);
+    Rcpp::LogicalVector col_filter_sd_zeros(n);
     Rcpp::NumericVector col_decay_radius(n);
     Rcpp::NumericVector col_decay_power(n);
     for (R_xlen_t i = 0; i < n; ++i) {
@@ -2344,6 +2351,8 @@ inline Rcpp::List vec_tie_config_to_dt(const std::vector<fia::tools::TieConfig>&
         col_rbf_presmooth[i] = vec[static_cast<size_t>(i)].rbf_presmooth ? 1 : 0;
         col_rbf_percentile[i] = static_cast<double>(vec[static_cast<size_t>(i)].rbf_percentile);
         col_var_radius[i] = static_cast<double>(vec[static_cast<size_t>(i)].var_radius);
+        col_var_sigma[i] = static_cast<double>(vec[static_cast<size_t>(i)].var_sigma);
+        col_filter_sd_zeros[i] = vec[static_cast<size_t>(i)].filter_sd_zeros ? 1 : 0;
         col_decay_radius[i] = static_cast<double>(vec[static_cast<size_t>(i)].decay_radius);
         col_decay_power[i] = static_cast<double>(vec[static_cast<size_t>(i)].decay_power);
     }
@@ -2361,6 +2370,8 @@ inline Rcpp::List vec_tie_config_to_dt(const std::vector<fia::tools::TieConfig>&
     cols["rbf_presmooth"] = col_rbf_presmooth;
     cols["rbf_percentile"] = col_rbf_percentile;
     cols["var_radius"] = col_var_radius;
+    cols["var_sigma"] = col_var_sigma;
+    cols["filter_sd_zeros"] = col_filter_sd_zeros;
     cols["decay_radius"] = col_decay_radius;
     cols["decay_power"] = col_decay_power;
     return as_data_table(cols);
@@ -2378,6 +2389,9 @@ inline Rcpp::List tie_result_to_r(const fia::tools::TieResult& v) {
     out["phase"] = v.phase.empty() ? R_NilValue : Rcpp::wrap(wrap_fia_image_f32(fia::ImageF32(v.phase), "m"));
     out["background"] = v.background.empty() ? R_NilValue : Rcpp::wrap(wrap_fia_image_f32(fia::ImageF32(v.background), "m"));
     out["bg_mask"] = v.bg_mask.empty() ? R_NilValue : Rcpp::wrap(wrap_fia_mask(fia::MaskU8(v.bg_mask)));
+    out["var_weights"] = v.var_weights.empty() ? R_NilValue : Rcpp::wrap(wrap_fia_image_f32(fia::ImageF32(v.var_weights), "m"));
+    out["var_mask"] = v.var_mask.empty() ? R_NilValue : Rcpp::wrap(wrap_fia_mask(fia::MaskU8(v.var_mask)));
+    out["rbf_mask"] = v.rbf_mask.empty() ? R_NilValue : Rcpp::wrap(wrap_fia_mask(fia::MaskU8(v.rbf_mask)));
     out.attr("class") = Rcpp::CharacterVector::create("fia_tie_result", "fia_result", "list");
     return out;
 }

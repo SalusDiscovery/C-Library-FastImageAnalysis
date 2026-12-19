@@ -23,15 +23,16 @@ BEGIN_RCPP
 END_RCPP
 }
 // fia_filter_variance_weights
-Rcpp::List fia_filter_variance_weights(SEXP img, double var_radius, double scale);
-RcppExport SEXP _rfia_fia_filter_variance_weights(SEXP imgSEXP, SEXP var_radiusSEXP, SEXP scaleSEXP) {
+Rcpp::List fia_filter_variance_weights(SEXP img, double var_radius, double scale, bool filter_sd_zeros);
+RcppExport SEXP _rfia_fia_filter_variance_weights(SEXP imgSEXP, SEXP var_radiusSEXP, SEXP scaleSEXP, SEXP filter_sd_zerosSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
     Rcpp::traits::input_parameter< double >::type var_radius(var_radiusSEXP);
     Rcpp::traits::input_parameter< double >::type scale(scaleSEXP);
-    rcpp_result_gen = Rcpp::wrap(fia_filter_variance_weights(img, var_radius, scale));
+    Rcpp::traits::input_parameter< bool >::type filter_sd_zeros(filter_sd_zerosSEXP);
+    rcpp_result_gen = Rcpp::wrap(fia_filter_variance_weights(img, var_radius, scale, filter_sd_zeros));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -2084,8 +2085,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // rfia_cpp_filter_weighted_mean
-Rcpp::List rfia_cpp_filter_weighted_mean(SEXP img, std::string operation, double mean_radius, double var_radius, double sub_scale, double thresh_scale, double nominal, double threshold_sigma, double darkfield, double mean_outer_radius, SEXP custom_weights, SEXP flat_field);
-RcppExport SEXP _rfia_rfia_cpp_filter_weighted_mean(SEXP imgSEXP, SEXP operationSEXP, SEXP mean_radiusSEXP, SEXP var_radiusSEXP, SEXP sub_scaleSEXP, SEXP thresh_scaleSEXP, SEXP nominalSEXP, SEXP threshold_sigmaSEXP, SEXP darkfieldSEXP, SEXP mean_outer_radiusSEXP, SEXP custom_weightsSEXP, SEXP flat_fieldSEXP) {
+Rcpp::List rfia_cpp_filter_weighted_mean(SEXP img, std::string operation, double mean_radius, double var_radius, double sub_scale, double thresh_scale, double nominal, double threshold_sigma, double darkfield, double mean_outer_radius, bool filter_sd_zeros, SEXP custom_weights, SEXP flat_field);
+RcppExport SEXP _rfia_rfia_cpp_filter_weighted_mean(SEXP imgSEXP, SEXP operationSEXP, SEXP mean_radiusSEXP, SEXP var_radiusSEXP, SEXP sub_scaleSEXP, SEXP thresh_scaleSEXP, SEXP nominalSEXP, SEXP threshold_sigmaSEXP, SEXP darkfieldSEXP, SEXP mean_outer_radiusSEXP, SEXP filter_sd_zerosSEXP, SEXP custom_weightsSEXP, SEXP flat_fieldSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -2099,9 +2100,10 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type threshold_sigma(threshold_sigmaSEXP);
     Rcpp::traits::input_parameter< double >::type darkfield(darkfieldSEXP);
     Rcpp::traits::input_parameter< double >::type mean_outer_radius(mean_outer_radiusSEXP);
+    Rcpp::traits::input_parameter< bool >::type filter_sd_zeros(filter_sd_zerosSEXP);
     Rcpp::traits::input_parameter< SEXP >::type custom_weights(custom_weightsSEXP);
     Rcpp::traits::input_parameter< SEXP >::type flat_field(flat_fieldSEXP);
-    rcpp_result_gen = Rcpp::wrap(rfia_cpp_filter_weighted_mean(img, operation, mean_radius, var_radius, sub_scale, thresh_scale, nominal, threshold_sigma, darkfield, mean_outer_radius, custom_weights, flat_field));
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_filter_weighted_mean(img, operation, mean_radius, var_radius, sub_scale, thresh_scale, nominal, threshold_sigma, darkfield, mean_outer_radius, filter_sd_zeros, custom_weights, flat_field));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -2353,7 +2355,7 @@ END_RCPP
 
 static const R_CallMethodDef CallEntries[] = {
     {"_rfia_fia_filter_local_sd", (DL_FUNC) &_rfia_fia_filter_local_sd, 2},
-    {"_rfia_fia_filter_variance_weights", (DL_FUNC) &_rfia_fia_filter_variance_weights, 3},
+    {"_rfia_fia_filter_variance_weights", (DL_FUNC) &_rfia_fia_filter_variance_weights, 4},
     {"_rfia_fia_filter_rolling_ball", (DL_FUNC) &_rfia_fia_filter_rolling_ball, 6},
     {"_rfia_fia_filter_decay_convolve", (DL_FUNC) &_rfia_fia_filter_decay_convolve, 3},
     {"_rfia_fia_interpolate_closed_bspline", (DL_FUNC) &_rfia_fia_interpolate_closed_bspline, 1},
@@ -2506,7 +2508,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_rfia_rfia_cpp_math_set_image", (DL_FUNC) &_rfia_rfia_cpp_math_set_image, 4},
     {"_rfia_rfia_cpp_math_adjust", (DL_FUNC) &_rfia_rfia_cpp_math_adjust, 7},
     {"_rfia_rfia_cpp_measure_quantile_means", (DL_FUNC) &_rfia_rfia_cpp_measure_quantile_means, 5},
-    {"_rfia_rfia_cpp_filter_weighted_mean", (DL_FUNC) &_rfia_rfia_cpp_filter_weighted_mean, 12},
+    {"_rfia_rfia_cpp_filter_weighted_mean", (DL_FUNC) &_rfia_rfia_cpp_filter_weighted_mean, 13},
     {"_rfia_rfia_cpp_filter_tie_phase", (DL_FUNC) &_rfia_rfia_cpp_filter_tie_phase, 4},
     {"_rfia_fia_lfa_create", (DL_FUNC) &_rfia_fia_lfa_create, 0},
     {"_rfia_fia_lfa_configure", (DL_FUNC) &_rfia_fia_lfa_configure, 2},

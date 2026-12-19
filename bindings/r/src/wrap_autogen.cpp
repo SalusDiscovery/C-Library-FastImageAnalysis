@@ -11,11 +11,11 @@ SEXP fia_filter_local_sd(SEXP img, double radius = 2.0) {
 }
 
 // [[Rcpp::export]]
-Rcpp::List fia_filter_variance_weights(SEXP img, double var_radius = 2.0, double scale = 2.0) {
+Rcpp::List fia_filter_variance_weights(SEXP img, double var_radius = 2.0, double scale = 2.0, bool filter_sd_zeros = false) {
     auto _b_img = fia_r::borrow_image_f32(img, "img");
     std::string _perr;
     if (!fia::tools::validate_computeVarianceWeights(static_cast<float>(var_radius), static_cast<float>(scale), &_perr)) Rcpp::stop("%s", _perr.c_str());
-    auto _res = fia::tools::computeVarianceWeights(_b_img.ref(), static_cast<float>(var_radius), static_cast<float>(scale));
+    auto _res = fia::tools::computeVarianceWeights(_b_img.ref(), static_cast<float>(var_radius), static_cast<float>(scale), filter_sd_zeros);
     return fia_r::variance_weights_result_to_r(_res);
 }
 

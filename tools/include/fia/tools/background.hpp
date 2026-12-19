@@ -22,7 +22,8 @@ struct VarianceWeightsResult {
 // @param scale(min>0, max=10, step=0.25)
 VarianceWeightsResult computeVarianceWeights(const ImageF32& img,
                                              float var_radius = 2.0f,
-                                             float scale = 2.0f);
+                                             float scale = 2.0f,
+                                             bool filter_sd_zeros = false);
 
 enum class WeightedMeanOp : uint8_t {
     Subtract = 0,
@@ -34,10 +35,11 @@ enum class WeightedMeanOp : uint8_t {
 };
 
 struct WeightedMeanResult {
-    ImageF32 image;      // Corrected image (or background when operation == Background)
-    ImageF32 background; // Estimated weighted Gaussian background surface
-    ImageF32 snr;        // Local signal-to-noise ratio image (populated in threshold modes when sigma >= 0)
-    MaskU8 mask;         // Binary foreground mask (populated when threshold_sigma != 0 in threshold modes)
+    ImageF32 image;       // Corrected image (or background when operation == Background)
+    ImageF32 background;  // Estimated weighted Gaussian background surface
+    ImageF32 snr;         // Local signal-to-noise ratio image (populated in threshold modes when sigma >= 0)
+    MaskU8 mask;          // Binary foreground mask (populated when threshold_sigma != 0 in threshold modes)
+    ImageF32 var_weights; // Continuous variance weights (or custom weights) used for background estimation
 };
 
 // Variance-weighted (or custom-weight) Gaussian background estimation, subtraction/division flat-fielding,
@@ -60,6 +62,7 @@ WeightedMeanResult weightedMeanFilter(const ImageF32& img,
                                       float threshold_sigma = 0.0f,
                                       float darkfield = 0.0f,
                                       float mean_outer_radius = 0.0f,
+                                      bool filter_sd_zeros = false,
                                       const ImageF32* custom_weights = nullptr,
                                       const ImageF32* flat_field = nullptr);
 

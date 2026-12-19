@@ -230,21 +230,28 @@ TieResult computeTiePhase(const ImageF32& lo,
     }
 
     if (cfg.bg_method == TieBgMethod::VarWeighted || cfg.bg_method == TieBgMethod::ComboWeighted) {
-        VarianceWeightsResult vw = computeVarianceWeights(hi, cfg.var_radius, 2.0f);
+        VarianceWeightsResult vw = computeVarianceWeights(hi, cfg.var_radius, 2.0f, cfg.filter_sd_zeros);
         MaskU8 raw_bg(w, h, 0);
+        const float sd_cut = vw.mode + cfg.var_sigma * vw.mad;
         for (size_t i = 0; i < npix; ++i) {
-            raw_bg.data[i] = (vw.weights.data[i] > 0.5f) ? 1 : 0;
+            const float sd = vw.local_sd.data[i];
+            raw_bg.data[i] = (std::isfinite(sd) && sd > 0.0f && sd <= sd_cut) ? 1 : 0;
         }
         const int open_r = std::max(1, static_cast<int>(std::lround(2.0f * cfg.var_radius)));
         var_bg = morphOpenMask(raw_bg, open_r, StructElemShape::Disk);
+        res.var_weights = std::move(vw.weights);
     }
 
     if (cfg.bg_method == TieBgMethod::ComboWeighted) {
         res.bg_mask = maskOr(var_bg, rbf_bg);
+        res.var_mask = std::move(var_bg);
+        res.rbf_mask = std::move(rbf_bg);
     } else if (cfg.bg_method == TieBgMethod::RbfWeighted) {
-        res.bg_mask = std::move(rbf_bg);
+        res.bg_mask = rbf_bg;
+        res.rbf_mask = std::move(rbf_bg);
     } else {
-        res.bg_mask = std::move(var_bg);
+        res.bg_mask = var_bg;
+        res.var_mask = std::move(var_bg);
     }
 
     // Weighted background surface via power-law decay FFT convolution:

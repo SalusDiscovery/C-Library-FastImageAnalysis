@@ -5,8 +5,8 @@ fia_filter_local_sd <- function(img, radius = 2.0) {
     .Call(`_rfia_fia_filter_local_sd`, img, radius)
 }
 
-fia_filter_variance_weights <- function(img, var_radius = 2.0, scale = 2.0) {
-    .Call(`_rfia_fia_filter_variance_weights`, img, var_radius, scale)
+fia_filter_variance_weights <- function(img, var_radius = 2.0, scale = 2.0, filter_sd_zeros = FALSE) {
+    .Call(`_rfia_fia_filter_variance_weights`, img, var_radius, scale, filter_sd_zeros)
 }
 
 fia_filter_rolling_ball <- function(img, radius = 50.0, light_background = FALSE, paraboloid = TRUE, presmooth = TRUE, create_background = FALSE) {
@@ -672,8 +672,8 @@ rfia_cpp_measure_quantile_means <- function(img, labels, lo_vec, hi_vec, threads
     .Call(`_rfia_rfia_cpp_measure_quantile_means`, img, labels, lo_vec, hi_vec, threads)
 }
 
-rfia_cpp_filter_weighted_mean <- function(img, operation = "subtract", mean_radius = 50.0, var_radius = 2.0, sub_scale = 2.0, thresh_scale = 0.75, nominal = 0.0, threshold_sigma = 0.0, darkfield = 0.0, mean_outer_radius = 0.0, custom_weights = NULL, flat_field = NULL) {
-    .Call(`_rfia_rfia_cpp_filter_weighted_mean`, img, operation, mean_radius, var_radius, sub_scale, thresh_scale, nominal, threshold_sigma, darkfield, mean_outer_radius, custom_weights, flat_field)
+rfia_cpp_filter_weighted_mean <- function(img, operation = "subtract", mean_radius = 50.0, var_radius = 2.0, sub_scale = 2.0, thresh_scale = 0.75, nominal = 0.0, threshold_sigma = 0.0, darkfield = 0.0, mean_outer_radius = 0.0, filter_sd_zeros = FALSE, custom_weights = NULL, flat_field = NULL) {
+    .Call(`_rfia_rfia_cpp_filter_weighted_mean`, img, operation, mean_radius, var_radius, sub_scale, thresh_scale, nominal, threshold_sigma, darkfield, mean_outer_radius, filter_sd_zeros, custom_weights, flat_field)
 }
 
 rfia_cpp_filter_tie_phase <- function(lo, hi, mid = NULL, cfg = NULL) {

@@ -29,14 +29,19 @@ struct TieConfig {
     bool rbf_presmooth = true;           // Apply 3x3 mean presmoothing before rolling-ball subtraction
     float rbf_percentile = 0.5f;         // @param(min=0, max=100, step=0.1, strict=T) Lowest X% (0..100) of RBF-subtracted pixels treated as background (0 disables RBF)
     float var_radius = 4.0f;             // @param(min=1, max=25, step=0.5, strict_min=T) Circular local SD disk radius on hi for VarWeighted / ComboWeighted (px)
+    float var_sigma = 1.0f;              // @param(min=-2, max=10, step=0.25) Signed SD threshold in MAD units above/below mode (sd <= mode + var_sigma * mad; 1.0 matches w > 0.5)
+    bool filter_sd_zeros = false;        // Exclude local_sd <= 0 pixels when estimating background SD mode and MAD
     float decay_radius = 5.0f;           // @param(min>0, max=50, step=0.5) Power-decay convolution half-weight radius R (px)
     float decay_power = 3.5f;            // @param(min>0, max=10, step=0.1) Power-decay convolution exponent p
 };
 
 struct TieResult {
-    ImageF32 phase;      // Retrieved optical phase shift (radians), background-corrected if bg_method != None
-    ImageF32 background; // Estimated phase background surface (empty if bg_method == None)
-    MaskU8 bg_mask;      // Background weight mask (populated for weighted bg_methods)
+    ImageF32 phase;       // Retrieved optical phase shift (radians), background-corrected if bg_method != None
+    ImageF32 background;  // Estimated phase background surface (empty if bg_method == None)
+    MaskU8 bg_mask;       // Final combined background weight mask (populated for weighted bg_methods)
+    ImageF32 var_weights; // Continuous variance weights on hi (populated for VarWeighted / ComboWeighted)
+    MaskU8 var_mask;      // Opened variance-only background mask (populated for VarWeighted / ComboWeighted)
+    MaskU8 rbf_mask;      // RBF-percentile-only background mask (populated for RbfWeighted / ComboWeighted)
 };
 
 // Boundary-artifact-free Transport of Intensity Equation (TIE) quantitative phase retrieval

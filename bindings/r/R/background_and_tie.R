@@ -19,12 +19,13 @@
 #'   `0` outputs continuous `snr` only, `< 0` thresholds variance weights directly (brightfield mode).
 #' @param darkfield Dark-field intensity subtracted before division in `"divide"` modes (default `0`).
 #' @param mean_outer_radius Explicit Gaussian kernel cutoff radius in pixels (`0` auto-uses `5 * sigma`).
+#' @param filter_sd_zeros Logical; if `TRUE`, exclude `local_sd <= 0` pixels (e.g., dead/masked borders) when estimating background SD mode and MAD (default `FALSE`).
 #' @param mask Optional foreground mask (`fia_mask` / `fia_labels`, where objects `> 0` get weight `1e-7`
 #'   and background `0` gets weight `1.0`) OR continuous float weight `fia_image`.
 #' @param invert_mask Logical; if `TRUE` and `mask` is a `fia_mask`/`fia_labels`, treats `mask > 0`
 #'   as background (`weight = 1.0`) instead of foreground objects (default `FALSE`).
 #' @param flat_field Optional 1-channel illumination flat-field `fia_image` (divides corrected image prior to adding `nominal`).
-#' @return A `fia_weighted_mean_result` (`fia_result`) named list with fields `image`, `background`, `snr`, and `mask`.
+#' @return A `fia_weighted_mean_result` (`fia_result`) named list with fields `image`, `background`, `snr`, `mask`, and `var_weights`.
 #' @export
 fia_filter_weighted_mean <- function(
     img,
@@ -38,6 +39,7 @@ fia_filter_weighted_mean <- function(
     threshold_sigma = 0,
     darkfield = 0,
     mean_outer_radius = 0,
+    filter_sd_zeros = FALSE,
     mask = NULL,
     invert_mask = FALSE,
     flat_field = NULL) {
@@ -76,6 +78,7 @@ fia_filter_weighted_mean <- function(
     threshold_sigma   = as.numeric(threshold_sigma),
     darkfield         = as.numeric(darkfield),
     mean_outer_radius = as.numeric(mean_outer_radius),
+    filter_sd_zeros   = isTRUE(filter_sd_zeros),
     custom_weights    = weight_img,
     flat_field        = flat_field
   )
@@ -104,10 +107,12 @@ fia_filter_weighted_mean <- function(
 #' @param rbf_presmooth Logical; `TRUE` (default) applies 3x3 mean presmoothing before rolling-ball estimation.
 #' @param rbf_percentile Lowest X percent (`0..100`) of rolling-ball-subtracted pixels treated as background for `"rbf_weighted"` / `"combo_weighted"` (default `0.5`; `0` disables RBF points).
 #' @param var_radius Circular local standard-deviation disk radius in pixels on `hi` (`>= 1`) for `"var_weighted"` / `"combo_weighted"` (default `4.0`).
+#' @param var_sigma Signed local-SD cutoff in MAD units (`sd <= mode + var_sigma * mad`) for `"var_weighted"` / `"combo_weighted"` (default `1.0`, matching JEX `w > 0.5`; lower/negative values restrict the background mask to quieter pixels, higher values expand it).
+#' @param filter_sd_zeros Logical; if `TRUE`, exclude `local_sd <= 0` pixels (e.g., dead/masked borders) when estimating background SD mode and MAD (default `FALSE`).
 #' @param decay_radius Power-decay convolution half-weight radius `R` in pixels for weighted background interpolation (`1 / (1 + (r / R)^p)`, default `5.0`).
 #' @param decay_power Power-decay convolution exponent `p` (default `3.5`).
 #' @param opts Optional JSON/list overrides for rarely changed parameters such as `intensity_floor_frac` (default `0.001`; build with `fia_opts(fia_filter_tie_phase)`).
-#' @return A `fia_tie_result` (`fia_result`) named list with fields `phase` (radians), `background`, and `bg_mask`.
+#' @return A `fia_tie_result` (`fia_result`) named list with fields `phase` (radians), `background`, `bg_mask`, `var_weights`, `var_mask`, and `rbf_mask` (unused fields for a given `bg_method` are `NULL`).
 #' @export
 fia_filter_tie_phase <- function(
     lo,
@@ -125,6 +130,8 @@ fia_filter_tie_phase <- function(
     rbf_presmooth = TRUE,
     rbf_percentile = 0.5,
     var_radius = 4.0,
+    var_sigma = 1.0,
+    filter_sd_zeros = FALSE,
     decay_radius = 5.0,
     decay_power = 3.5,
     opts = NULL) {
@@ -146,6 +153,8 @@ fia_filter_tie_phase <- function(
   if (is.null(cfg$rbf_presmooth) || !missing(rbf_presmooth)) cfg$rbf_presmooth <- isTRUE(rbf_presmooth)
   if (is.null(cfg$rbf_percentile) || !missing(rbf_percentile)) cfg$rbf_percentile <- as.numeric(rbf_percentile)
   if (is.null(cfg$var_radius) || !missing(var_radius)) cfg$var_radius <- as.numeric(var_radius)
+  if (is.null(cfg$var_sigma) || !missing(var_sigma)) cfg$var_sigma <- as.numeric(var_sigma)
+  if (is.null(cfg$filter_sd_zeros) || !missing(filter_sd_zeros)) cfg$filter_sd_zeros <- isTRUE(filter_sd_zeros)
   if (is.null(cfg$decay_radius) || !missing(decay_radius)) cfg$decay_radius <- as.numeric(decay_radius)
   if (is.null(cfg$decay_power) || !missing(decay_power)) cfg$decay_power <- as.numeric(decay_power)
 

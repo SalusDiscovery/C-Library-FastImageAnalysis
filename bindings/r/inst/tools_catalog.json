@@ -3098,6 +3098,27 @@
           "excl_max": false
         },
         {
+          "name": "var_sigma",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 1.0,
+          "doc": "Signed SD threshold in MAD units above/below mode (sd <= mode + var_sigma * mad; 1.0 matches w > 0.5)",
+          "min": -2.0,
+          "max": 10.0,
+          "step": 0.25,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "filter_sd_zeros",
+          "type": "lgl",
+          "cpp_type": "bool",
+          "default": false,
+          "doc": "Exclude local_sd <= 0 pixels when estimating background SD mode and MAD"
+        },
+        {
           "name": "decay_radius",
           "type": "num",
           "cpp_type": "float",
@@ -3153,7 +3174,28 @@
           "type": "fia_mask",
           "cpp_type": "MaskU8",
           "default": null,
-          "doc": "Background weight mask (populated for weighted bg_methods)"
+          "doc": "Final combined background weight mask (populated for weighted bg_methods)"
+        },
+        {
+          "name": "var_weights",
+          "type": "fia_image(1ch)",
+          "cpp_type": "ImageF32",
+          "default": null,
+          "doc": "Continuous variance weights on hi (populated for VarWeighted / ComboWeighted)"
+        },
+        {
+          "name": "var_mask",
+          "type": "fia_mask",
+          "cpp_type": "MaskU8",
+          "default": null,
+          "doc": "Opened variance-only background mask (populated for VarWeighted / ComboWeighted)"
+        },
+        {
+          "name": "rbf_mask",
+          "type": "fia_mask",
+          "cpp_type": "MaskU8",
+          "default": null,
+          "doc": "RBF-percentile-only background mask (populated for RbfWeighted / ComboWeighted)"
         }
       ],
       "meta_fields": []
@@ -3279,6 +3321,13 @@
           "cpp_type": "MaskU8",
           "default": null,
           "doc": "Binary foreground mask (populated when threshold_sigma != 0 in threshold modes)"
+        },
+        {
+          "name": "var_weights",
+          "type": "fia_image(1ch)",
+          "cpp_type": "ImageF32",
+          "default": null,
+          "doc": "Continuous variance weights (or custom weights) used for background estimation"
         }
       ],
       "meta_fields": []
@@ -3481,11 +3530,12 @@
       ],
       "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, var_radius<num = 2.0>, scale<num = 2.0>",
+      "inputs_sig": "img<fia_image(1ch)>, var_radius<num = 2.0>, scale<num = 2.0>, filter_sd_zeros<lgl = FALSE>",
       "params": [
         "img",
         "var_radius",
-        "scale"
+        "scale",
+        "filter_sd_zeros"
       ],
       "params_detailed": [
         {
@@ -3522,6 +3572,13 @@
           "strict_max": false,
           "excl_min": true,
           "excl_max": false
+        },
+        {
+          "name": "filter_sd_zeros",
+          "type": "lgl",
+          "cpp_type": "bool",
+          "default": "FALSE",
+          "required": false
         }
       ]
     },
@@ -11468,8 +11525,8 @@
       "header": "background.hpp",
       "type": "workflow",
       "doc": "Variance-weighted (or mask-weighted) Gaussian background subtraction, division flat-fielding, and local SNR thresholding.",
-      "return_type": "list(image<fia_image(1ch)>, background<fia_image(1ch)>, snr<fia_image(1ch)>, mask<fia_mask>)",
-      "return_tag": "list(image<fia_image(1ch)>, background<fia_image(1ch)>, snr<fia_image(1ch)>, mask<fia_mask>)",
+      "return_type": "list(image<fia_image(1ch)>, background<fia_image(1ch)>, snr<fia_image(1ch)>, mask<fia_mask>, var_weights<fia_image(1ch)>)",
+      "return_tag": "list(image<fia_image(1ch)>, background<fia_image(1ch)>, snr<fia_image(1ch)>, mask<fia_mask>, var_weights<fia_image(1ch)>)",
       "return_fields": [
         {
           "name": "image",
@@ -11490,10 +11547,15 @@
           "name": "mask",
           "type": "fia_mask",
           "doc": "Binary foreground mask"
+        },
+        {
+          "name": "var_weights",
+          "type": "fia_image(1ch)",
+          "doc": "Continuous variance (or custom) background weights"
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, operation<\"subtract\"|\"background\"|\"divide\"|\"threshold\"|\"subtract_and_threshold\"|\"divide_and_threshold\" = \"subtract\">, mean_radius<num = 50>, var_radius<num = 2>, sub_scale<num = 2>, thresh_scale<num = 0.75>, nominal<num = 0>, threshold_sigma<num = 0>, darkfield<num = 0>, mean_outer_radius<num = 0>, mask<fia_mask|fia_labels|fia_image(1ch)|NULL = NULL>, invert_mask<lgl = FALSE>, flat_field<fia_image(1ch)|NULL = NULL>",
+      "inputs_sig": "img<fia_image(1ch)>, operation<\"subtract\"|\"background\"|\"divide\"|\"threshold\"|\"subtract_and_threshold\"|\"divide_and_threshold\" = \"subtract\">, mean_radius<num = 50>, var_radius<num = 2>, sub_scale<num = 2>, thresh_scale<num = 0.75>, nominal<num = 0>, threshold_sigma<num = 0>, darkfield<num = 0>, mean_outer_radius<num = 0>, filter_sd_zeros<lgl = FALSE>, mask<fia_mask|fia_labels|fia_image(1ch)|NULL = NULL>, invert_mask<lgl = FALSE>, flat_field<fia_image(1ch)|NULL = NULL>",
       "params": [
         "img",
         "operation",
@@ -11505,6 +11567,7 @@
         "threshold_sigma",
         "darkfield",
         "mean_outer_radius",
+        "filter_sd_zeros",
         "mask",
         "invert_mask",
         "flat_field"
@@ -11627,6 +11690,12 @@
           "excl_max": false
         },
         {
+          "name": "filter_sd_zeros",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false
+        },
+        {
           "name": "mask",
           "type": "fia_mask|fia_labels|fia_image(1ch)|NULL",
           "default": "NULL",
@@ -11652,8 +11721,8 @@
       "header": "tie.hpp",
       "type": "workflow",
       "doc": "Boundary-artifact-free mirror-FFT Transport of Intensity Equation (TIE) quantitative phase retrieval (2- or 3-plane).",
-      "return_type": "list(phase<fia_image(1ch)>, background<fia_image(1ch)>, bg_mask<fia_mask>)",
-      "return_tag": "list(phase<fia_image(1ch)>, background<fia_image(1ch)>, bg_mask<fia_mask>)",
+      "return_type": "list(phase<fia_image(1ch)>, background<fia_image(1ch)>, bg_mask<fia_mask>, var_weights<fia_image(1ch)>, var_mask<fia_mask>, rbf_mask<fia_mask>)",
+      "return_tag": "list(phase<fia_image(1ch)>, background<fia_image(1ch)>, bg_mask<fia_mask>, var_weights<fia_image(1ch)>, var_mask<fia_mask>, rbf_mask<fia_mask>)",
       "return_fields": [
         {
           "name": "phase",
@@ -11668,11 +11737,26 @@
         {
           "name": "bg_mask",
           "type": "fia_mask",
-          "doc": "Background weight mask (weighted bg_methods)"
+          "doc": "Final combined background weight mask (weighted bg_methods)"
+        },
+        {
+          "name": "var_weights",
+          "type": "fia_image(1ch)",
+          "doc": "Continuous variance weights on hi (var_weighted / combo_weighted)"
+        },
+        {
+          "name": "var_mask",
+          "type": "fia_mask",
+          "doc": "Opened variance-only background mask (var_weighted / combo_weighted)"
+        },
+        {
+          "name": "rbf_mask",
+          "type": "fia_mask",
+          "doc": "RBF-percentile-only background mask (rbf_weighted / combo_weighted)"
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "lo<fia_image(1ch)>, hi<fia_image(1ch)>, mid<fia_image(1ch)|NULL = NULL>, simple<lgl = TRUE>, dz_um<num = 3>, pixel_size_um<num = 6.45>, magnification<num = 20>, wavelength_nm<num = 600>, cutoff_px<num = 250>, bg_method<\"combo_weighted\"|\"none\"|\"rolling_ball\"|\"rbf_weighted\"|\"var_weighted\" = \"combo_weighted\">, rbf_radius<num = 5>, rbf_paraboloid<lgl = TRUE>, rbf_presmooth<lgl = TRUE>, rbf_percentile<num = 0.5>, var_radius<num = 4>, decay_radius<num = 5>, decay_power<num = 3.5>, opts<json = NULL>",
+      "inputs_sig": "lo<fia_image(1ch)>, hi<fia_image(1ch)>, mid<fia_image(1ch)|NULL = NULL>, simple<lgl = TRUE>, dz_um<num = 3>, pixel_size_um<num = 6.45>, magnification<num = 20>, wavelength_nm<num = 600>, cutoff_px<num = 250>, bg_method<\"combo_weighted\"|\"none\"|\"rolling_ball\"|\"rbf_weighted\"|\"var_weighted\" = \"combo_weighted\">, rbf_radius<num = 5>, rbf_paraboloid<lgl = TRUE>, rbf_presmooth<lgl = TRUE>, rbf_percentile<num = 0.5>, var_radius<num = 4>, var_sigma<num = 1>, filter_sd_zeros<lgl = FALSE>, decay_radius<num = 5>, decay_power<num = 3.5>, opts<json = NULL>",
       "params": [
         "lo",
         "hi",
@@ -11689,6 +11773,8 @@
         "rbf_presmooth",
         "rbf_percentile",
         "var_radius",
+        "var_sigma",
+        "filter_sd_zeros",
         "decay_radius",
         "decay_power",
         "opts"
@@ -11839,6 +11925,25 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false
+        },
+        {
+          "name": "var_sigma",
+          "type": "num",
+          "default": "1",
+          "required": false,
+          "min": -2.0,
+          "max": 10.0,
+          "step": 0.25,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "filter_sd_zeros",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false
         },
         {
           "name": "decay_radius",
@@ -15074,11 +15179,12 @@
       ],
       "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, var_radius<num = 2.0>, scale<num = 2.0>",
+      "inputs_sig": "img<fia_image(1ch)>, var_radius<num = 2.0>, scale<num = 2.0>, filter_sd_zeros<lgl = FALSE>",
       "params": [
         "img",
         "var_radius",
-        "scale"
+        "scale",
+        "filter_sd_zeros"
       ],
       "params_detailed": [
         {
@@ -15115,6 +15221,13 @@
           "strict_max": false,
           "excl_min": true,
           "excl_max": false
+        },
+        {
+          "name": "filter_sd_zeros",
+          "type": "lgl",
+          "cpp_type": "bool",
+          "default": "FALSE",
+          "required": false
         }
       ]
     },
@@ -23059,8 +23172,8 @@
       "header": "background.hpp",
       "type": "workflow",
       "doc": "Variance-weighted (or mask-weighted) Gaussian background subtraction, division flat-fielding, and local SNR thresholding.",
-      "return_type": "list(image<fia_image(1ch)>, background<fia_image(1ch)>, snr<fia_image(1ch)>, mask<fia_mask>)",
-      "return_tag": "list(image<fia_image(1ch)>, background<fia_image(1ch)>, snr<fia_image(1ch)>, mask<fia_mask>)",
+      "return_type": "list(image<fia_image(1ch)>, background<fia_image(1ch)>, snr<fia_image(1ch)>, mask<fia_mask>, var_weights<fia_image(1ch)>)",
+      "return_tag": "list(image<fia_image(1ch)>, background<fia_image(1ch)>, snr<fia_image(1ch)>, mask<fia_mask>, var_weights<fia_image(1ch)>)",
       "return_fields": [
         {
           "name": "image",
@@ -23081,10 +23194,15 @@
           "name": "mask",
           "type": "fia_mask",
           "doc": "Binary foreground mask"
+        },
+        {
+          "name": "var_weights",
+          "type": "fia_image(1ch)",
+          "doc": "Continuous variance (or custom) background weights"
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, operation<\"subtract\"|\"background\"|\"divide\"|\"threshold\"|\"subtract_and_threshold\"|\"divide_and_threshold\" = \"subtract\">, mean_radius<num = 50>, var_radius<num = 2>, sub_scale<num = 2>, thresh_scale<num = 0.75>, nominal<num = 0>, threshold_sigma<num = 0>, darkfield<num = 0>, mean_outer_radius<num = 0>, mask<fia_mask|fia_labels|fia_image(1ch)|NULL = NULL>, invert_mask<lgl = FALSE>, flat_field<fia_image(1ch)|NULL = NULL>",
+      "inputs_sig": "img<fia_image(1ch)>, operation<\"subtract\"|\"background\"|\"divide\"|\"threshold\"|\"subtract_and_threshold\"|\"divide_and_threshold\" = \"subtract\">, mean_radius<num = 50>, var_radius<num = 2>, sub_scale<num = 2>, thresh_scale<num = 0.75>, nominal<num = 0>, threshold_sigma<num = 0>, darkfield<num = 0>, mean_outer_radius<num = 0>, filter_sd_zeros<lgl = FALSE>, mask<fia_mask|fia_labels|fia_image(1ch)|NULL = NULL>, invert_mask<lgl = FALSE>, flat_field<fia_image(1ch)|NULL = NULL>",
       "params": [
         "img",
         "operation",
@@ -23096,6 +23214,7 @@
         "threshold_sigma",
         "darkfield",
         "mean_outer_radius",
+        "filter_sd_zeros",
         "mask",
         "invert_mask",
         "flat_field"
@@ -23218,6 +23337,12 @@
           "excl_max": false
         },
         {
+          "name": "filter_sd_zeros",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false
+        },
+        {
           "name": "mask",
           "type": "fia_mask|fia_labels|fia_image(1ch)|NULL",
           "default": "NULL",
@@ -23243,8 +23368,8 @@
       "header": "tie.hpp",
       "type": "workflow",
       "doc": "Boundary-artifact-free mirror-FFT Transport of Intensity Equation (TIE) quantitative phase retrieval (2- or 3-plane).",
-      "return_type": "list(phase<fia_image(1ch)>, background<fia_image(1ch)>, bg_mask<fia_mask>)",
-      "return_tag": "list(phase<fia_image(1ch)>, background<fia_image(1ch)>, bg_mask<fia_mask>)",
+      "return_type": "list(phase<fia_image(1ch)>, background<fia_image(1ch)>, bg_mask<fia_mask>, var_weights<fia_image(1ch)>, var_mask<fia_mask>, rbf_mask<fia_mask>)",
+      "return_tag": "list(phase<fia_image(1ch)>, background<fia_image(1ch)>, bg_mask<fia_mask>, var_weights<fia_image(1ch)>, var_mask<fia_mask>, rbf_mask<fia_mask>)",
       "return_fields": [
         {
           "name": "phase",
@@ -23259,11 +23384,26 @@
         {
           "name": "bg_mask",
           "type": "fia_mask",
-          "doc": "Background weight mask (weighted bg_methods)"
+          "doc": "Final combined background weight mask (weighted bg_methods)"
+        },
+        {
+          "name": "var_weights",
+          "type": "fia_image(1ch)",
+          "doc": "Continuous variance weights on hi (var_weighted / combo_weighted)"
+        },
+        {
+          "name": "var_mask",
+          "type": "fia_mask",
+          "doc": "Opened variance-only background mask (var_weighted / combo_weighted)"
+        },
+        {
+          "name": "rbf_mask",
+          "type": "fia_mask",
+          "doc": "RBF-percentile-only background mask (rbf_weighted / combo_weighted)"
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "lo<fia_image(1ch)>, hi<fia_image(1ch)>, mid<fia_image(1ch)|NULL = NULL>, simple<lgl = TRUE>, dz_um<num = 3>, pixel_size_um<num = 6.45>, magnification<num = 20>, wavelength_nm<num = 600>, cutoff_px<num = 250>, bg_method<\"combo_weighted\"|\"none\"|\"rolling_ball\"|\"rbf_weighted\"|\"var_weighted\" = \"combo_weighted\">, rbf_radius<num = 5>, rbf_paraboloid<lgl = TRUE>, rbf_presmooth<lgl = TRUE>, rbf_percentile<num = 0.5>, var_radius<num = 4>, decay_radius<num = 5>, decay_power<num = 3.5>, opts<json = NULL>",
+      "inputs_sig": "lo<fia_image(1ch)>, hi<fia_image(1ch)>, mid<fia_image(1ch)|NULL = NULL>, simple<lgl = TRUE>, dz_um<num = 3>, pixel_size_um<num = 6.45>, magnification<num = 20>, wavelength_nm<num = 600>, cutoff_px<num = 250>, bg_method<\"combo_weighted\"|\"none\"|\"rolling_ball\"|\"rbf_weighted\"|\"var_weighted\" = \"combo_weighted\">, rbf_radius<num = 5>, rbf_paraboloid<lgl = TRUE>, rbf_presmooth<lgl = TRUE>, rbf_percentile<num = 0.5>, var_radius<num = 4>, var_sigma<num = 1>, filter_sd_zeros<lgl = FALSE>, decay_radius<num = 5>, decay_power<num = 3.5>, opts<json = NULL>",
       "params": [
         "lo",
         "hi",
@@ -23280,6 +23420,8 @@
         "rbf_presmooth",
         "rbf_percentile",
         "var_radius",
+        "var_sigma",
+        "filter_sd_zeros",
         "decay_radius",
         "decay_power",
         "opts"
@@ -23430,6 +23572,25 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false
+        },
+        {
+          "name": "var_sigma",
+          "type": "num",
+          "default": "1",
+          "required": false,
+          "min": -2.0,
+          "max": 10.0,
+          "step": 0.25,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "filter_sd_zeros",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false
         },
         {
           "name": "decay_radius",
