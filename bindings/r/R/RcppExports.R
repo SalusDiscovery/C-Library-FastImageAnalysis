@@ -5,7 +5,7 @@ fia_filter_local_sd <- function(img, radius = 2.0) {
     .Call(`_rfia_fia_filter_local_sd`, img, radius)
 }
 
-fia_filter_variance_weights <- function(img, var_radius = 2.0, scale = 2.0, filter_sd_zeros = FALSE) {
+fia_filter_variance_weights <- function(img, var_radius = 2.0, scale = 2.0, filter_sd_zeros = TRUE) {
     .Call(`_rfia_fia_filter_variance_weights`, img, var_radius, scale, filter_sd_zeros)
 }
 

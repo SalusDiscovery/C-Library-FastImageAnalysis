@@ -3530,7 +3530,7 @@
       ],
       "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, var_radius<num = 2.0>, scale<num = 2.0>, filter_sd_zeros<lgl = FALSE>",
+      "inputs_sig": "img<fia_image(1ch)>, var_radius<num = 2.0>, scale<num = 2.0>, filter_sd_zeros<lgl = TRUE>",
       "params": [
         "img",
         "var_radius",
@@ -3577,7 +3577,7 @@
           "name": "filter_sd_zeros",
           "type": "lgl",
           "cpp_type": "bool",
-          "default": "FALSE",
+          "default": "TRUE",
           "required": false
         }
       ]
@@ -15179,7 +15179,7 @@
       ],
       "return_meta_fields": [],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, var_radius<num = 2.0>, scale<num = 2.0>, filter_sd_zeros<lgl = FALSE>",
+      "inputs_sig": "img<fia_image(1ch)>, var_radius<num = 2.0>, scale<num = 2.0>, filter_sd_zeros<lgl = TRUE>",
       "params": [
         "img",
         "var_radius",
@@ -15226,7 +15226,7 @@
           "name": "filter_sd_zeros",
           "type": "lgl",
           "cpp_type": "bool",
-          "default": "FALSE",
+          "default": "TRUE",
           "required": false
         }
       ]
