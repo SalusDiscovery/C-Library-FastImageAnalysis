@@ -273,8 +273,8 @@ inline TiffReadResult readTiffBaseline(const std::string& path) {
         }
     }
 
-    if (compression != 1) {
-        res.error = "Only uncompressed baseline TIFFs are supported by fia_tiff (compression=" +
+    if (compression != 1 && compression != 32773) {
+        res.error = "Only uncompressed (1) and PackBits (32773) baseline TIFFs are supported by fia_tiff (compression=" +
                     std::to_string(compression) + ")";
         return res;
     }
@@ -301,7 +301,27 @@ inline TiffReadResult readTiffBaseline(const std::string& path) {
             res.error = "TIFF strip extends past end of file";
             return res;
         }
-        res.raw_bytes.insert(res.raw_bytes.end(), buf.begin() + off, buf.begin() + off + cnt);
+        if (compression == 1) {
+            res.raw_bytes.insert(res.raw_bytes.end(), buf.begin() + off, buf.begin() + off + cnt);
+        } else {
+            // TIFF 6.0 PackBits (compression == 32773) RLE decode per strip
+            const uint8_t* sp = buf.data() + off;
+            size_t pos = 0;
+            while (pos < cnt && res.raw_bytes.size() < expected) {
+                const int8_t n = static_cast<int8_t>(sp[pos++]);
+                if (n >= 0) {
+                    const size_t lit = static_cast<size_t>(n) + 1;
+                    if (pos + lit > cnt) break;
+                    res.raw_bytes.insert(res.raw_bytes.end(), sp + pos, sp + pos + lit);
+                    pos += lit;
+                } else if (n != -128) {
+                    const size_t rep = static_cast<size_t>(1 - static_cast<int>(n));
+                    if (pos >= cnt) break;
+                    const uint8_t val = sp[pos++];
+                    res.raw_bytes.insert(res.raw_bytes.end(), rep, val);
+                }
+            }
+        }
     }
 
     if (res.raw_bytes.size() < expected) {
