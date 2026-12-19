@@ -64,3 +64,28 @@ Estimates a smooth background surface by down-weighting high-variance foreground
 local standard deviation (\code{var_radius}) and lower-half histogram first-mode regression, then
 computes \code{G(I * w) / G(w)} with a separable Gaussian kernel (\code{sigma = 0.4 * mean_radius}).
 }
+\details{
+\strong{Operation modes (\code{operation}):}
+\describe{
+\item{\code{"subtract"} (default)}{Estimates a smooth background surface \code{G(I * w) / G(w)} using continuous
+inverse-variance weights \verb{w = 1 / (1 + (|sd - mode| / mad)^sub_scale)} (or \code{mask} when provided) and
+returns \code{image = (img - background) / flat_field + nominal}. Does not run thresholding (\code{threshold_sigma}
+and \code{thresh_scale} are unused; \code{snr} and \code{mask} are \code{NULL}).}
+\item{\code{"background"}}{Returns the estimated smooth weighted Gaussian background surface as both \code{image} and \code{background}.}
+\item{\code{"divide"}}{Flat-field division relative to the mean background intensity after subtracting \code{darkfield},
+then dividing by optional \code{flat_field} and adding \code{nominal}.}
+\item{\code{"threshold"}}{Computes local background mean and local background SD weighted with \code{thresh_scale}
+(without computing the \code{"subtract"} image):
+\itemize{
+\item \code{threshold_sigma == 0}: populates continuous \code{snr = (img - thr_bg) / bg_sd} (\code{mask} is \code{NULL}).
+\item \code{threshold_sigma > 0}: populates both \code{snr} and binary \code{mask = (snr >= threshold_sigma)}.
+\item \code{threshold_sigma < 0}: brightfield weight-thresholding mode (\verb{mask = (thresh_weights <= 1 / (1 + |threshold_sigma|^thresh_scale))}, \code{snr} is \code{NULL}).
+}}
+\item{\code{"subtract_and_threshold"}}{Runs both \code{"subtract"} (\code{image}, \code{background}) and \code{"threshold"} (\code{snr}, \code{mask}).}
+\item{\code{"divide_and_threshold"}}{Runs both \code{"divide"} (\code{image}, \code{background}) and \code{"threshold"} (\code{snr}, \code{mask}).}
+}
+
+Unlike \code{fia_filter_tie_phase()} (which thresholds brightfield SD into a binary mask via \code{var_sigma}),
+\code{fia_filter_weighted_mean()} uses continuous variance weights directly inside the Gaussian convolution
+(returned in \verb{$var_weights}).
+}

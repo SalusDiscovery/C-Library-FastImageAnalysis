@@ -25,6 +25,31 @@
 #' @param invert_mask Logical; if `TRUE` and `mask` is a `fia_mask`/`fia_labels`, treats `mask > 0`
 #'   as background (`weight = 1.0`) instead of foreground objects (default `FALSE`).
 #' @param flat_field Optional 1-channel illumination flat-field `fia_image` (divides corrected image prior to adding `nominal`).
+#' @details
+#' **Operation modes (`operation`):**
+#' \describe{
+#'   \item{`"subtract"` (default)}{Estimates a smooth background surface `G(I * w) / G(w)` using continuous
+#'     inverse-variance weights `w = 1 / (1 + (|sd - mode| / mad)^sub_scale)` (or `mask` when provided) and
+#'     returns `image = (img - background) / flat_field + nominal`. Does not run thresholding (`threshold_sigma`
+#'     and `thresh_scale` are unused; `snr` and `mask` are `NULL`).}
+#'   \item{`"background"`}{Returns the estimated smooth weighted Gaussian background surface as both `image` and `background`.}
+#'   \item{`"divide"`}{Flat-field division relative to the mean background intensity after subtracting `darkfield`,
+#'     then dividing by optional `flat_field` and adding `nominal`.}
+#'   \item{`"threshold"`}{Computes local background mean and local background SD weighted with `thresh_scale`
+#'     (without computing the `"subtract"` image):
+#'     \itemize{
+#'       \item `threshold_sigma == 0`: populates continuous `snr = (img - thr_bg) / bg_sd` (`mask` is `NULL`).
+#'       \item `threshold_sigma > 0`: populates both `snr` and binary `mask = (snr >= threshold_sigma)`.
+#'       \item `threshold_sigma < 0`: brightfield weight-thresholding mode (`mask = (thresh_weights <= 1 / (1 + |threshold_sigma|^thresh_scale))`, `snr` is `NULL`).
+#'     }}
+#'   \item{`"subtract_and_threshold"`}{Runs both `"subtract"` (`image`, `background`) and `"threshold"` (`snr`, `mask`).}
+#'   \item{`"divide_and_threshold"`}{Runs both `"divide"` (`image`, `background`) and `"threshold"` (`snr`, `mask`).}
+#' }
+#'
+#' Unlike `fia_filter_tie_phase()` (which thresholds brightfield SD into a binary mask via `var_sigma`),
+#' `fia_filter_weighted_mean()` uses continuous variance weights directly inside the Gaussian convolution
+#' (returned in `$var_weights`).
+#'
 #' @return A `fia_weighted_mean_result` (`fia_result`) named list with fields `image`, `background`, `snr`, `mask`, and `var_weights`.
 #' @export
 fia_filter_weighted_mean <- function(
@@ -112,6 +137,43 @@ fia_filter_weighted_mean <- function(
 #' @param decay_radius Power-decay convolution half-weight radius `R` in pixels for weighted background interpolation (`1 / (1 + (r / R)^p)`, default `5.0`).
 #' @param decay_power Power-decay convolution exponent `p` (default `3.5`).
 #' @param opts Optional JSON/list overrides for rarely changed parameters such as `intensity_floor_frac` (default `0.001`; build with `fia_opts(fia_filter_tie_phase)`).
+#' @details
+#' **Stage 1 -- TIE Phase Retrieval:**
+#' Solves the Transport of Intensity Equation \eqn{\nabla \cdot (I_0 \nabla \phi) = -k\,\partial_z I} directly on
+#' the raw positive brightfield planes (`lo`, `hi`, and optional `mid`) via mirror-symmetric 2D FFT (exact
+#' Neumann zero-flux boundary conditions) with physical Tikhonov high-pass regularization at `cutoff_px`
+#' (half-amplitude cutoff; `0` disables regularization). Higher-refractive-index features (e.g., nuclei, glass
+#' microlenses) yield positive phase shifts in radians; raw TIE phase has zero global mean (`DC = 0`).
+#'
+#' **Stage 2 -- Post-TIE Background Removal (`bg_method`):**
+#' Runs strictly *after* the TIE solver to remove residual low-frequency phase drift/clouding (`output = phase - background`):
+#' \describe{
+#'   \item{`"none"`}{Returns the raw unsubtracted zero-mean TIE phase (`background`, `bg_mask`, `var_weights`, `var_mask`, and `rbf_mask` are `NULL`).}
+#'   \item{`"rolling_ball"`}{Directly subtracts the lower-envelope sliding paraboloid (`rbf_paraboloid = TRUE`) or
+#'     hemisphere rolling ball (`rbf_paraboloid = FALSE`) of `phase` (`rbf_radius`, `rbf_presmooth`). Pins narrow
+#'     bare-glass crevices and zero-padded borders near `0`, making it effective on confluent monolayers when
+#'     `rbf_radius` exceeds cell diameter. Because it is a lower-envelope operator, genuinely negative features
+#'     (e.g., low-index vacuoles) can pull the envelope down and elevate surrounding cytoplasm.}
+#'   \item{`"rbf_weighted"`}{Two-stage valley-anchored interpolation: runs a small-radius rolling-ball subtraction on
+#'     `phase` **only** to locate the lowest `rbf_percentile`\% of pixels as binary background anchors (`rbf_mask`),
+#'     then discards the rolling-ball surface and fits a smooth background directly to the original `phase` via
+#'     normalized power-law decay FFT convolution
+#'     \eqn{\mathrm{BG} = (\mathrm{phase} \cdot W) * K / (W * K)} with \eqn{K(r) = 1 / (1 + (r / R)^p)}
+#'     (`decay_radius`, `decay_power`). Does **not** compute brightfield local SD (`var_radius`, `var_sigma`, and
+#'     `filter_sd_zeros` are unused).}
+#'   \item{`"var_weighted"`}{Builds a binary background anchor mask (`var_mask`) purely from brightfield flatness on
+#'     `hi`: computes circular local SD (`var_radius`), estimates background SD mode and MAD (excluding `local_sd <= 0`
+#'     when `filter_sd_zeros = TRUE`), selects pixels with `0 < sd <= mode + var_sigma * mad` (`var_sigma = 1`
+#'     matches `var_weights > 0.5`), and applies disk morphological opening (`radius = 2 * var_radius`), then runs
+#'     the same normalized power-law decay FFT interpolation on `phase`. Because `var_mask` is independent of phase
+#'     sign, it centers flat glass around `0` while preserving genuinely negative features (such as vacuoles). Does
+#'     **not** use rolling-ball parameters.}
+#'   \item{`"combo_weighted"` (default)}{Takes the logical OR union of both binary masks (`bg_mask = var_mask | rbf_mask`)
+#'     before normalized power-law decay FFT interpolation. Combines zero-centered flat-glass anchoring from
+#'     `var_mask` in open background regions with sparse `rbf_mask` valley tie-down pins across wide confluent
+#'     cell clusters.}
+#' }
+#'
 #' @return A `fia_tie_result` (`fia_result`) named list with fields `phase` (radians), `background`, `bg_mask`, `var_weights`, `var_mask`, and `rbf_mask` (unused fields for a given `bg_method` are `NULL`).
 #' @export
 fia_filter_tie_phase <- function(

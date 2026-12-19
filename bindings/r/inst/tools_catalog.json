@@ -9595,7 +9595,7 @@
       "cpp_name": "wrap_io::fia_read_image",
       "header": "io",
       "type": "workflow",
-      "doc": "Read a PNG, JPEG, or 32-bit float TIFF directly into C++ memory (color images auto-split into r, g, b channels).",
+      "doc": "Read a PNG, JPEG, or 32-bit float TIFF directly into C++ memory (color images auto-split into r, g, b channels; grayscale loads as m).",
       "return_type": "fia_image",
       "return_tag": "fia_image",
       "return_fields": [
@@ -9621,23 +9621,25 @@
         }
       ],
       "primary_input_type": "chr",
-      "inputs_sig": "path<chr>, as_gray<lgl = FALSE>",
+      "inputs_sig": "path<chr>, dtype<\"f32\"|\"u8\" = \"f32\">",
       "params": [
         "path",
-        "as_gray"
+        "dtype"
       ],
       "params_detailed": [
         {
           "name": "path",
           "type": "chr",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Path to PNG, JPEG, or TIFF image file"
         },
         {
-          "name": "as_gray",
-          "type": "lgl",
-          "default": "FALSE",
-          "required": false
+          "name": "dtype",
+          "type": "\"f32\"|\"u8\"",
+          "default": "\"f32\"",
+          "required": false,
+          "doc": "In-memory pixel storage dtype: f32 (float32, default) or u8 (compact 8-bit)"
         }
       ]
     },
@@ -9646,16 +9648,16 @@
       "cpp_name": "wrap_io::fia_write_image",
       "header": "io",
       "type": "workflow",
-      "doc": "Write a fia_image, fia_mask, or fia_labels directly from C++ memory to lossless PNG or exact 32-bit TIFF.",
+      "doc": "Write a fia_image, fia_mask, or fia_labels directly from C++ memory to lossless PNG or exact 32-bit TIFF (format inferred from file extension).",
       "return_type": "chr",
       "return_tag": "chr",
       "return_fields": [],
       "primary_input_type": "fia_image|fia_mask|fia_labels",
-      "inputs_sig": "x<fia_image|fia_mask|fia_labels>, path<chr>, format<\"auto\"|\"png\"|\"tif\" = \"auto\">",
+      "inputs_sig": "x<fia_image|fia_mask|fia_labels>, path<chr>, auto_contrast<lgl = TRUE>",
       "params": [
         "x",
         "path",
-        "format"
+        "auto_contrast"
       ],
       "params_detailed": [
         {
@@ -9668,13 +9670,15 @@
           "name": "path",
           "type": "chr",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Output file path (.png or .tif/.tiff)"
         },
         {
-          "name": "format",
-          "type": "\"auto\"|\"png\"|\"tif\"",
-          "default": "\"auto\"",
-          "required": false
+          "name": "auto_contrast",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false,
+          "doc": "TRUE rescales float32 images to 0..255 when saving as 8-bit PNG; ignored for lossless TIFF"
         }
       ]
     },
@@ -9912,10 +9916,10 @@
         }
       ],
       "primary_input_type": "fia_image",
-      "inputs_sig": "img<fia_image>, labels<fia_labels|fia_mask|fia_roi_set>, features<fia_features = NULL>, threads<int = 0>",
+      "inputs_sig": "img<fia_image>, region<fia_labels|fia_mask|fia_roi_set>, features<fia_features = NULL>, threads<int = 0>",
       "params": [
         "img",
-        "labels",
+        "region",
         "features",
         "threads"
       ],
@@ -9927,10 +9931,11 @@
           "required": true
         },
         {
-          "name": "labels",
+          "name": "region",
           "type": "fia_labels|fia_mask|fia_roi_set",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Label map, binary mask, or ROI set defining regions to measure"
         },
         {
           "name": "features",
@@ -12245,14 +12250,14 @@
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, max_dim<int = 1024>",
+      "inputs_sig": "src<fia_image(1ch)>, max_dim<int = 1024>",
       "params": [
-        "img",
+        "src",
         "max_dim"
       ],
       "params_detailed": [
         {
-          "name": "img",
+          "name": "src",
           "type": "fia_image(1ch)",
           "default": null,
           "required": true
@@ -14275,7 +14280,7 @@
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, guess<c(x,y,w,h)<int>|dt(x<num>, y<num>)[4]|json>, constraint<\"free_quad\"|\"parallelogram\"|\"rectangle\" = \"free_quad\">, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = \"start_any\">, max_offset<num = 25>, max_angle_deg<num = 10>, opts<json = NULL>",
+      "inputs_sig": "img<fia_image(1ch)>, guess<c(x,y,w,h)<int>|dt(x<num>, y<num>)[4]|json>, constraint<\"free_quad\"|\"parallelogram\"|\"rectangle\" = \"free_quad\">, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = \"start_any\">, max_offset<num = 25>, max_angle_deg<num = 10>, opts<json = NULL>, opts_axis2<json = NULL>, span_frac<num = 0.72>",
       "params": [
         "img",
         "guess",
@@ -14283,7 +14288,9 @@
         "polarity",
         "max_offset",
         "max_angle_deg",
-        "opts"
+        "opts",
+        "opts_axis2",
+        "span_frac"
       ],
       "params_detailed": [
         {
@@ -14346,12 +14353,34 @@
           "default": "NULL",
           "required": false,
           "config_struct": "EdgeSnapConfig"
+        },
+        {
+          "name": "opts_axis2",
+          "type": "json",
+          "default": "NULL",
+          "required": false,
+          "config_struct": "EdgeSnapConfig",
+          "doc": "Optional separate EdgeSnapConfig overrides for the second opposing edge pair"
+        },
+        {
+          "name": "span_frac",
+          "type": "num",
+          "default": "0.72",
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.02,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": true,
+          "excl_max": false,
+          "doc": "Fraction of edge length sampled for line fitting (avoids rounded corners)"
         }
       ]
     },
     {
       "r_name": "fia_snap_quad_edges",
-      "cpp_name": "fia::tools::snapQuadEdges",
+      "cpp_name": "fia::tools::snapQuadEdges / fia::tools::snapFourSideEdges",
       "header": "edge_snap.hpp",
       "type": "workflow",
       "doc": "Snap an 8-DOF free quadrilateral onto image edges.",
@@ -14458,14 +14487,16 @@
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, guess<c(x,y,w,h)<int>|dt(x<num>, y<num>)[4]|json>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = \"start_any\">, max_offset<num = 25>, max_angle_deg<num = 10>, opts<json = NULL>",
+      "inputs_sig": "img<fia_image(1ch)>, guess<c(x,y,w,h)<int>|dt(x<num>, y<num>)[4]|json>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = \"start_any\">, max_offset<num = 25>, max_angle_deg<num = 10>, opts<json = NULL>, opts_axis2<json = NULL>, span_frac<num = 0.72>",
       "params": [
         "img",
         "guess",
         "polarity",
         "max_offset",
         "max_angle_deg",
-        "opts"
+        "opts",
+        "opts_axis2",
+        "span_frac"
       ],
       "params_detailed": [
         {
@@ -14521,12 +14552,34 @@
           "default": "NULL",
           "required": false,
           "config_struct": "EdgeSnapConfig"
+        },
+        {
+          "name": "opts_axis2",
+          "type": "json",
+          "default": "NULL",
+          "required": false,
+          "config_struct": "EdgeSnapConfig",
+          "doc": "Optional separate EdgeSnapConfig overrides for the second opposing edge pair"
+        },
+        {
+          "name": "span_frac",
+          "type": "num",
+          "default": "0.72",
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.02,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": true,
+          "excl_max": false,
+          "doc": "Fraction of edge length sampled for line fitting (avoids rounded corners)"
         }
       ]
     },
     {
       "r_name": "fia_snap_parallelogram_edges",
-      "cpp_name": "fia::tools::snapParallelogramEdges",
+      "cpp_name": "fia::tools::snapParallelogramEdges / fia::tools::snapFourSideEdges",
       "header": "edge_snap.hpp",
       "type": "workflow",
       "doc": "Snap a 6-DOF parallelogram onto image edges.",
@@ -14633,14 +14686,16 @@
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, guess<c(x,y,w,h)<int>|dt(x<num>, y<num>)[4]|json>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = \"start_any\">, max_offset<num = 25>, max_angle_deg<num = 10>, opts<json = NULL>",
+      "inputs_sig": "img<fia_image(1ch)>, guess<c(x,y,w,h)<int>|dt(x<num>, y<num>)[4]|json>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = \"start_any\">, max_offset<num = 25>, max_angle_deg<num = 10>, opts<json = NULL>, opts_axis2<json = NULL>, span_frac<num = 0.72>",
       "params": [
         "img",
         "guess",
         "polarity",
         "max_offset",
         "max_angle_deg",
-        "opts"
+        "opts",
+        "opts_axis2",
+        "span_frac"
       ],
       "params_detailed": [
         {
@@ -14696,12 +14751,34 @@
           "default": "NULL",
           "required": false,
           "config_struct": "EdgeSnapConfig"
+        },
+        {
+          "name": "opts_axis2",
+          "type": "json",
+          "default": "NULL",
+          "required": false,
+          "config_struct": "EdgeSnapConfig",
+          "doc": "Optional separate EdgeSnapConfig overrides for the second opposing edge pair"
+        },
+        {
+          "name": "span_frac",
+          "type": "num",
+          "default": "0.72",
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.02,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": true,
+          "excl_max": false,
+          "doc": "Fraction of edge length sampled for line fitting (avoids rounded corners)"
         }
       ]
     },
     {
       "r_name": "fia_snap_rectangle_edges",
-      "cpp_name": "fia::tools::snapRectangleEdges",
+      "cpp_name": "fia::tools::snapRectangleEdges / fia::tools::snapFourSideEdges",
       "header": "edge_snap.hpp",
       "type": "workflow",
       "doc": "Snap a 5-DOF rectangle onto image edges.",
@@ -14808,14 +14885,16 @@
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, guess<c(x,y,w,h)<int>|dt(x<num>, y<num>)[4]|json>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = \"start_any\">, max_offset<num = 25>, max_angle_deg<num = 10>, opts<json = NULL>",
+      "inputs_sig": "img<fia_image(1ch)>, guess<c(x,y,w,h)<int>|dt(x<num>, y<num>)[4]|json>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = \"start_any\">, max_offset<num = 25>, max_angle_deg<num = 10>, opts<json = NULL>, opts_axis2<json = NULL>, span_frac<num = 0.72>",
       "params": [
         "img",
         "guess",
         "polarity",
         "max_offset",
         "max_angle_deg",
-        "opts"
+        "opts",
+        "opts_axis2",
+        "span_frac"
       ],
       "params_detailed": [
         {
@@ -14871,6 +14950,28 @@
           "default": "NULL",
           "required": false,
           "config_struct": "EdgeSnapConfig"
+        },
+        {
+          "name": "opts_axis2",
+          "type": "json",
+          "default": "NULL",
+          "required": false,
+          "config_struct": "EdgeSnapConfig",
+          "doc": "Optional separate EdgeSnapConfig overrides for the second opposing edge pair"
+        },
+        {
+          "name": "span_frac",
+          "type": "num",
+          "default": "0.72",
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.02,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": true,
+          "excl_max": false,
+          "doc": "Fraction of edge length sampled for line fitting (avoids rounded corners)"
         }
       ]
     },
@@ -14930,7 +15031,7 @@
         }
       ],
       "primary_input_type": "fia_image",
-      "inputs_sig": "img<fia_image?>, name<chr|fia_roi_spec = \"roi\">, type<\"polygon\"|\"point\"|\"line\"|\"polyline\"|\"quad\"|\"rect\"|\"circle\"|\"ellipse\"|\"any\"|\"snap\"|\"snap.blob\"|\"snap.blob_circle\"|\"snap.blob_box\"|\"snap.blob_contour\"|\"snap.circle\"|\"snap.edge\"|\"snap.corridor\"|\"snap.quad\"|\"snap.rect\"|\"snap.parallelogram\" = \"polygon\">, multi<lgl = FALSE>, outward<lgl = NULL>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = NULL>, roi<fia_roi|fia_roi_set = NULL>, force<lgl|vec<chr> = FALSE>, sample_id<chr = NULL>, roi_dir<chr = NULL>, save<lgl = TRUE>, snap_channel<chr = NULL>, spec<fia_roi_spec = NULL>",
+      "inputs_sig": "img<fia_image?>, name<chr|fia_roi_spec = \"roi\">, type<\"polygon\"|\"point\"|\"line\"|\"polyline\"|\"quad\"|\"rect\"|\"circle\"|\"ellipse\"|\"any\"|\"snap\"|\"snap.blob\"|\"snap.blob_circle\"|\"snap.blob_box\"|\"snap.blob_contour\"|\"snap.circle\"|\"snap.edge\"|\"snap.corridor\"|\"snap.quad\"|\"snap.rect\"|\"snap.parallelogram\" = \"polygon\">, multi<lgl = FALSE>, outward<lgl = NULL>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = NULL>, roi<fia_roi|fia_roi_set = NULL>, force<lgl|vec<chr> = FALSE>, sample_id<chr = NULL>, roi_dir<chr = NULL>, save<lgl = TRUE>, overlays<list|fia_roi|fia_roi_set = NULL>, prompt<chr = NULL>, allow_empty<lgl = FALSE>, max_dim<int = 1024>, viewer<\"window\"|\"pane\"|\"dialog\"|\"browser\" = \"window\">, snap_channel<chr = NULL>, spec<fia_roi_spec = NULL>",
       "params": [
         "img",
         "name",
@@ -14943,6 +15044,11 @@
         "sample_id",
         "roi_dir",
         "save",
+        "overlays",
+        "prompt",
+        "allow_empty",
+        "max_dim",
+        "viewer",
         "snap_channel",
         "spec"
       ],
@@ -15012,6 +15118,41 @@
           "type": "lgl",
           "default": "TRUE",
           "required": false
+        },
+        {
+          "name": "overlays",
+          "type": "list|fia_roi|fia_roi_set",
+          "default": "NULL",
+          "required": false,
+          "doc": "Optional reference overlays rendered on the canvas"
+        },
+        {
+          "name": "prompt",
+          "type": "chr",
+          "default": "NULL",
+          "required": false,
+          "doc": "Custom instructional prompt shown in the ROI picker banner"
+        },
+        {
+          "name": "allow_empty",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false,
+          "doc": "TRUE permits saving with zero ROIs drawn"
+        },
+        {
+          "name": "max_dim",
+          "type": "int",
+          "default": "1024",
+          "required": false,
+          "doc": "Max preview canvas dimension in pixels (ROI coordinates remain full-res)"
+        },
+        {
+          "name": "viewer",
+          "type": "\"window\"|\"pane\"|\"dialog\"|\"browser\"",
+          "default": "\"window\"",
+          "required": false,
+          "doc": "Viewer display target"
         },
         {
           "name": "snap_channel",
@@ -15275,7 +15416,7 @@
       "return_tag": "dt(folder<chr>, filename<chr>, ..., sample_id<chr>, path<chr>)",
       "return_fields": [],
       "primary_input_type": "chr|vec<chr>",
-      "inputs_sig": "dir<chr|vec<chr> = \".\">, grp<list = list()>, filters<vec<chr> = c(\"png\",\"tif\",\"tiff\")>, include<chr = NULL>, exclude<chr = NULL>, replace<list = NULL>, delete<chr|vec<chr> = NULL>, recursive<lgl = TRUE>",
+      "inputs_sig": "dir<chr|vec<chr> = \".\">, grp<list = list()>, filters<vec<chr> = c(\"png\",\"tif\",\"tiff\")>, include<chr = NULL>, exclude<chr = NULL>, replace<list = NULL>, delete<chr|vec<chr> = NULL>, recursive<lgl = TRUE>, match_on<\"filename\"|\"relpath\"|\"path\" = \"filename\">, unmatched<chr = NA>, drop_unmatched<lgl = FALSE>, natural_sort<lgl = TRUE>, sort<lgl = TRUE>, sample_id<lgl = TRUE>",
       "params": [
         "dir",
         "grp",
@@ -15284,7 +15425,13 @@
         "exclude",
         "replace",
         "delete",
-        "recursive"
+        "recursive",
+        "match_on",
+        "unmatched",
+        "drop_unmatched",
+        "natural_sort",
+        "sort",
+        "sample_id"
       ],
       "params_detailed": [
         {
@@ -15309,13 +15456,15 @@
           "name": "include",
           "type": "chr",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Optional regex/shorthand inclusion filter"
         },
         {
           "name": "exclude",
           "type": "chr",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Optional regex/shorthand exclusion filter"
         },
         {
           "name": "replace",
@@ -15333,7 +15482,50 @@
           "name": "recursive",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE scans subdirectories recursively"
+        },
+        {
+          "name": "match_on",
+          "type": "\"filename\"|\"relpath\"|\"path\"",
+          "default": "\"filename\"",
+          "required": false,
+          "doc": "Path field matched against grp/include/exclude rules"
+        },
+        {
+          "name": "unmatched",
+          "type": "chr",
+          "default": "NA",
+          "required": false,
+          "doc": "Fill value for unmatched grouping labels"
+        },
+        {
+          "name": "drop_unmatched",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false,
+          "doc": "TRUE drops rows where any grp column is unmatched"
+        },
+        {
+          "name": "natural_sort",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false,
+          "doc": "TRUE sorts numbers naturally (e.g. img2 before img10)"
+        },
+        {
+          "name": "sort",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false,
+          "doc": "TRUE sorts output table by grp column order then filename"
+        },
+        {
+          "name": "sample_id",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false,
+          "doc": "TRUE synthesizes a unique sample_id column"
         }
       ]
     },
@@ -15347,16 +15539,28 @@
       "return_tag": "dt(folder<chr>, filename<chr>, ..., sample_id<chr>, path<chr>)",
       "return_fields": [],
       "primary_input_type": "chr",
-      "inputs_sig": "name<chr = \"files\">, dir<chr = \".\">, grp<list = list()>, filters<vec<chr> = c(\"png\",\"tif\",\"tiff\")>, replace<list = NULL>, delete<chr|vec<chr> = NULL>, force<lgl = FALSE>, save<lgl = TRUE>",
+      "inputs_sig": "name<chr = \"files\">, dir<chr = \".\">, grp<list = list()>, filters<vec<chr> = c(\"png\",\"tif\",\"tiff\")>, include<chr = NULL>, exclude<chr = NULL>, replace<list = NULL>, delete<chr|vec<chr> = NULL>, recursive<lgl = TRUE>, match_on<\"filename\"|\"relpath\"|\"path\" = \"filename\">, unmatched<chr = NA>, drop_unmatched<lgl = FALSE>, natural_sort<lgl = TRUE>, sort<lgl = TRUE>, sample_id<lgl = TRUE>, force<lgl = FALSE>, save<lgl = TRUE>, files_dir<chr = NULL>, assign<lgl = FALSE>, viewer<\"window\"|\"pane\"|\"dialog\"|\"browser\" = \"window\">",
       "params": [
         "name",
         "dir",
         "grp",
         "filters",
+        "include",
+        "exclude",
         "replace",
         "delete",
+        "recursive",
+        "match_on",
+        "unmatched",
+        "drop_unmatched",
+        "natural_sort",
+        "sort",
+        "sample_id",
         "force",
-        "save"
+        "save",
+        "files_dir",
+        "assign",
+        "viewer"
       ],
       "params_detailed": [
         {
@@ -15384,6 +15588,20 @@
           "required": false
         },
         {
+          "name": "include",
+          "type": "chr",
+          "default": "NULL",
+          "required": false,
+          "doc": "Optional regex/shorthand inclusion filter"
+        },
+        {
+          "name": "exclude",
+          "type": "chr",
+          "default": "NULL",
+          "required": false,
+          "doc": "Optional regex/shorthand exclusion filter"
+        },
+        {
           "name": "replace",
           "type": "list",
           "default": "NULL",
@@ -15396,16 +15614,88 @@
           "required": false
         },
         {
+          "name": "recursive",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false,
+          "doc": "TRUE scans subdirectories recursively"
+        },
+        {
+          "name": "match_on",
+          "type": "\"filename\"|\"relpath\"|\"path\"",
+          "default": "\"filename\"",
+          "required": false,
+          "doc": "Path field matched against grp/include/exclude rules"
+        },
+        {
+          "name": "unmatched",
+          "type": "chr",
+          "default": "NA",
+          "required": false,
+          "doc": "Fill value for unmatched grouping labels"
+        },
+        {
+          "name": "drop_unmatched",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false,
+          "doc": "TRUE drops rows where any grp column is unmatched"
+        },
+        {
+          "name": "natural_sort",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false,
+          "doc": "TRUE sorts numbers naturally"
+        },
+        {
+          "name": "sort",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false,
+          "doc": "TRUE sorts output table by grp column order then filename"
+        },
+        {
+          "name": "sample_id",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false,
+          "doc": "TRUE synthesizes a unique sample_id column"
+        },
+        {
           "name": "force",
           "type": "lgl",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "TRUE forces opening the interactive UI even if cached"
         },
         {
           "name": "save",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE caches the file list to disk for reuse"
+        },
+        {
+          "name": "files_dir",
+          "type": "chr",
+          "default": "NULL",
+          "required": false,
+          "doc": "Optional directory for caching the saved file table"
+        },
+        {
+          "name": "assign",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false,
+          "doc": "TRUE assigns the resulting data.table into the caller environment under `name`"
+        },
+        {
+          "name": "viewer",
+          "type": "\"window\"|\"pane\"|\"dialog\"|\"browser\"",
+          "default": "\"window\"",
+          "required": false,
+          "doc": "Viewer display target"
         }
       ]
     }
@@ -21554,7 +21844,7 @@
       "cpp_name": "wrap_io::fia_read_image",
       "header": "io",
       "type": "workflow",
-      "doc": "Read a PNG, JPEG, or 32-bit float TIFF directly into C++ memory (color images auto-split into r, g, b channels).",
+      "doc": "Read a PNG, JPEG, or 32-bit float TIFF directly into C++ memory (color images auto-split into r, g, b channels; grayscale loads as m).",
       "return_type": "fia_image",
       "return_tag": "fia_image",
       "return_fields": [
@@ -21580,23 +21870,25 @@
         }
       ],
       "primary_input_type": "chr",
-      "inputs_sig": "path<chr>, as_gray<lgl = FALSE>",
+      "inputs_sig": "path<chr>, dtype<\"f32\"|\"u8\" = \"f32\">",
       "params": [
         "path",
-        "as_gray"
+        "dtype"
       ],
       "params_detailed": [
         {
           "name": "path",
           "type": "chr",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Path to PNG, JPEG, or TIFF image file"
         },
         {
-          "name": "as_gray",
-          "type": "lgl",
-          "default": "FALSE",
-          "required": false
+          "name": "dtype",
+          "type": "\"f32\"|\"u8\"",
+          "default": "\"f32\"",
+          "required": false,
+          "doc": "In-memory pixel storage dtype: f32 (float32, default) or u8 (compact 8-bit)"
         }
       ]
     },
@@ -21605,16 +21897,16 @@
       "cpp_name": "wrap_io::fia_write_image",
       "header": "io",
       "type": "workflow",
-      "doc": "Write a fia_image, fia_mask, or fia_labels directly from C++ memory to lossless PNG or exact 32-bit TIFF.",
+      "doc": "Write a fia_image, fia_mask, or fia_labels directly from C++ memory to lossless PNG or exact 32-bit TIFF (format inferred from file extension).",
       "return_type": "chr",
       "return_tag": "chr",
       "return_fields": [],
       "primary_input_type": "fia_image|fia_mask|fia_labels",
-      "inputs_sig": "x<fia_image|fia_mask|fia_labels>, path<chr>, format<\"auto\"|\"png\"|\"tif\" = \"auto\">",
+      "inputs_sig": "x<fia_image|fia_mask|fia_labels>, path<chr>, auto_contrast<lgl = TRUE>",
       "params": [
         "x",
         "path",
-        "format"
+        "auto_contrast"
       ],
       "params_detailed": [
         {
@@ -21627,13 +21919,15 @@
           "name": "path",
           "type": "chr",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Output file path (.png or .tif/.tiff)"
         },
         {
-          "name": "format",
-          "type": "\"auto\"|\"png\"|\"tif\"",
-          "default": "\"auto\"",
-          "required": false
+          "name": "auto_contrast",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false,
+          "doc": "TRUE rescales float32 images to 0..255 when saving as 8-bit PNG; ignored for lossless TIFF"
         }
       ]
     },
@@ -21871,10 +22165,10 @@
         }
       ],
       "primary_input_type": "fia_image",
-      "inputs_sig": "img<fia_image>, labels<fia_labels|fia_mask|fia_roi_set>, features<fia_features = NULL>, threads<int = 0>",
+      "inputs_sig": "img<fia_image>, region<fia_labels|fia_mask|fia_roi_set>, features<fia_features = NULL>, threads<int = 0>",
       "params": [
         "img",
-        "labels",
+        "region",
         "features",
         "threads"
       ],
@@ -21886,10 +22180,11 @@
           "required": true
         },
         {
-          "name": "labels",
+          "name": "region",
           "type": "fia_labels|fia_mask|fia_roi_set",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Label map, binary mask, or ROI set defining regions to measure"
         },
         {
           "name": "features",
@@ -24204,14 +24499,14 @@
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, max_dim<int = 1024>",
+      "inputs_sig": "src<fia_image(1ch)>, max_dim<int = 1024>",
       "params": [
-        "img",
+        "src",
         "max_dim"
       ],
       "params_detailed": [
         {
-          "name": "img",
+          "name": "src",
           "type": "fia_image(1ch)",
           "default": null,
           "required": true
@@ -26234,7 +26529,7 @@
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, guess<c(x,y,w,h)<int>|dt(x<num>, y<num>)[4]|json>, constraint<\"free_quad\"|\"parallelogram\"|\"rectangle\" = \"free_quad\">, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = \"start_any\">, max_offset<num = 25>, max_angle_deg<num = 10>, opts<json = NULL>",
+      "inputs_sig": "img<fia_image(1ch)>, guess<c(x,y,w,h)<int>|dt(x<num>, y<num>)[4]|json>, constraint<\"free_quad\"|\"parallelogram\"|\"rectangle\" = \"free_quad\">, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = \"start_any\">, max_offset<num = 25>, max_angle_deg<num = 10>, opts<json = NULL>, opts_axis2<json = NULL>, span_frac<num = 0.72>",
       "params": [
         "img",
         "guess",
@@ -26242,7 +26537,9 @@
         "polarity",
         "max_offset",
         "max_angle_deg",
-        "opts"
+        "opts",
+        "opts_axis2",
+        "span_frac"
       ],
       "params_detailed": [
         {
@@ -26305,12 +26602,34 @@
           "default": "NULL",
           "required": false,
           "config_struct": "EdgeSnapConfig"
+        },
+        {
+          "name": "opts_axis2",
+          "type": "json",
+          "default": "NULL",
+          "required": false,
+          "config_struct": "EdgeSnapConfig",
+          "doc": "Optional separate EdgeSnapConfig overrides for the second opposing edge pair"
+        },
+        {
+          "name": "span_frac",
+          "type": "num",
+          "default": "0.72",
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.02,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": true,
+          "excl_max": false,
+          "doc": "Fraction of edge length sampled for line fitting (avoids rounded corners)"
         }
       ]
     },
     {
       "r_name": "fia_snap_quad_edges",
-      "cpp_name": "fia::tools::snapQuadEdges",
+      "cpp_name": "fia::tools::snapQuadEdges / fia::tools::snapFourSideEdges",
       "header": "edge_snap.hpp",
       "type": "workflow",
       "doc": "Snap an 8-DOF free quadrilateral onto image edges.",
@@ -26417,14 +26736,16 @@
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, guess<c(x,y,w,h)<int>|dt(x<num>, y<num>)[4]|json>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = \"start_any\">, max_offset<num = 25>, max_angle_deg<num = 10>, opts<json = NULL>",
+      "inputs_sig": "img<fia_image(1ch)>, guess<c(x,y,w,h)<int>|dt(x<num>, y<num>)[4]|json>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = \"start_any\">, max_offset<num = 25>, max_angle_deg<num = 10>, opts<json = NULL>, opts_axis2<json = NULL>, span_frac<num = 0.72>",
       "params": [
         "img",
         "guess",
         "polarity",
         "max_offset",
         "max_angle_deg",
-        "opts"
+        "opts",
+        "opts_axis2",
+        "span_frac"
       ],
       "params_detailed": [
         {
@@ -26480,12 +26801,34 @@
           "default": "NULL",
           "required": false,
           "config_struct": "EdgeSnapConfig"
+        },
+        {
+          "name": "opts_axis2",
+          "type": "json",
+          "default": "NULL",
+          "required": false,
+          "config_struct": "EdgeSnapConfig",
+          "doc": "Optional separate EdgeSnapConfig overrides for the second opposing edge pair"
+        },
+        {
+          "name": "span_frac",
+          "type": "num",
+          "default": "0.72",
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.02,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": true,
+          "excl_max": false,
+          "doc": "Fraction of edge length sampled for line fitting (avoids rounded corners)"
         }
       ]
     },
     {
       "r_name": "fia_snap_parallelogram_edges",
-      "cpp_name": "fia::tools::snapParallelogramEdges",
+      "cpp_name": "fia::tools::snapParallelogramEdges / fia::tools::snapFourSideEdges",
       "header": "edge_snap.hpp",
       "type": "workflow",
       "doc": "Snap a 6-DOF parallelogram onto image edges.",
@@ -26592,14 +26935,16 @@
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, guess<c(x,y,w,h)<int>|dt(x<num>, y<num>)[4]|json>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = \"start_any\">, max_offset<num = 25>, max_angle_deg<num = 10>, opts<json = NULL>",
+      "inputs_sig": "img<fia_image(1ch)>, guess<c(x,y,w,h)<int>|dt(x<num>, y<num>)[4]|json>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = \"start_any\">, max_offset<num = 25>, max_angle_deg<num = 10>, opts<json = NULL>, opts_axis2<json = NULL>, span_frac<num = 0.72>",
       "params": [
         "img",
         "guess",
         "polarity",
         "max_offset",
         "max_angle_deg",
-        "opts"
+        "opts",
+        "opts_axis2",
+        "span_frac"
       ],
       "params_detailed": [
         {
@@ -26655,12 +27000,34 @@
           "default": "NULL",
           "required": false,
           "config_struct": "EdgeSnapConfig"
+        },
+        {
+          "name": "opts_axis2",
+          "type": "json",
+          "default": "NULL",
+          "required": false,
+          "config_struct": "EdgeSnapConfig",
+          "doc": "Optional separate EdgeSnapConfig overrides for the second opposing edge pair"
+        },
+        {
+          "name": "span_frac",
+          "type": "num",
+          "default": "0.72",
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.02,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": true,
+          "excl_max": false,
+          "doc": "Fraction of edge length sampled for line fitting (avoids rounded corners)"
         }
       ]
     },
     {
       "r_name": "fia_snap_rectangle_edges",
-      "cpp_name": "fia::tools::snapRectangleEdges",
+      "cpp_name": "fia::tools::snapRectangleEdges / fia::tools::snapFourSideEdges",
       "header": "edge_snap.hpp",
       "type": "workflow",
       "doc": "Snap a 5-DOF rectangle onto image edges.",
@@ -26767,14 +27134,16 @@
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, guess<c(x,y,w,h)<int>|dt(x<num>, y<num>)[4]|json>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = \"start_any\">, max_offset<num = 25>, max_angle_deg<num = 10>, opts<json = NULL>",
+      "inputs_sig": "img<fia_image(1ch)>, guess<c(x,y,w,h)<int>|dt(x<num>, y<num>)[4]|json>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = \"start_any\">, max_offset<num = 25>, max_angle_deg<num = 10>, opts<json = NULL>, opts_axis2<json = NULL>, span_frac<num = 0.72>",
       "params": [
         "img",
         "guess",
         "polarity",
         "max_offset",
         "max_angle_deg",
-        "opts"
+        "opts",
+        "opts_axis2",
+        "span_frac"
       ],
       "params_detailed": [
         {
@@ -26830,6 +27199,28 @@
           "default": "NULL",
           "required": false,
           "config_struct": "EdgeSnapConfig"
+        },
+        {
+          "name": "opts_axis2",
+          "type": "json",
+          "default": "NULL",
+          "required": false,
+          "config_struct": "EdgeSnapConfig",
+          "doc": "Optional separate EdgeSnapConfig overrides for the second opposing edge pair"
+        },
+        {
+          "name": "span_frac",
+          "type": "num",
+          "default": "0.72",
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.02,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": true,
+          "excl_max": false,
+          "doc": "Fraction of edge length sampled for line fitting (avoids rounded corners)"
         }
       ]
     },
@@ -26889,7 +27280,7 @@
         }
       ],
       "primary_input_type": "fia_image",
-      "inputs_sig": "img<fia_image?>, name<chr|fia_roi_spec = \"roi\">, type<\"polygon\"|\"point\"|\"line\"|\"polyline\"|\"quad\"|\"rect\"|\"circle\"|\"ellipse\"|\"any\"|\"snap\"|\"snap.blob\"|\"snap.blob_circle\"|\"snap.blob_box\"|\"snap.blob_contour\"|\"snap.circle\"|\"snap.edge\"|\"snap.corridor\"|\"snap.quad\"|\"snap.rect\"|\"snap.parallelogram\" = \"polygon\">, multi<lgl = FALSE>, outward<lgl = NULL>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = NULL>, roi<fia_roi|fia_roi_set = NULL>, force<lgl|vec<chr> = FALSE>, sample_id<chr = NULL>, roi_dir<chr = NULL>, save<lgl = TRUE>, snap_channel<chr = NULL>, spec<fia_roi_spec = NULL>",
+      "inputs_sig": "img<fia_image?>, name<chr|fia_roi_spec = \"roi\">, type<\"polygon\"|\"point\"|\"line\"|\"polyline\"|\"quad\"|\"rect\"|\"circle\"|\"ellipse\"|\"any\"|\"snap\"|\"snap.blob\"|\"snap.blob_circle\"|\"snap.blob_box\"|\"snap.blob_contour\"|\"snap.circle\"|\"snap.edge\"|\"snap.corridor\"|\"snap.quad\"|\"snap.rect\"|\"snap.parallelogram\" = \"polygon\">, multi<lgl = FALSE>, outward<lgl = NULL>, polarity<\"start_any\"|\"start_light\"|\"start_dark\" = NULL>, roi<fia_roi|fia_roi_set = NULL>, force<lgl|vec<chr> = FALSE>, sample_id<chr = NULL>, roi_dir<chr = NULL>, save<lgl = TRUE>, overlays<list|fia_roi|fia_roi_set = NULL>, prompt<chr = NULL>, allow_empty<lgl = FALSE>, max_dim<int = 1024>, viewer<\"window\"|\"pane\"|\"dialog\"|\"browser\" = \"window\">, snap_channel<chr = NULL>, spec<fia_roi_spec = NULL>",
       "params": [
         "img",
         "name",
@@ -26902,6 +27293,11 @@
         "sample_id",
         "roi_dir",
         "save",
+        "overlays",
+        "prompt",
+        "allow_empty",
+        "max_dim",
+        "viewer",
         "snap_channel",
         "spec"
       ],
@@ -26971,6 +27367,41 @@
           "type": "lgl",
           "default": "TRUE",
           "required": false
+        },
+        {
+          "name": "overlays",
+          "type": "list|fia_roi|fia_roi_set",
+          "default": "NULL",
+          "required": false,
+          "doc": "Optional reference overlays rendered on the canvas"
+        },
+        {
+          "name": "prompt",
+          "type": "chr",
+          "default": "NULL",
+          "required": false,
+          "doc": "Custom instructional prompt shown in the ROI picker banner"
+        },
+        {
+          "name": "allow_empty",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false,
+          "doc": "TRUE permits saving with zero ROIs drawn"
+        },
+        {
+          "name": "max_dim",
+          "type": "int",
+          "default": "1024",
+          "required": false,
+          "doc": "Max preview canvas dimension in pixels (ROI coordinates remain full-res)"
+        },
+        {
+          "name": "viewer",
+          "type": "\"window\"|\"pane\"|\"dialog\"|\"browser\"",
+          "default": "\"window\"",
+          "required": false,
+          "doc": "Viewer display target"
         },
         {
           "name": "snap_channel",
@@ -27234,7 +27665,7 @@
       "return_tag": "dt(folder<chr>, filename<chr>, ..., sample_id<chr>, path<chr>)",
       "return_fields": [],
       "primary_input_type": "chr|vec<chr>",
-      "inputs_sig": "dir<chr|vec<chr> = \".\">, grp<list = list()>, filters<vec<chr> = c(\"png\",\"tif\",\"tiff\")>, include<chr = NULL>, exclude<chr = NULL>, replace<list = NULL>, delete<chr|vec<chr> = NULL>, recursive<lgl = TRUE>",
+      "inputs_sig": "dir<chr|vec<chr> = \".\">, grp<list = list()>, filters<vec<chr> = c(\"png\",\"tif\",\"tiff\")>, include<chr = NULL>, exclude<chr = NULL>, replace<list = NULL>, delete<chr|vec<chr> = NULL>, recursive<lgl = TRUE>, match_on<\"filename\"|\"relpath\"|\"path\" = \"filename\">, unmatched<chr = NA>, drop_unmatched<lgl = FALSE>, natural_sort<lgl = TRUE>, sort<lgl = TRUE>, sample_id<lgl = TRUE>",
       "params": [
         "dir",
         "grp",
@@ -27243,7 +27674,13 @@
         "exclude",
         "replace",
         "delete",
-        "recursive"
+        "recursive",
+        "match_on",
+        "unmatched",
+        "drop_unmatched",
+        "natural_sort",
+        "sort",
+        "sample_id"
       ],
       "params_detailed": [
         {
@@ -27268,13 +27705,15 @@
           "name": "include",
           "type": "chr",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Optional regex/shorthand inclusion filter"
         },
         {
           "name": "exclude",
           "type": "chr",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Optional regex/shorthand exclusion filter"
         },
         {
           "name": "replace",
@@ -27292,7 +27731,50 @@
           "name": "recursive",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE scans subdirectories recursively"
+        },
+        {
+          "name": "match_on",
+          "type": "\"filename\"|\"relpath\"|\"path\"",
+          "default": "\"filename\"",
+          "required": false,
+          "doc": "Path field matched against grp/include/exclude rules"
+        },
+        {
+          "name": "unmatched",
+          "type": "chr",
+          "default": "NA",
+          "required": false,
+          "doc": "Fill value for unmatched grouping labels"
+        },
+        {
+          "name": "drop_unmatched",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false,
+          "doc": "TRUE drops rows where any grp column is unmatched"
+        },
+        {
+          "name": "natural_sort",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false,
+          "doc": "TRUE sorts numbers naturally (e.g. img2 before img10)"
+        },
+        {
+          "name": "sort",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false,
+          "doc": "TRUE sorts output table by grp column order then filename"
+        },
+        {
+          "name": "sample_id",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false,
+          "doc": "TRUE synthesizes a unique sample_id column"
         }
       ]
     },
@@ -27306,16 +27788,28 @@
       "return_tag": "dt(folder<chr>, filename<chr>, ..., sample_id<chr>, path<chr>)",
       "return_fields": [],
       "primary_input_type": "chr",
-      "inputs_sig": "name<chr = \"files\">, dir<chr = \".\">, grp<list = list()>, filters<vec<chr> = c(\"png\",\"tif\",\"tiff\")>, replace<list = NULL>, delete<chr|vec<chr> = NULL>, force<lgl = FALSE>, save<lgl = TRUE>",
+      "inputs_sig": "name<chr = \"files\">, dir<chr = \".\">, grp<list = list()>, filters<vec<chr> = c(\"png\",\"tif\",\"tiff\")>, include<chr = NULL>, exclude<chr = NULL>, replace<list = NULL>, delete<chr|vec<chr> = NULL>, recursive<lgl = TRUE>, match_on<\"filename\"|\"relpath\"|\"path\" = \"filename\">, unmatched<chr = NA>, drop_unmatched<lgl = FALSE>, natural_sort<lgl = TRUE>, sort<lgl = TRUE>, sample_id<lgl = TRUE>, force<lgl = FALSE>, save<lgl = TRUE>, files_dir<chr = NULL>, assign<lgl = FALSE>, viewer<\"window\"|\"pane\"|\"dialog\"|\"browser\" = \"window\">",
       "params": [
         "name",
         "dir",
         "grp",
         "filters",
+        "include",
+        "exclude",
         "replace",
         "delete",
+        "recursive",
+        "match_on",
+        "unmatched",
+        "drop_unmatched",
+        "natural_sort",
+        "sort",
+        "sample_id",
         "force",
-        "save"
+        "save",
+        "files_dir",
+        "assign",
+        "viewer"
       ],
       "params_detailed": [
         {
@@ -27343,6 +27837,20 @@
           "required": false
         },
         {
+          "name": "include",
+          "type": "chr",
+          "default": "NULL",
+          "required": false,
+          "doc": "Optional regex/shorthand inclusion filter"
+        },
+        {
+          "name": "exclude",
+          "type": "chr",
+          "default": "NULL",
+          "required": false,
+          "doc": "Optional regex/shorthand exclusion filter"
+        },
+        {
           "name": "replace",
           "type": "list",
           "default": "NULL",
@@ -27355,16 +27863,88 @@
           "required": false
         },
         {
+          "name": "recursive",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false,
+          "doc": "TRUE scans subdirectories recursively"
+        },
+        {
+          "name": "match_on",
+          "type": "\"filename\"|\"relpath\"|\"path\"",
+          "default": "\"filename\"",
+          "required": false,
+          "doc": "Path field matched against grp/include/exclude rules"
+        },
+        {
+          "name": "unmatched",
+          "type": "chr",
+          "default": "NA",
+          "required": false,
+          "doc": "Fill value for unmatched grouping labels"
+        },
+        {
+          "name": "drop_unmatched",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false,
+          "doc": "TRUE drops rows where any grp column is unmatched"
+        },
+        {
+          "name": "natural_sort",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false,
+          "doc": "TRUE sorts numbers naturally"
+        },
+        {
+          "name": "sort",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false,
+          "doc": "TRUE sorts output table by grp column order then filename"
+        },
+        {
+          "name": "sample_id",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false,
+          "doc": "TRUE synthesizes a unique sample_id column"
+        },
+        {
           "name": "force",
           "type": "lgl",
           "default": "FALSE",
-          "required": false
+          "required": false,
+          "doc": "TRUE forces opening the interactive UI even if cached"
         },
         {
           "name": "save",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "doc": "TRUE caches the file list to disk for reuse"
+        },
+        {
+          "name": "files_dir",
+          "type": "chr",
+          "default": "NULL",
+          "required": false,
+          "doc": "Optional directory for caching the saved file table"
+        },
+        {
+          "name": "assign",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false,
+          "doc": "TRUE assigns the resulting data.table into the caller environment under `name`"
+        },
+        {
+          "name": "viewer",
+          "type": "\"window\"|\"pane\"|\"dialog\"|\"browser\"",
+          "default": "\"window\"",
+          "required": false,
+          "doc": "Viewer display target"
         }
       ]
     }

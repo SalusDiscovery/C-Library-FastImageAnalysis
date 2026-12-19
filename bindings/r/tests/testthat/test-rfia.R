@@ -605,7 +605,7 @@ test_that("fia_view_tools(), fia_get_params(), fia_get_next() & live wf$. autoco
   expect_true(grepl("fia_step\\(", p_txt))
 
   p_meas <- fia_get_params(fia_measure_regions, wf)
-  expect_true("labels" %in% utils::.DollarNames(p_meas$labels, ""))
+  expect_true("labels" %in% utils::.DollarNames(p_meas$region, ""))
   expect_true(all(c("blur", "g", "input") %in% utils::.DollarNames(p_meas$img, "")))
 
   # opts<json> config params must NOT match unrelated json results like prof/als
@@ -1922,11 +1922,25 @@ test_that("Ported JEX algorithms: fia_math_adjust(), fia_feat_quantile_mean(), W
   )
   fia_release(im_lo, im_mid, im_hi, tie_s, tie_f, tie_bg)
 
-  # Catalog check
+  # Catalog check + permanent 172-tool catalog-to-formals sync guard
   cat_all <- fia_list_tools(all = TRUE)
   expect_true(all(c(
     "fia_math_adjust", "fia_filter_local_sd", "fia_filter_variance_weights",
     "fia_filter_weighted_mean", "fia_filter_rolling_ball",
     "fia_filter_decay_convolve", "fia_filter_tie_phase"
   ) %in% cat_all$r_name))
+
+  cat_obj <- rfia:::.fia_load_catalog()
+  bad_sync <- character(0)
+  for (t in cat_obj$all_tools) {
+    nm <- t$r_name
+    fn <- get(nm, envir = asNamespace("rfia"), inherits = FALSE)
+    f_args <- setdiff(names(formals(fn)), "...")
+    c_args <- setdiff(unlist(t$params), "...")
+    if (!identical(sort(f_args), sort(c_args))) {
+      bad_sync <- c(bad_sync, sprintf("%s (fn=[%s] vs cat=[%s])",
+                                      nm, paste(f_args, collapse = ","), paste(c_args, collapse = ",")))
+    }
+  }
+  expect_equal(length(bad_sync), 0L, info = paste(bad_sync, collapse = "\n"))
 })

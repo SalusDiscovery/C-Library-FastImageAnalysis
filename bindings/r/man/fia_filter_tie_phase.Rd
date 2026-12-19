@@ -78,3 +78,40 @@ and 3-plane (\code{mid} provided) brightfield stacks, uniform (\code{simple = TR
 Teague 2-Poisson (\code{simple = FALSE}) solvers, exact physical Tikhonov high-pass regularization
 (\code{cutoff_px}), and optional post-TIE background removal (\code{bg_method}).
 }
+\details{
+\strong{Stage 1 -- TIE Phase Retrieval:}
+Solves the Transport of Intensity Equation \eqn{\nabla \cdot (I_0 \nabla \phi) = -k\,\partial_z I} directly on
+the raw positive brightfield planes (\code{lo}, \code{hi}, and optional \code{mid}) via mirror-symmetric 2D FFT (exact
+Neumann zero-flux boundary conditions) with physical Tikhonov high-pass regularization at \code{cutoff_px}
+(half-amplitude cutoff; \code{0} disables regularization). Higher-refractive-index features (e.g., nuclei, glass
+microlenses) yield positive phase shifts in radians; raw TIE phase has zero global mean (\code{DC = 0}).
+
+\strong{Stage 2 -- Post-TIE Background Removal (\code{bg_method}):}
+Runs strictly \emph{after} the TIE solver to remove residual low-frequency phase drift/clouding (\code{output = phase - background}):
+\describe{
+\item{\code{"none"}}{Returns the raw unsubtracted zero-mean TIE phase (\code{background}, \code{bg_mask}, \code{var_weights}, \code{var_mask}, and \code{rbf_mask} are \code{NULL}).}
+\item{\code{"rolling_ball"}}{Directly subtracts the lower-envelope sliding paraboloid (\code{rbf_paraboloid = TRUE}) or
+hemisphere rolling ball (\code{rbf_paraboloid = FALSE}) of \code{phase} (\code{rbf_radius}, \code{rbf_presmooth}). Pins narrow
+bare-glass crevices and zero-padded borders near \code{0}, making it effective on confluent monolayers when
+\code{rbf_radius} exceeds cell diameter. Because it is a lower-envelope operator, genuinely negative features
+(e.g., low-index vacuoles) can pull the envelope down and elevate surrounding cytoplasm.}
+\item{\code{"rbf_weighted"}}{Two-stage valley-anchored interpolation: runs a small-radius rolling-ball subtraction on
+\code{phase} \strong{only} to locate the lowest \code{rbf_percentile}\\% of pixels as binary background anchors (\code{rbf_mask}),
+then discards the rolling-ball surface and fits a smooth background directly to the original \code{phase} via
+normalized power-law decay FFT convolution
+\eqn{\mathrm{BG} = (\mathrm{phase} \cdot W) * K / (W * K)} with \eqn{K(r) = 1 / (1 + (r / R)^p)}
+(\code{decay_radius}, \code{decay_power}). Does \strong{not} compute brightfield local SD (\code{var_radius}, \code{var_sigma}, and
+\code{filter_sd_zeros} are unused).}
+\item{\code{"var_weighted"}}{Builds a binary background anchor mask (\code{var_mask}) purely from brightfield flatness on
+\code{hi}: computes circular local SD (\code{var_radius}), estimates background SD mode and MAD (excluding \code{local_sd <= 0}
+when \code{filter_sd_zeros = TRUE}), selects pixels with \verb{0 < sd <= mode + var_sigma * mad} (\code{var_sigma = 1}
+matches \code{var_weights > 0.5}), and applies disk morphological opening (\code{radius = 2 * var_radius}), then runs
+the same normalized power-law decay FFT interpolation on \code{phase}. Because \code{var_mask} is independent of phase
+sign, it centers flat glass around \code{0} while preserving genuinely negative features (such as vacuoles). Does
+\strong{not} use rolling-ball parameters.}
+\item{\code{"combo_weighted"} (default)}{Takes the logical OR union of both binary masks (\code{bg_mask = var_mask | rbf_mask})
+before normalized power-law decay FFT interpolation. Combines zero-centered flat-glass anchoring from
+\code{var_mask} in open background regions with sparse \code{rbf_mask} valley tie-down pins across wide confluent
+cell clusters.}
+}
+}
