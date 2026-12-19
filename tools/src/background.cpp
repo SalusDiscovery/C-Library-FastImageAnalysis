@@ -627,14 +627,15 @@ ImageF32 rollingBallBackground(const ImageF32& img,
         work = boxFilter(work, 3, 3);
     }
 
-    const float r = std::max(0.5f, radius);
     ImageF32 bg_scaled;
     if (paraboloid) {
+        const float r = std::max(1e-3f, radius);
         bg_scaled = work;
         const float coeff2 = 0.5f / r;
         parabolicEnvelope2D(bg_scaled, coeff2, false); // exact 2D parabolic erosion
         parabolicEnvelope2D(bg_scaled, coeff2, true);  // exact 2D parabolic dilation
     } else {
+        const float r = std::max(0.5f, radius);
         bg_scaled = classicRollingBall(work, r);
     }
 

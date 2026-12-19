@@ -1806,18 +1806,18 @@ test_that("Ported JEX algorithms: fia_math_adjust(), fia_feat_quantile_mean(), W
   im_hi  <- fia_image_from_matrix(100 + 0.5 * dI)
 
   tie_s <- fia_filter_tie_phase(im_lo, im_hi, im_mid, dz_um = 1, pixel_size_um = 6.45,
-                                magnification = 20, wavelength_nm = 600, cutoff_px = 0, simple = TRUE)
+                                magnification = 20, wavelength_nm = 600, cutoff_px = 0,
+                                simple = TRUE, bg_method = "none")
   tie_f <- fia_filter_tie_phase(im_lo, im_hi, im_mid, dz_um = 1, pixel_size_um = 6.45,
-                                magnification = 20, wavelength_nm = 600, cutoff_px = 0, simple = FALSE)
+                                magnification = 20, wavelength_nm = 600, cutoff_px = 0,
+                                simple = FALSE, bg_method = "none")
   pm_s <- fia_image_to_matrix(tie_s$phase)
   pm_f <- fia_image_to_matrix(tie_f$phase)
   expect_equal(pm_s[33, 33] - pm_s[3, 3], A_rad, tolerance = 0.08)
   expect_equal(pm_f[33, 33] - pm_f[3, 3], A_rad, tolerance = 0.08)
 
-  # Post-TIE background removal & fia_opts
-  opts_tie <- fia_opts(fia_filter_tie_phase, rbf_radius = 6, decay_radius = 5)
-  tie_bg <- fia_filter_tie_phase(im_lo, im_hi, dz_um = 1, cutoff_px = 250,
-                                 bg_method = "combo_weighted", opts = opts_tie)
+  # Default bg_method matches JEX TIEPhaseCalculator ("combo_weighted") & fia_opts
+  tie_bg <- fia_filter_tie_phase(im_lo, im_hi)
   expect_s3_class(tie_bg$phase, "fia_image")
   expect_s3_class(tie_bg$background, "fia_image")
   expect_s3_class(tie_bg$bg_mask, "fia_mask")

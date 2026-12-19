@@ -2577,7 +2577,7 @@
           "name": "bg_method",
           "type": "\"none\"|\"rolling_ball\"|\"rbf_weighted\"|\"var_weighted\"|\"combo_weighted\"",
           "cpp_type": "TieBgMethod",
-          "default": "none",
+          "default": "combo_weighted",
           "doc": ""
         },
         {
@@ -2606,7 +2606,7 @@
           "type": "num",
           "cpp_type": "float",
           "default": 0.5,
-          "doc": "Lowest X% (0..100) of RBF-subtracted pixels treated as background"
+          "doc": "Lowest X% (0..100) of RBF-subtracted pixels treated as background (< 0 ignores RBF)"
         },
         {
           "name": "var_radius",
@@ -10402,18 +10402,25 @@
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "lo<fia_image(1ch)>, hi<fia_image(1ch)>, mid<fia_image(1ch)|NULL = NULL>, dz_um<num = 1>, pixel_size_um<num = 6.45>, magnification<num = 20>, wavelength_nm<num = 600>, cutoff_px<num = 250>, simple<lgl = TRUE>, bg_method<\"none\"|\"rolling_ball\"|\"rbf_weighted\"|\"var_weighted\"|\"combo_weighted\" = \"none\">, opts<json = NULL>",
+      "inputs_sig": "lo<fia_image(1ch)>, hi<fia_image(1ch)>, mid<fia_image(1ch)|NULL = NULL>, simple<lgl = TRUE>, dz_um<num = 1>, pixel_size_um<num = 6.45>, magnification<num = 20>, wavelength_nm<num = 600>, cutoff_px<num = 250>, bg_method<\"combo_weighted\"|\"none\"|\"rolling_ball\"|\"rbf_weighted\"|\"var_weighted\" = \"combo_weighted\">, rbf_radius<num = 5>, rbf_paraboloid<lgl = TRUE>, rbf_presmooth<lgl = TRUE>, rbf_percentile<num = 0.5>, var_radius<num = 4>, decay_radius<num = 5>, decay_power<num = 3.5>, opts<json = NULL>",
       "params": [
         "lo",
         "hi",
         "mid",
+        "simple",
         "dz_um",
         "pixel_size_um",
         "magnification",
         "wavelength_nm",
         "cutoff_px",
-        "simple",
         "bg_method",
+        "rbf_radius",
+        "rbf_paraboloid",
+        "rbf_presmooth",
+        "rbf_percentile",
+        "var_radius",
+        "decay_radius",
+        "decay_power",
         "opts"
       ],
       "params_detailed": [
@@ -10433,6 +10440,12 @@
           "name": "mid",
           "type": "fia_image(1ch)|NULL",
           "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "simple",
+          "type": "lgl",
+          "default": "TRUE",
           "required": false
         },
         {
@@ -10466,15 +10479,51 @@
           "required": false
         },
         {
-          "name": "simple",
+          "name": "bg_method",
+          "type": "\"combo_weighted\"|\"none\"|\"rolling_ball\"|\"rbf_weighted\"|\"var_weighted\"",
+          "default": "\"combo_weighted\"",
+          "required": false
+        },
+        {
+          "name": "rbf_radius",
+          "type": "num",
+          "default": "5",
+          "required": false
+        },
+        {
+          "name": "rbf_paraboloid",
           "type": "lgl",
           "default": "TRUE",
           "required": false
         },
         {
-          "name": "bg_method",
-          "type": "\"none\"|\"rolling_ball\"|\"rbf_weighted\"|\"var_weighted\"|\"combo_weighted\"",
-          "default": "\"none\"",
+          "name": "rbf_presmooth",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false
+        },
+        {
+          "name": "rbf_percentile",
+          "type": "num",
+          "default": "0.5",
+          "required": false
+        },
+        {
+          "name": "var_radius",
+          "type": "num",
+          "default": "4",
+          "required": false
+        },
+        {
+          "name": "decay_radius",
+          "type": "num",
+          "default": "5",
+          "required": false
+        },
+        {
+          "name": "decay_power",
+          "type": "num",
+          "default": "3.5",
           "required": false
         },
         {
@@ -20839,18 +20888,25 @@
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "lo<fia_image(1ch)>, hi<fia_image(1ch)>, mid<fia_image(1ch)|NULL = NULL>, dz_um<num = 1>, pixel_size_um<num = 6.45>, magnification<num = 20>, wavelength_nm<num = 600>, cutoff_px<num = 250>, simple<lgl = TRUE>, bg_method<\"none\"|\"rolling_ball\"|\"rbf_weighted\"|\"var_weighted\"|\"combo_weighted\" = \"none\">, opts<json = NULL>",
+      "inputs_sig": "lo<fia_image(1ch)>, hi<fia_image(1ch)>, mid<fia_image(1ch)|NULL = NULL>, simple<lgl = TRUE>, dz_um<num = 1>, pixel_size_um<num = 6.45>, magnification<num = 20>, wavelength_nm<num = 600>, cutoff_px<num = 250>, bg_method<\"combo_weighted\"|\"none\"|\"rolling_ball\"|\"rbf_weighted\"|\"var_weighted\" = \"combo_weighted\">, rbf_radius<num = 5>, rbf_paraboloid<lgl = TRUE>, rbf_presmooth<lgl = TRUE>, rbf_percentile<num = 0.5>, var_radius<num = 4>, decay_radius<num = 5>, decay_power<num = 3.5>, opts<json = NULL>",
       "params": [
         "lo",
         "hi",
         "mid",
+        "simple",
         "dz_um",
         "pixel_size_um",
         "magnification",
         "wavelength_nm",
         "cutoff_px",
-        "simple",
         "bg_method",
+        "rbf_radius",
+        "rbf_paraboloid",
+        "rbf_presmooth",
+        "rbf_percentile",
+        "var_radius",
+        "decay_radius",
+        "decay_power",
         "opts"
       ],
       "params_detailed": [
@@ -20870,6 +20926,12 @@
           "name": "mid",
           "type": "fia_image(1ch)|NULL",
           "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "simple",
+          "type": "lgl",
+          "default": "TRUE",
           "required": false
         },
         {
@@ -20903,15 +20965,51 @@
           "required": false
         },
         {
-          "name": "simple",
+          "name": "bg_method",
+          "type": "\"combo_weighted\"|\"none\"|\"rolling_ball\"|\"rbf_weighted\"|\"var_weighted\"",
+          "default": "\"combo_weighted\"",
+          "required": false
+        },
+        {
+          "name": "rbf_radius",
+          "type": "num",
+          "default": "5",
+          "required": false
+        },
+        {
+          "name": "rbf_paraboloid",
           "type": "lgl",
           "default": "TRUE",
           "required": false
         },
         {
-          "name": "bg_method",
-          "type": "\"none\"|\"rolling_ball\"|\"rbf_weighted\"|\"var_weighted\"|\"combo_weighted\"",
-          "default": "\"none\"",
+          "name": "rbf_presmooth",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false
+        },
+        {
+          "name": "rbf_percentile",
+          "type": "num",
+          "default": "0.5",
+          "required": false
+        },
+        {
+          "name": "var_radius",
+          "type": "num",
+          "default": "4",
+          "required": false
+        },
+        {
+          "name": "decay_radius",
+          "type": "num",
+          "default": "5",
+          "required": false
+        },
+        {
+          "name": "decay_power",
+          "type": "num",
+          "default": "3.5",
           "required": false
         },
         {

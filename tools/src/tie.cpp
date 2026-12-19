@@ -214,12 +214,14 @@ TieResult computeTiePhase(const ImageF32& lo,
     MaskU8 var_bg;
 
     if (cfg.bg_method == TieBgMethod::RbfWeighted || cfg.bg_method == TieBgMethod::ComboWeighted) {
-        ImageF32 rbf_sub = rollingBallBackground(phase, cfg.rbf_radius, false,
-                                                 cfg.rbf_paraboloid, cfg.rbf_presmooth, false);
-        const float cut = percentileValue(rbf_sub, std::abs(cfg.rbf_percentile));
         rbf_bg = MaskU8(w, h, 0);
-        for (size_t i = 0; i < npix; ++i) {
-            rbf_bg.data[i] = (rbf_sub.data[i] <= cut) ? 1 : 0;
+        if (cfg.rbf_percentile >= 0.0f) {
+            ImageF32 rbf_sub = rollingBallBackground(phase, cfg.rbf_radius, false,
+                                                     cfg.rbf_paraboloid, cfg.rbf_presmooth, false);
+            const float cut = percentileValue(rbf_sub, cfg.rbf_percentile);
+            for (size_t i = 0; i < npix; ++i) {
+                rbf_bg.data[i] = (rbf_sub.data[i] <= cut) ? 1 : 0;
+            }
         }
     }
 

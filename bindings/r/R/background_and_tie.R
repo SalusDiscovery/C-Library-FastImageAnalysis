@@ -91,28 +91,42 @@ fia_filter_weighted_mean <- function(
 #'
 #' @param lo Below-focus 1-channel brightfield `fia_image` (`Z - dz/2` or `Z - dz`).
 #' @param hi Above-focus 1-channel brightfield `fia_image` (`Z + dz/2` or `Z + dz`).
-#' @param mid Optional in-focus 1-channel brightfield `fia_image` (for 3-plane stacks; default `NULL`).
+#' @param mid Optional in-focus 1-channel brightfield `fia_image` (for 3-plane stacks; default `NULL` = 2-plane method).
+#' @param simple Logical; `TRUE` (default) uses fast uniform-illumination 1-Poisson solver; `FALSE` uses full non-uniform Teague 2-Poisson solver.
 #' @param dz_um Effective z-separation between `lo` and `hi` in microns (for 3-plane stacks spanning `2*step`, pass `2*step`; default `1.0`).
 #' @param pixel_size_um Camera sensor pixel pitch in microns (default `6.45`).
 #' @param magnification Objective magnification (sample pixel size = `pixel_size_um / magnification`; default `20.0`).
 #' @param wavelength_nm Spectrally weighted brightfield wavelength in nanometers (default `600.0`).
 #' @param cutoff_px Physical Tikhonov high-pass feature-size cutoff in pixels (exact half-amplitude cutoff; `<= 0` disables regularization; default `250.0`).
-#' @param simple Logical; `TRUE` (default) uses fast uniform-illumination 1-Poisson solver; `FALSE` uses full non-uniform Teague 2-Poisson solver.
-#' @param bg_method Optional post-TIE background subtraction method: `"none"` (default), `"rolling_ball"`, `"rbf_weighted"`, `"var_weighted"`, or `"combo_weighted"`.
-#' @param opts Optional JSON/list overrides for post-background parameters (`fia_opts(fia_filter_tie_phase)`).
+#' @param bg_method Post-TIE background subtraction method: `"combo_weighted"` (default, matching JEX `TIEPhaseCalculator`), `"none"`, `"rolling_ball"`, `"rbf_weighted"`, or `"var_weighted"`.
+#' @param rbf_radius Rolling-ball / sliding-paraboloid radius in pixels (default `5.0`; for `bg_method = "combo_weighted"`, ~2x `var_radius`; for `"rolling_ball"` only, use a larger radius near `cutoff_px`; small paraboloid radii `0.1-0.25` also supported).
+#' @param rbf_paraboloid Logical; `TRUE` (default) uses sliding paraboloid, `FALSE` uses classic hemisphere rolling ball.
+#' @param rbf_presmooth Logical; `TRUE` (default) applies 3x3 mean presmoothing before rolling-ball estimation.
+#' @param rbf_percentile Lowest X percent (`0..100`) of rolling-ball-subtracted pixels treated as background for `"rbf_weighted"` / `"combo_weighted"` (default `0.5`; `< 0` ignores RBF points).
+#' @param var_radius Circular local standard-deviation filter radius in pixels on `hi` for `"var_weighted"` / `"combo_weighted"` (default `4.0`).
+#' @param decay_radius Power-decay convolution half-weight radius `R` in pixels for weighted background interpolation (`1 / (1 + (r / R)^p)`, default `5.0`).
+#' @param decay_power Power-decay convolution exponent `p` (default `3.5`).
+#' @param opts Optional JSON/list overrides for rarely changed parameters such as `intensity_floor_frac` (default `0.001`; build with `fia_opts(fia_filter_tie_phase)`).
 #' @return A `fia_tie_result` (`fia_result`) named list with fields `phase` (radians), `background`, and `bg_mask`.
 #' @export
 fia_filter_tie_phase <- function(
     lo,
     hi,
     mid = NULL,
+    simple = TRUE,
     dz_um = 1.0,
     pixel_size_um = 6.45,
     magnification = 20.0,
     wavelength_nm = 600.0,
     cutoff_px = 250.0,
-    simple = TRUE,
-    bg_method = c("none", "rolling_ball", "rbf_weighted", "var_weighted", "combo_weighted"),
+    bg_method = c("combo_weighted", "none", "rolling_ball", "rbf_weighted", "var_weighted"),
+    rbf_radius = 5.0,
+    rbf_paraboloid = TRUE,
+    rbf_presmooth = TRUE,
+    rbf_percentile = 0.5,
+    var_radius = 4.0,
+    decay_radius = 5.0,
+    decay_power = 3.5,
     opts = NULL) {
   if (inherits(lo, "fia_file_ref")) lo <- fia_load(lo)
   if (inherits(hi, "fia_file_ref")) hi <- fia_load(hi)
@@ -127,6 +141,13 @@ fia_filter_tie_phase <- function(
   if (is.null(cfg$wavelength_nm) || !missing(wavelength_nm)) cfg$wavelength_nm <- as.numeric(wavelength_nm)
   if (is.null(cfg$cutoff_px) || !missing(cutoff_px)) cfg$cutoff_px <- as.numeric(cutoff_px)
   if (is.null(cfg$bg_method) || !missing(bg_method)) cfg$bg_method <- bg_method
+  if (is.null(cfg$rbf_radius) || !missing(rbf_radius)) cfg$rbf_radius <- as.numeric(rbf_radius)
+  if (is.null(cfg$rbf_paraboloid) || !missing(rbf_paraboloid)) cfg$rbf_paraboloid <- isTRUE(rbf_paraboloid)
+  if (is.null(cfg$rbf_presmooth) || !missing(rbf_presmooth)) cfg$rbf_presmooth <- isTRUE(rbf_presmooth)
+  if (is.null(cfg$rbf_percentile) || !missing(rbf_percentile)) cfg$rbf_percentile <- as.numeric(rbf_percentile)
+  if (is.null(cfg$var_radius) || !missing(var_radius)) cfg$var_radius <- as.numeric(var_radius)
+  if (is.null(cfg$decay_radius) || !missing(decay_radius)) cfg$decay_radius <- as.numeric(decay_radius)
+  if (is.null(cfg$decay_power) || !missing(decay_power)) cfg$decay_power <- as.numeric(decay_power)
 
   rfia_cpp_filter_tie_phase(lo, hi, mid, cfg)
 }

@@ -1981,11 +1981,13 @@ void testJexPortedAlgorithms() {
     }
 
     TieConfig tcfg;
+    EXPECT_TRUE(tcfg.bg_method == TieBgMethod::ComboWeighted); // matches JEX TIEPhaseCalculator default
     tcfg.dz_um = dz_um;
     tcfg.pixel_size_um = pix_um;
     tcfg.magnification = mag;
     tcfg.wavelength_nm = wl_nm;
     tcfg.cutoff_px = 0.0f; // pure unregularized TIE for exact analytical check
+    tcfg.bg_method = TieBgMethod::None;
 
     tcfg.simple = true;
     auto res_uni = computeTiePhase(lo_uni, hi_uni, &mid_uni, tcfg);

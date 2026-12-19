@@ -8,13 +8,20 @@ fia_filter_tie_phase(
   lo,
   hi,
   mid = NULL,
+  simple = TRUE,
   dz_um = 1,
   pixel_size_um = 6.45,
   magnification = 20,
   wavelength_nm = 600,
   cutoff_px = 250,
-  simple = TRUE,
-  bg_method = c("none", "rolling_ball", "rbf_weighted", "var_weighted", "combo_weighted"),
+  bg_method = c("combo_weighted", "none", "rolling_ball", "rbf_weighted", "var_weighted"),
+  rbf_radius = 5,
+  rbf_paraboloid = TRUE,
+  rbf_presmooth = TRUE,
+  rbf_percentile = 0.5,
+  var_radius = 4,
+  decay_radius = 5,
+  decay_power = 3.5,
   opts = NULL
 )
 }
@@ -23,7 +30,9 @@ fia_filter_tie_phase(
 
 \item{hi}{Above-focus 1-channel brightfield \code{fia_image} (\code{Z + dz/2} or \code{Z + dz}).}
 
-\item{mid}{Optional in-focus 1-channel brightfield \code{fia_image} (for 3-plane stacks; default \code{NULL}).}
+\item{mid}{Optional in-focus 1-channel brightfield \code{fia_image} (for 3-plane stacks; default \code{NULL} = 2-plane method).}
+
+\item{simple}{Logical; \code{TRUE} (default) uses fast uniform-illumination 1-Poisson solver; \code{FALSE} uses full non-uniform Teague 2-Poisson solver.}
 
 \item{dz_um}{Effective z-separation between \code{lo} and \code{hi} in microns (for 3-plane stacks spanning \code{2*step}, pass \code{2*step}; default \code{1.0}).}
 
@@ -35,11 +44,23 @@ fia_filter_tie_phase(
 
 \item{cutoff_px}{Physical Tikhonov high-pass feature-size cutoff in pixels (exact half-amplitude cutoff; \verb{<= 0} disables regularization; default \code{250.0}).}
 
-\item{simple}{Logical; \code{TRUE} (default) uses fast uniform-illumination 1-Poisson solver; \code{FALSE} uses full non-uniform Teague 2-Poisson solver.}
+\item{bg_method}{Post-TIE background subtraction method: \code{"combo_weighted"} (default, matching JEX \code{TIEPhaseCalculator}), \code{"none"}, \code{"rolling_ball"}, \code{"rbf_weighted"}, or \code{"var_weighted"}.}
 
-\item{bg_method}{Optional post-TIE background subtraction method: \code{"none"} (default), \code{"rolling_ball"}, \code{"rbf_weighted"}, \code{"var_weighted"}, or \code{"combo_weighted"}.}
+\item{rbf_radius}{Rolling-ball / sliding-paraboloid radius in pixels (default \code{5.0}; for \code{bg_method = "combo_weighted"}, ~2x \code{var_radius}; for \code{"rolling_ball"} only, use a larger radius near \code{cutoff_px}; small paraboloid radii \code{0.1-0.25} also supported).}
 
-\item{opts}{Optional JSON/list overrides for post-background parameters (\code{fia_opts(fia_filter_tie_phase)}).}
+\item{rbf_paraboloid}{Logical; \code{TRUE} (default) uses sliding paraboloid, \code{FALSE} uses classic hemisphere rolling ball.}
+
+\item{rbf_presmooth}{Logical; \code{TRUE} (default) applies 3x3 mean presmoothing before rolling-ball estimation.}
+
+\item{rbf_percentile}{Lowest X percent (\verb{0..100}) of rolling-ball-subtracted pixels treated as background for \code{"rbf_weighted"} / \code{"combo_weighted"} (default \code{0.5}; \verb{< 0} ignores RBF points).}
+
+\item{var_radius}{Circular local standard-deviation filter radius in pixels on \code{hi} for \code{"var_weighted"} / \code{"combo_weighted"} (default \code{4.0}).}
+
+\item{decay_radius}{Power-decay convolution half-weight radius \code{R} in pixels for weighted background interpolation (\code{1 / (1 + (r / R)^p)}, default \code{5.0}).}
+
+\item{decay_power}{Power-decay convolution exponent \code{p} (default \code{3.5}).}
+
+\item{opts}{Optional JSON/list overrides for rarely changed parameters such as \code{intensity_floor_frac} (default \code{0.001}; build with \code{fia_opts(fia_filter_tie_phase)}).}
 }
 \value{
 A \code{fia_tie_result} (\code{fia_result}) named list with fields \code{phase} (radians), \code{background}, and \code{bg_mask}.

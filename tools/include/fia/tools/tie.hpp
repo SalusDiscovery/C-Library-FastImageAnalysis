@@ -21,13 +21,13 @@ struct TieConfig {
     float wavelength_nm = 600.0f;         // Spectrally weighted brightfield illumination wavelength (nm)
     float cutoff_px = 250.0f;             // Physical Tikhonov high-pass feature-size cutoff in pixels (<= 0 disables)
     float intensity_floor_frac = 0.001f;  // Floor fraction of max(I0) for safe division in simple=false mode
-    TieBgMethod bg_method = TieBgMethod::None;
+    TieBgMethod bg_method = TieBgMethod::ComboWeighted;
 
     // Optional post-TIE background removal parameters (used when bg_method != None)
     float rbf_radius = 5.0f;
     bool rbf_paraboloid = true;
     bool rbf_presmooth = true;
-    float rbf_percentile = 0.5f;          // Lowest X% (0..100) of RBF-subtracted pixels treated as background
+    float rbf_percentile = 0.5f;          // Lowest X% (0..100) of RBF-subtracted pixels treated as background (< 0 ignores RBF)
     float var_radius = 4.0f;              // Circular local SD radius on `hi` for VarWeighted / ComboWeighted
     float decay_radius = 5.0f;            // Power-decay convolution radius R for weighted background smoothing
     float decay_power = 3.5f;             // Power-decay convolution exponent p
