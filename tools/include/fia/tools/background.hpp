@@ -23,7 +23,7 @@ struct VarianceWeightsResult {
 VarianceWeightsResult computeVarianceWeights(const ImageF32& img,
                                              float var_radius = 2.0f,
                                              float scale = 2.0f,
-                                             bool filter_sd_zeros = false);
+                                             bool filter_sd_zeros = true);
 
 enum class WeightedMeanOp : uint8_t {
     Subtract = 0,
@@ -62,7 +62,7 @@ WeightedMeanResult weightedMeanFilter(const ImageF32& img,
                                       float threshold_sigma = 0.0f,
                                       float darkfield = 0.0f,
                                       float mean_outer_radius = 0.0f,
-                                      bool filter_sd_zeros = false,
+                                      bool filter_sd_zeros = true,
                                       const ImageF32* custom_weights = nullptr,
                                       const ImageF32* flat_field = nullptr);
 
