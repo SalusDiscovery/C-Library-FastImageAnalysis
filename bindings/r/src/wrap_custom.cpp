@@ -2,6 +2,8 @@
 #include "fia/computers/lfa_computer.hpp"
 #include "fia/tools/background.hpp"
 #include "fia/tools/math.hpp"
+#include "fia/tools/radon.hpp"
+#include "fia/tools/symmetry.hpp"
 #include "fia/tools/tie.hpp"
 
 #include <cmath>
@@ -1254,4 +1256,323 @@ Rcpp::List fia_lfa_compute_burst(SEXP comp, int max_frames = 0) {
 int fia_lfa_burst_frame_count(SEXP comp) {
     const auto& c = fia_r::deref_raw_handle<fia::computers::LfaComputer>(comp, "fia_lfa_computer");
     return c.bufferedBurstFrames();
+}
+
+// ============================================================================
+// Annular Radon, Concurrent Radial-Divider Alignment & Symmetry Suite
+// ============================================================================
+
+namespace {
+
+const fia::MaskU8* resolve_opt_mask(SEXP mask, fia::MaskU8& tmp_buf) {
+    if (Rf_isNull(mask)) return nullptr;
+    if (Rf_inherits(mask, "fia_mask")) {
+        return &fia_r::deref_raw_handle<fia::MaskU8>(mask, "fia_mask");
+    }
+    if (Rf_inherits(mask, "fia_labels")) {
+        tmp_buf = fia::tools::labelsToMask(
+            fia_r::deref_raw_handle<fia::LabelImageI32>(mask, "fia_labels"), 0);
+        return &tmp_buf;
+    }
+    Rcpp::stop("Expected `fia_mask`, `fia_labels`, or NULL for mask argument.");
+}
+
+} // namespace
+
+// [[Rcpp::export]]
+Rcpp::List rfia_cpp_radon_transform(SEXP img,
+                                    SEXP center,
+                                    double angle_start_deg = 0.0,
+                                    double angle_end_deg = 180.0,
+                                    double angle_step_deg = 1.0,
+                                    double rho_min = -40.0,
+                                    double rho_max = 40.0,
+                                    double rho_step = 1.0,
+                                    double r_min = 0.0,
+                                    double r_max = 0.0,
+                                    double sample_step_px = 1.0,
+                                    std::string reduction = "mean",
+                                    SEXP mask = R_NilValue) {
+    auto b = fia_r::borrow_image_f32(img, "fia_radon_transform");
+    fia::MaskU8 m_buf;
+    const fia::MaskU8* m_ptr = resolve_opt_mask(mask, m_buf);
+    const fia::Point2f c = fia_r::point2f_from_r(center);
+    const auto red = fia_r::radon_reduction_from_string(reduction);
+    auto res = fia::tools::radonTransform(
+        b.ref(), c,
+        static_cast<float>(angle_start_deg), static_cast<float>(angle_end_deg), static_cast<float>(angle_step_deg),
+        static_cast<float>(rho_min), static_cast<float>(rho_max), static_cast<float>(rho_step),
+        static_cast<float>(r_min), static_cast<float>(r_max), static_cast<float>(sample_step_px),
+        red, m_ptr);
+    Rcpp::List out = fia_r::radon_result_to_r(res);
+    out.attr("class") = Rcpp::CharacterVector::create("fia_radon_result", "fia_result", "list");
+    return out;
+}
+
+// [[Rcpp::export]]
+Rcpp::List rfia_cpp_radon_edge_transform(SEXP img,
+                                         SEXP center,
+                                         double angle_start_deg = 0.0,
+                                         double angle_end_deg = 180.0,
+                                         double angle_step_deg = 1.0,
+                                         double rho_min = -40.0,
+                                         double rho_max = 40.0,
+                                         double rho_step = 1.0,
+                                         double r_min = 0.0,
+                                         double r_max = 0.0,
+                                         double sample_step_px = 1.0,
+                                         double grad_sigma = 1.2,
+                                         double edge_saturation = 0.0,
+                                         bool signed_grad = false,
+                                         SEXP mask = R_NilValue) {
+    auto b = fia_r::borrow_image_f32(img, "fia_radon_edge_transform");
+    fia::MaskU8 m_buf;
+    const fia::MaskU8* m_ptr = resolve_opt_mask(mask, m_buf);
+    const fia::Point2f c = fia_r::point2f_from_r(center);
+    auto res = fia::tools::radonEdgeTransform(
+        b.ref(), c,
+        static_cast<float>(angle_start_deg), static_cast<float>(angle_end_deg), static_cast<float>(angle_step_deg),
+        static_cast<float>(rho_min), static_cast<float>(rho_max), static_cast<float>(rho_step),
+        static_cast<float>(r_min), static_cast<float>(r_max), static_cast<float>(sample_step_px),
+        static_cast<float>(grad_sigma), static_cast<float>(edge_saturation), signed_grad, m_ptr);
+    Rcpp::List out = fia_r::radon_result_to_r(res);
+    out.attr("class") = Rcpp::CharacterVector::create("fia_radon_result", "fia_result", "list");
+    return out;
+}
+
+// [[Rcpp::export]]
+SEXP rfia_cpp_radon_matched_filter(SEXP sinogram,
+                                   double rho_step = 1.0,
+                                   double width_px = 40.0,
+                                   std::string kernel = "boxcar_core",
+                                   double margin_px = 2.5,
+                                   double flank_px = 8.0) {
+    auto b = fia_r::borrow_image_f32(sinogram, "fia_radon_matched_filter");
+    const auto k = fia_r::radon_kernel_kind_from_string(kernel);
+    fia::ImageF32 out = fia::tools::radonMatchedFilter(
+        b.ref(), static_cast<float>(rho_step), static_cast<float>(width_px),
+        k, static_cast<float>(margin_px), static_cast<float>(flank_px));
+    return fia_r::wrap_fia_image_f32(std::move(out), "m");
+}
+
+// [[Rcpp::export]]
+Rcpp::List rfia_cpp_align_radial_dividers(SEXP wall_evidence,
+                                          SEXP raw_img,
+                                          SEXP center_prior,
+                                          SEXP cfg = R_NilValue) {
+    std::unique_ptr<fia_r::ImageF32Borrow> bw;
+    std::unique_ptr<fia_r::ImageF32Borrow> br;
+    if (!Rf_isNull(wall_evidence)) {
+        bw = std::make_unique<fia_r::ImageF32Borrow>(
+            fia_r::borrow_image_f32(wall_evidence, "fia_align_radial_dividers"));
+    }
+    if (!Rf_isNull(raw_img)) {
+        br = std::make_unique<fia_r::ImageF32Borrow>(
+            fia_r::borrow_image_f32(raw_img, "fia_align_radial_dividers"));
+    }
+    if (!bw && !br) {
+        Rcpp::stop("fia_align_radial_dividers(): at least one of `wall_evidence` or `raw_img` must be provided.");
+    }
+    const fia::ImageF32 empty_img;
+    const fia::Point2f c = fia_r::point2f_from_r(center_prior);
+    const auto c_cfg = fia_r::radial_divider_config_from_r(cfg);
+    auto res = fia::tools::alignRadialDividers(
+        bw ? bw->ref() : empty_img,
+        br ? &br->ref() : nullptr,
+        c, c_cfg);
+    Rcpp::List out = fia_r::radial_divider_result_to_r(res);
+    out["divider_rois"] = fia_r::rois_to_r(res.divider_rois);
+    out.attr("class") = Rcpp::CharacterVector::create("fia_radial_divider_result", "fia_result", "list");
+    return out;
+}
+
+// [[Rcpp::export]]
+Rcpp::List rfia_cpp_build_sector_wells(int width,
+                                       int height,
+                                       SEXP outer_center,
+                                       double outer_radius,
+                                       SEXP divider_center,
+                                       double angle_deg,
+                                       SEXP cfg = R_NilValue) {
+    const fia::Point2f oc = fia_r::point2f_from_r(outer_center);
+    const fia::Point2f dc = fia_r::point2f_from_r(divider_center);
+    const auto c_cfg = fia_r::sector_wells_config_from_r(cfg);
+    auto res = fia::tools::buildSectorWells(
+        width, height, oc, static_cast<float>(outer_radius), dc, static_cast<float>(angle_deg), c_cfg);
+    Rcpp::List out = fia_r::sector_wells_result_to_r(res);
+    out["well_rois"] = fia_r::rois_to_r(res.well_rois);
+    out["divider_rois"] = fia_r::rois_to_r(res.divider_rois);
+    out.attr("class") = Rcpp::CharacterVector::create("fia_sector_wells_result", "fia_result", "list");
+    return out;
+}
+
+// [[Rcpp::export]]
+Rcpp::List rfia_cpp_symmetry_harmonics(SEXP img = R_NilValue,
+                                       SEXP mask = R_NilValue,
+                                       SEXP center = R_NilValue,
+                                       int max_fold = 6,
+                                       double r_min = 0.0,
+                                       double r_max = 0.0,
+                                       std::string baseline_mode = "min",
+                                       double radial_power = 0.0) {
+    std::unique_ptr<fia_r::ImageF32Borrow> bi;
+    if (!Rf_isNull(img)) {
+        bi = std::make_unique<fia_r::ImageF32Borrow>(
+            fia_r::borrow_image_f32(img, "fia_symmetry_harmonics"));
+    }
+    fia::MaskU8 m_buf;
+    const fia::MaskU8* m_ptr = resolve_opt_mask(mask, m_buf);
+    const bool use_c = !Rf_isNull(center);
+    const fia::Point2f c = use_c ? fia_r::point2f_from_r(center) : fia::Point2f{0.0f, 0.0f};
+    const auto bm = fia_r::harmonic_baseline_mode_from_string(baseline_mode);
+    auto res = fia::tools::computeAngularHarmonics(
+        bi ? &bi->ref() : nullptr, m_ptr, c, use_c, max_fold,
+        static_cast<float>(r_min), static_cast<float>(r_max), bm, static_cast<float>(radial_power));
+    Rcpp::List out = fia_r::angular_harmonics_result_to_r(res);
+    out["folds"] = fia_r::vec_angular_harmonic_row_to_dt(res.folds);
+    out.attr("class") = Rcpp::CharacterVector::create("fia_symmetry_harmonics_result", "fia_result", "list");
+    return out;
+}
+
+// [[Rcpp::export]]
+Rcpp::List rfia_cpp_symmetry_reflection(SEXP img,
+                                        Rcpp::NumericVector angles_deg,
+                                        SEXP center = R_NilValue,
+                                        SEXP mask = R_NilValue,
+                                        double r_min = 0.0,
+                                        double r_max = 0.0,
+                                        std::string metric = "spearman",
+                                        bool paired_inside_only = false,
+                                        SEXP weights = R_NilValue) {
+    auto bi = fia_r::borrow_image_f32(img, "fia_symmetry_reflection");
+    fia::MaskU8 m_buf;
+    const fia::MaskU8* m_ptr = resolve_opt_mask(mask, m_buf);
+    std::unique_ptr<fia_r::ImageF32Borrow> bw;
+    if (!Rf_isNull(weights)) {
+        bw = std::make_unique<fia_r::ImageF32Borrow>(
+            fia_r::borrow_image_f32(weights, "fia_symmetry_reflection"));
+    }
+    const bool use_c = !Rf_isNull(center);
+    const fia::Point2f c = use_c ? fia_r::point2f_from_r(center) : fia::Point2f{0.0f, 0.0f};
+    std::vector<float> angs;
+    angs.reserve(static_cast<size_t>(angles_deg.size()));
+    for (R_xlen_t i = 0; i < angles_deg.size(); ++i) angs.push_back(static_cast<float>(angles_deg[i]));
+    const auto met = fia_r::symmetry_metric_from_string(metric);
+    auto res = fia::tools::computeReflectionSymmetry(
+        bi.ref(), angs, c, use_c, m_ptr, static_cast<float>(r_min), static_cast<float>(r_max),
+        met, paired_inside_only, bw ? &bw->ref() : nullptr);
+    Rcpp::List out = fia_r::reflection_symmetry_result_to_r(res);
+    out["axes"] = fia_r::vec_reflection_axis_row_to_dt(res.axes);
+    out.attr("class") = Rcpp::CharacterVector::create("fia_symmetry_reflection_result", "fia_result", "list");
+    return out;
+}
+
+// [[Rcpp::export]]
+Rcpp::List rfia_cpp_symmetry_rotational(SEXP img,
+                                        Rcpp::IntegerVector folds,
+                                        SEXP center = R_NilValue,
+                                        SEXP mask = R_NilValue,
+                                        double r_min = 0.0,
+                                        double r_max = 0.0,
+                                        std::string metric = "spearman",
+                                        SEXP weights = R_NilValue) {
+    auto bi = fia_r::borrow_image_f32(img, "fia_symmetry_rotational");
+    fia::MaskU8 m_buf;
+    const fia::MaskU8* m_ptr = resolve_opt_mask(mask, m_buf);
+    std::unique_ptr<fia_r::ImageF32Borrow> bw;
+    if (!Rf_isNull(weights)) {
+        bw = std::make_unique<fia_r::ImageF32Borrow>(
+            fia_r::borrow_image_f32(weights, "fia_symmetry_rotational"));
+    }
+    const bool use_c = !Rf_isNull(center);
+    const fia::Point2f c = use_c ? fia_r::point2f_from_r(center) : fia::Point2f{0.0f, 0.0f};
+    std::vector<int> flist;
+    flist.reserve(static_cast<size_t>(folds.size()));
+    for (R_xlen_t i = 0; i < folds.size(); ++i) flist.push_back(folds[i]);
+    const auto met = fia_r::symmetry_metric_from_string(metric);
+    auto rows = fia::tools::computeRotationalSymmetry(
+        bi.ref(), flist, c, use_c, m_ptr, static_cast<float>(r_min), static_cast<float>(r_max),
+        met, bw ? &bw->ref() : nullptr);
+    return fia_r::vec_rotational_fold_row_to_dt(rows);
+}
+
+// [[Rcpp::export]]
+Rcpp::List rfia_cpp_symmetry_features(SEXP img,
+                                      SEXP mask = R_NilValue,
+                                      SEXP center = R_NilValue,
+                                      int max_fold = 6,
+                                      double r_min = 0.0,
+                                      double r_max = 0.0,
+                                      std::string metric = "spearman",
+                                      std::string baseline_mode = "min",
+                                      bool paired_inside_only = false) {
+    auto bi = fia_r::borrow_image_f32(img, "fia_symmetry_features");
+    fia::MaskU8 m_buf;
+    const fia::MaskU8* m_ptr = resolve_opt_mask(mask, m_buf);
+    const bool use_c = !Rf_isNull(center);
+    const fia::Point2f c = use_c ? fia_r::point2f_from_r(center) : fia::Point2f{0.0f, 0.0f};
+    const auto met = fia_r::symmetry_metric_from_string(metric);
+    const auto bm = fia_r::harmonic_baseline_mode_from_string(baseline_mode);
+    auto res = fia::tools::computeSymmetryFeatures(
+        bi.ref(), m_ptr, c, use_c, max_fold, static_cast<float>(r_min), static_cast<float>(r_max),
+        met, bm, paired_inside_only);
+    Rcpp::List out = fia_r::symmetry_features_result_to_r(res);
+    out["harmonics"] = fia_r::vec_angular_harmonic_row_to_dt(res.harmonics);
+    out["axis_corrs"] = fia_r::vec_symmetry_axis_corr_row_to_dt(res.axis_corrs);
+    out.attr("class") = Rcpp::CharacterVector::create("fia_symmetry_features_result", "fia_result", "list");
+    return out;
+}
+
+// [[Rcpp::export]]
+Rcpp::List rfia_cpp_radial_localization(SEXP img,
+                                        SEXP labels,
+                                        SEXP center = R_NilValue,
+                                        bool subtract_min = true) {
+    auto bi = fia_r::borrow_image_f32(img, "fia_radial_localization");
+    fia::LabelImageI32 lbl_buf;
+    const fia::LabelImageI32* lbl_ptr = nullptr;
+    if (Rf_inherits(labels, "fia_labels")) {
+        lbl_ptr = &fia_r::deref_raw_handle<fia::LabelImageI32>(labels, "fia_labels");
+    } else if (Rf_inherits(labels, "fia_mask")) {
+        const auto& m = fia_r::deref_raw_handle<fia::MaskU8>(labels, "fia_mask");
+        lbl_buf = fia::LabelImageI32(m.width, m.height, 0);
+        for (size_t i = 0; i < m.size(); ++i) lbl_buf.data[i] = m.data[i] ? 1 : 0;
+        lbl_ptr = &lbl_buf;
+    } else {
+        Rcpp::stop("fia_radial_localization(): `labels` must be a `fia_labels` or `fia_mask`.");
+    }
+    const bool use_c = !Rf_isNull(center);
+    const fia::Point2f c = use_c ? fia_r::point2f_from_r(center) : fia::Point2f{0.0f, 0.0f};
+    auto rows = fia::tools::computeRadialLocalization(bi.ref(), *lbl_ptr, c, use_c, subtract_min);
+    return fia_r::vec_radial_localization_row_to_dt(rows);
+}
+
+// [[Rcpp::export]]
+SEXP rfia_cpp_mask_from_matrix(Rcpp::NumericMatrix mat) {
+    const int h = mat.nrow();
+    const int w = mat.ncol();
+    fia::MaskU8 m(w, h, 0);
+    for (int y = 0; y < h; ++y) {
+        uint8_t* dst = m.row(y);
+        for (int x = 0; x < w; ++x) {
+            const double v = mat(y, x);
+            dst[x] = (Rcpp::NumericMatrix::is_na(v) || v == 0.0) ? 0 : 1;
+        }
+    }
+    return fia_r::wrap_fia_mask(std::move(m));
+}
+
+// [[Rcpp::export]]
+SEXP rfia_cpp_labels_from_matrix(Rcpp::IntegerMatrix mat) {
+    const int h = mat.nrow();
+    const int w = mat.ncol();
+    fia::LabelImageI32 lbl(w, h, 0);
+    for (int y = 0; y < h; ++y) {
+        int32_t* dst = lbl.row(y);
+        for (int x = 0; x < w; ++x) {
+            const int v = mat(y, x);
+            dst[x] = (v == NA_INTEGER || v < 0) ? 0 : static_cast<int32_t>(v);
+        }
+    }
+    return fia_r::wrap_fia_labels(std::move(lbl));
 }

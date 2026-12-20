@@ -10,9 +10,11 @@
 #include "fia/tools/math.hpp"
 #include "fia/tools/morphology.hpp"
 #include "fia/tools/param_checks_autogen.hpp"
+#include "fia/tools/radon.hpp"
 #include "fia/tools/result.hpp"
 #include "fia/tools/roi.hpp"
 #include "fia/tools/signal.hpp"
+#include "fia/tools/symmetry.hpp"
 #include "fia/tools/tie.hpp"
 #include "fia/tools/types.hpp"
 
@@ -2062,6 +2064,188 @@ void testJexPortedAlgorithms() {
     EXPECT_TRUE(validate_rollingBallBackground(0.15f, &verr));
 }
 
+void testSymmetryAndRadonAlignment() {
+    using namespace fia;
+    using namespace fia::tools;
+    // 1. Angular harmonics + strict affine exposure invariance I' = a*I + b
+    const int S = 129;
+    const Point2f ctr{64.0f, 64.0f};
+    const double true_ang_deg = 12.5;
+    const double true_rad = true_ang_deg * 3.14159265358979323846 / 180.0;
+    ImageF32 cos6(S, S, 0.0f);
+    ImageF32 cos6_scaled(S, S, 0.0f);
+    for (int y = 0; y < S; ++y) {
+        for (int x = 0; x < S; ++x) {
+            const double dx = static_cast<double>(x) - ctr.x;
+            const double dy = static_cast<double>(y) - ctr.y;
+            const double th = std::atan2(dy, dx);
+            const float v = static_cast<float>(10.0 + 8.0 * std::cos(6.0 * (th - true_rad)));
+            cos6.at(x, y) = v;
+            cos6_scaled.at(x, y) = 7.3f * v + 42.0f;
+        }
+    }
+    auto h1 = computeAngularHarmonics(&cos6, nullptr, ctr, true, 6, 15.0f, 55.0f, HarmonicBaselineMode::Min);
+    auto h2 = computeAngularHarmonics(&cos6_scaled, nullptr, ctr, true, 6, 15.0f, 55.0f, HarmonicBaselineMode::Min);
+    EXPECT_TRUE(h1.valid && h2.valid && h1.folds.size() == 6);
+    EXPECT_NEAR(h1.folds[5].angle_deg, true_ang_deg, 0.25);
+    EXPECT_TRUE(h1.folds[5].amplitude > 0.45f);
+    EXPECT_NEAR(h1.folds[5].angle_deg, h2.folds[5].angle_deg, 1e-3);
+    EXPECT_NEAR(h1.folds[5].amplitude, h2.folds[5].amplitude, 1e-4);
+
+    // 2. Reflection & rotational symmetry + exposure invariance across all 3 metrics
+    std::vector<float> test_axes{static_cast<float>(true_ang_deg), static_cast<float>(true_ang_deg + 30.0)};
+    for (SymmetryMetric met : {SymmetryMetric::Spearman, SymmetryMetric::Pearson, SymmetryMetric::L1Centered}) {
+        auto r1 = computeReflectionSymmetry(cos6, test_axes, ctr, true, nullptr, 15.0f, 55.0f, met, true);
+        auto r2 = computeReflectionSymmetry(cos6_scaled, test_axes, ctr, true, nullptr, 15.0f, 55.0f, met, true);
+        EXPECT_TRUE(r1.valid && r2.valid);
+        EXPECT_TRUE(r1.mean_score > 0.98f);
+        EXPECT_NEAR(r1.mean_score, r2.mean_score, 1e-3);
+    }
+    // Off-axis line at +15 deg should be anti-symmetric for cos(6*(th - true_rad))
+    auto r_anti = computeReflectionSymmetry(cos6, {static_cast<float>(true_ang_deg + 15.0)}, ctr, true, nullptr, 15.0f, 55.0f, SymmetryMetric::Pearson, true);
+    EXPECT_TRUE(r_anti.valid && r_anti.mean_score < -0.95f);
+
+    auto symf = computeSymmetryFeatures(cos6, nullptr, ctr, true, 6, 15.0f, 55.0f, SymmetryMetric::Spearman);
+    EXPECT_TRUE(symf.valid && symf.rotational_by_fold.size() == 6);
+    EXPECT_TRUE(symf.rotational_by_fold[5] > 0.98f);
+    EXPECT_TRUE(symf.mean_reflection_by_fold[5] > 0.98f);
+
+    // 3. Radial localization (uniform vs outer ring vs central dot + exposure invariance)
+    LabelImageI32 disk_lbl(S, S, 0);
+    ImageF32 ring_sig(S, S, 0.0f), ring_sig_scaled(S, S, 0.0f), core_sig(S, S, 0.0f);
+    for (int y = 0; y < S; ++y) {
+        for (int x = 0; x < S; ++x) {
+            const float r = std::hypot(static_cast<float>(x) - ctr.x, static_cast<float>(y) - ctr.y);
+            if (r <= 45.0f) {
+                disk_lbl.at(x, y) = 1;
+                const float rv = (r >= 35.0f) ? 100.0f : 10.0f;
+                ring_sig.at(x, y) = rv;
+                ring_sig_scaled.at(x, y) = 4.2f * rv + 30.0f;
+                core_sig.at(x, y) = (r <= 12.0f) ? 100.0f : 10.0f;
+            }
+        }
+    }
+    auto rl_ring1 = computeRadialLocalization(ring_sig, disk_lbl, ctr, true, true);
+    auto rl_ring2 = computeRadialLocalization(ring_sig_scaled, disk_lbl, ctr, true, true);
+    auto rl_core = computeRadialLocalization(core_sig, disk_lbl, ctr, true, true);
+    EXPECT_TRUE(rl_ring1.size() == 1 && rl_ring1[0].radial_localization > 1.4f);
+    EXPECT_NEAR(rl_ring1[0].radial_localization, rl_ring2[0].radial_localization, 1e-4);
+    EXPECT_TRUE(rl_core.size() == 1 && rl_core[0].radial_localization < 0.25f);
+
+    // 4. Synthetic 6-well tube phantom with offset center, rotation, exposure scaling, & adversarial blanking/glint
+    const int TW = 320, TH = 320;
+    const Point2f hole_c{160.0f, 160.0f};
+    const float R_hole = 120.0f;
+    const float true_dx = 3.5f, true_dy = -2.5f;
+    const Point2f div_c{hole_c.x + true_dx, hole_c.y + true_dy};
+    const float true_theta = -4.2f;
+    const float true_w = 24.0f;
+
+    auto makeTubePhantom = [&](bool blank_3_wells, bool add_glint, float scale, float offset) {
+        ImageF32 raw(TW, TH, 0.0f);
+        ImageF32 wall_ev(TW, TH, 0.0f);
+        const float half_w = 0.5f * true_w;
+        for (int y = 0; y < TH; ++y) {
+            for (int x = 0; x < TW; ++x) {
+                const float r_o = std::hypot(static_cast<float>(x) - hole_c.x, static_cast<float>(y) - hole_c.y);
+                const float dx_d = static_cast<float>(x) - div_c.x;
+                const float dy_d = static_cast<float>(y) - div_c.y;
+                const float r_d = std::hypot(dx_d, dy_d);
+
+                float I = 20.0f; // exterior dark background
+                float we = 0.0f;
+                if (r_o <= R_hole && r_d >= 64.0f) {
+                    bool on_wall = false;
+                    for (int k = 0; k < 3; ++k) {
+                        const double a = (static_cast<double>(true_theta) + 60.0 * k) * 3.14159265358979323846 / 180.0;
+                        const float perp = std::abs(-dx_d * static_cast<float>(std::sin(a)) + dy_d * static_cast<float>(std::cos(a)));
+                        if (perp <= half_w) {
+                            on_wall = true;
+                            break;
+                        }
+                    }
+                    if (on_wall) {
+                        I = 60.0f;
+                        we = 0.85f;
+                    } else {
+                        // Sector index 0..5 for variable well intensities
+                        double ang = std::atan2(dy_d, dx_d) * 180.0 / 3.14159265358979323846 - true_theta;
+                        while (ang < 0.0) ang += 360.0;
+                        const int sec = static_cast<int>(ang / 60.0) % 6;
+                        if (blank_3_wells && (sec % 2 == 0)) {
+                            I = 22.0f; // empty/dark well
+                        } else {
+                            I = 110.0f + 15.0f * static_cast<float>(sec);
+                        }
+                        we = 0.05f;
+                    }
+                } else if (r_d < 64.0f) {
+                    I = 14.0f; // dark central cavity
+                }
+                if (add_glint && std::hypot(static_cast<float>(x) - (div_c.x - 66.0f), static_cast<float>(y) - (div_c.y + 4.0f)) <= 4.0f) {
+                    I = 255.0f;
+                }
+                raw.at(x, y) = scale * I + offset;
+                wall_ev.at(x, y) = we;
+            }
+        }
+        return std::pair<ImageF32, ImageF32>(std::move(raw), std::move(wall_ev));
+    };
+
+    RadialDividerConfig rcfg;
+    rcfg.n_lines = 3;
+    rcfg.divider_width = true_w;
+    rcfg.r_in = 68.0f;
+    rcfg.r_out = 114.0f;
+    rcfg.max_shift_px = 10.0f;
+    rcfg.shift_penalty = 0.02f;
+    rcfg.sym_weight = 0.25f;
+
+    auto ph1 = makeTubePhantom(false, false, 1.0f, 0.0f);
+    auto al1 = alignRadialDividers(ph1.second, &ph1.first, hole_c, rcfg);
+    EXPECT_TRUE(al1.valid);
+    EXPECT_NEAR(al1.angle_deg, true_theta, 0.35);
+    EXPECT_NEAR(al1.shift_dx, true_dx, 0.6);
+    EXPECT_NEAR(al1.shift_dy, true_dy, 0.6);
+    EXPECT_TRUE(al1.peak_to_median_snr > 1.5f);
+
+    // Exposure scaling invariance (0.25x + 15 and 12x + 80)
+    auto ph_lo = makeTubePhantom(false, false, 0.25f, 15.0f);
+    auto ph_hi = makeTubePhantom(false, false, 12.0f, 80.0f);
+    auto al_lo = alignRadialDividers(ph_lo.second, &ph_lo.first, hole_c, rcfg);
+    auto al_hi = alignRadialDividers(ph_hi.second, &ph_hi.first, hole_c, rcfg);
+    EXPECT_NEAR(al_lo.angle_deg, al1.angle_deg, 0.05);
+    EXPECT_NEAR(al_hi.angle_deg, al1.angle_deg, 0.05);
+    EXPECT_NEAR(al_lo.shift_dx, al1.shift_dx, 0.1);
+    EXPECT_NEAR(al_hi.shift_dy, al1.shift_dy, 0.1);
+
+    // Adversarial test: 3 blanked wells + bright specular glint on cavity rim
+    auto ph_adv = makeTubePhantom(true, true, 1.0f, 0.0f);
+    auto al_adv = alignRadialDividers(ph_adv.second, &ph_adv.first, hole_c, rcfg);
+    EXPECT_TRUE(al_adv.valid);
+    EXPECT_NEAR(al_adv.angle_deg, true_theta, 0.5);
+    EXPECT_NEAR(al_adv.shift_dx, true_dx, 1.0);
+    EXPECT_NEAR(al_adv.shift_dy, true_dy, 1.0);
+
+    // 5. Sector well builder: Well 1 at top (-90 deg), increasing clockwise
+    SectorWellsConfig scfg;
+    scfg.n_lines = 3;
+    scfg.divider_width = true_w;
+    scfg.inner_radius = 68.0f;
+    scfg.outer_inset_px = 4.0f;
+    scfg.well_margin_px = 2.0f;
+    scfg.numbering_start_deg = -90.0f;
+    scfg.clockwise = true;
+    auto sw = buildSectorWells(TW, TH, hole_c, R_hole, al1.center_img, al1.angle_deg, scfg);
+    EXPECT_TRUE(sw.valid && sw.n_wells == 6 && sw.well_rois.size() == 6 && sw.divider_rois.size() == 6);
+    auto wstats = measureRegions(ph1.first, sw.well_labels);
+    EXPECT_TRUE(wstats.size() == 6);
+    // Well 1 must be at TOP (y < cy, x near cx); Well 2 upper-right (x > cx, y < cy); Well 4 bottom (y > cy)
+    EXPECT_TRUE(wstats[0].centroid_y < hole_c.y - 50.0f);
+    EXPECT_TRUE(wstats[1].centroid_x > hole_c.x + 40.0f && wstats[1].centroid_y < hole_c.y);
+    EXPECT_TRUE(wstats[3].centroid_y > hole_c.y + 50.0f);
+}
+
 } // namespace
 
 int main() {
@@ -2078,6 +2262,7 @@ int main() {
     testMorphologyRoiAndParallelMeasure();
     testLabelMorphologyAndImageMath();
     testJexPortedAlgorithms();
+    testSymmetryAndRadonAlignment();
 
     if (g_failures == 0) {
         std::cout << "[PASS] All fia::tools unit tests passed!\n";

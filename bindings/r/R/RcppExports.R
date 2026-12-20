@@ -725,6 +725,54 @@ fia_lfa_burst_frame_count <- function(comp) {
     .Call(`_rfia_fia_lfa_burst_frame_count`, comp)
 }
 
+rfia_cpp_radon_transform <- function(img, center, angle_start_deg = 0.0, angle_end_deg = 180.0, angle_step_deg = 1.0, rho_min = -40.0, rho_max = 40.0, rho_step = 1.0, r_min = 0.0, r_max = 0.0, sample_step_px = 1.0, reduction = "mean", mask = NULL) {
+    .Call(`_rfia_rfia_cpp_radon_transform`, img, center, angle_start_deg, angle_end_deg, angle_step_deg, rho_min, rho_max, rho_step, r_min, r_max, sample_step_px, reduction, mask)
+}
+
+rfia_cpp_radon_edge_transform <- function(img, center, angle_start_deg = 0.0, angle_end_deg = 180.0, angle_step_deg = 1.0, rho_min = -40.0, rho_max = 40.0, rho_step = 1.0, r_min = 0.0, r_max = 0.0, sample_step_px = 1.0, grad_sigma = 1.2, edge_saturation = 0.0, signed_grad = FALSE, mask = NULL) {
+    .Call(`_rfia_rfia_cpp_radon_edge_transform`, img, center, angle_start_deg, angle_end_deg, angle_step_deg, rho_min, rho_max, rho_step, r_min, r_max, sample_step_px, grad_sigma, edge_saturation, signed_grad, mask)
+}
+
+rfia_cpp_radon_matched_filter <- function(sinogram, rho_step = 1.0, width_px = 40.0, kernel = "boxcar_core", margin_px = 2.5, flank_px = 8.0) {
+    .Call(`_rfia_rfia_cpp_radon_matched_filter`, sinogram, rho_step, width_px, kernel, margin_px, flank_px)
+}
+
+rfia_cpp_align_radial_dividers <- function(wall_evidence, raw_img, center_prior, cfg = NULL) {
+    .Call(`_rfia_rfia_cpp_align_radial_dividers`, wall_evidence, raw_img, center_prior, cfg)
+}
+
+rfia_cpp_build_sector_wells <- function(width, height, outer_center, outer_radius, divider_center, angle_deg, cfg = NULL) {
+    .Call(`_rfia_rfia_cpp_build_sector_wells`, width, height, outer_center, outer_radius, divider_center, angle_deg, cfg)
+}
+
+rfia_cpp_symmetry_harmonics <- function(img = NULL, mask = NULL, center = NULL, max_fold = 6L, r_min = 0.0, r_max = 0.0, baseline_mode = "min", radial_power = 0.0) {
+    .Call(`_rfia_rfia_cpp_symmetry_harmonics`, img, mask, center, max_fold, r_min, r_max, baseline_mode, radial_power)
+}
+
+rfia_cpp_symmetry_reflection <- function(img, angles_deg, center = NULL, mask = NULL, r_min = 0.0, r_max = 0.0, metric = "spearman", paired_inside_only = FALSE, weights = NULL) {
+    .Call(`_rfia_rfia_cpp_symmetry_reflection`, img, angles_deg, center, mask, r_min, r_max, metric, paired_inside_only, weights)
+}
+
+rfia_cpp_symmetry_rotational <- function(img, folds, center = NULL, mask = NULL, r_min = 0.0, r_max = 0.0, metric = "spearman", weights = NULL) {
+    .Call(`_rfia_rfia_cpp_symmetry_rotational`, img, folds, center, mask, r_min, r_max, metric, weights)
+}
+
+rfia_cpp_symmetry_features <- function(img, mask = NULL, center = NULL, max_fold = 6L, r_min = 0.0, r_max = 0.0, metric = "spearman", baseline_mode = "min", paired_inside_only = FALSE) {
+    .Call(`_rfia_rfia_cpp_symmetry_features`, img, mask, center, max_fold, r_min, r_max, metric, baseline_mode, paired_inside_only)
+}
+
+rfia_cpp_radial_localization <- function(img, labels, center = NULL, subtract_min = TRUE) {
+    .Call(`_rfia_rfia_cpp_radial_localization`, img, labels, center, subtract_min)
+}
+
+rfia_cpp_mask_from_matrix <- function(mat) {
+    .Call(`_rfia_rfia_cpp_mask_from_matrix`, mat)
+}
+
+rfia_cpp_labels_from_matrix <- function(mat) {
+    .Call(`_rfia_rfia_cpp_labels_from_matrix`, mat)
+}
+
 #' Query Live C++ Heap Memory Usage and Handle Counts
 #'
 #' Returns exact tracked byte sizes and counts for all live C++-resident rfia handles,

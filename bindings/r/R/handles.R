@@ -477,6 +477,38 @@ as_fia_image <- function(x, scale_01 = TRUE) {
   stop("Cannot convert object of class '", paste(class(x), collapse = "/"), "' to fia_image")
 }
 
+#' Convert a Binary Matrix, `fia_labels`, or `fia_file_ref` into a `fia_mask`
+#'
+#' @param x A 2D logical/integer/numeric matrix (`[row = y, col = x]`), `fia_mask`, `fia_labels`, or `fia_file_ref`.
+#' @return A binary `fia_mask`.
+#' @export
+as_fia_mask <- function(x) {
+  if (inherits(x, "fia_mask")) return(x)
+  if (inherits(x, "fia_file_ref")) return(fia_load(x))
+  if (inherits(x, "fia_labels")) return(fia_mask_to_binary(x, 0L))
+  if (is.matrix(x)) {
+    m <- if (is.logical(x)) matrix(as.numeric(x), nrow = nrow(x), ncol = ncol(x)) else matrix(as.numeric(x), nrow = nrow(x), ncol = ncol(x))
+    return(rfia_cpp_mask_from_matrix(m))
+  }
+  stop("Cannot convert object of class '", paste(class(x), collapse = "/"), "' to fia_mask")
+}
+
+#' Convert an Integer Label Matrix, `fia_mask`, or `fia_file_ref` into a `fia_labels`
+#'
+#' @param x A 2D integer/numeric matrix (`[row = y, col = x]`), `fia_labels`, `fia_mask`, or `fia_file_ref`.
+#' @return An integer `fia_labels`.
+#' @export
+as_fia_labels <- function(x) {
+  if (inherits(x, "fia_labels")) return(x)
+  if (inherits(x, "fia_file_ref")) return(fia_load(x))
+  if (inherits(x, "fia_mask")) return(fia_mask_connected(x))
+  if (is.matrix(x)) {
+    m <- matrix(as.integer(round(x)), nrow = nrow(x), ncol = ncol(x))
+    return(rfia_cpp_labels_from_matrix(m))
+  }
+  stop("Cannot convert object of class '", paste(class(x), collapse = "/"), "' to fia_labels")
+}
+
 #' Convert a fia_image, fia_mask, or fia_labels to an EBImage::Image (Right-Side Up)
 #'
 #' Exports into EBImage's `[x, y, c]` layout so `EBImage::display()` renders right-side up.

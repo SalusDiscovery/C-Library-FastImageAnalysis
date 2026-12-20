@@ -22,6 +22,8 @@ add_library(fia_tools STATIC
     tools/src/fft.cpp
     tools/src/background.cpp
     tools/src/tie.cpp
+    tools/src/symmetry.cpp
+    tools/src/radon.cpp
 )
 
 target_include_directories(fia_tools PUBLIC

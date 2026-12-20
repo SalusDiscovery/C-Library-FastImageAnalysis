@@ -186,6 +186,22 @@
     return(.extract_overlay_primitives(name, obj$overlays))
   }
 
+  if (inherits(obj, "fia_radial_divider_result") && !is.null(obj$divider_rois)) {
+    return(.extract_overlay_primitives(name, obj$divider_rois))
+  }
+
+  if (inherits(obj, "fia_sector_wells_result")) {
+    if (!is.null(obj$well_rois)) prims <- c(prims, .extract_overlay_primitives(name, obj$well_rois))
+    if (!is.null(obj$divider_rois)) prims <- c(prims, .extract_overlay_primitives(name, obj$divider_rois))
+    return(prims)
+  }
+
+  if (inherits(obj, "fia_well_beads_result")) {
+    if (!is.null(obj$bead_rois)) prims <- c(prims, .extract_overlay_primitives(name, obj$bead_rois))
+    if (!is.null(obj$seed_rois)) prims <- c(prims, .extract_overlay_primitives(name, obj$seed_rois))
+    return(prims)
+  }
+
   prims
 }
 

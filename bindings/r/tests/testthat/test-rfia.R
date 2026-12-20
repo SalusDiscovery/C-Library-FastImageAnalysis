@@ -1944,3 +1944,105 @@ test_that("Ported JEX algorithms: fia_math_adjust(), fia_feat_quantile_mean(), W
   }
   expect_equal(length(bad_sync), 0L, info = paste(bad_sync, collapse = "\n"))
 })
+
+test_that("Radon alignment, symmetry suite, sector wells & bead detection are exposure-invariant", {
+  # 1. Symmetry harmonics + reflection + rotational + radial localization under affine scaling I' = a*I + b
+  S <- 129L
+  cx <- 64; cy <- 64
+  yy <- matrix(rep(0:(S - 1L), times = S), nrow = S, ncol = S)
+  xx <- matrix(rep(0:(S - 1L), each = S), nrow = S, ncol = S)
+  th <- atan2(yy - cy, xx - cx)
+  true_ang <- 12.5
+  m1 <- 10 + 8 * cos(6 * (th - true_ang * pi / 180))
+  m2 <- 6.5 * m1 + 35.0
+  im1 <- as_fia_image(m1)
+  im2 <- as_fia_image(m2)
+
+  h1 <- fia_symmetry_harmonics(im1, center = c(cx, cy), max_fold = 6L, r_min = 15, r_max = 55)
+  h2 <- fia_symmetry_harmonics(im2, center = c(cx, cy), max_fold = 6L, r_min = 15, r_max = 55)
+  expect_true(isTRUE(h1$valid) && isTRUE(h2$valid))
+  expect_lt(abs(h1$folds$angle_deg[6] - true_ang), 0.3)
+  expect_lt(abs(h1$folds$angle_deg[6] - h2$folds$angle_deg[6]), 1e-3)
+  expect_lt(abs(h1$folds$amplitude[6] - h2$folds$amplitude[6]), 1e-4)
+
+  sf1 <- fia_symmetry_features(im1, center = c(cx, cy), max_fold = 6L, r_min = 15, r_max = 55, metric = "spearman")
+  sf2 <- fia_symmetry_features(im2, center = c(cx, cy), max_fold = 6L, r_min = 15, r_max = 55, metric = "spearman")
+  expect_true(isTRUE(sf1$valid))
+  expect_gt(sf1$summary$mean_reflection[6], 0.98)
+  expect_gt(sf1$summary$rotational[6], 0.98)
+  expect_lt(abs(sf1$summary$mean_reflection[6] - sf2$summary$mean_reflection[6]), 1e-3)
+
+  # 2. Synthetic 6-well tube with 3 bead wells + 3 empty (no-bead) wells + exposure scaling
+  TW <- 320L; TH <- 320L
+  hc <- c(160, 160); R <- 120
+  dc <- c(163, 158); theta_true <- -3.5; w_px <- 0.20 * R
+  yy2 <- matrix(rep(0:(TH - 1L), times = TW), nrow = TH, ncol = TW)
+  xx2 <- matrix(rep(0:(TW - 1L), each = TH), nrow = TH, ncol = TW)
+  ro <- sqrt((xx2 - hc[1])^2 + (yy2 - hc[2])^2)
+  dx_d <- xx2 - dc[1]; dy_d <- yy2 - dc[2]
+  rd <- sqrt(dx_d^2 + dy_d^2)
+
+  set.seed(42)
+  raw_mat <- matrix(20 + rnorm(TW * TH, 0, 1.2), nrow = TH, ncol = TW)
+  in_ann <- (ro <= R) & (rd >= 0.54 * R)
+  on_wall <- matrix(FALSE, nrow = TH, ncol = TW)
+  for (k in 0:2) {
+    a <- (theta_true + 60 * k) * pi / 180
+    perp <- abs(-dx_d * sin(a) + dy_d * cos(a))
+    on_wall <- on_wall | (in_ann & perp <= 0.5 * w_px)
+  }
+  # Wells: bright fluid + dark bead crescents ONLY in wells 1, 3, 5 (top, lower-right, lower-left)
+  raw_mat[in_ann & !on_wall] <- 140 + rnorm(sum(in_ann & !on_wall), 0, 2.5)
+  raw_mat[on_wall] <- 62 + rnorm(sum(on_wall), 0, 1.0)
+  raw_mat[rd < 0.54 * R] <- 14 + rnorm(sum(rd < 0.54 * R), 0, 1.0)
+
+  # Add dark bead packets against outer arc of wells 1 (-90 deg), 3 (+30 deg), 5 (+150 deg)
+  for (bang_deg in c(-90, 30, 150)) {
+    ba <- (bang_deg + theta_true) * pi / 180
+    bcx <- hc[1] + 0.97 * R * cos(ba)
+    bcy <- hc[2] + 0.97 * R * sin(ba)
+    bd <- sqrt((xx2 - bcx)^2 + (yy2 - bcy)^2)
+    in_bead <- in_ann & !on_wall & (bd <= 0.24 * R)
+    raw_mat[in_bead] <- 24 + rnorm(sum(in_bead), 0, 1.5)
+  }
+
+  g1 <- as_fia_image(raw_mat)
+  g_lo <- as_fia_image(0.3 * raw_mat + 12.0)
+  g_hi <- as_fia_image(5.0 * raw_mat + 60.0)
+
+  tube1 <- list(circle_center_img = hc, circle_radius = R)
+  we1 <- fia_wall_evidence_map(g1, tube1)
+  we_hi <- fia_wall_evidence_map(g_hi, tube1)
+  pose1 <- fia_align_radial_dividers(we1$wall_map, g1, tube1, n_lines = 3L, divider_width_frac = 0.20)
+  pose_hi <- fia_align_radial_dividers(we_hi$wall_map, g_hi, tube1, n_lines = 3L, divider_width_frac = 0.20)
+
+  expect_true(isTRUE(pose1$valid) && isTRUE(pose_hi$valid))
+  expect_lt(abs(pose1$angle_deg - theta_true), 0.75)
+  expect_lt(abs(pose1$shift_dx - 3.0), 1.5)
+  expect_lt(abs(pose1$shift_dy - (-2.0)), 1.5)
+  expect_lt(abs(pose1$angle_deg - pose_hi$angle_deg), 0.15)
+  expect_lt(abs(pose1$shift_dx - pose_hi$shift_dx), 0.25)
+
+  wells1 <- fia_make_sector_wells(g1, tube1, pose1, n_lines = 3L, divider_width_frac = 0.20,
+                                  inner_radius_frac = 0.58, numbering_start_deg = -90, clockwise = TRUE)
+  expect_true(isTRUE(wells1$valid) && wells1$n_wells == 6L)
+
+  b1 <- fia_detect_well_beads(g1, wells1$well_labels, tube1, divider_labels = wells1$divider_labels,
+                              ext_median = we1$ext_median, ext_mad = we1$ext_mad)
+  b_hi <- fia_detect_well_beads(g_hi, wells1$well_labels, tube1, divider_labels = wells1$divider_labels,
+                                ext_median = we_hi$ext_median, ext_mad = we_hi$ext_mad)
+  b_lo <- fia_detect_well_beads(g_lo, wells1$well_labels, tube1, divider_labels = wells1$divider_labels)
+
+  # Exact presence detection: wells 1, 3, 5 = TRUE; wells 2, 4, 6 = FALSE (0% false positives!)
+  expect_identical(b1$summary$bead_present, c(TRUE, FALSE, TRUE, FALSE, TRUE, FALSE))
+  expect_identical(b_hi$summary$bead_present, c(TRUE, FALSE, TRUE, FALSE, TRUE, FALSE))
+  expect_identical(b_lo$summary$bead_present, c(TRUE, FALSE, TRUE, FALSE, TRUE, FALSE))
+  expect_true(all(b1$summary$bead_area_snap[c(1, 3, 5)] > 200L))
+  expect_true(all(b1$summary$bead_area_diffuse[c(1, 3, 5)] > 200L))
+  expect_true(all(b1$summary$bead_area_snap[c(2, 4, 6)] == 0L))
+  # Exposure invariance of bead area and divider-normalized fluorescence!
+  expect_lt(max(abs(b1$summary$bead_area_snap - b_hi$summary$bead_area_snap)), 15)
+  expect_lt(max(abs(b1$summary$fluid_norm_to_divider - b_hi$summary$fluid_norm_to_divider)), 0.05)
+
+  fia_release(im1, im2, g1, g_lo, g_hi)
+})

@@ -8,6 +8,7 @@
 
 #include "fia/tools/blob_snap.hpp"
 #include "fia/tools/edge_snap.hpp"
+#include "fia/tools/radon.hpp"
 #include "fia/tools/roi.hpp"
 #include "fia/tools/signal.hpp"
 #include "fia/tools/tie.hpp"
@@ -271,9 +272,121 @@ inline bool validate(const QuantileRange& cfg, std::string* err = nullptr) {
     return true;
 }
 
+inline bool validate(const RadialDividerConfig& cfg, std::string* err = nullptr) {
+    if (!((static_cast<double>(cfg.n_lines) >= 1))) {
+        if (err) *err = detail::formatParamError("RadialDividerConfig.n_lines", ">= 1", static_cast<double>(cfg.n_lines));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(cfg.divider_width)) && (static_cast<double>(cfg.divider_width) >= 1))) {
+        if (err) *err = detail::formatParamError("RadialDividerConfig.divider_width", ">= 1", static_cast<double>(cfg.divider_width));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(cfg.r_in)) && (static_cast<double>(cfg.r_in) >= 0))) {
+        if (err) *err = detail::formatParamError("RadialDividerConfig.r_in", ">= 0", static_cast<double>(cfg.r_in));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(cfg.r_out)) && (static_cast<double>(cfg.r_out) >= 1))) {
+        if (err) *err = detail::formatParamError("RadialDividerConfig.r_out", ">= 1", static_cast<double>(cfg.r_out));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(cfg.max_shift_px)) && (static_cast<double>(cfg.max_shift_px) >= 0))) {
+        if (err) *err = detail::formatParamError("RadialDividerConfig.max_shift_px", ">= 0", static_cast<double>(cfg.max_shift_px));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(cfg.angle_search_half_deg)) && (static_cast<double>(cfg.angle_search_half_deg) >= 1))) {
+        if (err) *err = detail::formatParamError("RadialDividerConfig.angle_search_half_deg", ">= 1", static_cast<double>(cfg.angle_search_half_deg));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(cfg.wall_weight)) && (static_cast<double>(cfg.wall_weight) >= 0))) {
+        if (err) *err = detail::formatParamError("RadialDividerConfig.wall_weight", ">= 0", static_cast<double>(cfg.wall_weight));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(cfg.edge_weight)) && (static_cast<double>(cfg.edge_weight) >= 0))) {
+        if (err) *err = detail::formatParamError("RadialDividerConfig.edge_weight", ">= 0", static_cast<double>(cfg.edge_weight));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(cfg.sym_weight)) && (static_cast<double>(cfg.sym_weight) >= 0))) {
+        if (err) *err = detail::formatParamError("RadialDividerConfig.sym_weight", ">= 0", static_cast<double>(cfg.sym_weight));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(cfg.shift_penalty)) && (static_cast<double>(cfg.shift_penalty) >= 0))) {
+        if (err) *err = detail::formatParamError("RadialDividerConfig.shift_penalty", ">= 0", static_cast<double>(cfg.shift_penalty));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(cfg.angle_penalty)) && (static_cast<double>(cfg.angle_penalty) >= 0))) {
+        if (err) *err = detail::formatParamError("RadialDividerConfig.angle_penalty", ">= 0", static_cast<double>(cfg.angle_penalty));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(cfg.grad_sigma)) && (static_cast<double>(cfg.grad_sigma) >= 0.20000000000000001))) {
+        if (err) *err = detail::formatParamError("RadialDividerConfig.grad_sigma", ">= 0.2", static_cast<double>(cfg.grad_sigma));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(cfg.edge_saturation)) && (static_cast<double>(cfg.edge_saturation) >= 0))) {
+        if (err) *err = detail::formatParamError("RadialDividerConfig.edge_saturation", ">= 0", static_cast<double>(cfg.edge_saturation));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(cfg.core_inset_px)) && (static_cast<double>(cfg.core_inset_px) >= 0))) {
+        if (err) *err = detail::formatParamError("RadialDividerConfig.core_inset_px", ">= 0", static_cast<double>(cfg.core_inset_px));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(cfg.edge_band_px)) && (static_cast<double>(cfg.edge_band_px) >= 0.5))) {
+        if (err) *err = detail::formatParamError("RadialDividerConfig.edge_band_px", ">= 0.5", static_cast<double>(cfg.edge_band_px));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(cfg.coarse_angle_step_deg)) && (static_cast<double>(cfg.coarse_angle_step_deg) >= 0.25))) {
+        if (err) *err = detail::formatParamError("RadialDividerConfig.coarse_angle_step_deg", ">= 0.25", static_cast<double>(cfg.coarse_angle_step_deg));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(cfg.fine_angle_step_deg)) && (static_cast<double>(cfg.fine_angle_step_deg) >= 0.050000000000000003))) {
+        if (err) *err = detail::formatParamError("RadialDividerConfig.fine_angle_step_deg", ">= 0.05", static_cast<double>(cfg.fine_angle_step_deg));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(cfg.sample_step_px)) && (static_cast<double>(cfg.sample_step_px) >= 0.5))) {
+        if (err) *err = detail::formatParamError("RadialDividerConfig.sample_step_px", ">= 0.5", static_cast<double>(cfg.sample_step_px));
+        return false;
+    }
+    return true;
+}
+
 inline bool validate(const RegionMeasureConfig& cfg, std::string* err = nullptr) {
     if (!((static_cast<double>(cfg.threads) >= 0))) {
         if (err) *err = detail::formatParamError("RegionMeasureConfig.threads", ">= 0", static_cast<double>(cfg.threads));
+        return false;
+    }
+    return true;
+}
+
+inline bool validate(const SectorWellsConfig& cfg, std::string* err = nullptr) {
+    if (!((static_cast<double>(cfg.n_lines) >= 1))) {
+        if (err) *err = detail::formatParamError("SectorWellsConfig.n_lines", ">= 1", static_cast<double>(cfg.n_lines));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(cfg.divider_width)) && (static_cast<double>(cfg.divider_width) >= 0))) {
+        if (err) *err = detail::formatParamError("SectorWellsConfig.divider_width", ">= 0", static_cast<double>(cfg.divider_width));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(cfg.inner_radius)) && (static_cast<double>(cfg.inner_radius) >= 0))) {
+        if (err) *err = detail::formatParamError("SectorWellsConfig.inner_radius", ">= 0", static_cast<double>(cfg.inner_radius));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(cfg.outer_inset_px)) && (static_cast<double>(cfg.outer_inset_px) >= 0))) {
+        if (err) *err = detail::formatParamError("SectorWellsConfig.outer_inset_px", ">= 0", static_cast<double>(cfg.outer_inset_px));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(cfg.well_margin_px)) && (static_cast<double>(cfg.well_margin_px) >= 0))) {
+        if (err) *err = detail::formatParamError("SectorWellsConfig.well_margin_px", ">= 0", static_cast<double>(cfg.well_margin_px));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(cfg.divider_inset_px)) && (static_cast<double>(cfg.divider_inset_px) >= 0))) {
+        if (err) *err = detail::formatParamError("SectorWellsConfig.divider_inset_px", ">= 0", static_cast<double>(cfg.divider_inset_px));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(cfg.ext_donut_gap_px)) && (static_cast<double>(cfg.ext_donut_gap_px) >= 0))) {
+        if (err) *err = detail::formatParamError("SectorWellsConfig.ext_donut_gap_px", ">= 0", static_cast<double>(cfg.ext_donut_gap_px));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(cfg.ext_donut_width_px)) && (static_cast<double>(cfg.ext_donut_width_px) >= 1))) {
+        if (err) *err = detail::formatParamError("SectorWellsConfig.ext_donut_width_px", ">= 1", static_cast<double>(cfg.ext_donut_width_px));
         return false;
     }
     return true;
@@ -839,6 +952,62 @@ inline bool validate_labelsToMask(int label_id, std::string* err = nullptr) {
     return true;
 }
 
+inline bool validate_radonTransform(float angle_step_deg, float rho_step, float r_min, float r_max, float sample_step_px, std::string* err = nullptr) {
+    if (!(std::isfinite(static_cast<double>(angle_step_deg)) && (static_cast<double>(angle_step_deg) > 0))) {
+        if (err) *err = detail::formatParamError("radonTransform::angle_step_deg", "> 0", static_cast<double>(angle_step_deg));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(rho_step)) && (static_cast<double>(rho_step) > 0))) {
+        if (err) *err = detail::formatParamError("radonTransform::rho_step", "> 0", static_cast<double>(rho_step));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(r_min)) && (static_cast<double>(r_min) >= 0))) {
+        if (err) *err = detail::formatParamError("radonTransform::r_min", ">= 0", static_cast<double>(r_min));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(r_max)) && (static_cast<double>(r_max) >= 0))) {
+        if (err) *err = detail::formatParamError("radonTransform::r_max", ">= 0", static_cast<double>(r_max));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(sample_step_px)) && (static_cast<double>(sample_step_px) > 0))) {
+        if (err) *err = detail::formatParamError("radonTransform::sample_step_px", "> 0", static_cast<double>(sample_step_px));
+        return false;
+    }
+    return true;
+}
+
+inline bool validate_radonEdgeTransform(float grad_sigma, float edge_saturation, std::string* err = nullptr) {
+    if (!(std::isfinite(static_cast<double>(grad_sigma)) && (static_cast<double>(grad_sigma) >= 0.20000000000000001))) {
+        if (err) *err = detail::formatParamError("radonEdgeTransform::grad_sigma", ">= 0.2", static_cast<double>(grad_sigma));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(edge_saturation)) && (static_cast<double>(edge_saturation) >= 0))) {
+        if (err) *err = detail::formatParamError("radonEdgeTransform::edge_saturation", ">= 0", static_cast<double>(edge_saturation));
+        return false;
+    }
+    return true;
+}
+
+inline bool validate_radonMatchedFilter(float rho_step, float width_px, float margin_px, float flank_px, std::string* err = nullptr) {
+    if (!(std::isfinite(static_cast<double>(rho_step)) && (static_cast<double>(rho_step) > 0))) {
+        if (err) *err = detail::formatParamError("radonMatchedFilter::rho_step", "> 0", static_cast<double>(rho_step));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(width_px)) && (static_cast<double>(width_px) > 0))) {
+        if (err) *err = detail::formatParamError("radonMatchedFilter::width_px", "> 0", static_cast<double>(width_px));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(margin_px)) && (static_cast<double>(margin_px) >= 0))) {
+        if (err) *err = detail::formatParamError("radonMatchedFilter::margin_px", ">= 0", static_cast<double>(margin_px));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(flank_px)) && (static_cast<double>(flank_px) >= 0))) {
+        if (err) *err = detail::formatParamError("radonMatchedFilter::flank_px", ">= 0", static_cast<double>(flank_px));
+        return false;
+    }
+    return true;
+}
+
 inline bool validate_roiToMask(int width, int height, std::string* err = nullptr) {
     if (!((static_cast<double>(width) >= 1))) {
         if (err) *err = detail::formatParamError("roiToMask::width", ">= 1", static_cast<double>(width));
@@ -1150,6 +1319,62 @@ inline bool validate_detectUpperOutliersESD(float confidence, int max_outliers, 
 inline bool validate_findFirstReliableUpCrossing(int min_consecutive, std::string* err = nullptr) {
     if (!((static_cast<double>(min_consecutive) >= 1))) {
         if (err) *err = detail::formatParamError("findFirstReliableUpCrossing::min_consecutive", ">= 1", static_cast<double>(min_consecutive));
+        return false;
+    }
+    return true;
+}
+
+inline bool validate_computeAngularHarmonics(int max_fold, float r_min, float r_max, std::string* err = nullptr) {
+    if (!((static_cast<double>(max_fold) >= 1))) {
+        if (err) *err = detail::formatParamError("computeAngularHarmonics::max_fold", ">= 1", static_cast<double>(max_fold));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(r_min)) && (static_cast<double>(r_min) >= 0))) {
+        if (err) *err = detail::formatParamError("computeAngularHarmonics::r_min", ">= 0", static_cast<double>(r_min));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(r_max)) && (static_cast<double>(r_max) >= 0))) {
+        if (err) *err = detail::formatParamError("computeAngularHarmonics::r_max", ">= 0", static_cast<double>(r_max));
+        return false;
+    }
+    return true;
+}
+
+inline bool validate_computeReflectionSymmetry(float r_min, float r_max, std::string* err = nullptr) {
+    if (!(std::isfinite(static_cast<double>(r_min)) && (static_cast<double>(r_min) >= 0))) {
+        if (err) *err = detail::formatParamError("computeReflectionSymmetry::r_min", ">= 0", static_cast<double>(r_min));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(r_max)) && (static_cast<double>(r_max) >= 0))) {
+        if (err) *err = detail::formatParamError("computeReflectionSymmetry::r_max", ">= 0", static_cast<double>(r_max));
+        return false;
+    }
+    return true;
+}
+
+inline bool validate_computeRotationalSymmetry(float r_min, float r_max, std::string* err = nullptr) {
+    if (!(std::isfinite(static_cast<double>(r_min)) && (static_cast<double>(r_min) >= 0))) {
+        if (err) *err = detail::formatParamError("computeRotationalSymmetry::r_min", ">= 0", static_cast<double>(r_min));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(r_max)) && (static_cast<double>(r_max) >= 0))) {
+        if (err) *err = detail::formatParamError("computeRotationalSymmetry::r_max", ">= 0", static_cast<double>(r_max));
+        return false;
+    }
+    return true;
+}
+
+inline bool validate_computeSymmetryFeatures(int max_fold, float r_min, float r_max, std::string* err = nullptr) {
+    if (!((static_cast<double>(max_fold) >= 1))) {
+        if (err) *err = detail::formatParamError("computeSymmetryFeatures::max_fold", ">= 1", static_cast<double>(max_fold));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(r_min)) && (static_cast<double>(r_min) >= 0))) {
+        if (err) *err = detail::formatParamError("computeSymmetryFeatures::r_min", ">= 0", static_cast<double>(r_min));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(r_max)) && (static_cast<double>(r_max) >= 0))) {
+        if (err) *err = detail::formatParamError("computeSymmetryFeatures::r_max", ">= 0", static_cast<double>(r_max));
         return false;
     }
     return true;

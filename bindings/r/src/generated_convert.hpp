@@ -10,9 +10,11 @@
 #include "fia/tools/geometry.hpp"
 #include "fia/tools/math.hpp"
 #include "fia/tools/morphology.hpp"
+#include "fia/tools/radon.hpp"
 #include "fia/tools/roi.hpp"
 #include "fia/tools/signal.hpp"
 #include "fia/tools/snap_engine.hpp"
+#include "fia/tools/symmetry.hpp"
 #include "fia/tools/tie.hpp"
 #include "fia/tools/param_checks_autogen.hpp"
 
@@ -232,6 +234,42 @@ inline const char* struct_elem_shape_to_string(fia::tools::StructElemShape v) {
     return "disk";
 }
 
+inline fia::tools::RadonReduction radon_reduction_from_string(const std::string& s) {
+    const std::string k = norm_key(s);
+    if (k == "mean") return fia::tools::RadonReduction::Mean;
+    if (k == "sum") return fia::tools::RadonReduction::Sum;
+    if (k == "trimmed_mean" || k == "trimmedmean") return fia::tools::RadonReduction::TrimmedMean;
+    if (k == "median") return fia::tools::RadonReduction::Median;
+    Rcpp::stop("Unknown RadonReduction '%s'. Valid: mean, sum, trimmed_mean, median", s.c_str());
+}
+
+inline const char* radon_reduction_to_string(fia::tools::RadonReduction v) {
+    switch (v) {
+        case fia::tools::RadonReduction::Mean: return "mean";
+        case fia::tools::RadonReduction::Sum: return "sum";
+        case fia::tools::RadonReduction::TrimmedMean: return "trimmed_mean";
+        case fia::tools::RadonReduction::Median: return "median";
+    }
+    return "mean";
+}
+
+inline fia::tools::RadonKernelKind radon_kernel_kind_from_string(const std::string& s) {
+    const std::string k = norm_key(s);
+    if (k == "boxcar_core" || k == "boxcarcore") return fia::tools::RadonKernelKind::BoxcarCore;
+    if (k == "boxcar_contrast" || k == "boxcarcontrast") return fia::tools::RadonKernelKind::BoxcarContrast;
+    if (k == "dual_edge_pair" || k == "dualedgepair") return fia::tools::RadonKernelKind::DualEdgePair;
+    Rcpp::stop("Unknown RadonKernelKind '%s'. Valid: boxcar_core, boxcar_contrast, dual_edge_pair", s.c_str());
+}
+
+inline const char* radon_kernel_kind_to_string(fia::tools::RadonKernelKind v) {
+    switch (v) {
+        case fia::tools::RadonKernelKind::BoxcarCore: return "boxcar_core";
+        case fia::tools::RadonKernelKind::BoxcarContrast: return "boxcar_contrast";
+        case fia::tools::RadonKernelKind::DualEdgePair: return "dual_edge_pair";
+    }
+    return "boxcar_core";
+}
+
 inline fia::tools::ProfileAgg profile_agg_from_string(const std::string& s) {
     const std::string k = norm_key(s);
     if (k == "mean") return fia::tools::ProfileAgg::Mean;
@@ -296,6 +334,40 @@ inline const char* roll_align_to_string(fia::tools::RollAlign v) {
     return "center";
 }
 
+inline fia::tools::SymmetryMetric symmetry_metric_from_string(const std::string& s) {
+    const std::string k = norm_key(s);
+    if (k == "spearman") return fia::tools::SymmetryMetric::Spearman;
+    if (k == "pearson") return fia::tools::SymmetryMetric::Pearson;
+    if (k == "l1_centered" || k == "l1centered") return fia::tools::SymmetryMetric::L1Centered;
+    Rcpp::stop("Unknown SymmetryMetric '%s'. Valid: spearman, pearson, l1_centered", s.c_str());
+}
+
+inline const char* symmetry_metric_to_string(fia::tools::SymmetryMetric v) {
+    switch (v) {
+        case fia::tools::SymmetryMetric::Spearman: return "spearman";
+        case fia::tools::SymmetryMetric::Pearson: return "pearson";
+        case fia::tools::SymmetryMetric::L1Centered: return "l1_centered";
+    }
+    return "spearman";
+}
+
+inline fia::tools::HarmonicBaselineMode harmonic_baseline_mode_from_string(const std::string& s) {
+    const std::string k = norm_key(s);
+    if (k == "min") return fia::tools::HarmonicBaselineMode::Min;
+    if (k == "mean") return fia::tools::HarmonicBaselineMode::Mean;
+    if (k == "none") return fia::tools::HarmonicBaselineMode::None;
+    Rcpp::stop("Unknown HarmonicBaselineMode '%s'. Valid: min, mean, none", s.c_str());
+}
+
+inline const char* harmonic_baseline_mode_to_string(fia::tools::HarmonicBaselineMode v) {
+    switch (v) {
+        case fia::tools::HarmonicBaselineMode::Min: return "min";
+        case fia::tools::HarmonicBaselineMode::Mean: return "mean";
+        case fia::tools::HarmonicBaselineMode::None: return "none";
+    }
+    return "min";
+}
+
 inline fia::tools::TieBgMethod tie_bg_method_from_string(const std::string& s) {
     const std::string k = norm_key(s);
     if (k == "none") return fia::tools::TieBgMethod::None;
@@ -345,6 +417,16 @@ inline fia::tools::RidgeCandidate ridge_candidate_from_r(SEXP x);
 inline Rcpp::List ridge_candidate_to_r(const fia::tools::RidgeCandidate& v);
 inline fia::tools::LineFitResult line_fit_result_from_r(SEXP x);
 inline Rcpp::List line_fit_result_to_r(const fia::tools::LineFitResult& v);
+inline fia::tools::RadonResult radon_result_from_r(SEXP x);
+inline Rcpp::List radon_result_to_r(const fia::tools::RadonResult& v);
+inline fia::tools::RadialDividerConfig radial_divider_config_from_r(SEXP x);
+inline Rcpp::List radial_divider_config_to_r(const fia::tools::RadialDividerConfig& v);
+inline fia::tools::RadialDividerResult radial_divider_result_from_r(SEXP x);
+inline Rcpp::List radial_divider_result_to_r(const fia::tools::RadialDividerResult& v);
+inline fia::tools::SectorWellsConfig sector_wells_config_from_r(SEXP x);
+inline Rcpp::List sector_wells_config_to_r(const fia::tools::SectorWellsConfig& v);
+inline fia::tools::SectorWellsResult sector_wells_result_from_r(SEXP x);
+inline Rcpp::List sector_wells_result_to_r(const fia::tools::SectorWellsResult& v);
 inline fia::tools::RegionMeasureConfig region_measure_config_from_r(SEXP x);
 inline Rcpp::List region_measure_config_to_r(const fia::tools::RegionMeasureConfig& v);
 inline fia::tools::RegionFeatureRow region_feature_row_from_r(SEXP x);
@@ -381,6 +463,22 @@ inline fia::tools::RadonRidgeHit radon_ridge_hit_from_r(SEXP x);
 inline Rcpp::List radon_ridge_hit_to_r(const fia::tools::RadonRidgeHit& v);
 inline fia::tools::StationNewtonTerm station_newton_term_from_r(SEXP x);
 inline Rcpp::List station_newton_term_to_r(const fia::tools::StationNewtonTerm& v);
+inline fia::tools::AngularHarmonicRow angular_harmonic_row_from_r(SEXP x);
+inline Rcpp::List angular_harmonic_row_to_r(const fia::tools::AngularHarmonicRow& v);
+inline fia::tools::AngularHarmonicsResult angular_harmonics_result_from_r(SEXP x);
+inline Rcpp::List angular_harmonics_result_to_r(const fia::tools::AngularHarmonicsResult& v);
+inline fia::tools::ReflectionAxisRow reflection_axis_row_from_r(SEXP x);
+inline Rcpp::List reflection_axis_row_to_r(const fia::tools::ReflectionAxisRow& v);
+inline fia::tools::ReflectionSymmetryResult reflection_symmetry_result_from_r(SEXP x);
+inline Rcpp::List reflection_symmetry_result_to_r(const fia::tools::ReflectionSymmetryResult& v);
+inline fia::tools::RotationalFoldRow rotational_fold_row_from_r(SEXP x);
+inline Rcpp::List rotational_fold_row_to_r(const fia::tools::RotationalFoldRow& v);
+inline fia::tools::SymmetryAxisCorrRow symmetry_axis_corr_row_from_r(SEXP x);
+inline Rcpp::List symmetry_axis_corr_row_to_r(const fia::tools::SymmetryAxisCorrRow& v);
+inline fia::tools::SymmetryFeaturesResult symmetry_features_result_from_r(SEXP x);
+inline Rcpp::List symmetry_features_result_to_r(const fia::tools::SymmetryFeaturesResult& v);
+inline fia::tools::RadialLocalizationRow radial_localization_row_from_r(SEXP x);
+inline Rcpp::List radial_localization_row_to_r(const fia::tools::RadialLocalizationRow& v);
 inline fia::tools::TieConfig tie_config_from_r(SEXP x);
 inline Rcpp::List tie_config_to_r(const fia::tools::TieConfig& v);
 inline fia::tools::TieResult tie_result_from_r(SEXP x);
@@ -1284,6 +1382,319 @@ inline Rcpp::List vec_line_fit_result_to_dt(const std::vector<fia::tools::LineFi
     cols["tilt_deg"] = col_tilt_deg;
     cols["inliers"] = col_inliers;
     return as_data_table(cols);
+}
+
+inline fia::tools::RadonResult radon_result_from_r(SEXP x) {
+    fia::tools::RadonResult cfg;
+    if (Rf_isNull(x)) return cfg;
+    Rcpp::List opts = as_config_list(x);
+    static const std::set<std::string> kAllowed = {"valid", "center", "angles_deg", "rhos"};
+    validate_opt_keys(opts, kAllowed, "RadonResult");
+    get_opt(opts, "valid", cfg.valid);
+    if (opts.containsElementNamed("center") && !Rf_isNull(opts["center"])) cfg.center = point2f_from_r(opts["center"]);
+    if (opts.containsElementNamed("angles_deg") && !Rf_isNull(opts["angles_deg"])) cfg.angles_deg = vec_f32_from_r(opts["angles_deg"]);
+    if (opts.containsElementNamed("rhos") && !Rf_isNull(opts["rhos"])) cfg.rhos = vec_f32_from_r(opts["rhos"]);
+    return cfg;
+}
+
+inline Rcpp::List radon_result_to_r(const fia::tools::RadonResult& v) {
+    Rcpp::List out;
+    out["valid"] = v.valid;
+    out["center"] = point2f_to_r(v.center);
+    out["sinogram"] = v.sinogram.empty() ? R_NilValue : Rcpp::wrap(wrap_fia_image_f32(fia::ImageF32(v.sinogram), "m"));
+    out["sample_counts"] = v.sample_counts.empty() ? R_NilValue : Rcpp::wrap(wrap_fia_image_f32(fia::ImageF32(v.sample_counts), "m"));
+    out["angles_deg"] = vec_f32_to_r(v.angles_deg);
+    out["rhos"] = vec_f32_to_r(v.rhos);
+    out.attr("class") = Rcpp::CharacterVector::create("fia_radon_result", "fia_result", "list");
+    return out;
+}
+
+inline fia::tools::RadialDividerConfig radial_divider_config_from_r(SEXP x) {
+    fia::tools::RadialDividerConfig cfg;
+    if (Rf_isNull(x)) return cfg;
+    Rcpp::List opts = as_config_list(x);
+    static const std::set<std::string> kAllowed = {"n_lines", "divider_width", "r_in", "r_out", "max_shift_px", "angle_prior_deg", "angle_search_half_deg", "wall_weight", "edge_weight", "sym_weight", "shift_penalty", "angle_penalty", "grad_sigma", "edge_saturation", "core_inset_px", "edge_band_px", "coarse_angle_step_deg", "fine_angle_step_deg", "sample_step_px", "wall_reduction", "polish"};
+    validate_opt_keys(opts, kAllowed, "RadialDividerConfig");
+    get_opt(opts, "n_lines", cfg.n_lines);
+    get_opt(opts, "divider_width", cfg.divider_width);
+    get_opt(opts, "r_in", cfg.r_in);
+    get_opt(opts, "r_out", cfg.r_out);
+    get_opt(opts, "max_shift_px", cfg.max_shift_px);
+    get_opt(opts, "angle_prior_deg", cfg.angle_prior_deg);
+    get_opt(opts, "angle_search_half_deg", cfg.angle_search_half_deg);
+    get_opt(opts, "wall_weight", cfg.wall_weight);
+    get_opt(opts, "edge_weight", cfg.edge_weight);
+    get_opt(opts, "sym_weight", cfg.sym_weight);
+    get_opt(opts, "shift_penalty", cfg.shift_penalty);
+    get_opt(opts, "angle_penalty", cfg.angle_penalty);
+    get_opt(opts, "grad_sigma", cfg.grad_sigma);
+    get_opt(opts, "edge_saturation", cfg.edge_saturation);
+    get_opt(opts, "core_inset_px", cfg.core_inset_px);
+    get_opt(opts, "edge_band_px", cfg.edge_band_px);
+    get_opt(opts, "coarse_angle_step_deg", cfg.coarse_angle_step_deg);
+    get_opt(opts, "fine_angle_step_deg", cfg.fine_angle_step_deg);
+    get_opt(opts, "sample_step_px", cfg.sample_step_px);
+    if (opts.containsElementNamed("wall_reduction") && !Rf_isNull(opts["wall_reduction"])) {
+        cfg.wall_reduction = radon_reduction_from_string(Rcpp::as<std::string>(opts["wall_reduction"]));
+    }
+    get_opt(opts, "polish", cfg.polish);
+    std::string _perr;
+    if (!fia::tools::validate(cfg, &_perr)) Rcpp::stop("%s", _perr.c_str());
+    return cfg;
+}
+
+inline Rcpp::List radial_divider_config_to_r(const fia::tools::RadialDividerConfig& v) {
+    Rcpp::List out;
+    out["n_lines"] = v.n_lines;
+    out["divider_width"] = v.divider_width;
+    out["r_in"] = v.r_in;
+    out["r_out"] = v.r_out;
+    out["max_shift_px"] = v.max_shift_px;
+    out["angle_prior_deg"] = v.angle_prior_deg;
+    out["angle_search_half_deg"] = v.angle_search_half_deg;
+    out["wall_weight"] = v.wall_weight;
+    out["edge_weight"] = v.edge_weight;
+    out["sym_weight"] = v.sym_weight;
+    out["shift_penalty"] = v.shift_penalty;
+    out["angle_penalty"] = v.angle_penalty;
+    out["grad_sigma"] = v.grad_sigma;
+    out["edge_saturation"] = v.edge_saturation;
+    out["core_inset_px"] = v.core_inset_px;
+    out["edge_band_px"] = v.edge_band_px;
+    out["coarse_angle_step_deg"] = v.coarse_angle_step_deg;
+    out["fine_angle_step_deg"] = v.fine_angle_step_deg;
+    out["sample_step_px"] = v.sample_step_px;
+    out["wall_reduction"] = std::string(radon_reduction_to_string(v.wall_reduction));
+    out["polish"] = v.polish;
+    out.attr("class") = Rcpp::CharacterVector::create("fia_radial_divider_config", "fia_result", "list");
+    return out;
+}
+
+inline Rcpp::List vec_radial_divider_config_to_dt(const std::vector<fia::tools::RadialDividerConfig>& vec) {
+    const R_xlen_t n = static_cast<R_xlen_t>(vec.size());
+    Rcpp::IntegerVector col_n_lines(n);
+    Rcpp::NumericVector col_divider_width(n);
+    Rcpp::NumericVector col_r_in(n);
+    Rcpp::NumericVector col_r_out(n);
+    Rcpp::NumericVector col_max_shift_px(n);
+    Rcpp::NumericVector col_angle_prior_deg(n);
+    Rcpp::NumericVector col_angle_search_half_deg(n);
+    Rcpp::NumericVector col_wall_weight(n);
+    Rcpp::NumericVector col_edge_weight(n);
+    Rcpp::NumericVector col_sym_weight(n);
+    Rcpp::NumericVector col_shift_penalty(n);
+    Rcpp::NumericVector col_angle_penalty(n);
+    Rcpp::NumericVector col_grad_sigma(n);
+    Rcpp::NumericVector col_edge_saturation(n);
+    Rcpp::NumericVector col_core_inset_px(n);
+    Rcpp::NumericVector col_edge_band_px(n);
+    Rcpp::NumericVector col_coarse_angle_step_deg(n);
+    Rcpp::NumericVector col_fine_angle_step_deg(n);
+    Rcpp::NumericVector col_sample_step_px(n);
+    Rcpp::CharacterVector col_wall_reduction(n);
+    Rcpp::LogicalVector col_polish(n);
+    for (R_xlen_t i = 0; i < n; ++i) {
+        col_n_lines[i] = static_cast<int>(vec[static_cast<size_t>(i)].n_lines);
+        col_divider_width[i] = static_cast<double>(vec[static_cast<size_t>(i)].divider_width);
+        col_r_in[i] = static_cast<double>(vec[static_cast<size_t>(i)].r_in);
+        col_r_out[i] = static_cast<double>(vec[static_cast<size_t>(i)].r_out);
+        col_max_shift_px[i] = static_cast<double>(vec[static_cast<size_t>(i)].max_shift_px);
+        col_angle_prior_deg[i] = static_cast<double>(vec[static_cast<size_t>(i)].angle_prior_deg);
+        col_angle_search_half_deg[i] = static_cast<double>(vec[static_cast<size_t>(i)].angle_search_half_deg);
+        col_wall_weight[i] = static_cast<double>(vec[static_cast<size_t>(i)].wall_weight);
+        col_edge_weight[i] = static_cast<double>(vec[static_cast<size_t>(i)].edge_weight);
+        col_sym_weight[i] = static_cast<double>(vec[static_cast<size_t>(i)].sym_weight);
+        col_shift_penalty[i] = static_cast<double>(vec[static_cast<size_t>(i)].shift_penalty);
+        col_angle_penalty[i] = static_cast<double>(vec[static_cast<size_t>(i)].angle_penalty);
+        col_grad_sigma[i] = static_cast<double>(vec[static_cast<size_t>(i)].grad_sigma);
+        col_edge_saturation[i] = static_cast<double>(vec[static_cast<size_t>(i)].edge_saturation);
+        col_core_inset_px[i] = static_cast<double>(vec[static_cast<size_t>(i)].core_inset_px);
+        col_edge_band_px[i] = static_cast<double>(vec[static_cast<size_t>(i)].edge_band_px);
+        col_coarse_angle_step_deg[i] = static_cast<double>(vec[static_cast<size_t>(i)].coarse_angle_step_deg);
+        col_fine_angle_step_deg[i] = static_cast<double>(vec[static_cast<size_t>(i)].fine_angle_step_deg);
+        col_sample_step_px[i] = static_cast<double>(vec[static_cast<size_t>(i)].sample_step_px);
+        col_wall_reduction[i] = radon_reduction_to_string(vec[static_cast<size_t>(i)].wall_reduction);
+        col_polish[i] = vec[static_cast<size_t>(i)].polish ? 1 : 0;
+    }
+    Rcpp::List cols;
+    cols["n_lines"] = col_n_lines;
+    cols["divider_width"] = col_divider_width;
+    cols["r_in"] = col_r_in;
+    cols["r_out"] = col_r_out;
+    cols["max_shift_px"] = col_max_shift_px;
+    cols["angle_prior_deg"] = col_angle_prior_deg;
+    cols["angle_search_half_deg"] = col_angle_search_half_deg;
+    cols["wall_weight"] = col_wall_weight;
+    cols["edge_weight"] = col_edge_weight;
+    cols["sym_weight"] = col_sym_weight;
+    cols["shift_penalty"] = col_shift_penalty;
+    cols["angle_penalty"] = col_angle_penalty;
+    cols["grad_sigma"] = col_grad_sigma;
+    cols["edge_saturation"] = col_edge_saturation;
+    cols["core_inset_px"] = col_core_inset_px;
+    cols["edge_band_px"] = col_edge_band_px;
+    cols["coarse_angle_step_deg"] = col_coarse_angle_step_deg;
+    cols["fine_angle_step_deg"] = col_fine_angle_step_deg;
+    cols["sample_step_px"] = col_sample_step_px;
+    cols["wall_reduction"] = col_wall_reduction;
+    cols["polish"] = col_polish;
+    return as_data_table(cols);
+}
+
+inline fia::tools::RadialDividerResult radial_divider_result_from_r(SEXP x) {
+    fia::tools::RadialDividerResult cfg;
+    if (Rf_isNull(x)) return cfg;
+    Rcpp::List opts = as_config_list(x);
+    static const std::set<std::string> kAllowed = {"valid", "center_prior", "center_img", "shift_dx", "shift_dy", "shift_dist", "angle_deg", "divider_width", "n_lines", "total_score", "wall_score", "edge_score", "sym_score", "wall_snr", "edge_snr", "peak_to_median_snr", "per_spoke_scores", "per_spoke_offsets_px", "angles_deg", "score_vs_angle"};
+    validate_opt_keys(opts, kAllowed, "RadialDividerResult");
+    get_opt(opts, "valid", cfg.valid);
+    if (opts.containsElementNamed("center_prior") && !Rf_isNull(opts["center_prior"])) cfg.center_prior = point2f_from_r(opts["center_prior"]);
+    if (opts.containsElementNamed("center_img") && !Rf_isNull(opts["center_img"])) cfg.center_img = point2f_from_r(opts["center_img"]);
+    get_opt(opts, "shift_dx", cfg.shift_dx);
+    get_opt(opts, "shift_dy", cfg.shift_dy);
+    get_opt(opts, "shift_dist", cfg.shift_dist);
+    get_opt(opts, "angle_deg", cfg.angle_deg);
+    get_opt(opts, "divider_width", cfg.divider_width);
+    get_opt(opts, "n_lines", cfg.n_lines);
+    get_opt(opts, "total_score", cfg.total_score);
+    get_opt(opts, "wall_score", cfg.wall_score);
+    get_opt(opts, "edge_score", cfg.edge_score);
+    get_opt(opts, "sym_score", cfg.sym_score);
+    get_opt(opts, "wall_snr", cfg.wall_snr);
+    get_opt(opts, "edge_snr", cfg.edge_snr);
+    get_opt(opts, "peak_to_median_snr", cfg.peak_to_median_snr);
+    if (opts.containsElementNamed("per_spoke_scores") && !Rf_isNull(opts["per_spoke_scores"])) cfg.per_spoke_scores = vec_f32_from_r(opts["per_spoke_scores"]);
+    if (opts.containsElementNamed("per_spoke_offsets_px") && !Rf_isNull(opts["per_spoke_offsets_px"])) cfg.per_spoke_offsets_px = vec_f32_from_r(opts["per_spoke_offsets_px"]);
+    if (opts.containsElementNamed("angles_deg") && !Rf_isNull(opts["angles_deg"])) cfg.angles_deg = vec_f32_from_r(opts["angles_deg"]);
+    if (opts.containsElementNamed("score_vs_angle") && !Rf_isNull(opts["score_vs_angle"])) cfg.score_vs_angle = vec_f32_from_r(opts["score_vs_angle"]);
+    return cfg;
+}
+
+inline Rcpp::List radial_divider_result_to_r(const fia::tools::RadialDividerResult& v) {
+    Rcpp::List out;
+    out["valid"] = v.valid;
+    out["center_prior"] = point2f_to_r(v.center_prior);
+    out["center_img"] = point2f_to_r(v.center_img);
+    out["shift_dx"] = v.shift_dx;
+    out["shift_dy"] = v.shift_dy;
+    out["shift_dist"] = v.shift_dist;
+    out["angle_deg"] = v.angle_deg;
+    out["divider_width"] = v.divider_width;
+    out["n_lines"] = v.n_lines;
+    out["total_score"] = v.total_score;
+    out["wall_score"] = v.wall_score;
+    out["edge_score"] = v.edge_score;
+    out["sym_score"] = v.sym_score;
+    out["wall_snr"] = v.wall_snr;
+    out["edge_snr"] = v.edge_snr;
+    out["peak_to_median_snr"] = v.peak_to_median_snr;
+    out["per_spoke_scores"] = vec_f32_to_r(v.per_spoke_scores);
+    out["per_spoke_offsets_px"] = vec_f32_to_r(v.per_spoke_offsets_px);
+    out["angles_deg"] = vec_f32_to_r(v.angles_deg);
+    out["score_vs_angle"] = vec_f32_to_r(v.score_vs_angle);
+    out["sinogram_wall"] = v.sinogram_wall.empty() ? R_NilValue : Rcpp::wrap(wrap_fia_image_f32(fia::ImageF32(v.sinogram_wall), "m"));
+    out["sinogram_edge"] = v.sinogram_edge.empty() ? R_NilValue : Rcpp::wrap(wrap_fia_image_f32(fia::ImageF32(v.sinogram_edge), "m"));
+    out.attr("class") = Rcpp::CharacterVector::create("fia_radial_divider_result", "fia_result", "list");
+    return out;
+}
+
+inline fia::tools::SectorWellsConfig sector_wells_config_from_r(SEXP x) {
+    fia::tools::SectorWellsConfig cfg;
+    if (Rf_isNull(x)) return cfg;
+    Rcpp::List opts = as_config_list(x);
+    static const std::set<std::string> kAllowed = {"n_lines", "divider_width", "inner_radius", "outer_inset_px", "well_margin_px", "divider_inset_px", "numbering_start_deg", "clockwise", "ext_donut_gap_px", "ext_donut_width_px"};
+    validate_opt_keys(opts, kAllowed, "SectorWellsConfig");
+    get_opt(opts, "n_lines", cfg.n_lines);
+    get_opt(opts, "divider_width", cfg.divider_width);
+    get_opt(opts, "inner_radius", cfg.inner_radius);
+    get_opt(opts, "outer_inset_px", cfg.outer_inset_px);
+    get_opt(opts, "well_margin_px", cfg.well_margin_px);
+    get_opt(opts, "divider_inset_px", cfg.divider_inset_px);
+    get_opt(opts, "numbering_start_deg", cfg.numbering_start_deg);
+    get_opt(opts, "clockwise", cfg.clockwise);
+    get_opt(opts, "ext_donut_gap_px", cfg.ext_donut_gap_px);
+    get_opt(opts, "ext_donut_width_px", cfg.ext_donut_width_px);
+    std::string _perr;
+    if (!fia::tools::validate(cfg, &_perr)) Rcpp::stop("%s", _perr.c_str());
+    return cfg;
+}
+
+inline Rcpp::List sector_wells_config_to_r(const fia::tools::SectorWellsConfig& v) {
+    Rcpp::List out;
+    out["n_lines"] = v.n_lines;
+    out["divider_width"] = v.divider_width;
+    out["inner_radius"] = v.inner_radius;
+    out["outer_inset_px"] = v.outer_inset_px;
+    out["well_margin_px"] = v.well_margin_px;
+    out["divider_inset_px"] = v.divider_inset_px;
+    out["numbering_start_deg"] = v.numbering_start_deg;
+    out["clockwise"] = v.clockwise;
+    out["ext_donut_gap_px"] = v.ext_donut_gap_px;
+    out["ext_donut_width_px"] = v.ext_donut_width_px;
+    out.attr("class") = Rcpp::CharacterVector::create("fia_sector_wells_config", "fia_result", "list");
+    return out;
+}
+
+inline Rcpp::List vec_sector_wells_config_to_dt(const std::vector<fia::tools::SectorWellsConfig>& vec) {
+    const R_xlen_t n = static_cast<R_xlen_t>(vec.size());
+    Rcpp::IntegerVector col_n_lines(n);
+    Rcpp::NumericVector col_divider_width(n);
+    Rcpp::NumericVector col_inner_radius(n);
+    Rcpp::NumericVector col_outer_inset_px(n);
+    Rcpp::NumericVector col_well_margin_px(n);
+    Rcpp::NumericVector col_divider_inset_px(n);
+    Rcpp::NumericVector col_numbering_start_deg(n);
+    Rcpp::LogicalVector col_clockwise(n);
+    Rcpp::NumericVector col_ext_donut_gap_px(n);
+    Rcpp::NumericVector col_ext_donut_width_px(n);
+    for (R_xlen_t i = 0; i < n; ++i) {
+        col_n_lines[i] = static_cast<int>(vec[static_cast<size_t>(i)].n_lines);
+        col_divider_width[i] = static_cast<double>(vec[static_cast<size_t>(i)].divider_width);
+        col_inner_radius[i] = static_cast<double>(vec[static_cast<size_t>(i)].inner_radius);
+        col_outer_inset_px[i] = static_cast<double>(vec[static_cast<size_t>(i)].outer_inset_px);
+        col_well_margin_px[i] = static_cast<double>(vec[static_cast<size_t>(i)].well_margin_px);
+        col_divider_inset_px[i] = static_cast<double>(vec[static_cast<size_t>(i)].divider_inset_px);
+        col_numbering_start_deg[i] = static_cast<double>(vec[static_cast<size_t>(i)].numbering_start_deg);
+        col_clockwise[i] = vec[static_cast<size_t>(i)].clockwise ? 1 : 0;
+        col_ext_donut_gap_px[i] = static_cast<double>(vec[static_cast<size_t>(i)].ext_donut_gap_px);
+        col_ext_donut_width_px[i] = static_cast<double>(vec[static_cast<size_t>(i)].ext_donut_width_px);
+    }
+    Rcpp::List cols;
+    cols["n_lines"] = col_n_lines;
+    cols["divider_width"] = col_divider_width;
+    cols["inner_radius"] = col_inner_radius;
+    cols["outer_inset_px"] = col_outer_inset_px;
+    cols["well_margin_px"] = col_well_margin_px;
+    cols["divider_inset_px"] = col_divider_inset_px;
+    cols["numbering_start_deg"] = col_numbering_start_deg;
+    cols["clockwise"] = col_clockwise;
+    cols["ext_donut_gap_px"] = col_ext_donut_gap_px;
+    cols["ext_donut_width_px"] = col_ext_donut_width_px;
+    return as_data_table(cols);
+}
+
+inline fia::tools::SectorWellsResult sector_wells_result_from_r(SEXP x) {
+    fia::tools::SectorWellsResult cfg;
+    if (Rf_isNull(x)) return cfg;
+    Rcpp::List opts = as_config_list(x);
+    static const std::set<std::string> kAllowed = {"valid", "n_wells", "well_center_angles_deg"};
+    validate_opt_keys(opts, kAllowed, "SectorWellsResult");
+    get_opt(opts, "valid", cfg.valid);
+    get_opt(opts, "n_wells", cfg.n_wells);
+    if (opts.containsElementNamed("well_center_angles_deg") && !Rf_isNull(opts["well_center_angles_deg"])) cfg.well_center_angles_deg = vec_f32_from_r(opts["well_center_angles_deg"]);
+    return cfg;
+}
+
+inline Rcpp::List sector_wells_result_to_r(const fia::tools::SectorWellsResult& v) {
+    Rcpp::List out;
+    out["valid"] = v.valid;
+    out["n_wells"] = v.n_wells;
+    out["well_labels"] = v.well_labels.empty() ? R_NilValue : Rcpp::wrap(wrap_fia_labels(fia::LabelImageI32(v.well_labels)));
+    out["divider_labels"] = v.divider_labels.empty() ? R_NilValue : Rcpp::wrap(wrap_fia_labels(fia::LabelImageI32(v.divider_labels)));
+    out["exterior_donut_mask"] = v.exterior_donut_mask.empty() ? R_NilValue : Rcpp::wrap(wrap_fia_mask(fia::MaskU8(v.exterior_donut_mask)));
+    out["well_center_angles_deg"] = vec_f32_to_r(v.well_center_angles_deg);
+    out.attr("class") = Rcpp::CharacterVector::create("fia_sector_wells_result", "fia_result", "list");
+    return out;
 }
 
 inline fia::tools::RegionMeasureConfig region_measure_config_from_r(SEXP x) {
@@ -2262,6 +2673,334 @@ inline Rcpp::List vec_station_newton_term_to_dt(const std::vector<fia::tools::St
     cols["grad_g"] = col_grad_g;
     cols["peak_v"] = col_peak_v;
     cols["peak_e"] = col_peak_e;
+    return as_data_table(cols);
+}
+
+inline fia::tools::AngularHarmonicRow angular_harmonic_row_from_r(SEXP x) {
+    fia::tools::AngularHarmonicRow cfg;
+    if (Rf_isNull(x)) return cfg;
+    Rcpp::List opts = as_config_list(x);
+    static const std::set<std::string> kAllowed = {"fold", "angle_deg", "amplitude", "cos_mean", "sin_mean", "magnitude"};
+    validate_opt_keys(opts, kAllowed, "AngularHarmonicRow");
+    get_opt(opts, "fold", cfg.fold);
+    get_opt(opts, "angle_deg", cfg.angle_deg);
+    get_opt(opts, "amplitude", cfg.amplitude);
+    get_opt(opts, "cos_mean", cfg.cos_mean);
+    get_opt(opts, "sin_mean", cfg.sin_mean);
+    get_opt(opts, "magnitude", cfg.magnitude);
+    return cfg;
+}
+
+inline Rcpp::List angular_harmonic_row_to_r(const fia::tools::AngularHarmonicRow& v) {
+    Rcpp::List out;
+    out["fold"] = v.fold;
+    out["angle_deg"] = v.angle_deg;
+    out["amplitude"] = v.amplitude;
+    out["cos_mean"] = v.cos_mean;
+    out["sin_mean"] = v.sin_mean;
+    out["magnitude"] = v.magnitude;
+    out.attr("class") = Rcpp::CharacterVector::create("fia_angular_harmonic_row", "fia_result", "list");
+    return out;
+}
+
+inline Rcpp::List vec_angular_harmonic_row_to_dt(const std::vector<fia::tools::AngularHarmonicRow>& vec) {
+    const R_xlen_t n = static_cast<R_xlen_t>(vec.size());
+    Rcpp::IntegerVector col_fold(n);
+    Rcpp::NumericVector col_angle_deg(n);
+    Rcpp::NumericVector col_amplitude(n);
+    Rcpp::NumericVector col_cos_mean(n);
+    Rcpp::NumericVector col_sin_mean(n);
+    Rcpp::NumericVector col_magnitude(n);
+    for (R_xlen_t i = 0; i < n; ++i) {
+        col_fold[i] = static_cast<int>(vec[static_cast<size_t>(i)].fold);
+        col_angle_deg[i] = static_cast<double>(vec[static_cast<size_t>(i)].angle_deg);
+        col_amplitude[i] = static_cast<double>(vec[static_cast<size_t>(i)].amplitude);
+        col_cos_mean[i] = static_cast<double>(vec[static_cast<size_t>(i)].cos_mean);
+        col_sin_mean[i] = static_cast<double>(vec[static_cast<size_t>(i)].sin_mean);
+        col_magnitude[i] = static_cast<double>(vec[static_cast<size_t>(i)].magnitude);
+    }
+    Rcpp::List cols;
+    cols["fold"] = col_fold;
+    cols["angle_deg"] = col_angle_deg;
+    cols["amplitude"] = col_amplitude;
+    cols["cos_mean"] = col_cos_mean;
+    cols["sin_mean"] = col_sin_mean;
+    cols["magnitude"] = col_magnitude;
+    return as_data_table(cols);
+}
+
+inline fia::tools::AngularHarmonicsResult angular_harmonics_result_from_r(SEXP x) {
+    fia::tools::AngularHarmonicsResult cfg;
+    if (Rf_isNull(x)) return cfg;
+    Rcpp::List opts = as_config_list(x);
+    static const std::set<std::string> kAllowed = {"valid", "center", "pixel_count", "baseline_used"};
+    validate_opt_keys(opts, kAllowed, "AngularHarmonicsResult");
+    get_opt(opts, "valid", cfg.valid);
+    if (opts.containsElementNamed("center") && !Rf_isNull(opts["center"])) cfg.center = point2f_from_r(opts["center"]);
+    get_opt(opts, "pixel_count", cfg.pixel_count);
+    get_opt(opts, "baseline_used", cfg.baseline_used);
+    return cfg;
+}
+
+inline Rcpp::List angular_harmonics_result_to_r(const fia::tools::AngularHarmonicsResult& v) {
+    Rcpp::List out;
+    out["valid"] = v.valid;
+    out["center"] = point2f_to_r(v.center);
+    out["pixel_count"] = v.pixel_count;
+    out["baseline_used"] = v.baseline_used;
+    out.attr("class") = Rcpp::CharacterVector::create("fia_angular_harmonics_result", "fia_result", "list");
+    return out;
+}
+
+inline fia::tools::ReflectionAxisRow reflection_axis_row_from_r(SEXP x) {
+    fia::tools::ReflectionAxisRow cfg;
+    if (Rf_isNull(x)) return cfg;
+    Rcpp::List opts = as_config_list(x);
+    static const std::set<std::string> kAllowed = {"angle_deg", "score", "pair_count"};
+    validate_opt_keys(opts, kAllowed, "ReflectionAxisRow");
+    get_opt(opts, "angle_deg", cfg.angle_deg);
+    get_opt(opts, "score", cfg.score);
+    get_opt(opts, "pair_count", cfg.pair_count);
+    return cfg;
+}
+
+inline Rcpp::List reflection_axis_row_to_r(const fia::tools::ReflectionAxisRow& v) {
+    Rcpp::List out;
+    out["angle_deg"] = v.angle_deg;
+    out["score"] = v.score;
+    out["pair_count"] = v.pair_count;
+    out.attr("class") = Rcpp::CharacterVector::create("fia_reflection_axis_row", "fia_result", "list");
+    return out;
+}
+
+inline Rcpp::List vec_reflection_axis_row_to_dt(const std::vector<fia::tools::ReflectionAxisRow>& vec) {
+    const R_xlen_t n = static_cast<R_xlen_t>(vec.size());
+    Rcpp::NumericVector col_angle_deg(n);
+    Rcpp::NumericVector col_score(n);
+    Rcpp::IntegerVector col_pair_count(n);
+    for (R_xlen_t i = 0; i < n; ++i) {
+        col_angle_deg[i] = static_cast<double>(vec[static_cast<size_t>(i)].angle_deg);
+        col_score[i] = static_cast<double>(vec[static_cast<size_t>(i)].score);
+        col_pair_count[i] = static_cast<int>(vec[static_cast<size_t>(i)].pair_count);
+    }
+    Rcpp::List cols;
+    cols["angle_deg"] = col_angle_deg;
+    cols["score"] = col_score;
+    cols["pair_count"] = col_pair_count;
+    return as_data_table(cols);
+}
+
+inline fia::tools::ReflectionSymmetryResult reflection_symmetry_result_from_r(SEXP x) {
+    fia::tools::ReflectionSymmetryResult cfg;
+    if (Rf_isNull(x)) return cfg;
+    Rcpp::List opts = as_config_list(x);
+    static const std::set<std::string> kAllowed = {"valid", "center", "metric", "mean_score", "min_score", "max_score"};
+    validate_opt_keys(opts, kAllowed, "ReflectionSymmetryResult");
+    get_opt(opts, "valid", cfg.valid);
+    if (opts.containsElementNamed("center") && !Rf_isNull(opts["center"])) cfg.center = point2f_from_r(opts["center"]);
+    if (opts.containsElementNamed("metric") && !Rf_isNull(opts["metric"])) {
+        cfg.metric = symmetry_metric_from_string(Rcpp::as<std::string>(opts["metric"]));
+    }
+    get_opt(opts, "mean_score", cfg.mean_score);
+    get_opt(opts, "min_score", cfg.min_score);
+    get_opt(opts, "max_score", cfg.max_score);
+    return cfg;
+}
+
+inline Rcpp::List reflection_symmetry_result_to_r(const fia::tools::ReflectionSymmetryResult& v) {
+    Rcpp::List out;
+    out["valid"] = v.valid;
+    out["center"] = point2f_to_r(v.center);
+    out["metric"] = std::string(symmetry_metric_to_string(v.metric));
+    out["mean_score"] = v.mean_score;
+    out["min_score"] = v.min_score;
+    out["max_score"] = v.max_score;
+    out.attr("class") = Rcpp::CharacterVector::create("fia_reflection_symmetry_result", "fia_result", "list");
+    return out;
+}
+
+inline fia::tools::RotationalFoldRow rotational_fold_row_from_r(SEXP x) {
+    fia::tools::RotationalFoldRow cfg;
+    if (Rf_isNull(x)) return cfg;
+    Rcpp::List opts = as_config_list(x);
+    static const std::set<std::string> kAllowed = {"fold", "score", "pair_count"};
+    validate_opt_keys(opts, kAllowed, "RotationalFoldRow");
+    get_opt(opts, "fold", cfg.fold);
+    get_opt(opts, "score", cfg.score);
+    get_opt(opts, "pair_count", cfg.pair_count);
+    return cfg;
+}
+
+inline Rcpp::List rotational_fold_row_to_r(const fia::tools::RotationalFoldRow& v) {
+    Rcpp::List out;
+    out["fold"] = v.fold;
+    out["score"] = v.score;
+    out["pair_count"] = v.pair_count;
+    out.attr("class") = Rcpp::CharacterVector::create("fia_rotational_fold_row", "fia_result", "list");
+    return out;
+}
+
+inline Rcpp::List vec_rotational_fold_row_to_dt(const std::vector<fia::tools::RotationalFoldRow>& vec) {
+    const R_xlen_t n = static_cast<R_xlen_t>(vec.size());
+    Rcpp::IntegerVector col_fold(n);
+    Rcpp::NumericVector col_score(n);
+    Rcpp::IntegerVector col_pair_count(n);
+    for (R_xlen_t i = 0; i < n; ++i) {
+        col_fold[i] = static_cast<int>(vec[static_cast<size_t>(i)].fold);
+        col_score[i] = static_cast<double>(vec[static_cast<size_t>(i)].score);
+        col_pair_count[i] = static_cast<int>(vec[static_cast<size_t>(i)].pair_count);
+    }
+    Rcpp::List cols;
+    cols["fold"] = col_fold;
+    cols["score"] = col_score;
+    cols["pair_count"] = col_pair_count;
+    return as_data_table(cols);
+}
+
+inline fia::tools::SymmetryAxisCorrRow symmetry_axis_corr_row_from_r(SEXP x) {
+    fia::tools::SymmetryAxisCorrRow cfg;
+    if (Rf_isNull(x)) return cfg;
+    Rcpp::List opts = as_config_list(x);
+    static const std::set<std::string> kAllowed = {"fold", "axis_index", "angle_deg", "correlation", "pair_count"};
+    validate_opt_keys(opts, kAllowed, "SymmetryAxisCorrRow");
+    get_opt(opts, "fold", cfg.fold);
+    get_opt(opts, "axis_index", cfg.axis_index);
+    get_opt(opts, "angle_deg", cfg.angle_deg);
+    get_opt(opts, "correlation", cfg.correlation);
+    get_opt(opts, "pair_count", cfg.pair_count);
+    return cfg;
+}
+
+inline Rcpp::List symmetry_axis_corr_row_to_r(const fia::tools::SymmetryAxisCorrRow& v) {
+    Rcpp::List out;
+    out["fold"] = v.fold;
+    out["axis_index"] = v.axis_index;
+    out["angle_deg"] = v.angle_deg;
+    out["correlation"] = v.correlation;
+    out["pair_count"] = v.pair_count;
+    out.attr("class") = Rcpp::CharacterVector::create("fia_symmetry_axis_corr_row", "fia_result", "list");
+    return out;
+}
+
+inline Rcpp::List vec_symmetry_axis_corr_row_to_dt(const std::vector<fia::tools::SymmetryAxisCorrRow>& vec) {
+    const R_xlen_t n = static_cast<R_xlen_t>(vec.size());
+    Rcpp::IntegerVector col_fold(n);
+    Rcpp::IntegerVector col_axis_index(n);
+    Rcpp::NumericVector col_angle_deg(n);
+    Rcpp::NumericVector col_correlation(n);
+    Rcpp::IntegerVector col_pair_count(n);
+    for (R_xlen_t i = 0; i < n; ++i) {
+        col_fold[i] = static_cast<int>(vec[static_cast<size_t>(i)].fold);
+        col_axis_index[i] = static_cast<int>(vec[static_cast<size_t>(i)].axis_index);
+        col_angle_deg[i] = static_cast<double>(vec[static_cast<size_t>(i)].angle_deg);
+        col_correlation[i] = static_cast<double>(vec[static_cast<size_t>(i)].correlation);
+        col_pair_count[i] = static_cast<int>(vec[static_cast<size_t>(i)].pair_count);
+    }
+    Rcpp::List cols;
+    cols["fold"] = col_fold;
+    cols["axis_index"] = col_axis_index;
+    cols["angle_deg"] = col_angle_deg;
+    cols["correlation"] = col_correlation;
+    cols["pair_count"] = col_pair_count;
+    return as_data_table(cols);
+}
+
+inline fia::tools::SymmetryFeaturesResult symmetry_features_result_from_r(SEXP x) {
+    fia::tools::SymmetryFeaturesResult cfg;
+    if (Rf_isNull(x)) return cfg;
+    Rcpp::List opts = as_config_list(x);
+    static const std::set<std::string> kAllowed = {"valid", "center", "max_fold", "metric", "mean_reflection_by_fold", "min_reflection_by_fold", "rotational_by_fold"};
+    validate_opt_keys(opts, kAllowed, "SymmetryFeaturesResult");
+    get_opt(opts, "valid", cfg.valid);
+    if (opts.containsElementNamed("center") && !Rf_isNull(opts["center"])) cfg.center = point2f_from_r(opts["center"]);
+    get_opt(opts, "max_fold", cfg.max_fold);
+    if (opts.containsElementNamed("metric") && !Rf_isNull(opts["metric"])) {
+        cfg.metric = symmetry_metric_from_string(Rcpp::as<std::string>(opts["metric"]));
+    }
+    if (opts.containsElementNamed("mean_reflection_by_fold") && !Rf_isNull(opts["mean_reflection_by_fold"])) cfg.mean_reflection_by_fold = vec_f32_from_r(opts["mean_reflection_by_fold"]);
+    if (opts.containsElementNamed("min_reflection_by_fold") && !Rf_isNull(opts["min_reflection_by_fold"])) cfg.min_reflection_by_fold = vec_f32_from_r(opts["min_reflection_by_fold"]);
+    if (opts.containsElementNamed("rotational_by_fold") && !Rf_isNull(opts["rotational_by_fold"])) cfg.rotational_by_fold = vec_f32_from_r(opts["rotational_by_fold"]);
+    return cfg;
+}
+
+inline Rcpp::List symmetry_features_result_to_r(const fia::tools::SymmetryFeaturesResult& v) {
+    Rcpp::List out;
+    out["valid"] = v.valid;
+    out["center"] = point2f_to_r(v.center);
+    out["max_fold"] = v.max_fold;
+    out["metric"] = std::string(symmetry_metric_to_string(v.metric));
+    out["mean_reflection_by_fold"] = vec_f32_to_r(v.mean_reflection_by_fold);
+    out["min_reflection_by_fold"] = vec_f32_to_r(v.min_reflection_by_fold);
+    out["rotational_by_fold"] = vec_f32_to_r(v.rotational_by_fold);
+    out.attr("class") = Rcpp::CharacterVector::create("fia_symmetry_features_result", "fia_result", "list");
+    return out;
+}
+
+inline fia::tools::RadialLocalizationRow radial_localization_row_from_r(SEXP x) {
+    fia::tools::RadialLocalizationRow cfg;
+    if (Rf_isNull(x)) return cfg;
+    Rcpp::List opts = as_config_list(x);
+    static const std::set<std::string> kAllowed = {"label_id", "area", "rog2_signal", "rog2_mask", "radial_localization", "centroid_x", "centroid_y", "weighted_cx", "weighted_cy"};
+    validate_opt_keys(opts, kAllowed, "RadialLocalizationRow");
+    get_opt(opts, "label_id", cfg.label_id);
+    get_opt(opts, "area", cfg.area);
+    get_opt(opts, "rog2_signal", cfg.rog2_signal);
+    get_opt(opts, "rog2_mask", cfg.rog2_mask);
+    get_opt(opts, "radial_localization", cfg.radial_localization);
+    get_opt(opts, "centroid_x", cfg.centroid_x);
+    get_opt(opts, "centroid_y", cfg.centroid_y);
+    get_opt(opts, "weighted_cx", cfg.weighted_cx);
+    get_opt(opts, "weighted_cy", cfg.weighted_cy);
+    return cfg;
+}
+
+inline Rcpp::List radial_localization_row_to_r(const fia::tools::RadialLocalizationRow& v) {
+    Rcpp::List out;
+    out["label_id"] = v.label_id;
+    out["area"] = v.area;
+    out["rog2_signal"] = v.rog2_signal;
+    out["rog2_mask"] = v.rog2_mask;
+    out["radial_localization"] = v.radial_localization;
+    out["centroid_x"] = v.centroid_x;
+    out["centroid_y"] = v.centroid_y;
+    out["weighted_cx"] = v.weighted_cx;
+    out["weighted_cy"] = v.weighted_cy;
+    out.attr("class") = Rcpp::CharacterVector::create("fia_radial_localization_row", "fia_result", "list");
+    return out;
+}
+
+inline Rcpp::List vec_radial_localization_row_to_dt(const std::vector<fia::tools::RadialLocalizationRow>& vec) {
+    const R_xlen_t n = static_cast<R_xlen_t>(vec.size());
+    Rcpp::IntegerVector col_label_id(n);
+    Rcpp::IntegerVector col_area(n);
+    Rcpp::NumericVector col_rog2_signal(n);
+    Rcpp::NumericVector col_rog2_mask(n);
+    Rcpp::NumericVector col_radial_localization(n);
+    Rcpp::NumericVector col_centroid_x(n);
+    Rcpp::NumericVector col_centroid_y(n);
+    Rcpp::NumericVector col_weighted_cx(n);
+    Rcpp::NumericVector col_weighted_cy(n);
+    for (R_xlen_t i = 0; i < n; ++i) {
+        col_label_id[i] = static_cast<int>(vec[static_cast<size_t>(i)].label_id);
+        col_area[i] = static_cast<int>(vec[static_cast<size_t>(i)].area);
+        col_rog2_signal[i] = static_cast<double>(vec[static_cast<size_t>(i)].rog2_signal);
+        col_rog2_mask[i] = static_cast<double>(vec[static_cast<size_t>(i)].rog2_mask);
+        col_radial_localization[i] = static_cast<double>(vec[static_cast<size_t>(i)].radial_localization);
+        col_centroid_x[i] = static_cast<double>(vec[static_cast<size_t>(i)].centroid_x);
+        col_centroid_y[i] = static_cast<double>(vec[static_cast<size_t>(i)].centroid_y);
+        col_weighted_cx[i] = static_cast<double>(vec[static_cast<size_t>(i)].weighted_cx);
+        col_weighted_cy[i] = static_cast<double>(vec[static_cast<size_t>(i)].weighted_cy);
+    }
+    Rcpp::List cols;
+    cols["label_id"] = col_label_id;
+    cols["area"] = col_area;
+    cols["rog2_signal"] = col_rog2_signal;
+    cols["rog2_mask"] = col_rog2_mask;
+    cols["radial_localization"] = col_radial_localization;
+    cols["centroid_x"] = col_centroid_x;
+    cols["centroid_y"] = col_centroid_y;
+    cols["weighted_cx"] = col_weighted_cx;
+    cols["weighted_cy"] = col_weighted_cy;
     return as_data_table(cols);
 }
 

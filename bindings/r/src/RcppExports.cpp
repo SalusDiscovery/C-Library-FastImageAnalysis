@@ -2190,6 +2190,211 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// rfia_cpp_radon_transform
+Rcpp::List rfia_cpp_radon_transform(SEXP img, SEXP center, double angle_start_deg, double angle_end_deg, double angle_step_deg, double rho_min, double rho_max, double rho_step, double r_min, double r_max, double sample_step_px, std::string reduction, SEXP mask);
+RcppExport SEXP _rfia_rfia_cpp_radon_transform(SEXP imgSEXP, SEXP centerSEXP, SEXP angle_start_degSEXP, SEXP angle_end_degSEXP, SEXP angle_step_degSEXP, SEXP rho_minSEXP, SEXP rho_maxSEXP, SEXP rho_stepSEXP, SEXP r_minSEXP, SEXP r_maxSEXP, SEXP sample_step_pxSEXP, SEXP reductionSEXP, SEXP maskSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type center(centerSEXP);
+    Rcpp::traits::input_parameter< double >::type angle_start_deg(angle_start_degSEXP);
+    Rcpp::traits::input_parameter< double >::type angle_end_deg(angle_end_degSEXP);
+    Rcpp::traits::input_parameter< double >::type angle_step_deg(angle_step_degSEXP);
+    Rcpp::traits::input_parameter< double >::type rho_min(rho_minSEXP);
+    Rcpp::traits::input_parameter< double >::type rho_max(rho_maxSEXP);
+    Rcpp::traits::input_parameter< double >::type rho_step(rho_stepSEXP);
+    Rcpp::traits::input_parameter< double >::type r_min(r_minSEXP);
+    Rcpp::traits::input_parameter< double >::type r_max(r_maxSEXP);
+    Rcpp::traits::input_parameter< double >::type sample_step_px(sample_step_pxSEXP);
+    Rcpp::traits::input_parameter< std::string >::type reduction(reductionSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type mask(maskSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_radon_transform(img, center, angle_start_deg, angle_end_deg, angle_step_deg, rho_min, rho_max, rho_step, r_min, r_max, sample_step_px, reduction, mask));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_radon_edge_transform
+Rcpp::List rfia_cpp_radon_edge_transform(SEXP img, SEXP center, double angle_start_deg, double angle_end_deg, double angle_step_deg, double rho_min, double rho_max, double rho_step, double r_min, double r_max, double sample_step_px, double grad_sigma, double edge_saturation, bool signed_grad, SEXP mask);
+RcppExport SEXP _rfia_rfia_cpp_radon_edge_transform(SEXP imgSEXP, SEXP centerSEXP, SEXP angle_start_degSEXP, SEXP angle_end_degSEXP, SEXP angle_step_degSEXP, SEXP rho_minSEXP, SEXP rho_maxSEXP, SEXP rho_stepSEXP, SEXP r_minSEXP, SEXP r_maxSEXP, SEXP sample_step_pxSEXP, SEXP grad_sigmaSEXP, SEXP edge_saturationSEXP, SEXP signed_gradSEXP, SEXP maskSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type center(centerSEXP);
+    Rcpp::traits::input_parameter< double >::type angle_start_deg(angle_start_degSEXP);
+    Rcpp::traits::input_parameter< double >::type angle_end_deg(angle_end_degSEXP);
+    Rcpp::traits::input_parameter< double >::type angle_step_deg(angle_step_degSEXP);
+    Rcpp::traits::input_parameter< double >::type rho_min(rho_minSEXP);
+    Rcpp::traits::input_parameter< double >::type rho_max(rho_maxSEXP);
+    Rcpp::traits::input_parameter< double >::type rho_step(rho_stepSEXP);
+    Rcpp::traits::input_parameter< double >::type r_min(r_minSEXP);
+    Rcpp::traits::input_parameter< double >::type r_max(r_maxSEXP);
+    Rcpp::traits::input_parameter< double >::type sample_step_px(sample_step_pxSEXP);
+    Rcpp::traits::input_parameter< double >::type grad_sigma(grad_sigmaSEXP);
+    Rcpp::traits::input_parameter< double >::type edge_saturation(edge_saturationSEXP);
+    Rcpp::traits::input_parameter< bool >::type signed_grad(signed_gradSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type mask(maskSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_radon_edge_transform(img, center, angle_start_deg, angle_end_deg, angle_step_deg, rho_min, rho_max, rho_step, r_min, r_max, sample_step_px, grad_sigma, edge_saturation, signed_grad, mask));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_radon_matched_filter
+SEXP rfia_cpp_radon_matched_filter(SEXP sinogram, double rho_step, double width_px, std::string kernel, double margin_px, double flank_px);
+RcppExport SEXP _rfia_rfia_cpp_radon_matched_filter(SEXP sinogramSEXP, SEXP rho_stepSEXP, SEXP width_pxSEXP, SEXP kernelSEXP, SEXP margin_pxSEXP, SEXP flank_pxSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type sinogram(sinogramSEXP);
+    Rcpp::traits::input_parameter< double >::type rho_step(rho_stepSEXP);
+    Rcpp::traits::input_parameter< double >::type width_px(width_pxSEXP);
+    Rcpp::traits::input_parameter< std::string >::type kernel(kernelSEXP);
+    Rcpp::traits::input_parameter< double >::type margin_px(margin_pxSEXP);
+    Rcpp::traits::input_parameter< double >::type flank_px(flank_pxSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_radon_matched_filter(sinogram, rho_step, width_px, kernel, margin_px, flank_px));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_align_radial_dividers
+Rcpp::List rfia_cpp_align_radial_dividers(SEXP wall_evidence, SEXP raw_img, SEXP center_prior, SEXP cfg);
+RcppExport SEXP _rfia_rfia_cpp_align_radial_dividers(SEXP wall_evidenceSEXP, SEXP raw_imgSEXP, SEXP center_priorSEXP, SEXP cfgSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type wall_evidence(wall_evidenceSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type raw_img(raw_imgSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type center_prior(center_priorSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type cfg(cfgSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_align_radial_dividers(wall_evidence, raw_img, center_prior, cfg));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_build_sector_wells
+Rcpp::List rfia_cpp_build_sector_wells(int width, int height, SEXP outer_center, double outer_radius, SEXP divider_center, double angle_deg, SEXP cfg);
+RcppExport SEXP _rfia_rfia_cpp_build_sector_wells(SEXP widthSEXP, SEXP heightSEXP, SEXP outer_centerSEXP, SEXP outer_radiusSEXP, SEXP divider_centerSEXP, SEXP angle_degSEXP, SEXP cfgSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< int >::type width(widthSEXP);
+    Rcpp::traits::input_parameter< int >::type height(heightSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type outer_center(outer_centerSEXP);
+    Rcpp::traits::input_parameter< double >::type outer_radius(outer_radiusSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type divider_center(divider_centerSEXP);
+    Rcpp::traits::input_parameter< double >::type angle_deg(angle_degSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type cfg(cfgSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_build_sector_wells(width, height, outer_center, outer_radius, divider_center, angle_deg, cfg));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_symmetry_harmonics
+Rcpp::List rfia_cpp_symmetry_harmonics(SEXP img, SEXP mask, SEXP center, int max_fold, double r_min, double r_max, std::string baseline_mode, double radial_power);
+RcppExport SEXP _rfia_rfia_cpp_symmetry_harmonics(SEXP imgSEXP, SEXP maskSEXP, SEXP centerSEXP, SEXP max_foldSEXP, SEXP r_minSEXP, SEXP r_maxSEXP, SEXP baseline_modeSEXP, SEXP radial_powerSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type mask(maskSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type center(centerSEXP);
+    Rcpp::traits::input_parameter< int >::type max_fold(max_foldSEXP);
+    Rcpp::traits::input_parameter< double >::type r_min(r_minSEXP);
+    Rcpp::traits::input_parameter< double >::type r_max(r_maxSEXP);
+    Rcpp::traits::input_parameter< std::string >::type baseline_mode(baseline_modeSEXP);
+    Rcpp::traits::input_parameter< double >::type radial_power(radial_powerSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_symmetry_harmonics(img, mask, center, max_fold, r_min, r_max, baseline_mode, radial_power));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_symmetry_reflection
+Rcpp::List rfia_cpp_symmetry_reflection(SEXP img, Rcpp::NumericVector angles_deg, SEXP center, SEXP mask, double r_min, double r_max, std::string metric, bool paired_inside_only, SEXP weights);
+RcppExport SEXP _rfia_rfia_cpp_symmetry_reflection(SEXP imgSEXP, SEXP angles_degSEXP, SEXP centerSEXP, SEXP maskSEXP, SEXP r_minSEXP, SEXP r_maxSEXP, SEXP metricSEXP, SEXP paired_inside_onlySEXP, SEXP weightsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type angles_deg(angles_degSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type center(centerSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type mask(maskSEXP);
+    Rcpp::traits::input_parameter< double >::type r_min(r_minSEXP);
+    Rcpp::traits::input_parameter< double >::type r_max(r_maxSEXP);
+    Rcpp::traits::input_parameter< std::string >::type metric(metricSEXP);
+    Rcpp::traits::input_parameter< bool >::type paired_inside_only(paired_inside_onlySEXP);
+    Rcpp::traits::input_parameter< SEXP >::type weights(weightsSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_symmetry_reflection(img, angles_deg, center, mask, r_min, r_max, metric, paired_inside_only, weights));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_symmetry_rotational
+Rcpp::List rfia_cpp_symmetry_rotational(SEXP img, Rcpp::IntegerVector folds, SEXP center, SEXP mask, double r_min, double r_max, std::string metric, SEXP weights);
+RcppExport SEXP _rfia_rfia_cpp_symmetry_rotational(SEXP imgSEXP, SEXP foldsSEXP, SEXP centerSEXP, SEXP maskSEXP, SEXP r_minSEXP, SEXP r_maxSEXP, SEXP metricSEXP, SEXP weightsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type folds(foldsSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type center(centerSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type mask(maskSEXP);
+    Rcpp::traits::input_parameter< double >::type r_min(r_minSEXP);
+    Rcpp::traits::input_parameter< double >::type r_max(r_maxSEXP);
+    Rcpp::traits::input_parameter< std::string >::type metric(metricSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type weights(weightsSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_symmetry_rotational(img, folds, center, mask, r_min, r_max, metric, weights));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_symmetry_features
+Rcpp::List rfia_cpp_symmetry_features(SEXP img, SEXP mask, SEXP center, int max_fold, double r_min, double r_max, std::string metric, std::string baseline_mode, bool paired_inside_only);
+RcppExport SEXP _rfia_rfia_cpp_symmetry_features(SEXP imgSEXP, SEXP maskSEXP, SEXP centerSEXP, SEXP max_foldSEXP, SEXP r_minSEXP, SEXP r_maxSEXP, SEXP metricSEXP, SEXP baseline_modeSEXP, SEXP paired_inside_onlySEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type mask(maskSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type center(centerSEXP);
+    Rcpp::traits::input_parameter< int >::type max_fold(max_foldSEXP);
+    Rcpp::traits::input_parameter< double >::type r_min(r_minSEXP);
+    Rcpp::traits::input_parameter< double >::type r_max(r_maxSEXP);
+    Rcpp::traits::input_parameter< std::string >::type metric(metricSEXP);
+    Rcpp::traits::input_parameter< std::string >::type baseline_mode(baseline_modeSEXP);
+    Rcpp::traits::input_parameter< bool >::type paired_inside_only(paired_inside_onlySEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_symmetry_features(img, mask, center, max_fold, r_min, r_max, metric, baseline_mode, paired_inside_only));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_radial_localization
+Rcpp::List rfia_cpp_radial_localization(SEXP img, SEXP labels, SEXP center, bool subtract_min);
+RcppExport SEXP _rfia_rfia_cpp_radial_localization(SEXP imgSEXP, SEXP labelsSEXP, SEXP centerSEXP, SEXP subtract_minSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type labels(labelsSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type center(centerSEXP);
+    Rcpp::traits::input_parameter< bool >::type subtract_min(subtract_minSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_radial_localization(img, labels, center, subtract_min));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_mask_from_matrix
+SEXP rfia_cpp_mask_from_matrix(Rcpp::NumericMatrix mat);
+RcppExport SEXP _rfia_rfia_cpp_mask_from_matrix(SEXP matSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type mat(matSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_mask_from_matrix(mat));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_labels_from_matrix
+SEXP rfia_cpp_labels_from_matrix(Rcpp::IntegerMatrix mat);
+RcppExport SEXP _rfia_rfia_cpp_labels_from_matrix(SEXP matSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< Rcpp::IntegerMatrix >::type mat(matSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_labels_from_matrix(mat));
+    return rcpp_result_gen;
+END_RCPP
+}
 // fia_mem_stats
 Rcpp::List fia_mem_stats();
 RcppExport SEXP _rfia_fia_mem_stats() {
@@ -2516,6 +2721,18 @@ static const R_CallMethodDef CallEntries[] = {
     {"_rfia_fia_lfa_compute", (DL_FUNC) &_rfia_fia_lfa_compute, 4},
     {"_rfia_fia_lfa_compute_burst", (DL_FUNC) &_rfia_fia_lfa_compute_burst, 2},
     {"_rfia_fia_lfa_burst_frame_count", (DL_FUNC) &_rfia_fia_lfa_burst_frame_count, 1},
+    {"_rfia_rfia_cpp_radon_transform", (DL_FUNC) &_rfia_rfia_cpp_radon_transform, 13},
+    {"_rfia_rfia_cpp_radon_edge_transform", (DL_FUNC) &_rfia_rfia_cpp_radon_edge_transform, 15},
+    {"_rfia_rfia_cpp_radon_matched_filter", (DL_FUNC) &_rfia_rfia_cpp_radon_matched_filter, 6},
+    {"_rfia_rfia_cpp_align_radial_dividers", (DL_FUNC) &_rfia_rfia_cpp_align_radial_dividers, 4},
+    {"_rfia_rfia_cpp_build_sector_wells", (DL_FUNC) &_rfia_rfia_cpp_build_sector_wells, 7},
+    {"_rfia_rfia_cpp_symmetry_harmonics", (DL_FUNC) &_rfia_rfia_cpp_symmetry_harmonics, 8},
+    {"_rfia_rfia_cpp_symmetry_reflection", (DL_FUNC) &_rfia_rfia_cpp_symmetry_reflection, 9},
+    {"_rfia_rfia_cpp_symmetry_rotational", (DL_FUNC) &_rfia_rfia_cpp_symmetry_rotational, 8},
+    {"_rfia_rfia_cpp_symmetry_features", (DL_FUNC) &_rfia_rfia_cpp_symmetry_features, 9},
+    {"_rfia_rfia_cpp_radial_localization", (DL_FUNC) &_rfia_rfia_cpp_radial_localization, 4},
+    {"_rfia_rfia_cpp_mask_from_matrix", (DL_FUNC) &_rfia_rfia_cpp_mask_from_matrix, 1},
+    {"_rfia_rfia_cpp_labels_from_matrix", (DL_FUNC) &_rfia_rfia_cpp_labels_from_matrix, 1},
     {"_rfia_fia_mem_stats", (DL_FUNC) &_rfia_fia_mem_stats, 0},
     {"_rfia_fia_mem_limit", (DL_FUNC) &_rfia_fia_mem_limit, 1},
     {"_rfia_rfia_cpp_release_handle", (DL_FUNC) &_rfia_rfia_cpp_release_handle, 1},

@@ -9,9 +9,11 @@
     "geometry.hpp",
     "math.hpp",
     "morphology.hpp",
+    "radon.hpp",
     "roi.hpp",
     "signal.hpp",
     "snap_engine.hpp",
+    "symmetry.hpp",
     "tie.hpp"
   ],
   "enums": {
@@ -50,9 +52,25 @@
       "parallelogram",
       "rectangle"
     ],
+    "HarmonicBaselineMode": [
+      "min",
+      "mean",
+      "none"
+    ],
     "ProfileAgg": [
       "mean",
       "quantile"
+    ],
+    "RadonKernelKind": [
+      "boxcar_core",
+      "boxcar_contrast",
+      "dual_edge_pair"
+    ],
+    "RadonReduction": [
+      "mean",
+      "sum",
+      "trimmed_mean",
+      "median"
     ],
     "RobustWeightMode": [
       "huber",
@@ -81,6 +99,11 @@
       "box",
       "cross"
     ],
+    "SymmetryMetric": [
+      "spearman",
+      "pearson",
+      "l1_centered"
+    ],
     "TieBgMethod": [
       "none",
       "rolling_ball",
@@ -107,6 +130,8 @@
     ]
   },
   "structs": [
+    "AngularHarmonicRow",
+    "AngularHarmonicsResult",
     "BaselineALSResult",
     "BlobSnapConfig",
     "BlobSnapResult",
@@ -123,17 +148,28 @@
     "Peak2D",
     "PeakAUCResult",
     "QuantileRange",
+    "RadialDividerConfig",
+    "RadialDividerResult",
+    "RadialLocalizationRow",
+    "RadonResult",
     "RadonRidgeHit",
+    "ReflectionAxisRow",
+    "ReflectionSymmetryResult",
     "RegionFeatureRow",
     "RegionMeasureConfig",
     "RegionStats",
     "RidgeCandidate",
+    "RotationalFoldRow",
+    "SectorWellsConfig",
+    "SectorWellsResult",
     "SingleEdgeResult",
     "SmartFiducialConfig",
     "SnapEngineParams",
     "SnapRegionModel",
     "StationNewtonTerm",
     "SubpixelPeak1D",
+    "SymmetryAxisCorrRow",
+    "SymmetryFeaturesResult",
     "TieConfig",
     "TieResult",
     "VarianceWeightsResult",
@@ -143,6 +179,94 @@
     "WindowPeakAUC"
   ],
   "struct_schemas": {
+    "AngularHarmonicRow": {
+      "r_class": "fia_angular_harmonic_row",
+      "doc": "",
+      "tabular": true,
+      "columnar": false,
+      "fields": [
+        {
+          "name": "fold",
+          "type": "int",
+          "cpp_type": "int",
+          "default": 1,
+          "doc": ""
+        },
+        {
+          "name": "angle_deg",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Principal m-fold symmetry angle in [0, 360 / fold) degrees (CW from +x)"
+        },
+        {
+          "name": "amplitude",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Normalized harmonic amplitude in [0, 1]"
+        },
+        {
+          "name": "cos_mean",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Mean of w * cos(m * theta)"
+        },
+        {
+          "name": "sin_mean",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Mean of w * sin(m * theta)"
+        },
+        {
+          "name": "magnitude",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "sqrt(cos_mean^2 + sin_mean^2)"
+        }
+      ],
+      "meta_fields": []
+    },
+    "AngularHarmonicsResult": {
+      "r_class": "fia_angular_harmonics_result",
+      "doc": "",
+      "tabular": false,
+      "columnar": false,
+      "fields": [
+        {
+          "name": "valid",
+          "type": "lgl",
+          "cpp_type": "bool",
+          "default": false,
+          "doc": ""
+        },
+        {
+          "name": "center",
+          "type": "c(x,y)<num>",
+          "cpp_type": "Point2f",
+          "default": null,
+          "doc": "Center used for polar coordinates"
+        },
+        {
+          "name": "pixel_count",
+          "type": "int",
+          "cpp_type": "int",
+          "default": 0,
+          "doc": "Number of contributing pixels"
+        },
+        {
+          "name": "baseline_used",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        }
+      ],
+      "meta_fields": []
+    },
     "BaselineALSResult": {
       "r_class": "fia_baseline_als_result",
       "doc": "",
@@ -1914,6 +2038,581 @@
       ],
       "meta_fields": []
     },
+    "RadialDividerConfig": {
+      "r_class": "fia_radial_divider_config",
+      "doc": "Configuration for generic N-line concurrent radial-divider 3-DOF rigid alignment.",
+      "tabular": true,
+      "columnar": false,
+      "fields": [
+        {
+          "name": "n_lines",
+          "type": "int",
+          "cpp_type": "int",
+          "default": 3,
+          "doc": "Number of concurrent straight divider lines (2N sectors)",
+          "min": 1.0,
+          "max": 12.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "divider_width",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 40.0,
+          "doc": "Divider wall thickness in pixels",
+          "min": 1.0,
+          "max": 300.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "r_in",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 110.0,
+          "doc": "Inner search annulus radius in pixels",
+          "min": 0.0,
+          "max": 2000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "r_out",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 188.0,
+          "doc": "Outer search annulus radius in pixels",
+          "min": 1.0,
+          "max": 4000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "max_shift_px",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 12.0,
+          "doc": "Maximum allowed center offset from center_prior in pixels",
+          "min": 0.0,
+          "max": 100.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "angle_prior_deg",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Prior angle for line 0 in degrees (CW from +x)",
+          "min": -180.0,
+          "max": 180.0,
+          "step": 1.0,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "angle_search_half_deg",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 30.0,
+          "doc": "Half-width of angular search around angle_prior_deg (capped to 90/n_lines)",
+          "min": 1.0,
+          "max": 90.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "wall_weight",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 1.0,
+          "doc": "Weight on smooth wall-evidence sinogram score",
+          "min": 0.0,
+          "max": 5.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "edge_weight",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.75,
+          "doc": "Weight on parallel wall-edge pair sinogram score",
+          "min": 0.0,
+          "max": 5.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "sym_weight",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.25,
+          "doc": "Weight on 2N-axis dihedral reflection symmetry polish on wall_evidence",
+          "min": 0.0,
+          "max": 5.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "shift_penalty",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.08,
+          "doc": "Quadratic penalty on (shift / max_shift)^2 in normalized SNR units",
+          "min": 0.0,
+          "max": 2.0,
+          "step": 0.01,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "angle_penalty",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Quadratic penalty on ((theta - prior) / search_half)^2",
+          "min": 0.0,
+          "max": 2.0,
+          "step": 0.01,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "grad_sigma",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 1.2,
+          "doc": "Gaussian derivative sigma for wall-edge gradient field",
+          "min": 0.2,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "edge_saturation",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Edge soft-saturation scale (0 = auto exposure-invariant)",
+          "min": 0.0,
+          "max": 200.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "core_inset_px",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 3.0,
+          "doc": "Inset from wall faces when averaging interior wall evidence",
+          "min": 0.0,
+          "max": 30.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "edge_band_px",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 2.5,
+          "doc": "Half-width of parallel-edge detection bands at +/- divider_width/2",
+          "min": 0.5,
+          "max": 20.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "coarse_angle_step_deg",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 1.0,
+          "doc": "Stage-1 coarse angular step in degrees",
+          "min": 0.25,
+          "max": 5.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "fine_angle_step_deg",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.25,
+          "doc": "Stage-2 fine angular step in degrees",
+          "min": 0.05,
+          "max": 2.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "sample_step_px",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 1.5,
+          "doc": "Radial integration step in pixels",
+          "min": 0.5,
+          "max": 5.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "wall_reduction",
+          "type": "\"mean\"|\"sum\"|\"trimmed_mean\"|\"median\"",
+          "cpp_type": "RadonReduction",
+          "default": "trimmed_mean",
+          "doc": ""
+        },
+        {
+          "name": "polish",
+          "type": "lgl",
+          "cpp_type": "bool",
+          "default": true,
+          "doc": "Enable continuous sub-pixel / sub-degree coordinate polish"
+        }
+      ],
+      "meta_fields": []
+    },
+    "RadialDividerResult": {
+      "r_class": "fia_radial_divider_result",
+      "doc": "",
+      "tabular": false,
+      "columnar": false,
+      "fields": [
+        {
+          "name": "valid",
+          "type": "lgl",
+          "cpp_type": "bool",
+          "default": false,
+          "doc": ""
+        },
+        {
+          "name": "center_prior",
+          "type": "c(x,y)<num>",
+          "cpp_type": "Point2f",
+          "default": null,
+          "doc": ""
+        },
+        {
+          "name": "center_img",
+          "type": "c(x,y)<num>",
+          "cpp_type": "Point2f",
+          "default": null,
+          "doc": "Refined common intersection point of all N divider centerlines"
+        },
+        {
+          "name": "shift_dx",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        },
+        {
+          "name": "shift_dy",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        },
+        {
+          "name": "shift_dist",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        },
+        {
+          "name": "angle_deg",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Canonical line-0 angle nearest to angle_prior_deg (CW from +x)"
+        },
+        {
+          "name": "divider_width",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        },
+        {
+          "name": "n_lines",
+          "type": "int",
+          "cpp_type": "int",
+          "default": 3,
+          "doc": ""
+        },
+        {
+          "name": "total_score",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        },
+        {
+          "name": "wall_score",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Normalized wall matched-filter score (1.0 = sinogram baseline)"
+        },
+        {
+          "name": "edge_score",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Normalized edge matched-filter score (1.0 = sinogram baseline)"
+        },
+        {
+          "name": "sym_score",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Dihedral 2N-axis reflection symmetry score on wall_evidence"
+        },
+        {
+          "name": "wall_snr",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Coarse peak-to-median ratio of wall response"
+        },
+        {
+          "name": "edge_snr",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Coarse peak-to-median ratio of edge response"
+        },
+        {
+          "name": "peak_to_median_snr",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Combined coarse peak-to-median SNR"
+        },
+        {
+          "name": "per_spoke_scores",
+          "type": "vec<num>",
+          "cpp_type": "std::vector<float>",
+          "default": null,
+          "doc": "Size 2*n_lines: individual ray confidence"
+        },
+        {
+          "name": "per_spoke_offsets_px",
+          "type": "vec<num>",
+          "cpp_type": "std::vector<float>",
+          "default": null,
+          "doc": "Size 2*n_lines: unconstrained transverse residual per spoke"
+        },
+        {
+          "name": "angles_deg",
+          "type": "vec<num>",
+          "cpp_type": "std::vector<float>",
+          "default": null,
+          "doc": "Coarse scan angles"
+        },
+        {
+          "name": "score_vs_angle",
+          "type": "vec<num>",
+          "cpp_type": "std::vector<float>",
+          "default": null,
+          "doc": "Combined coarse score vs angle"
+        },
+        {
+          "name": "sinogram_wall",
+          "type": "fia_image(1ch)",
+          "cpp_type": "ImageF32",
+          "default": null,
+          "doc": "Inspectable annular Radon sinogram of wall_evidence"
+        },
+        {
+          "name": "sinogram_edge",
+          "type": "fia_image(1ch)",
+          "cpp_type": "ImageF32",
+          "default": null,
+          "doc": "Inspectable annular Radon sinogram of normal edges"
+        }
+      ],
+      "meta_fields": []
+    },
+    "RadialLocalizationRow": {
+      "r_class": "fia_radial_localization_row",
+      "doc": "",
+      "tabular": true,
+      "columnar": false,
+      "fields": [
+        {
+          "name": "label_id",
+          "type": "int",
+          "cpp_type": "int",
+          "default": 0,
+          "doc": ""
+        },
+        {
+          "name": "area",
+          "type": "int",
+          "cpp_type": "int",
+          "default": 0,
+          "doc": ""
+        },
+        {
+          "name": "rog2_signal",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Intensity-weighted radius of gyration squared"
+        },
+        {
+          "name": "rog2_mask",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Uniform geometric radius of gyration squared"
+        },
+        {
+          "name": "radial_localization",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Ratio rog2_signal / rog2_mask (>1 peripheral, <1 central)"
+        },
+        {
+          "name": "centroid_x",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Geometric centroid X of region"
+        },
+        {
+          "name": "centroid_y",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Geometric centroid Y of region"
+        },
+        {
+          "name": "weighted_cx",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Intensity-weighted centroid X"
+        },
+        {
+          "name": "weighted_cy",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Intensity-weighted centroid Y"
+        }
+      ],
+      "meta_fields": []
+    },
+    "RadonResult": {
+      "r_class": "fia_radon_result",
+      "doc": "",
+      "tabular": false,
+      "columnar": false,
+      "fields": [
+        {
+          "name": "valid",
+          "type": "lgl",
+          "cpp_type": "bool",
+          "default": false,
+          "doc": ""
+        },
+        {
+          "name": "center",
+          "type": "c(x,y)<num>",
+          "cpp_type": "Point2f",
+          "default": null,
+          "doc": ""
+        },
+        {
+          "name": "sinogram",
+          "type": "fia_image(1ch)",
+          "cpp_type": "ImageF32",
+          "default": null,
+          "doc": "width = n_angles (x = angle idx), height = n_rhos (y = rho idx)"
+        },
+        {
+          "name": "sample_counts",
+          "type": "fia_image(1ch)",
+          "cpp_type": "ImageF32",
+          "default": null,
+          "doc": "Number of valid in-bounds/in-annulus samples per (angle, rho)"
+        },
+        {
+          "name": "angles_deg",
+          "type": "vec<num>",
+          "cpp_type": "std::vector<float>",
+          "default": null,
+          "doc": ""
+        },
+        {
+          "name": "rhos",
+          "type": "vec<num>",
+          "cpp_type": "std::vector<float>",
+          "default": null,
+          "doc": ""
+        }
+      ],
+      "meta_fields": []
+    },
     "RadonRidgeHit": {
       "r_class": "fia_radon_ridge_hit",
       "doc": "Result of a Local Saturated Radon first-consensus-ridge scan (outward OR inward).",
@@ -1960,6 +2659,87 @@
           "type": "int",
           "cpp_type": "int",
           "default": 0,
+          "doc": ""
+        }
+      ],
+      "meta_fields": []
+    },
+    "ReflectionAxisRow": {
+      "r_class": "fia_reflection_axis_row",
+      "doc": "",
+      "tabular": true,
+      "columnar": false,
+      "fields": [
+        {
+          "name": "angle_deg",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        },
+        {
+          "name": "score",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        },
+        {
+          "name": "pair_count",
+          "type": "int",
+          "cpp_type": "int",
+          "default": 0,
+          "doc": ""
+        }
+      ],
+      "meta_fields": []
+    },
+    "ReflectionSymmetryResult": {
+      "r_class": "fia_reflection_symmetry_result",
+      "doc": "",
+      "tabular": false,
+      "columnar": false,
+      "fields": [
+        {
+          "name": "valid",
+          "type": "lgl",
+          "cpp_type": "bool",
+          "default": false,
+          "doc": ""
+        },
+        {
+          "name": "center",
+          "type": "c(x,y)<num>",
+          "cpp_type": "Point2f",
+          "default": null,
+          "doc": ""
+        },
+        {
+          "name": "metric",
+          "type": "\"spearman\"|\"pearson\"|\"l1_centered\"",
+          "cpp_type": "SymmetryMetric",
+          "default": "spearman",
+          "doc": ""
+        },
+        {
+          "name": "mean_score",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        },
+        {
+          "name": "min_score",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        },
+        {
+          "name": "max_score",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
           "doc": ""
         }
       ],
@@ -2410,6 +3190,229 @@
           "cpp_type": "float",
           "default": 0.0,
           "doc": ""
+        }
+      ],
+      "meta_fields": []
+    },
+    "RotationalFoldRow": {
+      "r_class": "fia_rotational_fold_row",
+      "doc": "",
+      "tabular": true,
+      "columnar": false,
+      "fields": [
+        {
+          "name": "fold",
+          "type": "int",
+          "cpp_type": "int",
+          "default": 2,
+          "doc": ""
+        },
+        {
+          "name": "score",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        },
+        {
+          "name": "pair_count",
+          "type": "int",
+          "cpp_type": "int",
+          "default": 0,
+          "doc": ""
+        }
+      ],
+      "meta_fields": []
+    },
+    "SectorWellsConfig": {
+      "r_class": "fia_sector_wells_config",
+      "doc": "",
+      "tabular": true,
+      "columnar": false,
+      "fields": [
+        {
+          "name": "n_lines",
+          "type": "int",
+          "cpp_type": "int",
+          "default": 3,
+          "doc": "Number of divider lines (produces 2*n_lines wells)",
+          "min": 1.0,
+          "max": 12.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "divider_width",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 40.0,
+          "doc": "Parallel divider wall thickness in pixels",
+          "min": 0.0,
+          "max": 300.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "inner_radius",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 116.0,
+          "doc": "Inner cavity exclusion radius (centered on divider_center)",
+          "min": 0.0,
+          "max": 2000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "outer_inset_px",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 4.0,
+          "doc": "Radial inset from outer_radius (centered on outer_center)",
+          "min": 0.0,
+          "max": 100.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "well_margin_px",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 2.0,
+          "doc": "Extra inward safety margin from each divider wall face",
+          "min": 0.0,
+          "max": 50.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "divider_inset_px",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 4.0,
+          "doc": "Inward trim on divider_labels to stay purely on flat plastic core",
+          "min": 0.0,
+          "max": 50.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "numbering_start_deg",
+          "type": "num",
+          "cpp_type": "float",
+          "default": -90.0,
+          "doc": "Canonical angle of Well 1 (-90 = 12 o'clock / top in image coords)",
+          "min": -180.0,
+          "max": 180.0,
+          "step": 15.0,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "clockwise",
+          "type": "lgl",
+          "cpp_type": "bool",
+          "default": true,
+          "doc": "TRUE numbers wells clockwise (1 at top -> 2 upper-right -> ...); FALSE counter-clockwise"
+        },
+        {
+          "name": "ext_donut_gap_px",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 10.0,
+          "doc": "Safety gap outside outer_radius for exterior background donut",
+          "min": 0.0,
+          "max": 200.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "ext_donut_width_px",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 20.0,
+          "doc": "Radial thickness of exterior background donut",
+          "min": 1.0,
+          "max": 200.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        }
+      ],
+      "meta_fields": []
+    },
+    "SectorWellsResult": {
+      "r_class": "fia_sector_wells_result",
+      "doc": "",
+      "tabular": false,
+      "columnar": false,
+      "fields": [
+        {
+          "name": "valid",
+          "type": "lgl",
+          "cpp_type": "bool",
+          "default": false,
+          "doc": ""
+        },
+        {
+          "name": "n_wells",
+          "type": "int",
+          "cpp_type": "int",
+          "default": 0,
+          "doc": ""
+        },
+        {
+          "name": "well_labels",
+          "type": "fia_labels",
+          "cpp_type": "LabelImageI32",
+          "default": null,
+          "doc": "Labels 1..2N (1 at numbering_start_deg, stepping CW or CCW)"
+        },
+        {
+          "name": "divider_labels",
+          "type": "fia_labels",
+          "cpp_type": "LabelImageI32",
+          "default": null,
+          "doc": "Labels 1..2N (spoke k is the leading/CCW wall of Well k; (k%2N)+1 is trailing/CW wall)"
+        },
+        {
+          "name": "exterior_donut_mask",
+          "type": "fia_mask",
+          "cpp_type": "MaskU8",
+          "default": null,
+          "doc": "Exterior background reference ring around outer_center"
+        },
+        {
+          "name": "well_center_angles_deg",
+          "type": "vec<num>",
+          "cpp_type": "std::vector<float>",
+          "default": null,
+          "doc": "Size 2N: center angle of each numbered well"
         }
       ],
       "meta_fields": []
@@ -2933,6 +3936,108 @@
           "cpp_type": "float",
           "default": 0.0,
           "doc": "Parabolic interpolated peak amplitude"
+        }
+      ],
+      "meta_fields": []
+    },
+    "SymmetryAxisCorrRow": {
+      "r_class": "fia_symmetry_axis_corr_row",
+      "doc": "",
+      "tabular": true,
+      "columnar": false,
+      "fields": [
+        {
+          "name": "fold",
+          "type": "int",
+          "cpp_type": "int",
+          "default": 1,
+          "doc": ""
+        },
+        {
+          "name": "axis_index",
+          "type": "int",
+          "cpp_type": "int",
+          "default": 1,
+          "doc": ""
+        },
+        {
+          "name": "angle_deg",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        },
+        {
+          "name": "correlation",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        },
+        {
+          "name": "pair_count",
+          "type": "int",
+          "cpp_type": "int",
+          "default": 0,
+          "doc": ""
+        }
+      ],
+      "meta_fields": []
+    },
+    "SymmetryFeaturesResult": {
+      "r_class": "fia_symmetry_features_result",
+      "doc": "",
+      "tabular": false,
+      "columnar": false,
+      "fields": [
+        {
+          "name": "valid",
+          "type": "lgl",
+          "cpp_type": "bool",
+          "default": false,
+          "doc": ""
+        },
+        {
+          "name": "center",
+          "type": "c(x,y)<num>",
+          "cpp_type": "Point2f",
+          "default": null,
+          "doc": ""
+        },
+        {
+          "name": "max_fold",
+          "type": "int",
+          "cpp_type": "int",
+          "default": 6,
+          "doc": ""
+        },
+        {
+          "name": "metric",
+          "type": "\"spearman\"|\"pearson\"|\"l1_centered\"",
+          "cpp_type": "SymmetryMetric",
+          "default": "spearman",
+          "doc": ""
+        },
+        {
+          "name": "mean_reflection_by_fold",
+          "type": "vec<num>",
+          "cpp_type": "std::vector<float>",
+          "default": null,
+          "doc": "Size max_fold"
+        },
+        {
+          "name": "min_reflection_by_fold",
+          "type": "vec<num>",
+          "cpp_type": "std::vector<float>",
+          "default": null,
+          "doc": "Size max_fold"
+        },
+        {
+          "name": "rotational_by_fold",
+          "type": "vec<num>",
+          "cpp_type": "std::vector<float>",
+          "default": null,
+          "doc": "Size max_fold (C_1 = 1.0, C_m for m >= 2)"
         }
       ],
       "meta_fields": []
@@ -12226,6 +13331,1695 @@
           "default": "NULL",
           "required": false,
           "config_struct": "TieConfig"
+        }
+      ]
+    },
+    {
+      "r_name": "fia_radon_transform",
+      "cpp_name": "fia::tools::radonTransform",
+      "header": "radon.hpp",
+      "type": "workflow",
+      "doc": "Compute a 2D or Annular Radon sinogram around center (optionally restricted to [r_min, r_max] and mask).",
+      "return_type": "fia_radon_result",
+      "return_tag": "fia_radon_result",
+      "return_fields": [
+        {
+          "name": "sinogram",
+          "type": "fia_image(1ch)",
+          "doc": "Radon sinogram (x = angle, y = rho)"
+        },
+        {
+          "name": "sample_counts",
+          "type": "fia_image(1ch)",
+          "doc": "Valid sample count per (angle, rho)"
+        }
+      ],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, center<c(x,y)<num> = NULL>, angle_start_deg<num = 0>, angle_end_deg<num = 180>, angle_step_deg<num = 1>, rho_min<num = -40>, rho_max<num = 40>, rho_step<num = 1>, r_min<num = 0>, r_max<num = 0>, sample_step_px<num = 1>, reduction<\"mean\"|\"sum\"|\"trimmed_mean\"|\"median\" = \"mean\">, mask<fia_mask|NULL = NULL>",
+      "params": [
+        "img",
+        "center",
+        "angle_start_deg",
+        "angle_end_deg",
+        "angle_step_deg",
+        "rho_min",
+        "rho_max",
+        "rho_step",
+        "r_min",
+        "r_max",
+        "sample_step_px",
+        "reduction",
+        "mask"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "center",
+          "type": "c(x,y)<num>",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "angle_start_deg",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "doc": "Starting line orientation angle in degrees (CW from +x)"
+        },
+        {
+          "name": "angle_end_deg",
+          "type": "num",
+          "default": "180",
+          "required": false,
+          "doc": "Ending line orientation angle in degrees (exclusive when wrapping 180)"
+        },
+        {
+          "name": "angle_step_deg",
+          "type": "num",
+          "default": "1",
+          "required": false,
+          "min": 0.0,
+          "max": 45.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false,
+          "doc": "Angular step in degrees"
+        },
+        {
+          "name": "rho_min",
+          "type": "num",
+          "default": "-40",
+          "required": false,
+          "doc": "Minimum signed perpendicular line offset in pixels"
+        },
+        {
+          "name": "rho_max",
+          "type": "num",
+          "default": "40",
+          "required": false,
+          "doc": "Maximum signed perpendicular line offset in pixels"
+        },
+        {
+          "name": "rho_step",
+          "type": "num",
+          "default": "1",
+          "required": false,
+          "min": 0.0,
+          "max": 20.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false,
+          "doc": "Perpendicular offset step in pixels"
+        },
+        {
+          "name": "r_min",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0.0,
+          "max": 2000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Inner annular exclusion radius in pixels"
+        },
+        {
+          "name": "r_max",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0.0,
+          "max": 4000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Outer annular inclusion radius in pixels (0 = image bounds)"
+        },
+        {
+          "name": "sample_step_px",
+          "type": "num",
+          "default": "1",
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false,
+          "doc": "Sampling step along each line in pixels"
+        },
+        {
+          "name": "reduction",
+          "type": "\"mean\"|\"sum\"|\"trimmed_mean\"|\"median\"",
+          "default": "\"mean\"",
+          "required": false
+        },
+        {
+          "name": "mask",
+          "type": "fia_mask|NULL",
+          "default": "NULL",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_radon_edge_transform",
+      "cpp_name": "fia::tools::radonEdgeTransform",
+      "header": "radon.hpp",
+      "type": "workflow",
+      "doc": "Exposure-invariant directional normal-gradient Annular Radon sinogram (auto-adapting soft saturation).",
+      "return_type": "fia_radon_result",
+      "return_tag": "fia_radon_result",
+      "return_fields": [
+        {
+          "name": "sinogram",
+          "type": "fia_image(1ch)",
+          "doc": "Edge Radon sinogram"
+        }
+      ],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, center<c(x,y)<num> = NULL>, angle_start_deg<num = 0>, angle_end_deg<num = 180>, angle_step_deg<num = 1>, rho_min<num = -40>, rho_max<num = 40>, rho_step<num = 1>, r_min<num = 0>, r_max<num = 0>, sample_step_px<num = 1>, grad_sigma<num = 1.2>, edge_saturation<num = 0>, signed_grad<lgl = FALSE>, mask<fia_mask|NULL = NULL>",
+      "params": [
+        "img",
+        "center",
+        "angle_start_deg",
+        "angle_end_deg",
+        "angle_step_deg",
+        "rho_min",
+        "rho_max",
+        "rho_step",
+        "r_min",
+        "r_max",
+        "sample_step_px",
+        "grad_sigma",
+        "edge_saturation",
+        "signed_grad",
+        "mask"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "center",
+          "type": "c(x,y)<num>",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "angle_start_deg",
+          "type": "num",
+          "default": "0",
+          "required": false
+        },
+        {
+          "name": "angle_end_deg",
+          "type": "num",
+          "default": "180",
+          "required": false
+        },
+        {
+          "name": "angle_step_deg",
+          "type": "num",
+          "default": "1",
+          "required": false,
+          "min": 0.25,
+          "max": 45,
+          "step": 0.25
+        },
+        {
+          "name": "rho_min",
+          "type": "num",
+          "default": "-40",
+          "required": false
+        },
+        {
+          "name": "rho_max",
+          "type": "num",
+          "default": "40",
+          "required": false
+        },
+        {
+          "name": "rho_step",
+          "type": "num",
+          "default": "1",
+          "required": false,
+          "min": 0.25,
+          "max": 20,
+          "step": 0.25
+        },
+        {
+          "name": "r_min",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0,
+          "max": 2000,
+          "step": 1
+        },
+        {
+          "name": "r_max",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0,
+          "max": 4000,
+          "step": 1
+        },
+        {
+          "name": "sample_step_px",
+          "type": "num",
+          "default": "1",
+          "required": false,
+          "min": 0.5,
+          "max": 10,
+          "step": 0.5
+        },
+        {
+          "name": "grad_sigma",
+          "type": "num",
+          "default": "1.2",
+          "required": false,
+          "min": 0.2,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Gaussian derivative sigma in pixels"
+        },
+        {
+          "name": "edge_saturation",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0.0,
+          "max": 200.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Soft gradient saturation scale (0 = auto exposure-invariant)"
+        },
+        {
+          "name": "signed_grad",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false
+        },
+        {
+          "name": "mask",
+          "type": "fia_mask|NULL",
+          "default": "NULL",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_radon_matched_filter",
+      "cpp_name": "fia::tools::radonMatchedFilter",
+      "header": "radon.hpp",
+      "type": "workflow",
+      "doc": "Apply a 1D strip or dual-edge matched filter along the rho axis of every angle column in a Radon sinogram.",
+      "return_type": "fia_image(1ch)",
+      "return_tag": "fia_image(1ch)",
+      "return_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "sinogram<fia_image(1ch)>, rho_step<num = 1>, width_px<num = 40>, kernel<\"boxcar_core\"|\"boxcar_contrast\"|\"dual_edge_pair\" = \"boxcar_core\">, margin_px<num = 2.5>, flank_px<num = 8>",
+      "params": [
+        "sinogram",
+        "rho_step",
+        "width_px",
+        "kernel",
+        "margin_px",
+        "flank_px"
+      ],
+      "params_detailed": [
+        {
+          "name": "sinogram",
+          "type": "fia_image(1ch)",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "rho_step",
+          "type": "num",
+          "default": "1",
+          "required": false,
+          "min": 0.0,
+          "max": 20.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false,
+          "doc": "Rho spacing of the input sinogram in pixels"
+        },
+        {
+          "name": "width_px",
+          "type": "num",
+          "default": "40",
+          "required": true,
+          "min": 0.0,
+          "max": 300.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false,
+          "doc": "Target strip / divider thickness in pixels"
+        },
+        {
+          "name": "kernel",
+          "type": "\"boxcar_core\"|\"boxcar_contrast\"|\"dual_edge_pair\"",
+          "default": "\"boxcar_core\"",
+          "required": false
+        },
+        {
+          "name": "margin_px",
+          "type": "num",
+          "default": "2.5",
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Core inset (BoxcarCore) or edge half-band (DualEdgePair) in pixels"
+        },
+        {
+          "name": "flank_px",
+          "type": "num",
+          "default": "8",
+          "required": false,
+          "min": 0.0,
+          "max": 100.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Negative flank width in pixels (BoxcarContrast only)"
+        }
+      ]
+    },
+    {
+      "r_name": "fia_align_radial_dividers",
+      "cpp_name": "fia::tools::alignRadialDividers",
+      "header": "radon.hpp",
+      "type": "workflow",
+      "doc": "Exposure-invariant 3-DOF Annular Radon + concurrency + dihedral-symmetry solver for N concurrent finite-width radial dividers.",
+      "return_type": "fia_radial_divider_result",
+      "return_tag": "fia_radial_divider_result",
+      "return_fields": [
+        {
+          "name": "sinogram_wall",
+          "type": "fia_image(1ch)",
+          "doc": "Annular Radon sinogram of wall_evidence"
+        },
+        {
+          "name": "sinogram_edge",
+          "type": "fia_image(1ch)",
+          "doc": "Annular Radon sinogram of normal edges"
+        },
+        {
+          "name": "divider_rois",
+          "type": "fia_roi_set",
+          "doc": "Aligned divider centerlines & parallel wall faces"
+        }
+      ],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "wall_evidence<fia_image(1ch)>, raw_img<fia_image(1ch)|NULL = NULL>, center_prior<c(x,y)|fia_blob_snap_result>, n_lines<int = 3L>, divider_width_frac<num = 0.20>, r_in_frac<num = 0.56>, r_out_frac<num = 0.94>, max_shift_frac<num = 0.06>, divider_width<num|NULL = NULL>, r_in<num|NULL = NULL>, r_out<num|NULL = NULL>, max_shift_px<num|NULL = NULL>, angle_prior_deg<num = 0>, angle_search_half_deg<num = 30>, wall_weight<num = 1.0>, edge_weight<num = 0.75>, sym_weight<num = 0.25>, shift_penalty<num = 0.08>, angle_penalty<num = 0>, radius<num|NULL = NULL>, opts<json|NULL = NULL>",
+      "params": [
+        "wall_evidence",
+        "raw_img",
+        "center_prior",
+        "n_lines",
+        "divider_width_frac",
+        "r_in_frac",
+        "r_out_frac",
+        "max_shift_frac",
+        "divider_width",
+        "r_in",
+        "r_out",
+        "max_shift_px",
+        "angle_prior_deg",
+        "angle_search_half_deg",
+        "wall_weight",
+        "edge_weight",
+        "sym_weight",
+        "shift_penalty",
+        "angle_penalty",
+        "radius",
+        "opts"
+      ],
+      "params_detailed": [
+        {
+          "name": "wall_evidence",
+          "type": "fia_image(1ch)",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "raw_img",
+          "type": "fia_image(1ch)|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "center_prior",
+          "type": "c(x,y)|fia_blob_snap_result",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "n_lines",
+          "type": "int",
+          "default": "3L",
+          "required": false,
+          "min": 1,
+          "max": 12,
+          "step": 1,
+          "strict_min": true
+        },
+        {
+          "name": "divider_width_frac",
+          "type": "num",
+          "default": "0.20",
+          "required": false,
+          "min": 0.02,
+          "max": 0.6,
+          "step": 0.01
+        },
+        {
+          "name": "r_in_frac",
+          "type": "num",
+          "default": "0.56",
+          "required": false,
+          "min": 0.0,
+          "max": 0.9,
+          "step": 0.02
+        },
+        {
+          "name": "r_out_frac",
+          "type": "num",
+          "default": "0.94",
+          "required": false,
+          "min": 0.2,
+          "max": 1.0,
+          "step": 0.02
+        },
+        {
+          "name": "max_shift_frac",
+          "type": "num",
+          "default": "0.06",
+          "required": false,
+          "min": 0.0,
+          "max": 0.3,
+          "step": 0.01
+        },
+        {
+          "name": "divider_width",
+          "type": "num|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "r_in",
+          "type": "num|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "r_out",
+          "type": "num|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "max_shift_px",
+          "type": "num|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "angle_prior_deg",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": -180,
+          "max": 180,
+          "step": 1
+        },
+        {
+          "name": "angle_search_half_deg",
+          "type": "num",
+          "default": "30",
+          "required": false,
+          "min": 1,
+          "max": 90,
+          "step": 1
+        },
+        {
+          "name": "wall_weight",
+          "type": "num",
+          "default": "1.0",
+          "required": false,
+          "min": 0,
+          "max": 5,
+          "step": 0.1
+        },
+        {
+          "name": "edge_weight",
+          "type": "num",
+          "default": "0.75",
+          "required": false,
+          "min": 0,
+          "max": 5,
+          "step": 0.1
+        },
+        {
+          "name": "sym_weight",
+          "type": "num",
+          "default": "0.25",
+          "required": false,
+          "min": 0,
+          "max": 5,
+          "step": 0.05
+        },
+        {
+          "name": "shift_penalty",
+          "type": "num",
+          "default": "0.08",
+          "required": false,
+          "min": 0,
+          "max": 2,
+          "step": 0.01
+        },
+        {
+          "name": "angle_penalty",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0,
+          "max": 2,
+          "step": 0.01
+        },
+        {
+          "name": "radius",
+          "type": "num|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "opts",
+          "type": "json|NULL",
+          "default": "NULL",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_make_sector_wells",
+      "cpp_name": "fia::tools::buildSectorWells",
+      "header": "radon.hpp",
+      "type": "workflow",
+      "doc": "Build exact annular-sector well labels (1 at top, clockwise by default), divider spoke labels, exterior background donut, and vector ROIs.",
+      "return_type": "fia_sector_wells_result",
+      "return_tag": "fia_sector_wells_result",
+      "return_fields": [
+        {
+          "name": "well_labels",
+          "type": "fia_labels",
+          "doc": "Numbered sector well label map (1..2N)"
+        },
+        {
+          "name": "divider_labels",
+          "type": "fia_labels",
+          "doc": "Numbered divider spoke label map (1..2N)"
+        },
+        {
+          "name": "exterior_donut_mask",
+          "type": "fia_mask",
+          "doc": "Exterior background reference ring"
+        },
+        {
+          "name": "well_rois",
+          "type": "fia_roi_set",
+          "doc": "Analytical closed polygon ROIs for wells"
+        },
+        {
+          "name": "divider_rois",
+          "type": "fia_roi_set",
+          "doc": "Analytical closed polygon ROIs for dividers"
+        }
+      ],
+      "primary_input_type": "fia_image|c(w,h)",
+      "inputs_sig": "dim<fia_image|c(w,h)>, tube_circle<fia_blob_snap_result|list>, divider_pose<fia_radial_divider_result|list>, n_lines<int|NULL = NULL>, divider_width_frac<num = 0.20>, inner_radius_frac<num = 0.58>, outer_inset_frac<num = 0.02>, well_margin_frac<num = 0.01>, divider_inset_frac<num = 0.02>, divider_width<num|NULL = NULL>, inner_radius<num|NULL = NULL>, outer_inset_px<num|NULL = NULL>, well_margin_px<num|NULL = NULL>, divider_inset_px<num|NULL = NULL>, numbering_start_deg<num = -90>, clockwise<lgl = TRUE>, ext_donut_gap_frac<num = 0.05>, ext_donut_width_frac<num = 0.10>, opts<json|NULL = NULL>",
+      "params": [
+        "dim",
+        "tube_circle",
+        "divider_pose",
+        "n_lines",
+        "divider_width_frac",
+        "inner_radius_frac",
+        "outer_inset_frac",
+        "well_margin_frac",
+        "divider_inset_frac",
+        "divider_width",
+        "inner_radius",
+        "outer_inset_px",
+        "well_margin_px",
+        "divider_inset_px",
+        "numbering_start_deg",
+        "clockwise",
+        "ext_donut_gap_frac",
+        "ext_donut_width_frac",
+        "opts"
+      ],
+      "params_detailed": [
+        {
+          "name": "dim",
+          "type": "fia_image|c(w,h)",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "tube_circle",
+          "type": "fia_blob_snap_result|list",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "divider_pose",
+          "type": "fia_radial_divider_result|list",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "n_lines",
+          "type": "int|NULL",
+          "default": "NULL",
+          "required": false,
+          "min": 1,
+          "max": 12,
+          "step": 1,
+          "strict_min": true
+        },
+        {
+          "name": "divider_width_frac",
+          "type": "num",
+          "default": "0.20",
+          "required": false,
+          "min": 0.02,
+          "max": 0.6,
+          "step": 0.01
+        },
+        {
+          "name": "inner_radius_frac",
+          "type": "num",
+          "default": "0.58",
+          "required": false,
+          "min": 0.0,
+          "max": 0.9,
+          "step": 0.02
+        },
+        {
+          "name": "outer_inset_frac",
+          "type": "num",
+          "default": "0.02",
+          "required": false,
+          "min": 0.0,
+          "max": 0.2,
+          "step": 0.005
+        },
+        {
+          "name": "well_margin_frac",
+          "type": "num",
+          "default": "0.01",
+          "required": false,
+          "min": 0.0,
+          "max": 0.1,
+          "step": 0.005
+        },
+        {
+          "name": "divider_inset_frac",
+          "type": "num",
+          "default": "0.02",
+          "required": false,
+          "min": 0.0,
+          "max": 0.1,
+          "step": 0.005
+        },
+        {
+          "name": "divider_width",
+          "type": "num|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "inner_radius",
+          "type": "num|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "outer_inset_px",
+          "type": "num|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "well_margin_px",
+          "type": "num|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "divider_inset_px",
+          "type": "num|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "numbering_start_deg",
+          "type": "num",
+          "default": "-90",
+          "required": false,
+          "min": -180,
+          "max": 180,
+          "step": 15
+        },
+        {
+          "name": "clockwise",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false
+        },
+        {
+          "name": "ext_donut_gap_frac",
+          "type": "num",
+          "default": "0.05",
+          "required": false,
+          "min": 0.0,
+          "max": 0.3,
+          "step": 0.01
+        },
+        {
+          "name": "ext_donut_width_frac",
+          "type": "num",
+          "default": "0.10",
+          "required": false,
+          "min": 0.02,
+          "max": 0.4,
+          "step": 0.02
+        },
+        {
+          "name": "opts",
+          "type": "json|NULL",
+          "default": "NULL",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_symmetry_harmonics",
+      "cpp_name": "fia::tools::computeAngularHarmonics",
+      "header": "symmetry.hpp",
+      "type": "workflow",
+      "doc": "Exposure-invariant single-pass m-fold angular Fourier harmonic analysis (C++17 port of JEX DefaultSymmetryLineAngle).",
+      "return_type": "fia_symmetry_harmonics_result",
+      "return_tag": "fia_symmetry_harmonics_result",
+      "return_fields": [
+        {
+          "name": "folds",
+          "type": "data.table",
+          "doc": "Per-fold angle_deg, amplitude, cos_mean, sin_mean, magnitude"
+        }
+      ],
+      "primary_input_type": "fia_image(1ch)|NULL",
+      "inputs_sig": "img<fia_image(1ch)|NULL = NULL>, mask<fia_mask|NULL = NULL>, center<c(x,y)|NULL = NULL>, max_fold<int = 6L>, r_min<num = 0>, r_max<num = 0>, baseline_mode<\"min\"|\"mean\"|\"none\" = \"min\">, radial_power<num = 0>",
+      "params": [
+        "img",
+        "mask",
+        "center",
+        "max_fold",
+        "r_min",
+        "r_max",
+        "baseline_mode",
+        "radial_power"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "mask",
+          "type": "fia_mask|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "center",
+          "type": "c(x,y)|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "max_fold",
+          "type": "int",
+          "default": "6L",
+          "required": false,
+          "min": 1.0,
+          "max": 24.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Maximum rotational fold order m to evaluate (1..max_fold)"
+        },
+        {
+          "name": "r_min",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0.0,
+          "max": 2000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Inner exclusion radius in pixels around center"
+        },
+        {
+          "name": "r_max",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0.0,
+          "max": 4000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Outer inclusion radius in pixels around center (0 = unbounded)"
+        },
+        {
+          "name": "baseline_mode",
+          "type": "\"min\"|\"mean\"|\"none\"",
+          "default": "\"min\"",
+          "required": false
+        },
+        {
+          "name": "radial_power",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": -2.0,
+          "max": 4.0,
+          "step": 0.5,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Optional radial weighting exponent p in r^p (0 = uniform)"
+        }
+      ]
+    },
+    {
+      "r_name": "fia_symmetry_reflection",
+      "cpp_name": "fia::tools::computeReflectionSymmetry",
+      "header": "symmetry.hpp",
+      "type": "workflow",
+      "doc": "Exposure-invariant affine-reflection symmetry correlation across user-specified mirror axes (C++17 port of JEX MirroredLabelRegionCursor).",
+      "return_type": "fia_symmetry_reflection_result",
+      "return_tag": "fia_symmetry_reflection_result",
+      "return_fields": [
+        {
+          "name": "axes",
+          "type": "data.table",
+          "doc": "Per-axis angle_deg, score, pair_count"
+        }
+      ],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, angles_deg<num[]>, center<c(x,y)|NULL = NULL>, mask<fia_mask|NULL = NULL>, r_min<num = 0>, r_max<num = 0>, metric<\"spearman\"|\"pearson\"|\"l1_centered\" = \"spearman\">, paired_inside_only<lgl = FALSE>, weights<fia_image(1ch)|NULL = NULL>",
+      "params": [
+        "img",
+        "angles_deg",
+        "center",
+        "mask",
+        "r_min",
+        "r_max",
+        "metric",
+        "paired_inside_only",
+        "weights"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "angles_deg",
+          "type": "num[]",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "center",
+          "type": "c(x,y)|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "mask",
+          "type": "fia_mask|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "r_min",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0.0,
+          "max": 2000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Inner exclusion radius in pixels around center"
+        },
+        {
+          "name": "r_max",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0.0,
+          "max": 4000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Outer inclusion radius in pixels around center (0 = unbounded)"
+        },
+        {
+          "name": "metric",
+          "type": "\"spearman\"|\"pearson\"|\"l1_centered\"",
+          "default": "\"spearman\"",
+          "required": false
+        },
+        {
+          "name": "paired_inside_only",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false,
+          "doc": "TRUE requires both pixel and its reflection to lie inside the mask/annulus; FALSE matches JEX union pairing"
+        },
+        {
+          "name": "weights",
+          "type": "fia_image(1ch)|NULL",
+          "default": "NULL",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_symmetry_rotational",
+      "cpp_name": "fia::tools::computeRotationalSymmetry",
+      "header": "symmetry.hpp",
+      "type": "workflow",
+      "doc": "Exposure-invariant rotational C_m self-symmetry correlation for one or more fold orders.",
+      "return_type": "data.table",
+      "return_tag": "data.table",
+      "return_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, folds<int[] = c(2L, 3L, 4L, 6L)>, center<c(x,y)|NULL = NULL>, mask<fia_mask|NULL = NULL>, r_min<num = 0>, r_max<num = 0>, metric<\"spearman\"|\"pearson\"|\"l1_centered\" = \"spearman\">, weights<fia_image(1ch)|NULL = NULL>",
+      "params": [
+        "img",
+        "folds",
+        "center",
+        "mask",
+        "r_min",
+        "r_max",
+        "metric",
+        "weights"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "folds",
+          "type": "int[]",
+          "default": "c(2L, 3L, 4L, 6L)",
+          "required": false
+        },
+        {
+          "name": "center",
+          "type": "c(x,y)|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "mask",
+          "type": "fia_mask|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "r_min",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0.0,
+          "max": 2000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Inner exclusion radius in pixels around center"
+        },
+        {
+          "name": "r_max",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0.0,
+          "max": 4000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Outer inclusion radius in pixels around center (0 = unbounded)"
+        },
+        {
+          "name": "metric",
+          "type": "\"spearman\"|\"pearson\"|\"l1_centered\"",
+          "default": "\"spearman\"",
+          "required": false
+        },
+        {
+          "name": "weights",
+          "type": "fia_image(1ch)|NULL",
+          "default": "NULL",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_symmetry_features",
+      "cpp_name": "fia::tools::computeSymmetryFeatures",
+      "header": "symmetry.hpp",
+      "type": "workflow",
+      "doc": "Comprehensive exposure-invariant m-fold symmetry descriptor (harmonics + per-axis reflection + rotational fold correlations; C++17 port of JEX DefaultSymmetryCoefficients).",
+      "return_type": "fia_symmetry_features_result",
+      "return_tag": "fia_symmetry_features_result",
+      "return_fields": [
+        {
+          "name": "harmonics",
+          "type": "data.table",
+          "doc": "Per-fold harmonic orientation & amplitude"
+        },
+        {
+          "name": "axis_corrs",
+          "type": "data.table",
+          "doc": "Per-fold, per-axis reflection correlations"
+        },
+        {
+          "name": "summary",
+          "type": "data.table",
+          "doc": "Per-fold summary table (amplitude, mean/min reflection, rotational)"
+        }
+      ],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, mask<fia_mask|NULL = NULL>, center<c(x,y)|NULL = NULL>, max_fold<int = 6L>, r_min<num = 0>, r_max<num = 0>, metric<\"spearman\"|\"pearson\"|\"l1_centered\" = \"spearman\">, baseline_mode<\"min\"|\"mean\"|\"none\" = \"min\">, paired_inside_only<lgl = FALSE>",
+      "params": [
+        "img",
+        "mask",
+        "center",
+        "max_fold",
+        "r_min",
+        "r_max",
+        "metric",
+        "baseline_mode",
+        "paired_inside_only"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "mask",
+          "type": "fia_mask|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "center",
+          "type": "c(x,y)|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "max_fold",
+          "type": "int",
+          "default": "6L",
+          "required": false,
+          "min": 1.0,
+          "max": 12.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Maximum fold symmetry order to compute"
+        },
+        {
+          "name": "r_min",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0.0,
+          "max": 2000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Inner exclusion radius in pixels around center"
+        },
+        {
+          "name": "r_max",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0.0,
+          "max": 4000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Outer inclusion radius in pixels around center (0 = unbounded)"
+        },
+        {
+          "name": "metric",
+          "type": "\"spearman\"|\"pearson\"|\"l1_centered\"",
+          "default": "\"spearman\"",
+          "required": false
+        },
+        {
+          "name": "baseline_mode",
+          "type": "\"min\"|\"mean\"|\"none\"",
+          "default": "\"min\"",
+          "required": false
+        },
+        {
+          "name": "paired_inside_only",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false,
+          "doc": "TRUE requires both reflected points inside mask/annulus; FALSE matches JEX union pairing"
+        }
+      ]
+    },
+    {
+      "r_name": "fia_radial_localization",
+      "cpp_name": "fia::tools::computeRadialLocalization",
+      "header": "symmetry.hpp",
+      "type": "workflow",
+      "doc": "Exposure-invariant per-label Radius of Gyration Squared and Radial Localization ratio (C++17 port of JEX DefaultRadialLocalization).",
+      "return_type": "data.table",
+      "return_tag": "data.table",
+      "return_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, labels<fia_labels|fia_mask>, center<c(x,y)|NULL = NULL>, subtract_min<lgl = TRUE>",
+      "params": [
+        "img",
+        "labels",
+        "center",
+        "subtract_min"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "labels",
+          "type": "fia_labels|fia_mask",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "center",
+          "type": "c(x,y)|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "subtract_min",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_wall_evidence_map",
+      "cpp_name": "fia_wall_evidence_map",
+      "header": "radon.hpp",
+      "type": "workflow",
+      "doc": "Build an exposure-invariant smooth-autofluorescence divider-wall evidence map inside a tube annulus.",
+      "return_type": "fia_wall_evidence_result",
+      "return_tag": "fia_wall_evidence_result",
+      "return_fields": [
+        {
+          "name": "wall_map",
+          "type": "fia_image(1ch)",
+          "doc": "Annular wall-likelihood evidence map"
+        },
+        {
+          "name": "var_weights",
+          "type": "fia_image(1ch)",
+          "doc": "Local inverse-variance smoothness weights"
+        },
+        {
+          "name": "above_bg",
+          "type": "fia_image(1ch)",
+          "doc": "Smooth above-exterior-background floor gate"
+        },
+        {
+          "name": "ext_mask",
+          "type": "fia_mask",
+          "doc": "Exterior background reference donut mask"
+        }
+      ],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, tube_circle<fia_blob_snap_result|list>, var_radius<num = 2>, var_scale<num = 2>, r_in_frac<num = 0.56>, r_out_frac<num = 0.94>, r_in<num|NULL = NULL>, r_out<num|NULL = NULL>, floor_mad_mult<num = 2.5>, floor_soft_mad<num = 1.5>, ext_gap_frac<num = 0.05>, ext_width_frac<num = 0.10>",
+      "params": [
+        "img",
+        "tube_circle",
+        "var_radius",
+        "var_scale",
+        "r_in_frac",
+        "r_out_frac",
+        "r_in",
+        "r_out",
+        "floor_mad_mult",
+        "floor_soft_mad",
+        "ext_gap_frac",
+        "ext_width_frac"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "tube_circle",
+          "type": "fia_blob_snap_result|list",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "var_radius",
+          "type": "num",
+          "default": "2",
+          "required": false,
+          "min": 1,
+          "max": 15,
+          "step": 0.5
+        },
+        {
+          "name": "var_scale",
+          "type": "num",
+          "default": "2",
+          "required": false,
+          "min": 0.25,
+          "max": 6,
+          "step": 0.25
+        },
+        {
+          "name": "r_in_frac",
+          "type": "num",
+          "default": "0.56",
+          "required": false,
+          "min": 0,
+          "max": 0.9,
+          "step": 0.02
+        },
+        {
+          "name": "r_out_frac",
+          "type": "num",
+          "default": "0.94",
+          "required": false,
+          "min": 0.2,
+          "max": 1.0,
+          "step": 0.02
+        },
+        {
+          "name": "r_in",
+          "type": "num|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "r_out",
+          "type": "num|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "floor_mad_mult",
+          "type": "num",
+          "default": "2.5",
+          "required": false,
+          "min": 0,
+          "max": 10,
+          "step": 0.25
+        },
+        {
+          "name": "floor_soft_mad",
+          "type": "num",
+          "default": "1.5",
+          "required": false,
+          "min": 0.25,
+          "max": 6,
+          "step": 0.25
+        },
+        {
+          "name": "ext_gap_frac",
+          "type": "num",
+          "default": "0.05",
+          "required": false,
+          "min": 0.01,
+          "max": 0.3,
+          "step": 0.01
+        },
+        {
+          "name": "ext_width_frac",
+          "type": "num",
+          "default": "0.10",
+          "required": false,
+          "min": 0.02,
+          "max": 0.4,
+          "step": 0.02
+        }
+      ]
+    },
+    {
+      "r_name": "fia_detect_well_beads",
+      "cpp_name": "fia_detect_well_beads",
+      "header": "radon.hpp",
+      "type": "workflow",
+      "doc": "Exposure-invariant per-well bead-packet presence detection, core+diffuse area segmentation, and bead-free fluorescence quantification.",
+      "return_type": "fia_well_beads_result",
+      "return_tag": "fia_well_beads_result",
+      "return_fields": [
+        {
+          "name": "bead_labels",
+          "type": "fia_labels",
+          "doc": "Primary snapped/hybrid bead-packet core labels (1..N)"
+        },
+        {
+          "name": "bead_diffuse_labels",
+          "type": "fia_labels",
+          "doc": "Diffuse hysteresis dark bead-packet labels (1..N)"
+        },
+        {
+          "name": "fluid_labels",
+          "type": "fia_labels",
+          "doc": "Bead-free well fluid labels for fluorescence quantification"
+        },
+        {
+          "name": "darkness_map",
+          "type": "fia_image(1ch)",
+          "doc": "Exposure-invariant per-well normalized darkness map [0..1]"
+        },
+        {
+          "name": "bead_rois",
+          "type": "fia_roi_set",
+          "doc": "Snapped bead-packet contours"
+        },
+        {
+          "name": "seed_rois",
+          "type": "fia_roi_set",
+          "doc": "Auto-detected interior core seed points"
+        },
+        {
+          "name": "summary",
+          "type": "data.table",
+          "doc": "Per-well bead presence, snap & diffuse areas, bright quantile means, divider autofluor ref, radial localization"
+        }
+      ],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, well_labels<fia_labels>, tube_circle<fia_blob_snap_result|list>, divider_labels<fia_labels|NULL = NULL>, ext_median<num|NULL = NULL>, ext_mad<num|NULL = NULL>, method<\"hybrid\"|\"blob_snap\"|\"threshold\" = \"hybrid\">, core_dark_frac<num = 0.55>, fringe_dark_frac<num = 0.42>, min_contrast_mad<num = 3.0>, min_well_snr<num = 4.0>, min_contrast_abs<num = 0>, min_bead_area_frac<num = 0.008>, max_outer_dist_frac<num = 0.08>, snap_max_radius_frac<num = 0.33>, snap_handle_spacing<num = 4>, snap_grad_sigma<num = 0.4>, fluid_bead_margin<int = 3L>, quantile_lo<num = 0.65>, quantile_hi<num = 0.90>, ext_gap_frac<num = 0.05>, ext_width_frac<num = 0.10>",
+      "params": [
+        "img",
+        "well_labels",
+        "tube_circle",
+        "divider_labels",
+        "ext_median",
+        "ext_mad",
+        "method",
+        "core_dark_frac",
+        "fringe_dark_frac",
+        "min_contrast_mad",
+        "min_well_snr",
+        "min_contrast_abs",
+        "min_bead_area_frac",
+        "max_outer_dist_frac",
+        "snap_max_radius_frac",
+        "snap_handle_spacing",
+        "snap_grad_sigma",
+        "fluid_bead_margin",
+        "quantile_lo",
+        "quantile_hi",
+        "ext_gap_frac",
+        "ext_width_frac"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "well_labels",
+          "type": "fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "tube_circle",
+          "type": "fia_blob_snap_result|list",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "divider_labels",
+          "type": "fia_labels|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "ext_median",
+          "type": "num|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "ext_mad",
+          "type": "num|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "method",
+          "type": "\"hybrid\"|\"blob_snap\"|\"threshold\"",
+          "default": "\"hybrid\"",
+          "required": false
+        },
+        {
+          "name": "core_dark_frac",
+          "type": "num",
+          "default": "0.55",
+          "required": false,
+          "min": 0.1,
+          "max": 0.95,
+          "step": 0.05
+        },
+        {
+          "name": "fringe_dark_frac",
+          "type": "num",
+          "default": "0.42",
+          "required": false,
+          "min": 0.05,
+          "max": 0.9,
+          "step": 0.05
+        },
+        {
+          "name": "min_contrast_mad",
+          "type": "num",
+          "default": "3.0",
+          "required": false,
+          "min": 0.5,
+          "max": 15,
+          "step": 0.5
+        },
+        {
+          "name": "min_well_snr",
+          "type": "num",
+          "default": "4.0",
+          "required": false,
+          "min": 0.5,
+          "max": 20,
+          "step": 0.5
+        },
+        {
+          "name": "min_contrast_abs",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        {
+          "name": "min_bead_area_frac",
+          "type": "num",
+          "default": "0.008",
+          "required": false,
+          "min": 0.001,
+          "max": 0.2,
+          "step": 0.002
+        },
+        {
+          "name": "max_outer_dist_frac",
+          "type": "num",
+          "default": "0.08",
+          "required": false,
+          "min": 0.01,
+          "max": 0.4,
+          "step": 0.01
+        },
+        {
+          "name": "snap_max_radius_frac",
+          "type": "num",
+          "default": "0.33",
+          "required": false,
+          "min": 0.05,
+          "max": 0.6,
+          "step": 0.02
+        },
+        {
+          "name": "snap_handle_spacing",
+          "type": "num",
+          "default": "4",
+          "required": false,
+          "min": 2,
+          "max": 20,
+          "step": 1
+        },
+        {
+          "name": "snap_grad_sigma",
+          "type": "num",
+          "default": "0.4",
+          "required": false,
+          "min": 0.1,
+          "max": 4,
+          "step": 0.1
+        },
+        {
+          "name": "fluid_bead_margin",
+          "type": "int",
+          "default": "3L",
+          "required": false,
+          "min": 0,
+          "max": 20,
+          "step": 1
+        },
+        {
+          "name": "quantile_lo",
+          "type": "num",
+          "default": "0.65",
+          "required": false,
+          "min": 0,
+          "max": 0.95,
+          "step": 0.05
+        },
+        {
+          "name": "quantile_hi",
+          "type": "num",
+          "default": "0.90",
+          "required": false,
+          "min": 0.05,
+          "max": 1.0,
+          "step": 0.05
+        },
+        {
+          "name": "ext_gap_frac",
+          "type": "num",
+          "default": "0.05",
+          "required": false,
+          "min": 0.01,
+          "max": 0.3,
+          "step": 0.01
+        },
+        {
+          "name": "ext_width_frac",
+          "type": "num",
+          "default": "0.10",
+          "required": false,
+          "min": 0.02,
+          "max": 0.4,
+          "step": 0.02
         }
       ]
     },
@@ -24475,6 +27269,1695 @@
           "default": "NULL",
           "required": false,
           "config_struct": "TieConfig"
+        }
+      ]
+    },
+    {
+      "r_name": "fia_radon_transform",
+      "cpp_name": "fia::tools::radonTransform",
+      "header": "radon.hpp",
+      "type": "workflow",
+      "doc": "Compute a 2D or Annular Radon sinogram around center (optionally restricted to [r_min, r_max] and mask).",
+      "return_type": "fia_radon_result",
+      "return_tag": "fia_radon_result",
+      "return_fields": [
+        {
+          "name": "sinogram",
+          "type": "fia_image(1ch)",
+          "doc": "Radon sinogram (x = angle, y = rho)"
+        },
+        {
+          "name": "sample_counts",
+          "type": "fia_image(1ch)",
+          "doc": "Valid sample count per (angle, rho)"
+        }
+      ],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, center<c(x,y)<num> = NULL>, angle_start_deg<num = 0>, angle_end_deg<num = 180>, angle_step_deg<num = 1>, rho_min<num = -40>, rho_max<num = 40>, rho_step<num = 1>, r_min<num = 0>, r_max<num = 0>, sample_step_px<num = 1>, reduction<\"mean\"|\"sum\"|\"trimmed_mean\"|\"median\" = \"mean\">, mask<fia_mask|NULL = NULL>",
+      "params": [
+        "img",
+        "center",
+        "angle_start_deg",
+        "angle_end_deg",
+        "angle_step_deg",
+        "rho_min",
+        "rho_max",
+        "rho_step",
+        "r_min",
+        "r_max",
+        "sample_step_px",
+        "reduction",
+        "mask"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "center",
+          "type": "c(x,y)<num>",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "angle_start_deg",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "doc": "Starting line orientation angle in degrees (CW from +x)"
+        },
+        {
+          "name": "angle_end_deg",
+          "type": "num",
+          "default": "180",
+          "required": false,
+          "doc": "Ending line orientation angle in degrees (exclusive when wrapping 180)"
+        },
+        {
+          "name": "angle_step_deg",
+          "type": "num",
+          "default": "1",
+          "required": false,
+          "min": 0.0,
+          "max": 45.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false,
+          "doc": "Angular step in degrees"
+        },
+        {
+          "name": "rho_min",
+          "type": "num",
+          "default": "-40",
+          "required": false,
+          "doc": "Minimum signed perpendicular line offset in pixels"
+        },
+        {
+          "name": "rho_max",
+          "type": "num",
+          "default": "40",
+          "required": false,
+          "doc": "Maximum signed perpendicular line offset in pixels"
+        },
+        {
+          "name": "rho_step",
+          "type": "num",
+          "default": "1",
+          "required": false,
+          "min": 0.0,
+          "max": 20.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false,
+          "doc": "Perpendicular offset step in pixels"
+        },
+        {
+          "name": "r_min",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0.0,
+          "max": 2000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Inner annular exclusion radius in pixels"
+        },
+        {
+          "name": "r_max",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0.0,
+          "max": 4000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Outer annular inclusion radius in pixels (0 = image bounds)"
+        },
+        {
+          "name": "sample_step_px",
+          "type": "num",
+          "default": "1",
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false,
+          "doc": "Sampling step along each line in pixels"
+        },
+        {
+          "name": "reduction",
+          "type": "\"mean\"|\"sum\"|\"trimmed_mean\"|\"median\"",
+          "default": "\"mean\"",
+          "required": false
+        },
+        {
+          "name": "mask",
+          "type": "fia_mask|NULL",
+          "default": "NULL",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_radon_edge_transform",
+      "cpp_name": "fia::tools::radonEdgeTransform",
+      "header": "radon.hpp",
+      "type": "workflow",
+      "doc": "Exposure-invariant directional normal-gradient Annular Radon sinogram (auto-adapting soft saturation).",
+      "return_type": "fia_radon_result",
+      "return_tag": "fia_radon_result",
+      "return_fields": [
+        {
+          "name": "sinogram",
+          "type": "fia_image(1ch)",
+          "doc": "Edge Radon sinogram"
+        }
+      ],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, center<c(x,y)<num> = NULL>, angle_start_deg<num = 0>, angle_end_deg<num = 180>, angle_step_deg<num = 1>, rho_min<num = -40>, rho_max<num = 40>, rho_step<num = 1>, r_min<num = 0>, r_max<num = 0>, sample_step_px<num = 1>, grad_sigma<num = 1.2>, edge_saturation<num = 0>, signed_grad<lgl = FALSE>, mask<fia_mask|NULL = NULL>",
+      "params": [
+        "img",
+        "center",
+        "angle_start_deg",
+        "angle_end_deg",
+        "angle_step_deg",
+        "rho_min",
+        "rho_max",
+        "rho_step",
+        "r_min",
+        "r_max",
+        "sample_step_px",
+        "grad_sigma",
+        "edge_saturation",
+        "signed_grad",
+        "mask"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "center",
+          "type": "c(x,y)<num>",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "angle_start_deg",
+          "type": "num",
+          "default": "0",
+          "required": false
+        },
+        {
+          "name": "angle_end_deg",
+          "type": "num",
+          "default": "180",
+          "required": false
+        },
+        {
+          "name": "angle_step_deg",
+          "type": "num",
+          "default": "1",
+          "required": false,
+          "min": 0.25,
+          "max": 45,
+          "step": 0.25
+        },
+        {
+          "name": "rho_min",
+          "type": "num",
+          "default": "-40",
+          "required": false
+        },
+        {
+          "name": "rho_max",
+          "type": "num",
+          "default": "40",
+          "required": false
+        },
+        {
+          "name": "rho_step",
+          "type": "num",
+          "default": "1",
+          "required": false,
+          "min": 0.25,
+          "max": 20,
+          "step": 0.25
+        },
+        {
+          "name": "r_min",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0,
+          "max": 2000,
+          "step": 1
+        },
+        {
+          "name": "r_max",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0,
+          "max": 4000,
+          "step": 1
+        },
+        {
+          "name": "sample_step_px",
+          "type": "num",
+          "default": "1",
+          "required": false,
+          "min": 0.5,
+          "max": 10,
+          "step": 0.5
+        },
+        {
+          "name": "grad_sigma",
+          "type": "num",
+          "default": "1.2",
+          "required": false,
+          "min": 0.2,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Gaussian derivative sigma in pixels"
+        },
+        {
+          "name": "edge_saturation",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0.0,
+          "max": 200.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Soft gradient saturation scale (0 = auto exposure-invariant)"
+        },
+        {
+          "name": "signed_grad",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false
+        },
+        {
+          "name": "mask",
+          "type": "fia_mask|NULL",
+          "default": "NULL",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_radon_matched_filter",
+      "cpp_name": "fia::tools::radonMatchedFilter",
+      "header": "radon.hpp",
+      "type": "workflow",
+      "doc": "Apply a 1D strip or dual-edge matched filter along the rho axis of every angle column in a Radon sinogram.",
+      "return_type": "fia_image(1ch)",
+      "return_tag": "fia_image(1ch)",
+      "return_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "sinogram<fia_image(1ch)>, rho_step<num = 1>, width_px<num = 40>, kernel<\"boxcar_core\"|\"boxcar_contrast\"|\"dual_edge_pair\" = \"boxcar_core\">, margin_px<num = 2.5>, flank_px<num = 8>",
+      "params": [
+        "sinogram",
+        "rho_step",
+        "width_px",
+        "kernel",
+        "margin_px",
+        "flank_px"
+      ],
+      "params_detailed": [
+        {
+          "name": "sinogram",
+          "type": "fia_image(1ch)",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "rho_step",
+          "type": "num",
+          "default": "1",
+          "required": false,
+          "min": 0.0,
+          "max": 20.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false,
+          "doc": "Rho spacing of the input sinogram in pixels"
+        },
+        {
+          "name": "width_px",
+          "type": "num",
+          "default": "40",
+          "required": true,
+          "min": 0.0,
+          "max": 300.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false,
+          "doc": "Target strip / divider thickness in pixels"
+        },
+        {
+          "name": "kernel",
+          "type": "\"boxcar_core\"|\"boxcar_contrast\"|\"dual_edge_pair\"",
+          "default": "\"boxcar_core\"",
+          "required": false
+        },
+        {
+          "name": "margin_px",
+          "type": "num",
+          "default": "2.5",
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Core inset (BoxcarCore) or edge half-band (DualEdgePair) in pixels"
+        },
+        {
+          "name": "flank_px",
+          "type": "num",
+          "default": "8",
+          "required": false,
+          "min": 0.0,
+          "max": 100.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Negative flank width in pixels (BoxcarContrast only)"
+        }
+      ]
+    },
+    {
+      "r_name": "fia_align_radial_dividers",
+      "cpp_name": "fia::tools::alignRadialDividers",
+      "header": "radon.hpp",
+      "type": "workflow",
+      "doc": "Exposure-invariant 3-DOF Annular Radon + concurrency + dihedral-symmetry solver for N concurrent finite-width radial dividers.",
+      "return_type": "fia_radial_divider_result",
+      "return_tag": "fia_radial_divider_result",
+      "return_fields": [
+        {
+          "name": "sinogram_wall",
+          "type": "fia_image(1ch)",
+          "doc": "Annular Radon sinogram of wall_evidence"
+        },
+        {
+          "name": "sinogram_edge",
+          "type": "fia_image(1ch)",
+          "doc": "Annular Radon sinogram of normal edges"
+        },
+        {
+          "name": "divider_rois",
+          "type": "fia_roi_set",
+          "doc": "Aligned divider centerlines & parallel wall faces"
+        }
+      ],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "wall_evidence<fia_image(1ch)>, raw_img<fia_image(1ch)|NULL = NULL>, center_prior<c(x,y)|fia_blob_snap_result>, n_lines<int = 3L>, divider_width_frac<num = 0.20>, r_in_frac<num = 0.56>, r_out_frac<num = 0.94>, max_shift_frac<num = 0.06>, divider_width<num|NULL = NULL>, r_in<num|NULL = NULL>, r_out<num|NULL = NULL>, max_shift_px<num|NULL = NULL>, angle_prior_deg<num = 0>, angle_search_half_deg<num = 30>, wall_weight<num = 1.0>, edge_weight<num = 0.75>, sym_weight<num = 0.25>, shift_penalty<num = 0.08>, angle_penalty<num = 0>, radius<num|NULL = NULL>, opts<json|NULL = NULL>",
+      "params": [
+        "wall_evidence",
+        "raw_img",
+        "center_prior",
+        "n_lines",
+        "divider_width_frac",
+        "r_in_frac",
+        "r_out_frac",
+        "max_shift_frac",
+        "divider_width",
+        "r_in",
+        "r_out",
+        "max_shift_px",
+        "angle_prior_deg",
+        "angle_search_half_deg",
+        "wall_weight",
+        "edge_weight",
+        "sym_weight",
+        "shift_penalty",
+        "angle_penalty",
+        "radius",
+        "opts"
+      ],
+      "params_detailed": [
+        {
+          "name": "wall_evidence",
+          "type": "fia_image(1ch)",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "raw_img",
+          "type": "fia_image(1ch)|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "center_prior",
+          "type": "c(x,y)|fia_blob_snap_result",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "n_lines",
+          "type": "int",
+          "default": "3L",
+          "required": false,
+          "min": 1,
+          "max": 12,
+          "step": 1,
+          "strict_min": true
+        },
+        {
+          "name": "divider_width_frac",
+          "type": "num",
+          "default": "0.20",
+          "required": false,
+          "min": 0.02,
+          "max": 0.6,
+          "step": 0.01
+        },
+        {
+          "name": "r_in_frac",
+          "type": "num",
+          "default": "0.56",
+          "required": false,
+          "min": 0.0,
+          "max": 0.9,
+          "step": 0.02
+        },
+        {
+          "name": "r_out_frac",
+          "type": "num",
+          "default": "0.94",
+          "required": false,
+          "min": 0.2,
+          "max": 1.0,
+          "step": 0.02
+        },
+        {
+          "name": "max_shift_frac",
+          "type": "num",
+          "default": "0.06",
+          "required": false,
+          "min": 0.0,
+          "max": 0.3,
+          "step": 0.01
+        },
+        {
+          "name": "divider_width",
+          "type": "num|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "r_in",
+          "type": "num|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "r_out",
+          "type": "num|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "max_shift_px",
+          "type": "num|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "angle_prior_deg",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": -180,
+          "max": 180,
+          "step": 1
+        },
+        {
+          "name": "angle_search_half_deg",
+          "type": "num",
+          "default": "30",
+          "required": false,
+          "min": 1,
+          "max": 90,
+          "step": 1
+        },
+        {
+          "name": "wall_weight",
+          "type": "num",
+          "default": "1.0",
+          "required": false,
+          "min": 0,
+          "max": 5,
+          "step": 0.1
+        },
+        {
+          "name": "edge_weight",
+          "type": "num",
+          "default": "0.75",
+          "required": false,
+          "min": 0,
+          "max": 5,
+          "step": 0.1
+        },
+        {
+          "name": "sym_weight",
+          "type": "num",
+          "default": "0.25",
+          "required": false,
+          "min": 0,
+          "max": 5,
+          "step": 0.05
+        },
+        {
+          "name": "shift_penalty",
+          "type": "num",
+          "default": "0.08",
+          "required": false,
+          "min": 0,
+          "max": 2,
+          "step": 0.01
+        },
+        {
+          "name": "angle_penalty",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0,
+          "max": 2,
+          "step": 0.01
+        },
+        {
+          "name": "radius",
+          "type": "num|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "opts",
+          "type": "json|NULL",
+          "default": "NULL",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_make_sector_wells",
+      "cpp_name": "fia::tools::buildSectorWells",
+      "header": "radon.hpp",
+      "type": "workflow",
+      "doc": "Build exact annular-sector well labels (1 at top, clockwise by default), divider spoke labels, exterior background donut, and vector ROIs.",
+      "return_type": "fia_sector_wells_result",
+      "return_tag": "fia_sector_wells_result",
+      "return_fields": [
+        {
+          "name": "well_labels",
+          "type": "fia_labels",
+          "doc": "Numbered sector well label map (1..2N)"
+        },
+        {
+          "name": "divider_labels",
+          "type": "fia_labels",
+          "doc": "Numbered divider spoke label map (1..2N)"
+        },
+        {
+          "name": "exterior_donut_mask",
+          "type": "fia_mask",
+          "doc": "Exterior background reference ring"
+        },
+        {
+          "name": "well_rois",
+          "type": "fia_roi_set",
+          "doc": "Analytical closed polygon ROIs for wells"
+        },
+        {
+          "name": "divider_rois",
+          "type": "fia_roi_set",
+          "doc": "Analytical closed polygon ROIs for dividers"
+        }
+      ],
+      "primary_input_type": "fia_image|c(w,h)",
+      "inputs_sig": "dim<fia_image|c(w,h)>, tube_circle<fia_blob_snap_result|list>, divider_pose<fia_radial_divider_result|list>, n_lines<int|NULL = NULL>, divider_width_frac<num = 0.20>, inner_radius_frac<num = 0.58>, outer_inset_frac<num = 0.02>, well_margin_frac<num = 0.01>, divider_inset_frac<num = 0.02>, divider_width<num|NULL = NULL>, inner_radius<num|NULL = NULL>, outer_inset_px<num|NULL = NULL>, well_margin_px<num|NULL = NULL>, divider_inset_px<num|NULL = NULL>, numbering_start_deg<num = -90>, clockwise<lgl = TRUE>, ext_donut_gap_frac<num = 0.05>, ext_donut_width_frac<num = 0.10>, opts<json|NULL = NULL>",
+      "params": [
+        "dim",
+        "tube_circle",
+        "divider_pose",
+        "n_lines",
+        "divider_width_frac",
+        "inner_radius_frac",
+        "outer_inset_frac",
+        "well_margin_frac",
+        "divider_inset_frac",
+        "divider_width",
+        "inner_radius",
+        "outer_inset_px",
+        "well_margin_px",
+        "divider_inset_px",
+        "numbering_start_deg",
+        "clockwise",
+        "ext_donut_gap_frac",
+        "ext_donut_width_frac",
+        "opts"
+      ],
+      "params_detailed": [
+        {
+          "name": "dim",
+          "type": "fia_image|c(w,h)",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "tube_circle",
+          "type": "fia_blob_snap_result|list",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "divider_pose",
+          "type": "fia_radial_divider_result|list",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "n_lines",
+          "type": "int|NULL",
+          "default": "NULL",
+          "required": false,
+          "min": 1,
+          "max": 12,
+          "step": 1,
+          "strict_min": true
+        },
+        {
+          "name": "divider_width_frac",
+          "type": "num",
+          "default": "0.20",
+          "required": false,
+          "min": 0.02,
+          "max": 0.6,
+          "step": 0.01
+        },
+        {
+          "name": "inner_radius_frac",
+          "type": "num",
+          "default": "0.58",
+          "required": false,
+          "min": 0.0,
+          "max": 0.9,
+          "step": 0.02
+        },
+        {
+          "name": "outer_inset_frac",
+          "type": "num",
+          "default": "0.02",
+          "required": false,
+          "min": 0.0,
+          "max": 0.2,
+          "step": 0.005
+        },
+        {
+          "name": "well_margin_frac",
+          "type": "num",
+          "default": "0.01",
+          "required": false,
+          "min": 0.0,
+          "max": 0.1,
+          "step": 0.005
+        },
+        {
+          "name": "divider_inset_frac",
+          "type": "num",
+          "default": "0.02",
+          "required": false,
+          "min": 0.0,
+          "max": 0.1,
+          "step": 0.005
+        },
+        {
+          "name": "divider_width",
+          "type": "num|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "inner_radius",
+          "type": "num|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "outer_inset_px",
+          "type": "num|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "well_margin_px",
+          "type": "num|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "divider_inset_px",
+          "type": "num|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "numbering_start_deg",
+          "type": "num",
+          "default": "-90",
+          "required": false,
+          "min": -180,
+          "max": 180,
+          "step": 15
+        },
+        {
+          "name": "clockwise",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false
+        },
+        {
+          "name": "ext_donut_gap_frac",
+          "type": "num",
+          "default": "0.05",
+          "required": false,
+          "min": 0.0,
+          "max": 0.3,
+          "step": 0.01
+        },
+        {
+          "name": "ext_donut_width_frac",
+          "type": "num",
+          "default": "0.10",
+          "required": false,
+          "min": 0.02,
+          "max": 0.4,
+          "step": 0.02
+        },
+        {
+          "name": "opts",
+          "type": "json|NULL",
+          "default": "NULL",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_symmetry_harmonics",
+      "cpp_name": "fia::tools::computeAngularHarmonics",
+      "header": "symmetry.hpp",
+      "type": "workflow",
+      "doc": "Exposure-invariant single-pass m-fold angular Fourier harmonic analysis (C++17 port of JEX DefaultSymmetryLineAngle).",
+      "return_type": "fia_symmetry_harmonics_result",
+      "return_tag": "fia_symmetry_harmonics_result",
+      "return_fields": [
+        {
+          "name": "folds",
+          "type": "data.table",
+          "doc": "Per-fold angle_deg, amplitude, cos_mean, sin_mean, magnitude"
+        }
+      ],
+      "primary_input_type": "fia_image(1ch)|NULL",
+      "inputs_sig": "img<fia_image(1ch)|NULL = NULL>, mask<fia_mask|NULL = NULL>, center<c(x,y)|NULL = NULL>, max_fold<int = 6L>, r_min<num = 0>, r_max<num = 0>, baseline_mode<\"min\"|\"mean\"|\"none\" = \"min\">, radial_power<num = 0>",
+      "params": [
+        "img",
+        "mask",
+        "center",
+        "max_fold",
+        "r_min",
+        "r_max",
+        "baseline_mode",
+        "radial_power"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "mask",
+          "type": "fia_mask|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "center",
+          "type": "c(x,y)|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "max_fold",
+          "type": "int",
+          "default": "6L",
+          "required": false,
+          "min": 1.0,
+          "max": 24.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Maximum rotational fold order m to evaluate (1..max_fold)"
+        },
+        {
+          "name": "r_min",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0.0,
+          "max": 2000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Inner exclusion radius in pixels around center"
+        },
+        {
+          "name": "r_max",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0.0,
+          "max": 4000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Outer inclusion radius in pixels around center (0 = unbounded)"
+        },
+        {
+          "name": "baseline_mode",
+          "type": "\"min\"|\"mean\"|\"none\"",
+          "default": "\"min\"",
+          "required": false
+        },
+        {
+          "name": "radial_power",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": -2.0,
+          "max": 4.0,
+          "step": 0.5,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Optional radial weighting exponent p in r^p (0 = uniform)"
+        }
+      ]
+    },
+    {
+      "r_name": "fia_symmetry_reflection",
+      "cpp_name": "fia::tools::computeReflectionSymmetry",
+      "header": "symmetry.hpp",
+      "type": "workflow",
+      "doc": "Exposure-invariant affine-reflection symmetry correlation across user-specified mirror axes (C++17 port of JEX MirroredLabelRegionCursor).",
+      "return_type": "fia_symmetry_reflection_result",
+      "return_tag": "fia_symmetry_reflection_result",
+      "return_fields": [
+        {
+          "name": "axes",
+          "type": "data.table",
+          "doc": "Per-axis angle_deg, score, pair_count"
+        }
+      ],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, angles_deg<num[]>, center<c(x,y)|NULL = NULL>, mask<fia_mask|NULL = NULL>, r_min<num = 0>, r_max<num = 0>, metric<\"spearman\"|\"pearson\"|\"l1_centered\" = \"spearman\">, paired_inside_only<lgl = FALSE>, weights<fia_image(1ch)|NULL = NULL>",
+      "params": [
+        "img",
+        "angles_deg",
+        "center",
+        "mask",
+        "r_min",
+        "r_max",
+        "metric",
+        "paired_inside_only",
+        "weights"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "angles_deg",
+          "type": "num[]",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "center",
+          "type": "c(x,y)|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "mask",
+          "type": "fia_mask|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "r_min",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0.0,
+          "max": 2000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Inner exclusion radius in pixels around center"
+        },
+        {
+          "name": "r_max",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0.0,
+          "max": 4000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Outer inclusion radius in pixels around center (0 = unbounded)"
+        },
+        {
+          "name": "metric",
+          "type": "\"spearman\"|\"pearson\"|\"l1_centered\"",
+          "default": "\"spearman\"",
+          "required": false
+        },
+        {
+          "name": "paired_inside_only",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false,
+          "doc": "TRUE requires both pixel and its reflection to lie inside the mask/annulus; FALSE matches JEX union pairing"
+        },
+        {
+          "name": "weights",
+          "type": "fia_image(1ch)|NULL",
+          "default": "NULL",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_symmetry_rotational",
+      "cpp_name": "fia::tools::computeRotationalSymmetry",
+      "header": "symmetry.hpp",
+      "type": "workflow",
+      "doc": "Exposure-invariant rotational C_m self-symmetry correlation for one or more fold orders.",
+      "return_type": "data.table",
+      "return_tag": "data.table",
+      "return_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, folds<int[] = c(2L, 3L, 4L, 6L)>, center<c(x,y)|NULL = NULL>, mask<fia_mask|NULL = NULL>, r_min<num = 0>, r_max<num = 0>, metric<\"spearman\"|\"pearson\"|\"l1_centered\" = \"spearman\">, weights<fia_image(1ch)|NULL = NULL>",
+      "params": [
+        "img",
+        "folds",
+        "center",
+        "mask",
+        "r_min",
+        "r_max",
+        "metric",
+        "weights"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "folds",
+          "type": "int[]",
+          "default": "c(2L, 3L, 4L, 6L)",
+          "required": false
+        },
+        {
+          "name": "center",
+          "type": "c(x,y)|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "mask",
+          "type": "fia_mask|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "r_min",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0.0,
+          "max": 2000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Inner exclusion radius in pixels around center"
+        },
+        {
+          "name": "r_max",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0.0,
+          "max": 4000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Outer inclusion radius in pixels around center (0 = unbounded)"
+        },
+        {
+          "name": "metric",
+          "type": "\"spearman\"|\"pearson\"|\"l1_centered\"",
+          "default": "\"spearman\"",
+          "required": false
+        },
+        {
+          "name": "weights",
+          "type": "fia_image(1ch)|NULL",
+          "default": "NULL",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_symmetry_features",
+      "cpp_name": "fia::tools::computeSymmetryFeatures",
+      "header": "symmetry.hpp",
+      "type": "workflow",
+      "doc": "Comprehensive exposure-invariant m-fold symmetry descriptor (harmonics + per-axis reflection + rotational fold correlations; C++17 port of JEX DefaultSymmetryCoefficients).",
+      "return_type": "fia_symmetry_features_result",
+      "return_tag": "fia_symmetry_features_result",
+      "return_fields": [
+        {
+          "name": "harmonics",
+          "type": "data.table",
+          "doc": "Per-fold harmonic orientation & amplitude"
+        },
+        {
+          "name": "axis_corrs",
+          "type": "data.table",
+          "doc": "Per-fold, per-axis reflection correlations"
+        },
+        {
+          "name": "summary",
+          "type": "data.table",
+          "doc": "Per-fold summary table (amplitude, mean/min reflection, rotational)"
+        }
+      ],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, mask<fia_mask|NULL = NULL>, center<c(x,y)|NULL = NULL>, max_fold<int = 6L>, r_min<num = 0>, r_max<num = 0>, metric<\"spearman\"|\"pearson\"|\"l1_centered\" = \"spearman\">, baseline_mode<\"min\"|\"mean\"|\"none\" = \"min\">, paired_inside_only<lgl = FALSE>",
+      "params": [
+        "img",
+        "mask",
+        "center",
+        "max_fold",
+        "r_min",
+        "r_max",
+        "metric",
+        "baseline_mode",
+        "paired_inside_only"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "mask",
+          "type": "fia_mask|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "center",
+          "type": "c(x,y)|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "max_fold",
+          "type": "int",
+          "default": "6L",
+          "required": false,
+          "min": 1.0,
+          "max": 12.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Maximum fold symmetry order to compute"
+        },
+        {
+          "name": "r_min",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0.0,
+          "max": 2000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Inner exclusion radius in pixels around center"
+        },
+        {
+          "name": "r_max",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0.0,
+          "max": 4000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Outer inclusion radius in pixels around center (0 = unbounded)"
+        },
+        {
+          "name": "metric",
+          "type": "\"spearman\"|\"pearson\"|\"l1_centered\"",
+          "default": "\"spearman\"",
+          "required": false
+        },
+        {
+          "name": "baseline_mode",
+          "type": "\"min\"|\"mean\"|\"none\"",
+          "default": "\"min\"",
+          "required": false
+        },
+        {
+          "name": "paired_inside_only",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false,
+          "doc": "TRUE requires both reflected points inside mask/annulus; FALSE matches JEX union pairing"
+        }
+      ]
+    },
+    {
+      "r_name": "fia_radial_localization",
+      "cpp_name": "fia::tools::computeRadialLocalization",
+      "header": "symmetry.hpp",
+      "type": "workflow",
+      "doc": "Exposure-invariant per-label Radius of Gyration Squared and Radial Localization ratio (C++17 port of JEX DefaultRadialLocalization).",
+      "return_type": "data.table",
+      "return_tag": "data.table",
+      "return_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, labels<fia_labels|fia_mask>, center<c(x,y)|NULL = NULL>, subtract_min<lgl = TRUE>",
+      "params": [
+        "img",
+        "labels",
+        "center",
+        "subtract_min"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "labels",
+          "type": "fia_labels|fia_mask",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "center",
+          "type": "c(x,y)|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "subtract_min",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_wall_evidence_map",
+      "cpp_name": "fia_wall_evidence_map",
+      "header": "radon.hpp",
+      "type": "workflow",
+      "doc": "Build an exposure-invariant smooth-autofluorescence divider-wall evidence map inside a tube annulus.",
+      "return_type": "fia_wall_evidence_result",
+      "return_tag": "fia_wall_evidence_result",
+      "return_fields": [
+        {
+          "name": "wall_map",
+          "type": "fia_image(1ch)",
+          "doc": "Annular wall-likelihood evidence map"
+        },
+        {
+          "name": "var_weights",
+          "type": "fia_image(1ch)",
+          "doc": "Local inverse-variance smoothness weights"
+        },
+        {
+          "name": "above_bg",
+          "type": "fia_image(1ch)",
+          "doc": "Smooth above-exterior-background floor gate"
+        },
+        {
+          "name": "ext_mask",
+          "type": "fia_mask",
+          "doc": "Exterior background reference donut mask"
+        }
+      ],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, tube_circle<fia_blob_snap_result|list>, var_radius<num = 2>, var_scale<num = 2>, r_in_frac<num = 0.56>, r_out_frac<num = 0.94>, r_in<num|NULL = NULL>, r_out<num|NULL = NULL>, floor_mad_mult<num = 2.5>, floor_soft_mad<num = 1.5>, ext_gap_frac<num = 0.05>, ext_width_frac<num = 0.10>",
+      "params": [
+        "img",
+        "tube_circle",
+        "var_radius",
+        "var_scale",
+        "r_in_frac",
+        "r_out_frac",
+        "r_in",
+        "r_out",
+        "floor_mad_mult",
+        "floor_soft_mad",
+        "ext_gap_frac",
+        "ext_width_frac"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "tube_circle",
+          "type": "fia_blob_snap_result|list",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "var_radius",
+          "type": "num",
+          "default": "2",
+          "required": false,
+          "min": 1,
+          "max": 15,
+          "step": 0.5
+        },
+        {
+          "name": "var_scale",
+          "type": "num",
+          "default": "2",
+          "required": false,
+          "min": 0.25,
+          "max": 6,
+          "step": 0.25
+        },
+        {
+          "name": "r_in_frac",
+          "type": "num",
+          "default": "0.56",
+          "required": false,
+          "min": 0,
+          "max": 0.9,
+          "step": 0.02
+        },
+        {
+          "name": "r_out_frac",
+          "type": "num",
+          "default": "0.94",
+          "required": false,
+          "min": 0.2,
+          "max": 1.0,
+          "step": 0.02
+        },
+        {
+          "name": "r_in",
+          "type": "num|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "r_out",
+          "type": "num|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "floor_mad_mult",
+          "type": "num",
+          "default": "2.5",
+          "required": false,
+          "min": 0,
+          "max": 10,
+          "step": 0.25
+        },
+        {
+          "name": "floor_soft_mad",
+          "type": "num",
+          "default": "1.5",
+          "required": false,
+          "min": 0.25,
+          "max": 6,
+          "step": 0.25
+        },
+        {
+          "name": "ext_gap_frac",
+          "type": "num",
+          "default": "0.05",
+          "required": false,
+          "min": 0.01,
+          "max": 0.3,
+          "step": 0.01
+        },
+        {
+          "name": "ext_width_frac",
+          "type": "num",
+          "default": "0.10",
+          "required": false,
+          "min": 0.02,
+          "max": 0.4,
+          "step": 0.02
+        }
+      ]
+    },
+    {
+      "r_name": "fia_detect_well_beads",
+      "cpp_name": "fia_detect_well_beads",
+      "header": "radon.hpp",
+      "type": "workflow",
+      "doc": "Exposure-invariant per-well bead-packet presence detection, core+diffuse area segmentation, and bead-free fluorescence quantification.",
+      "return_type": "fia_well_beads_result",
+      "return_tag": "fia_well_beads_result",
+      "return_fields": [
+        {
+          "name": "bead_labels",
+          "type": "fia_labels",
+          "doc": "Primary snapped/hybrid bead-packet core labels (1..N)"
+        },
+        {
+          "name": "bead_diffuse_labels",
+          "type": "fia_labels",
+          "doc": "Diffuse hysteresis dark bead-packet labels (1..N)"
+        },
+        {
+          "name": "fluid_labels",
+          "type": "fia_labels",
+          "doc": "Bead-free well fluid labels for fluorescence quantification"
+        },
+        {
+          "name": "darkness_map",
+          "type": "fia_image(1ch)",
+          "doc": "Exposure-invariant per-well normalized darkness map [0..1]"
+        },
+        {
+          "name": "bead_rois",
+          "type": "fia_roi_set",
+          "doc": "Snapped bead-packet contours"
+        },
+        {
+          "name": "seed_rois",
+          "type": "fia_roi_set",
+          "doc": "Auto-detected interior core seed points"
+        },
+        {
+          "name": "summary",
+          "type": "data.table",
+          "doc": "Per-well bead presence, snap & diffuse areas, bright quantile means, divider autofluor ref, radial localization"
+        }
+      ],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, well_labels<fia_labels>, tube_circle<fia_blob_snap_result|list>, divider_labels<fia_labels|NULL = NULL>, ext_median<num|NULL = NULL>, ext_mad<num|NULL = NULL>, method<\"hybrid\"|\"blob_snap\"|\"threshold\" = \"hybrid\">, core_dark_frac<num = 0.55>, fringe_dark_frac<num = 0.42>, min_contrast_mad<num = 3.0>, min_well_snr<num = 4.0>, min_contrast_abs<num = 0>, min_bead_area_frac<num = 0.008>, max_outer_dist_frac<num = 0.08>, snap_max_radius_frac<num = 0.33>, snap_handle_spacing<num = 4>, snap_grad_sigma<num = 0.4>, fluid_bead_margin<int = 3L>, quantile_lo<num = 0.65>, quantile_hi<num = 0.90>, ext_gap_frac<num = 0.05>, ext_width_frac<num = 0.10>",
+      "params": [
+        "img",
+        "well_labels",
+        "tube_circle",
+        "divider_labels",
+        "ext_median",
+        "ext_mad",
+        "method",
+        "core_dark_frac",
+        "fringe_dark_frac",
+        "min_contrast_mad",
+        "min_well_snr",
+        "min_contrast_abs",
+        "min_bead_area_frac",
+        "max_outer_dist_frac",
+        "snap_max_radius_frac",
+        "snap_handle_spacing",
+        "snap_grad_sigma",
+        "fluid_bead_margin",
+        "quantile_lo",
+        "quantile_hi",
+        "ext_gap_frac",
+        "ext_width_frac"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "well_labels",
+          "type": "fia_labels",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "tube_circle",
+          "type": "fia_blob_snap_result|list",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "divider_labels",
+          "type": "fia_labels|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "ext_median",
+          "type": "num|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "ext_mad",
+          "type": "num|NULL",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "method",
+          "type": "\"hybrid\"|\"blob_snap\"|\"threshold\"",
+          "default": "\"hybrid\"",
+          "required": false
+        },
+        {
+          "name": "core_dark_frac",
+          "type": "num",
+          "default": "0.55",
+          "required": false,
+          "min": 0.1,
+          "max": 0.95,
+          "step": 0.05
+        },
+        {
+          "name": "fringe_dark_frac",
+          "type": "num",
+          "default": "0.42",
+          "required": false,
+          "min": 0.05,
+          "max": 0.9,
+          "step": 0.05
+        },
+        {
+          "name": "min_contrast_mad",
+          "type": "num",
+          "default": "3.0",
+          "required": false,
+          "min": 0.5,
+          "max": 15,
+          "step": 0.5
+        },
+        {
+          "name": "min_well_snr",
+          "type": "num",
+          "default": "4.0",
+          "required": false,
+          "min": 0.5,
+          "max": 20,
+          "step": 0.5
+        },
+        {
+          "name": "min_contrast_abs",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        {
+          "name": "min_bead_area_frac",
+          "type": "num",
+          "default": "0.008",
+          "required": false,
+          "min": 0.001,
+          "max": 0.2,
+          "step": 0.002
+        },
+        {
+          "name": "max_outer_dist_frac",
+          "type": "num",
+          "default": "0.08",
+          "required": false,
+          "min": 0.01,
+          "max": 0.4,
+          "step": 0.01
+        },
+        {
+          "name": "snap_max_radius_frac",
+          "type": "num",
+          "default": "0.33",
+          "required": false,
+          "min": 0.05,
+          "max": 0.6,
+          "step": 0.02
+        },
+        {
+          "name": "snap_handle_spacing",
+          "type": "num",
+          "default": "4",
+          "required": false,
+          "min": 2,
+          "max": 20,
+          "step": 1
+        },
+        {
+          "name": "snap_grad_sigma",
+          "type": "num",
+          "default": "0.4",
+          "required": false,
+          "min": 0.1,
+          "max": 4,
+          "step": 0.1
+        },
+        {
+          "name": "fluid_bead_margin",
+          "type": "int",
+          "default": "3L",
+          "required": false,
+          "min": 0,
+          "max": 20,
+          "step": 1
+        },
+        {
+          "name": "quantile_lo",
+          "type": "num",
+          "default": "0.65",
+          "required": false,
+          "min": 0,
+          "max": 0.95,
+          "step": 0.05
+        },
+        {
+          "name": "quantile_hi",
+          "type": "num",
+          "default": "0.90",
+          "required": false,
+          "min": 0.05,
+          "max": 1.0,
+          "step": 0.05
+        },
+        {
+          "name": "ext_gap_frac",
+          "type": "num",
+          "default": "0.05",
+          "required": false,
+          "min": 0.01,
+          "max": 0.3,
+          "step": 0.01
+        },
+        {
+          "name": "ext_width_frac",
+          "type": "num",
+          "default": "0.10",
+          "required": false,
+          "min": 0.02,
+          "max": 0.4,
+          "step": 0.02
         }
       ]
     },
