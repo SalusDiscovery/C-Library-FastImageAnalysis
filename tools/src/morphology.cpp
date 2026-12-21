@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <deque>
 #include <limits>
 #include <queue>
 #include <unordered_map>
@@ -1321,6 +1322,173 @@ LabelImageI32 labelsXorLabels(const LabelImageI32& a, const LabelImageI32& b) {
         }
     }
     out.num_labels = mx;
+    return out;
+}
+
+// ============================================================================
+// Grayscale Morphology (ImageF32 -> ImageF32)
+// ============================================================================
+
+namespace {
+
+// Exact O(n) 1D sliding min or max over centered window [i - r, i + r] with edge clamping.
+void grayMorph1D(const float* src, float* dst, int n, int r, bool is_dilate,
+                 std::vector<float>& pad, std::deque<int>& dq) {
+    if (n <= 0) return;
+    if (r <= 0) {
+        std::copy_n(src, n, dst);
+        return;
+    }
+    const int k = 2 * r + 1;
+    const int plen = n + 2 * r;
+    pad.resize(static_cast<size_t>(plen));
+    for (int i = 0; i < r; ++i) pad[static_cast<size_t>(i)] = src[0];
+    std::copy_n(src, n, pad.data() + r);
+    for (int i = 0; i < r; ++i) pad[static_cast<size_t>(r + n + i)] = src[n - 1];
+
+    dq.clear();
+    for (int j = 0; j < plen; ++j) {
+        const float v = pad[static_cast<size_t>(j)];
+        if (is_dilate) {
+            while (!dq.empty() && pad[static_cast<size_t>(dq.back())] <= v) dq.pop_back();
+        } else {
+            while (!dq.empty() && pad[static_cast<size_t>(dq.back())] >= v) dq.pop_back();
+        }
+        dq.push_back(j);
+        const int win_start = j - k + 1;
+        if (dq.front() < win_start) dq.pop_front();
+        if (win_start >= 0) {
+            dst[win_start] = pad[static_cast<size_t>(dq.front())];
+        }
+    }
+}
+
+ImageF32 grayMorphCore(const ImageF32& img, int radius, StructElemShape shape, bool is_dilate) {
+    if (img.empty() || radius <= 0) return img;
+    const int w = img.width;
+    const int h = img.height;
+
+    if (shape == StructElemShape::Box) {
+        ImageF32 tmp(w, h, 0.0f);
+        ImageF32 out(w, h, 0.0f);
+        std::vector<float> pad;
+        std::deque<int> dq;
+        for (int y = 0; y < h; ++y) {
+            grayMorph1D(img.row(y), tmp.row(y), w, radius, is_dilate, pad, dq);
+        }
+        std::vector<float> col_in(static_cast<size_t>(h));
+        std::vector<float> col_out(static_cast<size_t>(h));
+        for (int x = 0; x < w; ++x) {
+            for (int y = 0; y < h; ++y) col_in[static_cast<size_t>(y)] = tmp.at(x, y);
+            grayMorph1D(col_in.data(), col_out.data(), h, radius, is_dilate, pad, dq);
+            for (int y = 0; y < h; ++y) out.at(x, y) = col_out[static_cast<size_t>(y)];
+        }
+        return out;
+    }
+
+    if (shape == StructElemShape::Cross) {
+        ImageF32 hpass(w, h, 0.0f);
+        ImageF32 out(w, h, 0.0f);
+        std::vector<float> pad;
+        std::deque<int> dq;
+        for (int y = 0; y < h; ++y) {
+            grayMorph1D(img.row(y), hpass.row(y), w, radius, is_dilate, pad, dq);
+        }
+        std::vector<float> col_in(static_cast<size_t>(h));
+        std::vector<float> col_out(static_cast<size_t>(h));
+        for (int x = 0; x < w; ++x) {
+            for (int y = 0; y < h; ++y) col_in[static_cast<size_t>(y)] = img.at(x, y);
+            grayMorph1D(col_in.data(), col_out.data(), h, radius, is_dilate, pad, dq);
+            for (int y = 0; y < h; ++y) {
+                const float hv = hpass.at(x, y);
+                const float vv = col_out[static_cast<size_t>(y)];
+                out.at(x, y) = is_dilate ? std::max(hv, vv) : std::min(hv, vv);
+            }
+        }
+        return out;
+    }
+
+    // StructElemShape::Disk — precompute horizontal row spans (dy, half_w) for exact circular disk!
+    struct RowSpan {
+        int dy;
+        int hw;
+    };
+    std::vector<RowSpan> spans;
+    spans.reserve(static_cast<size_t>(2 * radius + 1));
+    const int r2 = radius * radius;
+    for (int dy = -radius; dy <= radius; ++dy) {
+        const int rem = r2 - dy * dy;
+        if (rem < 0) continue;
+        const int hw = static_cast<int>(std::floor(std::sqrt(static_cast<double>(rem)) + 1e-9));
+        spans.push_back({dy, hw});
+    }
+
+    ImageF32 out(w, h, 0.0f);
+    for (int y = 0; y < h; ++y) {
+        float* orow = out.row(y);
+        for (int x = 0; x < w; ++x) {
+            float acc = is_dilate ? -std::numeric_limits<float>::infinity()
+                                  :  std::numeric_limits<float>::infinity();
+            for (const auto& sp : spans) {
+                const int ny = std::min(std::max(y + sp.dy, 0), h - 1);
+                const float* srow = img.row(ny);
+                const int x0 = std::max(0, x - sp.hw);
+                const int x1 = std::min(w - 1, x + sp.hw);
+                if (is_dilate) {
+                    for (int nx = x0; nx <= x1; ++nx) {
+                        if (srow[nx] > acc) acc = srow[nx];
+                    }
+                } else {
+                    for (int nx = x0; nx <= x1; ++nx) {
+                        if (srow[nx] < acc) acc = srow[nx];
+                    }
+                }
+            }
+            orow[x] = acc;
+        }
+    }
+    return out;
+}
+
+} // namespace
+
+ImageF32 grayErode(const ImageF32& img, int radius, StructElemShape shape) {
+    if (img.empty() || !validate_grayErode(radius) || radius == 0) return img;
+    return grayMorphCore(img, radius, shape, false);
+}
+
+ImageF32 grayDilate(const ImageF32& img, int radius, StructElemShape shape) {
+    if (img.empty() || !validate_grayDilate(radius) || radius == 0) return img;
+    return grayMorphCore(img, radius, shape, true);
+}
+
+ImageF32 grayOpen(const ImageF32& img, int radius, StructElemShape shape) {
+    if (img.empty() || !validate_grayOpen(radius) || radius == 0) return img;
+    return grayDilate(grayErode(img, radius, shape), radius, shape);
+}
+
+ImageF32 grayClose(const ImageF32& img, int radius, StructElemShape shape) {
+    if (img.empty() || !validate_grayClose(radius) || radius == 0) return img;
+    return grayErode(grayDilate(img, radius, shape), radius, shape);
+}
+
+ImageF32 grayTopHat(const ImageF32& img, int radius, StructElemShape shape) {
+    if (img.empty() || !validate_grayTopHat(radius) || radius == 0) return ImageF32(img.width, img.height, 0.0f);
+    ImageF32 opened = grayOpen(img, radius, shape);
+    ImageF32 out(img.width, img.height, 0.0f);
+    for (size_t i = 0; i < img.size(); ++i) {
+        out.data[i] = img.data[i] - opened.data[i];
+    }
+    return out;
+}
+
+ImageF32 grayBlackHat(const ImageF32& img, int radius, StructElemShape shape) {
+    if (img.empty() || !validate_grayBlackHat(radius) || radius == 0) return ImageF32(img.width, img.height, 0.0f);
+    ImageF32 closed = grayClose(img, radius, shape);
+    ImageF32 out(img.width, img.height, 0.0f);
+    for (size_t i = 0; i < img.size(); ++i) {
+        out.data[i] = closed.data[i] - img.data[i];
+    }
     return out;
 }
 

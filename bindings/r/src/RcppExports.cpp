@@ -597,6 +597,84 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// fia_filter_gray_erode
+SEXP fia_filter_gray_erode(SEXP img, int radius, std::string shape);
+RcppExport SEXP _rfia_fia_filter_gray_erode(SEXP imgSEXP, SEXP radiusSEXP, SEXP shapeSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
+    Rcpp::traits::input_parameter< int >::type radius(radiusSEXP);
+    Rcpp::traits::input_parameter< std::string >::type shape(shapeSEXP);
+    rcpp_result_gen = Rcpp::wrap(fia_filter_gray_erode(img, radius, shape));
+    return rcpp_result_gen;
+END_RCPP
+}
+// fia_filter_gray_dilate
+SEXP fia_filter_gray_dilate(SEXP img, int radius, std::string shape);
+RcppExport SEXP _rfia_fia_filter_gray_dilate(SEXP imgSEXP, SEXP radiusSEXP, SEXP shapeSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
+    Rcpp::traits::input_parameter< int >::type radius(radiusSEXP);
+    Rcpp::traits::input_parameter< std::string >::type shape(shapeSEXP);
+    rcpp_result_gen = Rcpp::wrap(fia_filter_gray_dilate(img, radius, shape));
+    return rcpp_result_gen;
+END_RCPP
+}
+// fia_filter_gray_open
+SEXP fia_filter_gray_open(SEXP img, int radius, std::string shape);
+RcppExport SEXP _rfia_fia_filter_gray_open(SEXP imgSEXP, SEXP radiusSEXP, SEXP shapeSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
+    Rcpp::traits::input_parameter< int >::type radius(radiusSEXP);
+    Rcpp::traits::input_parameter< std::string >::type shape(shapeSEXP);
+    rcpp_result_gen = Rcpp::wrap(fia_filter_gray_open(img, radius, shape));
+    return rcpp_result_gen;
+END_RCPP
+}
+// fia_filter_gray_close
+SEXP fia_filter_gray_close(SEXP img, int radius, std::string shape);
+RcppExport SEXP _rfia_fia_filter_gray_close(SEXP imgSEXP, SEXP radiusSEXP, SEXP shapeSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
+    Rcpp::traits::input_parameter< int >::type radius(radiusSEXP);
+    Rcpp::traits::input_parameter< std::string >::type shape(shapeSEXP);
+    rcpp_result_gen = Rcpp::wrap(fia_filter_gray_close(img, radius, shape));
+    return rcpp_result_gen;
+END_RCPP
+}
+// fia_filter_gray_tophat
+SEXP fia_filter_gray_tophat(SEXP img, int radius, std::string shape);
+RcppExport SEXP _rfia_fia_filter_gray_tophat(SEXP imgSEXP, SEXP radiusSEXP, SEXP shapeSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
+    Rcpp::traits::input_parameter< int >::type radius(radiusSEXP);
+    Rcpp::traits::input_parameter< std::string >::type shape(shapeSEXP);
+    rcpp_result_gen = Rcpp::wrap(fia_filter_gray_tophat(img, radius, shape));
+    return rcpp_result_gen;
+END_RCPP
+}
+// fia_filter_gray_blackhat
+SEXP fia_filter_gray_blackhat(SEXP img, int radius, std::string shape);
+RcppExport SEXP _rfia_fia_filter_gray_blackhat(SEXP imgSEXP, SEXP radiusSEXP, SEXP shapeSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
+    Rcpp::traits::input_parameter< int >::type radius(radiusSEXP);
+    Rcpp::traits::input_parameter< std::string >::type shape(shapeSEXP);
+    rcpp_result_gen = Rcpp::wrap(fia_filter_gray_blackhat(img, radius, shape));
+    return rcpp_result_gen;
+END_RCPP
+}
 // fia_signal_profile
 Rcpp::List fia_signal_profile(SEXP img, SEXP p1, SEXP p2, double band_width, std::string agg, double quantile, int num_samples);
 RcppExport SEXP _rfia_fia_signal_profile(SEXP imgSEXP, SEXP p1SEXP, SEXP p2SEXP, SEXP band_widthSEXP, SEXP aggSEXP, SEXP quantileSEXP, SEXP num_samplesSEXP) {
@@ -2601,6 +2679,12 @@ static const R_CallMethodDef CallEntries[] = {
     {"_rfia_fia_thresh_otsu", (DL_FUNC) &_rfia_fia_thresh_otsu, 5},
     {"_rfia_fia_thresh_adaptive", (DL_FUNC) &_rfia_fia_thresh_adaptive, 5},
     {"_rfia_fia_thresh_hysteresis", (DL_FUNC) &_rfia_fia_thresh_hysteresis, 4},
+    {"_rfia_fia_filter_gray_erode", (DL_FUNC) &_rfia_fia_filter_gray_erode, 3},
+    {"_rfia_fia_filter_gray_dilate", (DL_FUNC) &_rfia_fia_filter_gray_dilate, 3},
+    {"_rfia_fia_filter_gray_open", (DL_FUNC) &_rfia_fia_filter_gray_open, 3},
+    {"_rfia_fia_filter_gray_close", (DL_FUNC) &_rfia_fia_filter_gray_close, 3},
+    {"_rfia_fia_filter_gray_tophat", (DL_FUNC) &_rfia_fia_filter_gray_tophat, 3},
+    {"_rfia_fia_filter_gray_blackhat", (DL_FUNC) &_rfia_fia_filter_gray_blackhat, 3},
     {"_rfia_fia_signal_profile", (DL_FUNC) &_rfia_fia_signal_profile, 7},
     {"_rfia_fia_signal_roll_gaussian", (DL_FUNC) &_rfia_fia_signal_roll_gaussian, 2},
     {"_rfia_fia_signal_roll_median", (DL_FUNC) &_rfia_fia_signal_roll_median, 2},

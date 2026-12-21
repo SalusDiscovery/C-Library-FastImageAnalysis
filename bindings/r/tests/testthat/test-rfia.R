@@ -2028,7 +2028,8 @@ test_that("Radon alignment, symmetry suite, sector wells & bead detection are ex
   expect_lt(abs(pose1$shift_dx - pose_hi$shift_dx), 0.25)
 
   wells1 <- fia_make_sector_wells(g1, tube1, pose1, n_lines = 3L, divider_width_frac = 0.20,
-                                  inner_radius_frac = 0.58, numbering_start_deg = -90, clockwise = TRUE)
+                                  inner_radius_frac = 0.58, corner_radius_px = 0,
+                                  numbering_start_deg = -90, clockwise = TRUE)
   expect_true(isTRUE(wells1$valid) && wells1$n_wells == 6L)
 
   b1 <- fia_detect_well_beads(g1, wells1$well_labels, tube1, divider_labels = wells1$divider_labels,
@@ -2041,32 +2042,70 @@ test_that("Radon alignment, symmetry suite, sector wells & bead detection are ex
   expect_identical(b1$summary$bead_present, c(TRUE, FALSE, TRUE, FALSE, TRUE, FALSE))
   expect_identical(b_hi$summary$bead_present, c(TRUE, FALSE, TRUE, FALSE, TRUE, FALSE))
   expect_identical(b_lo$summary$bead_present, c(TRUE, FALSE, TRUE, FALSE, TRUE, FALSE))
+  expect_s3_class(b1$bead_clean_map, "fia_image")
+  expect_true(all(b1$summary$bead_area[c(1, 3, 5)] > 200L))
+  expect_true(all(b1$summary$bead_area_otsu[c(1, 3, 5)] > 200L))
   expect_true(all(b1$summary$bead_area_snap[c(1, 3, 5)] > 200L))
   expect_true(all(b1$summary$bead_area_diffuse[c(1, 3, 5)] > 200L))
-  expect_true(all(b1$summary$bead_area_snap[c(2, 4, 6)] == 0L))
-  # Exposure invariance of bead area and divider-normalized fluorescence!
+  expect_true(all(b1$summary$bead_area[c(2, 4, 6)] == 0L))
+  # Exposure invariance of bead area (default threshold_otsu AND snap) and divider-normalized fluorescence!
+  expect_lt(max(abs(b1$summary$bead_area - b_hi$summary$bead_area)), 15)
   expect_lt(max(abs(b1$summary$bead_area_snap - b_hi$summary$bead_area_snap)), 15)
   expect_lt(max(abs(b1$summary$fluid_norm_to_divider - b_hi$summary$fluid_norm_to_divider)), 0.05)
 
-  # Rounded sector-well corners in relative R units + multi-seed consensus snapping
+  # Rounded sector-well corners in pixel units + multi-seed consensus snapping
   wells_rnd <- fia_make_sector_wells(g1, tube1, pose1, n_lines = 3L, divider_width_frac = 0.20,
-                                     inner_radius_frac = 0.58, corner_radius_frac = 0.06,
+                                     inner_radius_frac = 0.58, corner_radius_px = 8,
                                      numbering_start_deg = -90, clockwise = TRUE)
   expect_true(isTRUE(wells_rnd$valid) && wells_rnd$n_wells == 6L)
   expect_lt(sum(as.matrix(wells_rnd$well_labels) > 0L), sum(as.matrix(wells1$well_labels) > 0L))
 
   b_med <- fia_detect_well_beads(g1, wells_rnd$well_labels, tube1, divider_labels = wells_rnd$divider_labels,
                                  ext_median = we1$ext_median, ext_mad = we1$ext_mad,
-                                 snap_multi_seed = 5L, snap_seed_jitter_frac = 0.02, snap_combine = "median")
+                                 method = "hybrid",
+                                 snap_multi_seed = 5L, snap_seed_jitter_px = 3, snap_combine = "median")
   b_uni <- fia_detect_well_beads(g1, wells_rnd$well_labels, tube1, divider_labels = wells_rnd$divider_labels,
                                  ext_median = we1$ext_median, ext_mad = we1$ext_mad,
-                                 snap_multi_seed = 5L, snap_seed_jitter_frac = 0.02, snap_combine = "union")
+                                 method = "hybrid",
+                                 snap_multi_seed = 5L, snap_seed_jitter_px = 3, snap_combine = "union")
   expect_identical(b_med$summary$bead_present, c(TRUE, FALSE, TRUE, FALSE, TRUE, FALSE))
   expect_identical(b_uni$summary$bead_present, c(TRUE, FALSE, TRUE, FALSE, TRUE, FALSE))
   expect_true(all(b_med$summary$snap_n_valid[c(1, 3, 5)] >= 3L))
   expect_true(all(b_uni$summary$bead_area_snap[c(1, 3, 5)] >= b_med$summary$bead_area_snap[c(1, 3, 5)]))
 
-  fia_release(im1, im2, g1, g_lo, g_hi)
+  # Grayscale morphology tools + thin bright dust-line bridging across Well 1 bead packet
+  m_dust <- as.matrix(g1)
+  # Draw a 3-px bright dust fiber slicing vertically right through Well 1's dark bead packet (near cx, top)
+  w1_mask <- as.matrix(wells1$well_labels) == 1L
+  w1_dark <- which(w1_mask & m_dust < 90, arr.ind = TRUE)
+  x_cut <- as.integer(round(stats::median(w1_dark[, 2L])))
+  m_dust[w1_dark[, 1L], seq(x_cut - 1L, x_cut + 1L)] <- 210
+  g_dust <- as_fia_image(m_dust)
+  g_dust_hi <- as_fia_image(m_dust * 3.0 + 25)
+
+  # Direct fia_filter_gray_open / tophat / affine invariance checks
+  op_lo <- fia_filter_gray_open(g_dust, radius = 3L, shape = "disk")
+  op_hi <- fia_filter_gray_open(g_dust_hi, radius = 3L, shape = "disk")
+  th_lo <- fia_filter_gray_tophat(g_dust, radius = 3L, shape = "disk")
+  expect_lt(max(abs(as.matrix(op_hi) - (as.matrix(op_lo) * 3.0 + 25))), 1e-2)
+  expect_gt(max(as.matrix(th_lo)[w1_dark[, 1L], x_cut]), 80)
+
+  # Bead detection with dust_radius = 3L recovers full Well 1 bead area (within ~10% of clean g1) across methods!
+  b_dust_otsu <- fia_detect_well_beads(g_dust, wells1$well_labels, tube1, divider_labels = wells1$divider_labels,
+                                       ext_median = we1$ext_median, ext_mad = we1$ext_mad,
+                                       method = "threshold_otsu", dust_radius = 3L, trim_radius = 3L)
+  b_dust_hyb <- fia_detect_well_beads(g_dust, wells1$well_labels, tube1, divider_labels = wells1$divider_labels,
+                                      ext_median = we1$ext_median, ext_mad = we1$ext_mad,
+                                      method = "hybrid", dust_radius = 3L, trim_radius = 3L)
+  b_dust_fwhm <- fia_detect_well_beads(g_dust, wells1$well_labels, tube1, divider_labels = wells1$divider_labels,
+                                       ext_median = we1$ext_median, ext_mad = we1$ext_mad,
+                                       method = "threshold_fwhm", dust_radius = 3L, trim_radius = 3L)
+  expect_identical(b_dust_otsu$summary$bead_present, c(TRUE, FALSE, TRUE, FALSE, TRUE, FALSE))
+  expect_gt(b_dust_otsu$summary$bead_area[1L], 0.85 * b1$summary$bead_area[1L])
+  expect_gt(b_dust_hyb$summary$bead_area[1L], 0.85 * b1$summary$bead_area_snap[1L])
+  expect_gt(b_dust_fwhm$summary$bead_area[1L], 0.85 * b1$summary$bead_area[1L])
+
+  fia_release(im1, im2, g1, g_lo, g_hi, g_dust, g_dust_hi, op_lo, op_hi, th_lo)
 })
 
 test_that("fia_run_dt default include_run=TRUE & multi-row lazy fia_inspect() live tuning work", {

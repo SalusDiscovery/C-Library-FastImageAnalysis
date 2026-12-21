@@ -956,6 +956,54 @@ inline bool validate_labelsToMask(int label_id, std::string* err = nullptr) {
     return true;
 }
 
+inline bool validate_grayErode(int radius, std::string* err = nullptr) {
+    if (!((static_cast<double>(radius) >= 0))) {
+        if (err) *err = detail::formatParamError("grayErode::radius", ">= 0", static_cast<double>(radius));
+        return false;
+    }
+    return true;
+}
+
+inline bool validate_grayDilate(int radius, std::string* err = nullptr) {
+    if (!((static_cast<double>(radius) >= 0))) {
+        if (err) *err = detail::formatParamError("grayDilate::radius", ">= 0", static_cast<double>(radius));
+        return false;
+    }
+    return true;
+}
+
+inline bool validate_grayOpen(int radius, std::string* err = nullptr) {
+    if (!((static_cast<double>(radius) >= 0))) {
+        if (err) *err = detail::formatParamError("grayOpen::radius", ">= 0", static_cast<double>(radius));
+        return false;
+    }
+    return true;
+}
+
+inline bool validate_grayClose(int radius, std::string* err = nullptr) {
+    if (!((static_cast<double>(radius) >= 0))) {
+        if (err) *err = detail::formatParamError("grayClose::radius", ">= 0", static_cast<double>(radius));
+        return false;
+    }
+    return true;
+}
+
+inline bool validate_grayTopHat(int radius, std::string* err = nullptr) {
+    if (!((static_cast<double>(radius) >= 0))) {
+        if (err) *err = detail::formatParamError("grayTopHat::radius", ">= 0", static_cast<double>(radius));
+        return false;
+    }
+    return true;
+}
+
+inline bool validate_grayBlackHat(int radius, std::string* err = nullptr) {
+    if (!((static_cast<double>(radius) >= 0))) {
+        if (err) *err = detail::formatParamError("grayBlackHat::radius", ">= 0", static_cast<double>(radius));
+        return false;
+    }
+    return true;
+}
+
 inline bool validate_radonTransform(float angle_step_deg, float rho_step, float r_min, float r_max, float sample_step_px, std::string* err = nullptr) {
     if (!(std::isfinite(static_cast<double>(angle_step_deg)) && (static_cast<double>(angle_step_deg) > 0))) {
         if (err) *err = detail::formatParamError("radonTransform::angle_step_deg", "> 0", static_cast<double>(angle_step_deg));

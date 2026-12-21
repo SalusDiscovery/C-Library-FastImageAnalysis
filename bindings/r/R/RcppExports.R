@@ -169,6 +169,30 @@ fia_thresh_hysteresis <- function(img, low_thresh, high_thresh, eight_connected 
     .Call(`_rfia_fia_thresh_hysteresis`, img, low_thresh, high_thresh, eight_connected)
 }
 
+fia_filter_gray_erode <- function(img, radius = 1L, shape = "disk") {
+    .Call(`_rfia_fia_filter_gray_erode`, img, radius, shape)
+}
+
+fia_filter_gray_dilate <- function(img, radius = 1L, shape = "disk") {
+    .Call(`_rfia_fia_filter_gray_dilate`, img, radius, shape)
+}
+
+fia_filter_gray_open <- function(img, radius = 1L, shape = "disk") {
+    .Call(`_rfia_fia_filter_gray_open`, img, radius, shape)
+}
+
+fia_filter_gray_close <- function(img, radius = 1L, shape = "disk") {
+    .Call(`_rfia_fia_filter_gray_close`, img, radius, shape)
+}
+
+fia_filter_gray_tophat <- function(img, radius = 3L, shape = "disk") {
+    .Call(`_rfia_fia_filter_gray_tophat`, img, radius, shape)
+}
+
+fia_filter_gray_blackhat <- function(img, radius = 3L, shape = "disk") {
+    .Call(`_rfia_fia_filter_gray_blackhat`, img, radius, shape)
+}
+
 fia_signal_profile <- function(img, p1, p2, band_width = 1.0, agg = "mean", quantile = 0.5, num_samples = 0L) {
     .Call(`_rfia_fia_signal_profile`, img, p1, p2, band_width, agg, quantile, num_samples)
 }

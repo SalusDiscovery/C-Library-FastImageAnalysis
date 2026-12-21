@@ -337,6 +337,60 @@ SEXP fia_thresh_hysteresis(SEXP img, double low_thresh, double high_thresh, bool
 }
 
 // [[Rcpp::export]]
+SEXP fia_filter_gray_erode(SEXP img, int radius = 1, std::string shape = "disk") {
+    auto _b_img = fia_r::borrow_image_f32(img, "img");
+    std::string _perr;
+    if (!fia::tools::validate_grayErode(radius, &_perr)) Rcpp::stop("%s", _perr.c_str());
+    auto _res = fia::tools::grayErode(_b_img.ref(), radius, fia_r::struct_elem_shape_from_string(shape));
+    return fia_r::wrap_fia_image_f32(std::move(_res), "m");
+}
+
+// [[Rcpp::export]]
+SEXP fia_filter_gray_dilate(SEXP img, int radius = 1, std::string shape = "disk") {
+    auto _b_img = fia_r::borrow_image_f32(img, "img");
+    std::string _perr;
+    if (!fia::tools::validate_grayDilate(radius, &_perr)) Rcpp::stop("%s", _perr.c_str());
+    auto _res = fia::tools::grayDilate(_b_img.ref(), radius, fia_r::struct_elem_shape_from_string(shape));
+    return fia_r::wrap_fia_image_f32(std::move(_res), "m");
+}
+
+// [[Rcpp::export]]
+SEXP fia_filter_gray_open(SEXP img, int radius = 1, std::string shape = "disk") {
+    auto _b_img = fia_r::borrow_image_f32(img, "img");
+    std::string _perr;
+    if (!fia::tools::validate_grayOpen(radius, &_perr)) Rcpp::stop("%s", _perr.c_str());
+    auto _res = fia::tools::grayOpen(_b_img.ref(), radius, fia_r::struct_elem_shape_from_string(shape));
+    return fia_r::wrap_fia_image_f32(std::move(_res), "m");
+}
+
+// [[Rcpp::export]]
+SEXP fia_filter_gray_close(SEXP img, int radius = 1, std::string shape = "disk") {
+    auto _b_img = fia_r::borrow_image_f32(img, "img");
+    std::string _perr;
+    if (!fia::tools::validate_grayClose(radius, &_perr)) Rcpp::stop("%s", _perr.c_str());
+    auto _res = fia::tools::grayClose(_b_img.ref(), radius, fia_r::struct_elem_shape_from_string(shape));
+    return fia_r::wrap_fia_image_f32(std::move(_res), "m");
+}
+
+// [[Rcpp::export]]
+SEXP fia_filter_gray_tophat(SEXP img, int radius = 3, std::string shape = "disk") {
+    auto _b_img = fia_r::borrow_image_f32(img, "img");
+    std::string _perr;
+    if (!fia::tools::validate_grayTopHat(radius, &_perr)) Rcpp::stop("%s", _perr.c_str());
+    auto _res = fia::tools::grayTopHat(_b_img.ref(), radius, fia_r::struct_elem_shape_from_string(shape));
+    return fia_r::wrap_fia_image_f32(std::move(_res), "m");
+}
+
+// [[Rcpp::export]]
+SEXP fia_filter_gray_blackhat(SEXP img, int radius = 3, std::string shape = "disk") {
+    auto _b_img = fia_r::borrow_image_f32(img, "img");
+    std::string _perr;
+    if (!fia::tools::validate_grayBlackHat(radius, &_perr)) Rcpp::stop("%s", _perr.c_str());
+    auto _res = fia::tools::grayBlackHat(_b_img.ref(), radius, fia_r::struct_elem_shape_from_string(shape));
+    return fia_r::wrap_fia_image_f32(std::move(_res), "m");
+}
+
+// [[Rcpp::export]]
 Rcpp::List fia_signal_profile(SEXP img, SEXP p1, SEXP p2, double band_width = 1.0, std::string agg = "mean", double quantile = 0.5, int num_samples = 0) {
     auto _b_img = fia_r::borrow_image_f32(img, "img");
     std::string _perr;

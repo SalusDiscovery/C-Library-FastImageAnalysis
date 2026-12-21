@@ -2,7 +2,7 @@
 % Please edit documentation in R/radon_symmetry.R
 \name{fia_detect_well_beads}
 \alias{fia_detect_well_beads}
-\title{Exposure-Invariant Per-Well Bead-Packet Detection, Dual Area Measurement & Fluid Quantification}
+\title{Exposure-Invariant Per-Well Bead-Packet Detection, Dust-Resistant Segmentation & Fluid Quantification}
 \usage{
 fia_detect_well_beads(
   img,
@@ -11,19 +11,24 @@ fia_detect_well_beads(
   divider_labels = NULL,
   ext_median = NULL,
   ext_mad = NULL,
-  method = c("hybrid", "blob_snap", "threshold"),
+  method = c("threshold_otsu", "hybrid", "blob_snap", "threshold_fwhm", "threshold"),
+  dust_radius = 3L,
+  trim_radius = 4L,
+  otsu_mult = 0.85,
+  fwhm_alpha = 0.42,
   core_dark_frac = 0.55,
   fringe_dark_frac = 0.42,
   min_contrast_mad = 3,
   min_well_snr = 4,
   min_contrast_abs = 0,
   min_bead_area_frac = 0.008,
-  max_outer_dist_frac = 0.08,
+  max_outer_dist_px = 16,
+  allow_multi_component = TRUE,
   snap_max_radius_frac = 0.33,
   snap_handle_spacing = 4,
   snap_grad_sigma = 0.4,
   snap_multi_seed = 1L,
-  snap_seed_jitter_frac = 0.02,
+  snap_seed_jitter_px = 4,
   snap_combine = c("median", "union", "intersection"),
   fluid_bead_margin = 3L,
   quantile_lo = 0.65,
@@ -43,11 +48,19 @@ fia_detect_well_beads(
 
 \item{ext_median, ext_mad}{Optional exterior background median and MAD (auto-computed from exterior donut when \code{NULL}).}
 
-\item{method}{Primary \code{bead_labels} output mode: \code{"hybrid"} (default: \code{blob_snap} with leak/failure fallback to hysteresis core), \code{"blob_snap"}, or \code{"threshold"}.}
+\item{method}{Primary \code{bead_labels} segmentation mode: \code{"threshold_otsu"} (default: GrayOpen + scaled normalized Otsu + Open->Close), \code{"hybrid"} (GrayOpen + \code{blob_snap} with core fallback), \code{"blob_snap"}, \code{"threshold_fwhm"} (GrayOpen + adaptive FWHM midpoint + Open->Close), or \code{"threshold"} (diffuse hysteresis).}
 
-\item{core_dark_frac}{Normalized darkness cutoff \verb{[0..1]} defining a dense bead core (default \code{0.55}).}
+\item{dust_radius}{Circular pixel radius (\code{0L} disables; default \code{3L}) used both for well-clamped grayscale opening (erases thin bright dust/fiber lines up to \code{2 * dust_radius} px wide) and post-trim binary closing (seals residual narrow cracks).}
 
-\item{fringe_dark_frac}{Lower normalized darkness cutoff \verb{[0..1]} defining the diffuse bead fringe (default \code{0.35}).}
+\item{trim_radius}{Circular pixel radius (\code{0L} disables; default \code{4L}) for binary opening (min->max) to trim thin dark divider-corner meniscus arms and break perimeter rings.}
+
+\item{otsu_mult}{Dimensionless multiplicative factor applied to the \verb{[0, 100]} affine-normalized per-well Otsu threshold (default \code{0.85}; strictly exposure-invariant).}
+
+\item{fwhm_alpha}{Dimensionless adaptive midpoint fraction \code{I_core + fwhm_alpha * (100 - I_core)} for \code{method = "threshold_fwhm"} (default \code{0.42}).}
+
+\item{core_dark_frac}{Normalized darkness cutoff \verb{[0..1]} defining a dense bead core for the presence gate (default \code{0.55}).}
+
+\item{fringe_dark_frac}{Lower normalized darkness cutoff \verb{[0..1]} defining the diffuse bead fringe (default \code{0.42}).}
 
 \item{min_contrast_mad}{Minimum \code{I_fluid - I_core} contrast in exterior MAD units (default \code{3.0}; exposure-invariant).}
 
@@ -57,7 +70,9 @@ fia_detect_well_beads(
 
 \item{min_bead_area_frac}{Minimum bead core area as a fraction of the well's pixel area (default \code{0.008}, ~75 px for a ~9500 px well).}
 
-\item{max_outer_dist_frac}{Maximum radial distance from the well's outer arc (as fraction of \code{R}) for a component to count as an outer-pulled bead packet (default \code{0.08}).}
+\item{max_outer_dist_px}{Maximum radial distance in pixels from the well's outer arc for a component to count as an outer-pulled bead packet (default \code{16}).}
+
+\item{allow_multi_component}{Logical; if \code{TRUE} (default), retains all valid outer-arc core components when an unusually wide artifact still splits a bead packet.}
 
 \item{snap_max_radius_frac}{Maximum \code{fia_snap_blob_from_seed()} radius as fraction of \code{R} (default \code{0.33}, ~65 px at R=200).}
 
@@ -65,11 +80,11 @@ fia_detect_well_beads(
 
 \item{snap_grad_sigma}{Gradient sigma in pixels for \code{fia_snap_blob_from_seed()} (default \code{0.4}).}
 
-\item{snap_multi_seed}{Number of seed locations per bead packet (\code{1L} default = single deepest core seed; \verb{> 1L}, e.g. \code{3L} or \code{5L}, adds nearby seeds strictly inside the dark core along tangential/radial offsets to better probe crescent corners).}
+\item{snap_multi_seed}{Number of seed locations per core component (\code{1L} default = single deepest core seed; \verb{> 1L}, e.g. \code{3L} or \code{5L}, adds nearby seeds strictly inside the dark core along tangential/radial offsets).}
 
-\item{snap_seed_jitter_frac}{Offset radius for extra nearby seeds as fraction of \code{R} (default \code{0.02}, ~4 px at R=200; automatically pulled inward if needed to stay strictly inside the dark core).}
+\item{snap_seed_jitter_px}{Offset radius in pixels for extra nearby seeds when \code{snap_multi_seed > 1L} (default \code{4}).}
 
-\item{snap_combine}{How to combine valid non-leaked multi-seed snaps when \code{snap_multi_seed > 1L}: \code{"median"} (default, pixelwise majority vote >= 50\%), \code{"union"} (OR of valid snaps to reach deep into corners), or \code{"intersection"} (strict consensus).}
+\item{snap_combine}{How to combine valid non-leaked multi-seed snaps when \code{snap_multi_seed > 1L}: \code{"median"} (default), \code{"union"}, or \code{"intersection"}.}
 
 \item{fluid_bead_margin}{Dilation margin (px) excluded around detected beads before measuring bead-free fluid fluorescence (default \code{3L}).}
 
@@ -78,14 +93,15 @@ fia_detect_well_beads(
 \item{ext_gap_frac, ext_width_frac}{Exterior donut geometry (used only when \code{ext_median} / \code{ext_mad} are \code{NULL}).}
 }
 \value{
-A \code{fia_well_beads_result} (\code{fia_result}) list with \code{bead_labels}, \code{bead_diffuse_labels}, \code{fluid_labels}, \code{darkness_map}, \code{bead_rois}, \code{seed_rois}, and \code{summary} (\code{data.table}).
+A \code{fia_well_beads_result} (\code{fia_result}) list with \code{bead_labels}, \code{bead_diffuse_labels}, \code{fluid_labels}, \code{darkness_map}, \code{bead_clean_map}, \code{bead_rois}, \code{seed_rois}, and \code{summary} (\code{data.table}).
 }
 \description{
 Automatically determines whether a magnetic bead packet is present in each well (using a
 strictly exposure-invariant dual contrast + outer-arc proximity presence gate that prevents
-false positives on empty/no-bead wells), segments \strong{both} the snapped dense dark core
-(\code{bead_area_snap} via \code{fia_snap_blob_from_seed()} on per-well affine-normalized \verb{[0, 100]}
-intensity clipped to each well mask) and the full diffuse dark footprint (\code{bead_area_diffuse}
-via outer-connected hysteresis darkness thresholding), and quantifies the bead-free bright
-fluid region (\code{fluid_qmean}, flanking divider autofluorescence reference, and radial localization).
+false positives on empty/no-bead wells), bridges thin bright dust/fiber lines via well-clamped
+circular grayscale opening (\code{fia_filter_gray_open(..., radius = dust_radius)}), segments the
+bead packet using the selected \code{method} (default \code{"threshold_otsu"}: exposure-invariant
+normalized Otsu * \code{otsu_mult} followed by circular \code{Open(trim_radius) -> Close(dust_radius)},
+without unbounded hole filling), and also reports \code{bead_area_otsu}, \code{bead_area_snap}, and
+\code{bead_area_diffuse} alongside raw-image bright-pixel fluid quantification.
 }

@@ -276,10 +276,10 @@ fia_align_radial_dividers <- function(wall_evidence,
 #' @param n_lines Integer number of divider lines (defaults to `divider_pose$n_lines` or `3L`).
 #' @param divider_width_frac,divider_width Parallel divider thickness as fraction of `R` (default `0.20`) or pixels.
 #' @param inner_radius_frac,inner_radius Inner cavity exclusion radius as fraction of `R` (default `0.58`) or pixels.
-#' @param outer_inset_frac,outer_inset_px Outer rim inset as fraction of `R` (default `0.02`, ~4 px at R=200) or pixels.
-#' @param well_margin_frac,well_margin_px Extra inward safety margin from each divider face as fraction of `R` (default `0.01`) or pixels.
-#' @param corner_radius_frac,corner_radius_px Circular fillet radius for rounding all 4 internal corners of each well as fraction of `R` (default `0` = sharp corners; e.g., `0.06` for molded rounded corners) or pixels.
-#' @param divider_inset_frac,divider_inset_px Inward trim for `divider_labels` to sample pure flat plastic core (default `0.02`).
+#' @param outer_inset_px Outer rim inset in pixels (default `4`).
+#' @param well_margin_px Extra inward safety margin from each divider face in pixels (default `2`).
+#' @param corner_radius_px Circular fillet radius in pixels for rounding all 4 internal corners of each well (default `12`; `0` = sharp corners).
+#' @param divider_inset_px Inward trim in pixels for `divider_labels` to sample pure flat plastic core (default `4`).
 #' @param numbering_start_deg Canonical angle of Well 1 in degrees CW from `+x` (`-90` = top / 12 o'clock).
 #' @param clockwise Logical; `TRUE` (default) numbers wells clockwise (`1` top -> `2` upper-right -> ...).
 #' @param ext_donut_gap_frac,ext_donut_width_frac Exterior background donut gap and width as fractions of `R`.
@@ -292,16 +292,12 @@ fia_make_sector_wells <- function(dim,
                                   n_lines = NULL,
                                   divider_width_frac = 0.20,
                                   inner_radius_frac = 0.58,
-                                  outer_inset_frac = 0.02,
-                                  well_margin_frac = 0.01,
-                                  corner_radius_frac = 0,
-                                  divider_inset_frac = 0.02,
+                                  outer_inset_px = 4,
+                                  well_margin_px = 2,
+                                  corner_radius_px = 12,
+                                  divider_inset_px = 4,
                                   divider_width = NULL,
                                   inner_radius = NULL,
-                                  outer_inset_px = NULL,
-                                  well_margin_px = NULL,
-                                  corner_radius_px = NULL,
-                                  divider_inset_px = NULL,
                                   numbering_start_deg = -90,
                                   clockwise = TRUE,
                                   ext_donut_gap_frac = 0.05,
@@ -338,10 +334,10 @@ fia_make_sector_wells <- function(dim,
   cfg$n_lines <- as.integer(n_lines)
   cfg$divider_width <- .fia_resolve_len_px(divider_width, divider_width_frac, R, "divider_width", "fia_make_sector_wells")
   cfg$inner_radius <- .fia_resolve_len_px(inner_radius, inner_radius_frac, R, "inner_radius", "fia_make_sector_wells")
-  cfg$outer_inset_px <- .fia_resolve_len_px(outer_inset_px, outer_inset_frac, R, "outer_inset", "fia_make_sector_wells")
-  cfg$well_margin_px <- .fia_resolve_len_px(well_margin_px, well_margin_frac, R, "well_margin", "fia_make_sector_wells")
-  cfg$corner_radius <- .fia_resolve_len_px(corner_radius_px, corner_radius_frac, R, "corner_radius", "fia_make_sector_wells")
-  cfg$divider_inset_px <- .fia_resolve_len_px(divider_inset_px, divider_inset_frac, R, "divider_inset", "fia_make_sector_wells")
+  cfg$outer_inset_px <- as.numeric(outer_inset_px)
+  cfg$well_margin_px <- as.numeric(well_margin_px)
+  cfg$corner_radius <- as.numeric(corner_radius_px)
+  cfg$divider_inset_px <- as.numeric(divider_inset_px)
   cfg$numbering_start_deg <- as.numeric(numbering_start_deg)
   cfg$clockwise <- isTRUE(clockwise)
   cfg$ext_donut_gap_px <- as.numeric(ext_donut_gap_frac) * R
@@ -601,39 +597,69 @@ fia_wall_evidence_map <- function(img,
   )
 }
 
-#' Exposure-Invariant Per-Well Bead-Packet Detection, Dual Area Measurement & Fluid Quantification
+.fia_otsu_1d <- function(v, bins = 128L) {
+  v <- v[is.finite(v)]
+  if (length(v) < 4L) return(50.0)
+  lo <- min(v)
+  hi <- max(v)
+  if (hi - lo < 1e-6) return(0.5 * (lo + hi))
+  breaks <- seq(lo, hi, length.out = as.integer(bins) + 1L)
+  h <- graphics::hist(v, breaks = breaks, plot = FALSE)
+  cnt <- as.numeric(h$counts)
+  tot <- sum(cnt)
+  if (tot <= 0) return(0.5 * (lo + hi))
+  p <- cnt / tot
+  mids <- h$mids
+  w0 <- cumsum(p)
+  w1 <- 1.0 - w0
+  cs_mu <- cumsum(p * mids)
+  mu_tot <- cs_mu[length(cs_mu)]
+  mu0 <- cs_mu / pmax(w0, 1e-12)
+  mu1 <- (mu_tot - cs_mu) / pmax(w1, 1e-12)
+  sb2 <- w0 * w1 * (mu0 - mu1)^2
+  sb2[w0 <= 1e-6 | w1 <= 1e-6] <- -1
+  mids[which.max(sb2)]
+}
+
+#' Exposure-Invariant Per-Well Bead-Packet Detection, Dust-Resistant Segmentation & Fluid Quantification
 #'
 #' Automatically determines whether a magnetic bead packet is present in each well (using a
 #' strictly exposure-invariant dual contrast + outer-arc proximity presence gate that prevents
-#' false positives on empty/no-bead wells), segments **both** the snapped dense dark core
-#' (`bead_area_snap` via `fia_snap_blob_from_seed()` on per-well affine-normalized `[0, 100]`
-#' intensity clipped to each well mask) and the full diffuse dark footprint (`bead_area_diffuse`
-#' via outer-connected hysteresis darkness thresholding), and quantifies the bead-free bright
-#' fluid region (`fluid_qmean`, flanking divider autofluorescence reference, and radial localization).
+#' false positives on empty/no-bead wells), bridges thin bright dust/fiber lines via well-clamped
+#' circular grayscale opening (`fia_filter_gray_open(..., radius = dust_radius)`), segments the
+#' bead packet using the selected `method` (default `"threshold_otsu"`: exposure-invariant
+#' normalized Otsu * `otsu_mult` followed by circular `Open(trim_radius) -> Close(dust_radius)`,
+#' without unbounded hole filling), and also reports `bead_area_otsu`, `bead_area_snap`, and
+#' `bead_area_diffuse` alongside raw-image bright-pixel fluid quantification.
 #'
 #' @param img Single-channel `fia_image`.
 #' @param well_labels A `fia_labels` map of numbered wells (e.g., `wells$well_labels` from `fia_make_sector_wells()`).
 #' @param tube_circle A `fia_snap_circle()` result or `list(center=, radius=)`.
 #' @param divider_labels Optional `fia_labels` of numbered divider spokes (`wells$divider_labels`) for per-well flanking divider autofluorescence normalization.
 #' @param ext_median,ext_mad Optional exterior background median and MAD (auto-computed from exterior donut when `NULL`).
-#' @param method Primary `bead_labels` output mode: `"hybrid"` (default: `blob_snap` with leak/failure fallback to hysteresis core), `"blob_snap"`, or `"threshold"`.
-#' @param core_dark_frac Normalized darkness cutoff `[0..1]` defining a dense bead core (default `0.55`).
-#' @param fringe_dark_frac Lower normalized darkness cutoff `[0..1]` defining the diffuse bead fringe (default `0.35`).
+#' @param method Primary `bead_labels` segmentation mode: `"threshold_otsu"` (default: GrayOpen + scaled normalized Otsu + Open->Close), `"hybrid"` (GrayOpen + `blob_snap` with core fallback), `"blob_snap"`, `"threshold_fwhm"` (GrayOpen + adaptive FWHM midpoint + Open->Close), or `"threshold"` (diffuse hysteresis).
+#' @param dust_radius Circular pixel radius (`0L` disables; default `3L`) used both for well-clamped grayscale opening (erases thin bright dust/fiber lines up to `2 * dust_radius` px wide) and post-trim binary closing (seals residual narrow cracks).
+#' @param trim_radius Circular pixel radius (`0L` disables; default `4L`) for binary opening (min->max) to trim thin dark divider-corner meniscus arms and break perimeter rings.
+#' @param otsu_mult Dimensionless multiplicative factor applied to the `[0, 100]` affine-normalized per-well Otsu threshold (default `0.85`; strictly exposure-invariant).
+#' @param fwhm_alpha Dimensionless adaptive midpoint fraction `I_core + fwhm_alpha * (100 - I_core)` for `method = "threshold_fwhm"` (default `0.42`).
+#' @param core_dark_frac Normalized darkness cutoff `[0..1]` defining a dense bead core for the presence gate (default `0.55`).
+#' @param fringe_dark_frac Lower normalized darkness cutoff `[0..1]` defining the diffuse bead fringe (default `0.42`).
 #' @param min_contrast_mad Minimum `I_fluid - I_core` contrast in exterior MAD units (default `3.0`; exposure-invariant).
 #' @param min_well_snr Minimum `I_fluid - I_ext` well brightness in exterior MAD units to allow bead calling (default `4.0`; prevents false positives in unlit/empty dark wells).
 #' @param min_contrast_abs Optional absolute intensity contrast floor (default `0` = disabled for strict exposure invariance).
 #' @param min_bead_area_frac Minimum bead core area as a fraction of the well's pixel area (default `0.008`, ~75 px for a ~9500 px well).
-#' @param max_outer_dist_frac Maximum radial distance from the well's outer arc (as fraction of `R`) for a component to count as an outer-pulled bead packet (default `0.08`).
+#' @param max_outer_dist_px Maximum radial distance in pixels from the well's outer arc for a component to count as an outer-pulled bead packet (default `16`).
+#' @param allow_multi_component Logical; if `TRUE` (default), retains all valid outer-arc core components when an unusually wide artifact still splits a bead packet.
 #' @param snap_max_radius_frac Maximum `fia_snap_blob_from_seed()` radius as fraction of `R` (default `0.33`, ~65 px at R=200).
 #' @param snap_handle_spacing Spline handle spacing in pixels for `fia_snap_blob_from_seed()` (default `4`).
 #' @param snap_grad_sigma Gradient sigma in pixels for `fia_snap_blob_from_seed()` (default `0.4`).
-#' @param snap_multi_seed Number of seed locations per bead packet (`1L` default = single deepest core seed; `> 1L`, e.g. `3L` or `5L`, adds nearby seeds strictly inside the dark core along tangential/radial offsets to better probe crescent corners).
-#' @param snap_seed_jitter_frac Offset radius for extra nearby seeds as fraction of `R` (default `0.02`, ~4 px at R=200; automatically pulled inward if needed to stay strictly inside the dark core).
-#' @param snap_combine How to combine valid non-leaked multi-seed snaps when `snap_multi_seed > 1L`: `"median"` (default, pixelwise majority vote >= 50%), `"union"` (OR of valid snaps to reach deep into corners), or `"intersection"` (strict consensus).
+#' @param snap_multi_seed Number of seed locations per core component (`1L` default = single deepest core seed; `> 1L`, e.g. `3L` or `5L`, adds nearby seeds strictly inside the dark core along tangential/radial offsets).
+#' @param snap_seed_jitter_px Offset radius in pixels for extra nearby seeds when `snap_multi_seed > 1L` (default `4`).
+#' @param snap_combine How to combine valid non-leaked multi-seed snaps when `snap_multi_seed > 1L`: `"median"` (default), `"union"`, or `"intersection"`.
 #' @param fluid_bead_margin Dilation margin (px) excluded around detected beads before measuring bead-free fluid fluorescence (default `3L`).
 #' @param quantile_lo,quantile_hi Quantile range `[lo, hi]` for bright-pixel fluid quantile mean (default `[0.65, 0.90]`).
 #' @param ext_gap_frac,ext_width_frac Exterior donut geometry (used only when `ext_median` / `ext_mad` are `NULL`).
-#' @return A `fia_well_beads_result` (`fia_result`) list with `bead_labels`, `bead_diffuse_labels`, `fluid_labels`, `darkness_map`, `bead_rois`, `seed_rois`, and `summary` (`data.table`).
+#' @return A `fia_well_beads_result` (`fia_result`) list with `bead_labels`, `bead_diffuse_labels`, `fluid_labels`, `darkness_map`, `bead_clean_map`, `bead_rois`, `seed_rois`, and `summary` (`data.table`).
 #' @export
 fia_detect_well_beads <- function(img,
                                   well_labels,
@@ -641,19 +667,24 @@ fia_detect_well_beads <- function(img,
                                   divider_labels = NULL,
                                   ext_median = NULL,
                                   ext_mad = NULL,
-                                  method = c("hybrid", "blob_snap", "threshold"),
+                                  method = c("threshold_otsu", "hybrid", "blob_snap", "threshold_fwhm", "threshold"),
+                                  dust_radius = 3L,
+                                  trim_radius = 4L,
+                                  otsu_mult = 0.85,
+                                  fwhm_alpha = 0.42,
                                   core_dark_frac = 0.55,
                                   fringe_dark_frac = 0.42,
                                   min_contrast_mad = 3.0,
                                   min_well_snr = 4.0,
                                   min_contrast_abs = 0,
                                   min_bead_area_frac = 0.008,
-                                  max_outer_dist_frac = 0.08,
+                                  max_outer_dist_px = 16,
+                                  allow_multi_component = TRUE,
                                   snap_max_radius_frac = 0.33,
                                   snap_handle_spacing = 4,
                                   snap_grad_sigma = 0.4,
                                   snap_multi_seed = 1L,
-                                  snap_seed_jitter_frac = 0.02,
+                                  snap_seed_jitter_px = 4,
                                   snap_combine = c("median", "union", "intersection"),
                                   fluid_bead_margin = 3L,
                                   quantile_lo = 0.65,
@@ -666,6 +697,8 @@ fia_detect_well_beads <- function(img,
   method <- match.arg(method)
   snap_combine <- match.arg(snap_combine)
   snap_multi_seed <- max(1L, as.integer(round(snap_multi_seed)))
+  dust_radius <- max(0L, as.integer(round(dust_radius)))
+  trim_radius <- max(0L, as.integer(round(trim_radius)))
 
   geom <- .fia_resolve_circle_geom(tube_circle, "fia_detect_well_beads")
   cx <- geom$center[1L]
@@ -717,13 +750,16 @@ fia_detect_well_beads <- function(img,
   bead_snap_mat <- matrix(0L, nrow = H, ncol = W)
   bead_diffuse_mat <- matrix(0L, nrow = H, ncol = W)
   darkness_mat <- matrix(0.0, nrow = H, ncol = W)
+  bead_clean_mat <- matrix(0.0, nrow = H, ncol = W)
 
   bead_rois_list <- list()
   seed_rois_list <- list()
   rows <- vector("list", n_wells)
 
-  max_outer_dist_px <- max(2, max_outer_dist_frac * R)
+  max_outer_dist_eff <- max(2, as.numeric(max_outer_dist_px))
   snap_max_rad_px <- max(10, snap_max_radius_frac * R)
+  roi_pad <- max(12L, dust_radius + trim_radius + 4L)
+  core_open_r <- if (trim_radius > 0L) min(2L, trim_radius) else 0L
 
   for (idx in seq_along(well_ids)) {
     wid <- well_ids[idx]
@@ -732,9 +768,12 @@ fia_detect_well_beads <- function(img,
     if (well_area < 20L) {
       rows[[idx]] <- data.table::data.table(
         well_id = wid, well_area = well_area, bead_present = FALSE,
-        snap_status = "empty_well", snap_n_valid = 0L, bead_area = 0L, bead_area_frac = 0,
+        snap_status = "empty_well", snap_n_valid = 0L,
+        bead_area = 0L, bead_area_frac = 0,
+        bead_area_otsu = 0L, bead_area_otsu_frac = 0,
         bead_area_snap = 0L, bead_area_snap_frac = 0,
         bead_area_diffuse = 0L, bead_area_diffuse_frac = 0,
+        otsu_thresh = NA_real_,
         bead_core_intensity = NA_real_, bead_contrast_ratio = 0,
         seed_x = NA_real_, seed_y = NA_real_,
         fluid_ref_intensity = NA_real_, divider_autofluor = div_medians[as.character(wid)]
@@ -742,23 +781,51 @@ fia_detect_well_beads <- function(img,
       next
     }
 
-    w_vals <- m[in_w]
-    r_w <- rr[in_w]
+    # Tight padded ROI around well k for fast morphology, thresholding & snapping
+    idx_rc <- which(in_w, arr.ind = TRUE)
+    r0 <- max(1L, min(idx_rc[, 1L]) - roi_pad)
+    r1 <- min(H, max(idx_rc[, 1L]) + roi_pad)
+    c0 <- max(1L, min(idx_rc[, 2L]) - roi_pad)
+    c1 <- min(W, max(idx_rc[, 2L]) + roi_pad)
+    rh <- r1 - r0 + 1L
+    rw <- c1 - c0 + 1L
+
+    m_roi <- m[r0:r1, c0:c1, drop = FALSE]
+    w_roi <- in_w[r0:r1, c0:c1, drop = FALSE]
+    rr_roi <- rr[r0:r1, c0:c1, drop = FALSE]
+
+    w_vals <- m_roi[w_roi]
+    r_w <- rr_roi[w_roi]
     r_max_w <- max(r_w)
     r_min_w <- min(r_w)
     r_mid_w <- r_min_w + 0.55 * (r_max_w - r_min_w)
 
-    # Reference fluid brightness: robust upper quantile of the well (immune to a large bead packet occupying up to ~50% of well!)
-    inner_vals <- m[in_w & rr <= r_mid_w]
+    # Reference fluid brightness: robust upper quantile of the well (immune to large bead packets!)
+    inner_vals <- m_roi[w_roi & rr_roi <= r_mid_w]
     i_fluid_inner <- if (length(inner_vals) >= 20L) stats::quantile(inner_vals, 0.70, names = FALSE) else stats::quantile(w_vals, 0.80, names = FALSE)
     i_fluid <- max(i_fluid_inner, stats::quantile(w_vals, 0.80, names = FALSE))
     fluid_span <- i_fluid - ext_median
     well_snr <- fluid_span / ext_mad
 
-    # Exposure-invariant normalized darkness D_k in [0, 1.5]
+    # Exposure-invariant normalized [0, 100] ROI clamped to bright 100 outside well_labels
     if (fluid_span > 1e-6) {
-      d_k <- pmax(0, (i_fluid - m[in_w]) / fluid_span)
+      norm_roi <- (m_roi - ext_median) * (100.0 / fluid_span)
+      clamped_roi <- norm_roi
+      clamped_roi[!w_roi] <- 100.0
+      if (dust_radius > 0L) {
+        clamped_fia <- as_fia_image(clamped_roi)
+        opened_fia <- fia_filter_gray_open(clamped_fia, radius = dust_radius, shape = "disk")
+        op_roi <- as.matrix(opened_fia)
+        fia_release(clamped_fia)
+      } else {
+        op_roi <- clamped_roi
+        opened_fia <- as_fia_image(op_roi)
+      }
+      d_k <- pmax(0, (100.0 - op_roi[w_roi]) / 100.0)
+      bead_clean_mat[r0:r1, c0:c1][w_roi] <- op_roi[w_roi]
     } else {
+      op_roi <- matrix(100.0, nrow = rh, ncol = rw)
+      opened_fia <- NULL
       d_k <- rep(0, well_area)
     }
     darkness_mat[in_w] <- pmin(d_k, 1.2)
@@ -773,241 +840,288 @@ fia_detect_well_beads <- function(img,
     seed_xy <- c(NA_real_, NA_real_)
     core_intensity <- NA_real_
     contrast_ratio <- 0
+    otsu_thr_val <- NA_real_
+    area_otsu <- 0L
     area_snap <- 0L
     area_diffuse <- 0L
     area_primary <- 0L
 
-    if (well_snr >= min_well_snr && fluid_span > eff_contrast_floor) {
-      # Build core mask & fringe mask inside well k
-      core_m <- matrix(0L, nrow = H, ncol = W)
-      fringe_m <- matrix(0L, nrow = H, ncol = W)
-      core_sel <- in_w & ((i_fluid - m) >= eff_contrast_floor) & ((i_fluid - m) / fluid_span >= core_dark_frac)
-      fringe_sel <- in_w & ((i_fluid - m) / fluid_span >= fringe_dark_frac)
-      core_m[core_sel] <- 1L
-      fringe_m[fringe_sel] <- 1L
+    if (well_snr >= min_well_snr && fluid_span > eff_contrast_floor && !is.null(opened_fia)) {
+      # Core candidate mask on grayscale-opened well ROI (strictly affine exposure-invariant!)
+      dark_frac_roi <- (100.0 - op_roi) / 100.0
+      contrast_roi <- dark_frac_roi * fluid_span
+      core_m <- matrix(0L, nrow = rh, ncol = rw)
+      core_m[w_roi & (contrast_roi >= eff_contrast_floor) & (dark_frac_roi >= core_dark_frac)] <- 1L
 
-      # Open core slightly (radius 2) to remove noise specks & narrow artifacts, then label components
       core_fia <- as_fia_mask(core_m)
-      core_clean <- fia_mask_open(core_fia, radius = 2L, shape = "disk")
+      core_clean <- if (core_open_r > 0L) fia_mask_open(core_fia, radius = core_open_r, shape = "disk") else core_fia
       core_cc <- fia_mask_connected(core_clean, eight_connected = TRUE, min_area = min_area_px)
       cc_mat <- as.matrix(core_cc)
-      fia_release(core_fia); fia_release(core_clean); fia_release(core_cc)
+      fia_release(core_fia)
+      if (core_open_r > 0L) fia_release(core_clean)
+      fia_release(core_cc)
 
       cand_ids <- sort(unique(as.integer(cc_mat[cc_mat > 0L])))
-      best_cid <- 0L
-      best_c_area <- 0L
+      valid_cids <- integer(0)
+      valid_areas <- integer(0)
       for (cid in cand_ids) {
         csel <- (cc_mat == cid)
-        # Positional prior: bead packet is pulled against the outer arc of the well!
-        dist_to_outer <- r_max_w - max(rr[csel])
-        if (dist_to_outer <= max_outer_dist_px) {
-          ca <- sum(csel)
-          if (ca > best_c_area) {
-            best_c_area <- ca
-            best_cid <- cid
-          }
+        dist_to_outer <- r_max_w - max(rr_roi[csel])
+        if (dist_to_outer <= max_outer_dist_eff) {
+          valid_cids <- c(valid_cids, cid)
+          valid_areas <- c(valid_areas, sum(csel))
         }
       }
+      if (length(valid_cids) > 1L && !isTRUE(allow_multi_component)) {
+        best_i <- which.max(valid_areas)
+        valid_cids <- valid_cids[best_i]
+        valid_areas <- valid_areas[best_i]
+      } else if (length(valid_cids) > 1L) {
+        ord <- order(valid_areas, decreasing = TRUE)
+        valid_cids <- valid_cids[ord]
+        valid_areas <- valid_areas[ord]
+      }
 
-      if (best_cid > 0L) {
+      if (length(valid_cids) > 0L) {
         bead_present <- TRUE
-        best_core_mat <- matrix(0L, nrow = H, ncol = W)
-        best_core_mat[cc_mat == best_cid] <- 1L
-        core_intensity <- stats::median(m[cc_mat == best_cid])
+        all_core_roi <- (cc_mat %in% valid_cids) & w_roi
+        core_intensity <- stats::median(m_roi[all_core_roi])
         contrast_ratio <- (i_fluid - core_intensity) / fluid_span
+        core_med_norm <- stats::median(op_roi[all_core_roi])
 
-        # 1) Diffuse bead footprint: hysteresis flood from best core into opened fringe_m (restricted to well k)
-        # Morphological opening (radius 2) severs thin 2-3px divider-meniscus rims while preserving genuine diffuse bead halos!
+        # Helper: binary threshold -> circular Open(trim_radius) -> Close(dust_radius) -> outer-arc components (NO fill_holes!)
+        build_open_close_mask <- function(thr_norm, require_core_overlap = FALSE) {
+          bm <- matrix(0L, nrow = rh, ncol = rw)
+          bm[w_roi & (op_roi <= thr_norm)] <- 1L
+          f0 <- as_fia_mask(bm)
+          f1 <- if (trim_radius > 0L) fia_mask_open(f0, radius = trim_radius, shape = "disk") else f0
+          f2 <- if (dust_radius > 0L) fia_mask_close(f1, radius = dust_radius, shape = "disk") else f1
+          fcc <- fia_mask_connected(f2, eight_connected = TRUE, min_area = min_area_px)
+          cm <- as.matrix(fcc)
+          fia_release(f0)
+          if (trim_radius > 0L) fia_release(f1)
+          if (dust_radius > 0L) fia_release(f2)
+          fia_release(fcc)
+          keep <- matrix(FALSE, nrow = rh, ncol = rw)
+          for (cid in unique(as.integer(cm[cm > 0L]))) {
+            csel <- (cm == cid) & w_roi
+            if (sum(csel) < min_area_px) next
+            if (r_max_w - max(rr_roi[csel]) > max_outer_dist_eff) next
+            if (require_core_overlap && !any(all_core_roi[csel])) next
+            if (stats::median(op_roi[csel]) <= 60.0) keep[csel] <- TRUE
+          }
+          keep
+        }
+
+        # 1) Exposure-invariant normalized Otsu * otsu_mult + Open(trim_radius) -> Close(dust_radius)
+        otsu_thr_val <- .fia_otsu_1d(op_roi[w_roi]) * otsu_mult
+        otsu_sel_roi <- build_open_close_mask(otsu_thr_val, require_core_overlap = FALSE)
+        if (!any(otsu_sel_roi)) otsu_sel_roi <- all_core_roi
+        area_otsu <- as.integer(sum(otsu_sel_roi))
+
+        # 2) Adaptive FWHM midpoint + Open(trim_radius) -> Close(dust_radius) (computed when needed)
+        fwhm_sel_roi <- NULL
+        if (method == "threshold_fwhm") {
+          fwhm_thr <- core_med_norm + fwhm_alpha * (100.0 - core_med_norm)
+          fwhm_sel_roi <- build_open_close_mask(fwhm_thr, require_core_overlap = TRUE)
+          if (!any(fwhm_sel_roi)) fwhm_sel_roi <- all_core_roi
+        }
+
+        # 3) Diffuse hysteresis bead footprint (with dust closing & light arm trim; no fill_holes!)
+        fringe_m <- matrix(0L, nrow = rh, ncol = rw)
+        fringe_m[w_roi & (dark_frac_roi >= fringe_dark_frac)] <- 1L
         fringe_fia <- as_fia_mask(fringe_m)
-        fringe_clean <- fia_mask_open(fringe_fia, radius = 2L, shape = "disk")
-        fringe_cc <- fia_mask_connected(fringe_clean, eight_connected = TRUE, min_area = min_area_px)
+        fringe_op <- if (core_open_r > 0L) fia_mask_open(fringe_fia, radius = core_open_r, shape = "disk") else fringe_fia
+        fringe_cl <- if (dust_radius > 0L) fia_mask_close(fringe_op, radius = dust_radius, shape = "disk") else fringe_op
+        fringe_cc <- fia_mask_connected(fringe_cl, eight_connected = TRUE, min_area = min_area_px)
         fcc_mat <- as.matrix(fringe_cc)
-        fia_release(fringe_fia); fia_release(fringe_clean); fia_release(fringe_cc)
+        fia_release(fringe_fia)
+        if (core_open_r > 0L) fia_release(fringe_op)
+        if (dust_radius > 0L) fia_release(fringe_cl)
+        fia_release(fringe_cc)
 
-        overlap_fids <- unique(as.integer(fcc_mat[best_core_mat == 1L & fcc_mat > 0L]))
-        diff_sel <- ((fcc_mat %in% overlap_fids) | (best_core_mat == 1L)) & in_w
-        bead_diffuse_mat[diff_sel] <- wid
-        area_diffuse <- as.integer(sum(diff_sel))
+        overlap_fids <- unique(as.integer(fcc_mat[all_core_roi & fcc_mat > 0L]))
+        diff_sel_roi <- ((fcc_mat %in% overlap_fids) | all_core_roi) & w_roi
+        bead_diffuse_mat[r0:r1, c0:c1][diff_sel_roi] <- wid
+        area_diffuse <- as.integer(sum(diff_sel_roi))
 
-        # 2) Automatic seed = maximum Euclidean distance-transform pixel of the dark core
-        #    (guaranteed strictly inside thin concave crescents!)
-        best_core_fia <- as_fia_mask(best_core_mat)
-        dt_img <- fia_mask_distance_transform(best_core_fia)
-        dt_mat <- as.matrix(dt_img)
-        fia_release(best_core_fia); fia_release(dt_img)
-
-        max_dt <- max(dt_mat)
-        peak_idx <- which(dt_mat >= max_dt - 1e-4, arr.ind = TRUE)
-        # Among tied deepest points, pick the darkest pixel
-        if (nrow(peak_idx) > 1L) {
-          p_vals <- m[peak_idx]
-          pick <- which.min(p_vals)
-          sy <- peak_idx[pick, 1L] - 1
-          sx <- peak_idx[pick, 2L] - 1
-        } else {
-          sy <- peak_idx[1L, 1L] - 1
-          sx <- peak_idx[1L, 2L] - 1
-        }
-        seed_xy <- c(as.numeric(sx), as.numeric(sy))
-        seed_rois_list[[length(seed_rois_list) + 1L]] <- fia_roi_point(
-          sx, sy, id = wid, label = paste0("seed_", wid), role = "bead_seed", color = "#facc15"
-        )
-
-        # 3) Exposure-invariant per-well affine normalization [ext_median, i_fluid] -> [0, 100]
-        #    before calling fia_snap_blob_from_seed() so snap boundary is 100% exposure-independent!
-        #    When snap_multi_seed > 1, also seed nearby offsets strictly inside best_core_mat
-        #    (tangential wing directions first to better probe crescent corners) and combine valid snaps.
-        seed_pts <- list(seed_xy)
-        if (snap_multi_seed > 1L) {
-          jitter_px <- max(1.5, snap_seed_jitter_frac * R)
-          # Radial & tangential unit vectors at primary seed relative to tube center
-          r_vec <- c(sx - cx, sy - cy)
-          r_len <- sqrt(sum(r_vec^2))
-          ur <- if (r_len > 1e-6) r_vec / r_len else c(1, 0)
-          ut <- c(-ur[2L], ur[1L])
-
-          n_extra <- snap_multi_seed - 1L
-          if (n_extra == 1L) {
-            cand_dirs <- list(ut)
-          } else if (n_extra == 2L) {
-            cand_dirs <- list(ut, -ut)
-          } else {
-            angs <- seq(0, 2 * pi, length.out = n_extra + 1L)[seq_len(n_extra)]
-            cand_dirs <- lapply(angs, function(a) cos(a) * ut + sin(a) * ur)
-          }
-          for (ei in seq_along(cand_dirs)) {
-            dir_v <- cand_dirs[[ei]]
-            # Pull inward along dir_v if needed so every extra seed sits strictly inside best_core_mat
-            placed <- NULL
-            for (frac_step in c(1.0, 0.75, 0.5, 0.25)) {
-              px <- sx + frac_step * jitter_px * dir_v[1L]
-              py <- sy + frac_step * jitter_px * dir_v[2L]
-              ix <- as.integer(round(px)) + 1L
-              iy <- as.integer(round(py)) + 1L
-              if (ix >= 1L && ix <= W && iy >= 1L && iy <= H && best_core_mat[iy, ix] == 1L) {
-                placed <- c(as.numeric(px), as.numeric(py))
-                break
-              }
-            }
-            if (!is.null(placed)) {
-              seed_pts[[length(seed_pts) + 1L]] <- placed
-              seed_rois_list[[length(seed_rois_list) + 1L]] <- fia_roi_point(
-                placed[1L], placed[2L], id = wid, label = paste0("seed_", wid, "_", ei),
-                role = "bead_seed_extra", color = "#38bdf8"
-              )
-            }
-          }
-        }
-
-        scale_fac <- 100.0 / fluid_span
-        img_norm_sub <- fia_math_subtract(img, ext_median)
-        img_norm <- fia_math_multiply(img_norm_sub, scale_fac)
-        fia_release(img_norm_sub)
-
-        valid_masks <- list()
+        # 4) Auto-seed + GrayOpen blob_snap per retained outer-arc core component
+        snap_union_roi <- matrix(FALSE, nrow = rh, ncol = rw)
         last_fail_status <- "snap_failed"
-        for (sp_pt in seed_pts) {
-          snap_res <- tryCatch(
-            fia_snap_blob_from_seed(
-              img_norm, seed = sp_pt, polarity = "start_dark",
-              max_radius = snap_max_rad_px,
-              handle_spacing = snap_handle_spacing,
-              grad_sigma = snap_grad_sigma
-            ),
-            error = function(e) list(valid = FALSE)
+        total_valid_snaps <- 0L
+
+        for (ci_idx in seq_along(valid_cids)) {
+          cid <- valid_cids[ci_idx]
+          comp_mat <- matrix(as.integer(cc_mat == cid), nrow = rh, ncol = rw)
+          comp_fia <- as_fia_mask(comp_mat)
+          dt_img <- fia_mask_distance_transform(comp_fia)
+          dt_mat <- as.matrix(dt_img)
+          fia_release(comp_fia); fia_release(dt_img)
+
+          max_dt <- max(dt_mat)
+          peak_idx <- which(dt_mat >= max_dt - 1e-4, arr.ind = TRUE)
+          if (nrow(peak_idx) > 1L) {
+            pick <- which.min(op_roi[peak_idx])
+            sy_r <- peak_idx[pick, 1L] - 1
+            sx_r <- peak_idx[pick, 2L] - 1
+          } else {
+            sy_r <- peak_idx[1L, 1L] - 1
+            sx_r <- peak_idx[1L, 2L] - 1
+          }
+          sx_img <- sx_r + (c0 - 1L)
+          sy_img <- sy_r + (r0 - 1L)
+          if (ci_idx == 1L) seed_xy <- c(as.numeric(sx_img), as.numeric(sy_img))
+          seed_rois_list[[length(seed_rois_list) + 1L]] <- fia_roi_point(
+            sx_img, sy_img, id = wid, label = paste0("seed_", wid, if (ci_idx > 1L) paste0("_c", ci_idx) else ""),
+            role = "bead_seed", color = "#facc15"
           )
-          if (isTRUE(snap_res$valid) && !is.null(snap_res$contour_img) && nrow(snap_res$contour_img) >= 3L) {
-            poly_roi <- fia_roi_polygon(
-              snap_res$contour_img, id = wid, label = paste0("bead_", wid), role = "bead", color = "#ef4444"
+
+          seed_pts_roi <- list(c(as.numeric(sx_r), as.numeric(sy_r)))
+          if (snap_multi_seed > 1L) {
+            jitter_px <- max(1.0, as.numeric(snap_seed_jitter_px))
+            r_vec <- c(sx_img - cx, sy_img - cy)
+            r_len <- sqrt(sum(r_vec^2))
+            ur <- if (r_len > 1e-6) r_vec / r_len else c(1, 0)
+            ut <- c(-ur[2L], ur[1L])
+
+            n_extra <- snap_multi_seed - 1L
+            if (n_extra == 1L) {
+              cand_dirs <- list(ut)
+            } else if (n_extra == 2L) {
+              cand_dirs <- list(ut, -ut)
+            } else {
+              angs <- seq(0, 2 * pi, length.out = n_extra + 1L)[seq_len(n_extra)]
+              cand_dirs <- lapply(angs, function(a) cos(a) * ut + sin(a) * ur)
+            }
+            for (ei in seq_along(cand_dirs)) {
+              dir_v <- cand_dirs[[ei]]
+              placed <- NULL
+              for (frac_step in c(1.0, 0.75, 0.5, 0.25)) {
+                px <- sx_r + frac_step * jitter_px * dir_v[1L]
+                py <- sy_r + frac_step * jitter_px * dir_v[2L]
+                ix <- as.integer(round(px)) + 1L
+                iy <- as.integer(round(py)) + 1L
+                if (ix >= 1L && ix <= rw && iy >= 1L && iy <= rh && comp_mat[iy, ix] == 1L) {
+                  placed <- c(as.numeric(px), as.numeric(py))
+                  break
+                }
+              }
+              if (!is.null(placed)) {
+                seed_pts_roi[[length(seed_pts_roi) + 1L]] <- placed
+                seed_rois_list[[length(seed_rois_list) + 1L]] <- fia_roi_point(
+                  placed[1L] + (c0 - 1L), placed[2L] + (r0 - 1L), id = wid,
+                  label = paste0("seed_", wid, "_", ei), role = "bead_seed_extra", color = "#38bdf8"
+                )
+              }
+            }
+          }
+
+          comp_valid_masks <- list()
+          for (sp_pt in seed_pts_roi) {
+            snap_res <- tryCatch(
+              fia_snap_blob_from_seed(
+                opened_fia, seed = sp_pt, polarity = "start_dark",
+                max_radius = snap_max_rad_px,
+                handle_spacing = snap_handle_spacing,
+                grad_sigma = snap_grad_sigma
+              ),
+              error = function(e) list(valid = FALSE)
             )
-            snap_mask_fia <- fia_rois_to_mask(poly_roi, width = W, height = H)
-            snap_raw <- as.matrix(snap_mask_fia) > 0L
-            fia_release(snap_mask_fia)
-            # Clip strictly to well k mask (removes any expansion past outer tube wall or divider walls!)
-            cand_sel <- snap_raw & in_w
-            a_s <- as.integer(sum(cand_sel))
-            # Sanity guard: ensure snapped blob didn't collapse to 0 or explode over the entire bright fluid
-            if (a_s >= min_area_px && a_s <= 0.85 * well_area) {
-              snap_med <- stats::median(m[cand_sel])
-              if ((i_fluid - snap_med) / fluid_span >= 0.30) {
-                valid_masks[[length(valid_masks) + 1L]] <- cand_sel
+            if (isTRUE(snap_res$valid) && !is.null(snap_res$contour_img) && nrow(snap_res$contour_img) >= 3L) {
+              poly_roi <- fia_roi_polygon(snap_res$contour_img, id = wid, label = paste0("bead_", wid))
+              snap_mask_fia <- fia_rois_to_mask(poly_roi, width = rw, height = rh)
+              snap_raw <- as.matrix(snap_mask_fia) > 0L
+              fia_release(snap_mask_fia)
+              cand_sel <- snap_raw & w_roi
+              a_s <- as.integer(sum(cand_sel))
+              if (a_s >= min_area_px && a_s <= 0.85 * well_area) {
+                if (stats::median(op_roi[cand_sel]) <= 70.0) {
+                  comp_valid_masks[[length(comp_valid_masks) + 1L]] <- cand_sel
+                } else {
+                  last_fail_status <- "snap_leaked"
+                }
               } else {
-                last_fail_status <- "snap_leaked"
+                last_fail_status <- "snap_area_rejected"
               }
             } else {
-              last_fail_status <- "snap_area_rejected"
+              last_fail_status <- "snap_failed"
             }
-          } else {
-            last_fail_status <- "snap_failed"
+          }
+
+          nc <- length(comp_valid_masks)
+          total_valid_snaps <- total_valid_snaps + nc
+          if (nc == 1L) {
+            snap_union_roi <- snap_union_roi | comp_valid_masks[[1L]]
+          } else if (nc > 1L) {
+            vote_mat <- Reduce(`+`, lapply(comp_valid_masks, function(x) matrix(as.integer(x), nrow = rh, ncol = rw)))
+            comb <- if (snap_combine == "union") {
+              (vote_mat >= 1L)
+            } else if (snap_combine == "intersection") {
+              (vote_mat >= nc)
+            } else {
+              (vote_mat >= as.integer(ceiling(0.5 * nc)))
+            }
+            snap_union_roi <- snap_union_roi | comb
           }
         }
-        fia_release(img_norm)
 
-        snap_n_valid <- length(valid_masks)
+        snap_n_valid <- total_valid_snaps
         snap_ok <- FALSE
-        snap_sel <- matrix(FALSE, nrow = H, ncol = W)
-        if (snap_n_valid >= 1L) {
-          if (snap_n_valid == 1L) {
-            snap_sel <- valid_masks[[1L]]
-          } else {
-            vote_mat <- Reduce(`+`, lapply(valid_masks, function(x) matrix(as.integer(x), nrow = H, ncol = W)))
-            if (snap_combine == "union") {
-              snap_sel <- (vote_mat >= 1L)
-            } else if (snap_combine == "intersection") {
-              snap_sel <- (vote_mat >= snap_n_valid)
-            } else {
-              # "median" (majority vote >= 50% of valid snaps)
-              snap_sel <- (vote_mat >= as.integer(ceiling(0.5 * snap_n_valid)))
-            }
-          }
-          a_s <- as.integer(sum(snap_sel))
-          if (a_s >= min_area_px && a_s <= 0.85 * well_area) {
-            snap_ok <- TRUE
-            area_snap <- a_s
-            bead_snap_mat[snap_sel] <- wid
-            snap_status <- if (snap_multi_seed > 1L) paste0("snapped_", snap_combine) else "snapped"
-          } else {
-            snap_status <- "snap_area_rejected"
-          }
+        a_s_tot <- as.integer(sum(snap_union_roi))
+        if (snap_n_valid >= 1L && a_s_tot >= min_area_px && a_s_tot <= 0.85 * well_area) {
+          snap_ok <- TRUE
+          area_snap <- a_s_tot
+          bead_snap_mat[r0:r1, c0:c1][snap_union_roi] <- wid
+          snap_status <- if (snap_multi_seed > 1L) paste0("snapped_", snap_combine) else "snapped"
         } else {
-          snap_status <- last_fail_status
+          snap_status <- if (snap_n_valid >= 1L) "snap_area_rejected" else last_fail_status
         }
 
         # Select primary bead mask according to `method`
-        if (method == "threshold") {
-          prim_sel <- diff_sel
+        if (method == "threshold_otsu") {
+          prim_sel_roi <- otsu_sel_roi
+          snap_status <- "otsu_open_close"
+        } else if (method == "threshold_fwhm") {
+          prim_sel_roi <- fwhm_sel_roi
+          snap_status <- "fwhm_open_close"
+        } else if (method == "threshold") {
+          prim_sel_roi <- diff_sel_roi
           snap_status <- "threshold_mode"
         } else if (method == "blob_snap") {
-          prim_sel <- if (snap_ok) snap_sel else matrix(FALSE, nrow = H, ncol = W)
+          prim_sel_roi <- if (snap_ok) snap_union_roi else matrix(FALSE, nrow = rh, ncol = rw)
         } else {
-          # "hybrid": prefer snapped dense core; fall back to cleaned core mask if snap failed/leaked
+          # "hybrid": prefer snapped dense core; fall back to cleaned Otsu/core mask if snap failed/leaked
           if (snap_ok) {
-            prim_sel <- snap_sel
+            prim_sel_roi <- snap_union_roi
           } else {
-            prim_sel <- (best_core_mat == 1L)
-            area_snap <- as.integer(sum(prim_sel))
-            bead_snap_mat[prim_sel] <- wid
-            snap_status <- paste0(snap_status, "_fallback_core")
+            prim_sel_roi <- otsu_sel_roi
+            area_snap <- as.integer(sum(prim_sel_roi))
+            bead_snap_mat[r0:r1, c0:c1][prim_sel_roi] <- wid
+            snap_status <- paste0(snap_status, "_fallback_otsu")
           }
         }
-        bead_primary_mat[prim_sel] <- wid
-        area_primary <- as.integer(sum(prim_sel))
+
+        bead_primary_mat[r0:r1, c0:c1][prim_sel_roi] <- wid
+        area_primary <- as.integer(sum(prim_sel_roi))
 
         if (area_primary > 0L) {
-          prim_lbl <- as_fia_labels(matrix(as.integer(prim_sel) * wid, nrow = H, ncol = W))
+          prim_lbl <- as_fia_labels(matrix(as.integer(prim_sel_roi) * wid, nrow = rh, ncol = rw))
           rois_p <- fia_mask_to_rois(prim_lbl, simplify = TRUE)
           fia_release(prim_lbl)
-          if (length(rois_p) >= 1L) {
-            r0 <- rois_p[[1L]]
-            r0$id <- wid
-            r0$label <- paste0("bead_", wid)
-            r0$role <- "bead"
-            r0$color <- "#ef4444"
-            bead_rois_list[[length(bead_rois_list) + 1L]] <- r0
+          for (ri in seq_along(rois_p)) {
+            r_item <- rois_p[[ri]]
+            r_item$points$x <- r_item$points$x + (c0 - 1L)
+            r_item$points$y <- r_item$points$y + (r0 - 1L)
+            r_item$id <- wid
+            r_item$label <- if (length(rois_p) == 1L) paste0("bead_", wid) else paste0("bead_", wid, "_", ri)
+            r_item$role <- "bead"
+            r_item$color <- "#ef4444"
+            bead_rois_list[[length(bead_rois_list) + 1L]] <- r_item
           }
         }
       }
     }
+    if (!is.null(opened_fia)) fia_release(opened_fia)
 
     rows[[idx]] <- data.table::data.table(
       well_id = wid,
@@ -1017,10 +1131,13 @@ fia_detect_well_beads <- function(img,
       snap_n_valid = as.integer(snap_n_valid),
       bead_area = as.integer(area_primary),
       bead_area_frac = area_primary / well_area,
+      bead_area_otsu = as.integer(area_otsu),
+      bead_area_otsu_frac = area_otsu / well_area,
       bead_area_snap = as.integer(area_snap),
       bead_area_snap_frac = area_snap / well_area,
       bead_area_diffuse = as.integer(area_diffuse),
       bead_area_diffuse_frac = area_diffuse / well_area,
+      otsu_thresh = as.numeric(otsu_thr_val),
       bead_core_intensity = as.numeric(core_intensity),
       bead_contrast_ratio = as.numeric(contrast_ratio),
       seed_x = seed_xy[1L],
@@ -1045,13 +1162,12 @@ fia_detect_well_beads <- function(img,
 
   summary_dt <- data.table::rbindlist(rows, fill = TRUE)
 
-  # Downstream bright-pixel quantile mean, shape/intensity stats, & radial localization on bead-free fluid
+  # Downstream bright-pixel quantile mean, shape/intensity stats, & radial localization on RAW unmodified img
   if (n_wells > 0L) {
     feats <- fia_features() + fia_feat_quantile_mean(quantile_lo, quantile_hi, name = "qmean")
     f_stats <- fia_measure_regions(img, fluid_labels_fia, features = feats)
     rl_dt <- fia_radial_localization(img, fluid_labels_fia, center = c(cx, cy), subtract_min = TRUE)
 
-    # Align by label_id cleanly even if a well had 0 fluid pixels
     f_idx <- match(summary_dt$well_id, f_stats$label_id)
     rl_idx <- match(summary_dt$well_id, rl_dt$label_id)
     qcol <- grep("qmean$", names(f_stats), value = TRUE)[1L]
@@ -1080,6 +1196,7 @@ fia_detect_well_beads <- function(img,
       bead_diffuse_labels = bead_diffuse_fia,
       fluid_labels = fluid_labels_fia,
       darkness_map = as_fia_image(darkness_mat),
+      bead_clean_map = as_fia_image(bead_clean_mat),
       bead_rois = fia_roi_set(bead_rois_list),
       seed_rois = fia_roi_set(seed_rois_list),
       summary = summary_dt

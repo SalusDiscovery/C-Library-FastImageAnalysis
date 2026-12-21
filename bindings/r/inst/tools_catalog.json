@@ -7523,6 +7523,306 @@
       ]
     },
     {
+      "r_name": "fia_filter_gray_erode",
+      "cpp_name": "fia::tools::grayErode",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Grayscale morphological erosion (local minimum over structuring element; edge-clamped).",
+      "return_type": "ImageF32",
+      "return_tag": "fia_image(1ch)",
+      "return_fields": [],
+      "return_meta_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
+      "params": [
+        "img",
+        "radius",
+        "shape"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "cpp_type": "const ImageF32&",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "cpp_type": "int",
+          "default": "1",
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Structuring element radius in pixels (0 returns unchanged copy)"
+        },
+        {
+          "name": "shape",
+          "type": "\"disk\"|\"box\"|\"cross\"",
+          "cpp_type": "StructElemShape",
+          "default": "\"disk\"",
+          "required": false,
+          "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
+        }
+      ]
+    },
+    {
+      "r_name": "fia_filter_gray_dilate",
+      "cpp_name": "fia::tools::grayDilate",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Grayscale morphological dilation (local maximum over structuring element; edge-clamped).",
+      "return_type": "ImageF32",
+      "return_tag": "fia_image(1ch)",
+      "return_fields": [],
+      "return_meta_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
+      "params": [
+        "img",
+        "radius",
+        "shape"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "cpp_type": "const ImageF32&",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "cpp_type": "int",
+          "default": "1",
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Structuring element radius in pixels (0 returns unchanged copy)"
+        },
+        {
+          "name": "shape",
+          "type": "\"disk\"|\"box\"|\"cross\"",
+          "cpp_type": "StructElemShape",
+          "default": "\"disk\"",
+          "required": false,
+          "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
+        }
+      ]
+    },
+    {
+      "r_name": "fia_filter_gray_open",
+      "cpp_name": "fia::tools::grayOpen",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Grayscale morphological opening (erode then dilate; removes bright thin lines/specks up to ~2*radius wide while preserving dark-to-bright edges and convex dark corners).",
+      "return_type": "ImageF32",
+      "return_tag": "fia_image(1ch)",
+      "return_fields": [],
+      "return_meta_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
+      "params": [
+        "img",
+        "radius",
+        "shape"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "cpp_type": "const ImageF32&",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "cpp_type": "int",
+          "default": "1",
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Opening radius in pixels (0 returns unchanged copy)"
+        },
+        {
+          "name": "shape",
+          "type": "\"disk\"|\"box\"|\"cross\"",
+          "cpp_type": "StructElemShape",
+          "default": "\"disk\"",
+          "required": false,
+          "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
+        }
+      ]
+    },
+    {
+      "r_name": "fia_filter_gray_close",
+      "cpp_name": "fia::tools::grayClose",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Grayscale morphological closing (dilate then erode; fills dark thin cracks/pits up to ~2*radius wide while preserving bright-to-dark edges).",
+      "return_type": "ImageF32",
+      "return_tag": "fia_image(1ch)",
+      "return_fields": [],
+      "return_meta_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
+      "params": [
+        "img",
+        "radius",
+        "shape"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "cpp_type": "const ImageF32&",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "cpp_type": "int",
+          "default": "1",
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Closing radius in pixels (0 returns unchanged copy)"
+        },
+        {
+          "name": "shape",
+          "type": "\"disk\"|\"box\"|\"cross\"",
+          "cpp_type": "StructElemShape",
+          "default": "\"disk\"",
+          "required": false,
+          "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
+        }
+      ]
+    },
+    {
+      "r_name": "fia_filter_gray_tophat",
+      "cpp_name": "fia::tools::grayTopHat",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Grayscale white top-hat (img - grayOpen(img); isolates bright thin lines, fibers, and specks smaller than 2*radius).",
+      "return_type": "ImageF32",
+      "return_tag": "fia_image(1ch)",
+      "return_fields": [],
+      "return_meta_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, radius<int = 3>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
+      "params": [
+        "img",
+        "radius",
+        "shape"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "cpp_type": "const ImageF32&",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "cpp_type": "int",
+          "default": "3",
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Opening radius in pixels"
+        },
+        {
+          "name": "shape",
+          "type": "\"disk\"|\"box\"|\"cross\"",
+          "cpp_type": "StructElemShape",
+          "default": "\"disk\"",
+          "required": false,
+          "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
+        }
+      ]
+    },
+    {
+      "r_name": "fia_filter_gray_blackhat",
+      "cpp_name": "fia::tools::grayBlackHat",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Grayscale black-hat (grayClose(img) - img; isolates dark thin cracks and pits smaller than 2*radius).",
+      "return_type": "ImageF32",
+      "return_tag": "fia_image(1ch)",
+      "return_fields": [],
+      "return_meta_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, radius<int = 3>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
+      "params": [
+        "img",
+        "radius",
+        "shape"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "cpp_type": "const ImageF32&",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "cpp_type": "int",
+          "default": "3",
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Closing radius in pixels"
+        },
+        {
+          "name": "shape",
+          "type": "\"disk\"|\"box\"|\"cross\"",
+          "cpp_type": "StructElemShape",
+          "default": "\"disk\"",
+          "required": false,
+          "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
+        }
+      ]
+    },
+    {
       "r_name": "fia_signal_profile",
       "cpp_name": "fia::tools::extractLineProfile",
       "header": "signal.hpp",
@@ -14010,7 +14310,7 @@
         }
       ],
       "primary_input_type": "fia_image|c(w,h)",
-      "inputs_sig": "dim<fia_image|c(w,h)>, tube_circle<fia_blob_snap_result|list>, divider_pose<fia_radial_divider_result|list>, n_lines<int|NULL = NULL>, divider_width_frac<num = 0.20>, inner_radius_frac<num = 0.58>, outer_inset_frac<num = 0.02>, well_margin_frac<num = 0.01>, corner_radius_frac<num = 0>, divider_inset_frac<num = 0.02>, divider_width<num|NULL = NULL>, inner_radius<num|NULL = NULL>, outer_inset_px<num|NULL = NULL>, well_margin_px<num|NULL = NULL>, corner_radius_px<num|NULL = NULL>, divider_inset_px<num|NULL = NULL>, numbering_start_deg<num = -90>, clockwise<lgl = TRUE>, ext_donut_gap_frac<num = 0.05>, ext_donut_width_frac<num = 0.10>, opts<json|NULL = NULL>",
+      "inputs_sig": "dim<fia_image|c(w,h)>, tube_circle<fia_blob_snap_result|list>, divider_pose<fia_radial_divider_result|list>, n_lines<int|NULL = NULL>, divider_width_frac<num = 0.20>, inner_radius_frac<num = 0.58>, outer_inset_px<num = 4>, well_margin_px<num = 2>, corner_radius_px<num = 12>, divider_inset_px<num = 4>, divider_width<num|NULL = NULL>, inner_radius<num|NULL = NULL>, numbering_start_deg<num = -90>, clockwise<lgl = TRUE>, ext_donut_gap_frac<num = 0.05>, ext_donut_width_frac<num = 0.10>, opts<json|NULL = NULL>",
       "params": [
         "dim",
         "tube_circle",
@@ -14018,16 +14318,12 @@
         "n_lines",
         "divider_width_frac",
         "inner_radius_frac",
-        "outer_inset_frac",
-        "well_margin_frac",
-        "corner_radius_frac",
-        "divider_inset_frac",
-        "divider_width",
-        "inner_radius",
         "outer_inset_px",
         "well_margin_px",
         "corner_radius_px",
         "divider_inset_px",
+        "divider_width",
+        "inner_radius",
         "numbering_start_deg",
         "clockwise",
         "ext_donut_gap_frac",
@@ -14082,40 +14378,40 @@
           "step": 0.02
         },
         {
-          "name": "outer_inset_frac",
+          "name": "outer_inset_px",
           "type": "num",
-          "default": "0.02",
+          "default": "4",
           "required": false,
-          "min": 0.0,
-          "max": 0.2,
-          "step": 0.005
+          "min": 0,
+          "max": 40,
+          "step": 1
         },
         {
-          "name": "well_margin_frac",
+          "name": "well_margin_px",
           "type": "num",
-          "default": "0.01",
+          "default": "2",
           "required": false,
-          "min": 0.0,
-          "max": 0.1,
-          "step": 0.005
+          "min": 0,
+          "max": 25,
+          "step": 1
         },
         {
-          "name": "corner_radius_frac",
+          "name": "corner_radius_px",
           "type": "num",
-          "default": "0",
+          "default": "12",
           "required": false,
-          "min": 0.0,
-          "max": 0.25,
-          "step": 0.01
+          "min": 0,
+          "max": 50,
+          "step": 1
         },
         {
-          "name": "divider_inset_frac",
+          "name": "divider_inset_px",
           "type": "num",
-          "default": "0.02",
+          "default": "4",
           "required": false,
-          "min": 0.0,
-          "max": 0.1,
-          "step": 0.005
+          "min": 0,
+          "max": 25,
+          "step": 1
         },
         {
           "name": "divider_width",
@@ -14125,30 +14421,6 @@
         },
         {
           "name": "inner_radius",
-          "type": "num|NULL",
-          "default": "NULL",
-          "required": false
-        },
-        {
-          "name": "outer_inset_px",
-          "type": "num|NULL",
-          "default": "NULL",
-          "required": false
-        },
-        {
-          "name": "well_margin_px",
-          "type": "num|NULL",
-          "default": "NULL",
-          "required": false
-        },
-        {
-          "name": "corner_radius_px",
-          "type": "num|NULL",
-          "default": "NULL",
-          "required": false
-        },
-        {
-          "name": "divider_inset_px",
           "type": "num|NULL",
           "default": "NULL",
           "required": false
@@ -14808,14 +15080,14 @@
       "cpp_name": "fia_detect_well_beads",
       "header": "radon.hpp",
       "type": "workflow",
-      "doc": "Exposure-invariant per-well bead-packet presence detection, core+diffuse area segmentation, and bead-free fluorescence quantification.",
+      "doc": "Exposure-invariant per-well bead-packet presence detection, dust-resistant Open->Close Otsu / FWHM / snap segmentation, and bead-free fluorescence quantification.",
       "return_type": "fia_well_beads_result",
       "return_tag": "fia_well_beads_result",
       "return_fields": [
         {
           "name": "bead_labels",
           "type": "fia_labels",
-          "doc": "Primary snapped/hybrid bead-packet core labels (1..N)"
+          "doc": "Primary bead-packet labels from selected method (1..N)"
         },
         {
           "name": "bead_diffuse_labels",
@@ -14833,9 +15105,14 @@
           "doc": "Exposure-invariant per-well normalized darkness map [0..1]"
         },
         {
+          "name": "bead_clean_map",
+          "type": "fia_image(1ch)",
+          "doc": "Well-clamped grayscale-opened normalized [0..100] map for inspecting dust erasure"
+        },
+        {
           "name": "bead_rois",
           "type": "fia_roi_set",
-          "doc": "Snapped bead-packet contours"
+          "doc": "Detected bead-packet contours"
         },
         {
           "name": "seed_rois",
@@ -14845,11 +15122,11 @@
         {
           "name": "summary",
           "type": "data.table",
-          "doc": "Per-well bead presence, snap & diffuse areas, bright quantile means, divider autofluor ref, radial localization"
+          "doc": "Per-well bead presence, otsu/snap/diffuse areas, bright quantile means, divider autofluor ref, radial localization"
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, well_labels<fia_labels>, tube_circle<fia_blob_snap_result|list>, divider_labels<fia_labels|NULL = NULL>, ext_median<num|NULL = NULL>, ext_mad<num|NULL = NULL>, method<\"hybrid\"|\"blob_snap\"|\"threshold\" = \"hybrid\">, core_dark_frac<num = 0.55>, fringe_dark_frac<num = 0.42>, min_contrast_mad<num = 3.0>, min_well_snr<num = 4.0>, min_contrast_abs<num = 0>, min_bead_area_frac<num = 0.008>, max_outer_dist_frac<num = 0.08>, snap_max_radius_frac<num = 0.33>, snap_handle_spacing<num = 4>, snap_grad_sigma<num = 0.4>, snap_multi_seed<int = 1L>, snap_seed_jitter_frac<num = 0.02>, snap_combine<\"median\"|\"union\"|\"intersection\" = \"median\">, fluid_bead_margin<int = 3L>, quantile_lo<num = 0.65>, quantile_hi<num = 0.90>, ext_gap_frac<num = 0.05>, ext_width_frac<num = 0.10>",
+      "inputs_sig": "img<fia_image(1ch)>, well_labels<fia_labels>, tube_circle<fia_blob_snap_result|list>, divider_labels<fia_labels|NULL = NULL>, ext_median<num|NULL = NULL>, ext_mad<num|NULL = NULL>, method<\"threshold_otsu\"|\"hybrid\"|\"blob_snap\"|\"threshold_fwhm\"|\"threshold\" = \"threshold_otsu\">, dust_radius<int = 3L>, trim_radius<int = 4L>, otsu_mult<num = 0.85>, fwhm_alpha<num = 0.42>, core_dark_frac<num = 0.55>, fringe_dark_frac<num = 0.42>, min_contrast_mad<num = 3.0>, min_well_snr<num = 4.0>, min_contrast_abs<num = 0>, min_bead_area_frac<num = 0.008>, max_outer_dist_px<num = 16>, allow_multi_component<lgl = TRUE>, snap_max_radius_frac<num = 0.33>, snap_handle_spacing<num = 4>, snap_grad_sigma<num = 0.4>, snap_multi_seed<int = 1L>, snap_seed_jitter_px<num = 4>, snap_combine<\"median\"|\"union\"|\"intersection\" = \"median\">, fluid_bead_margin<int = 3L>, quantile_lo<num = 0.65>, quantile_hi<num = 0.90>, ext_gap_frac<num = 0.05>, ext_width_frac<num = 0.10>",
       "params": [
         "img",
         "well_labels",
@@ -14858,18 +15135,23 @@
         "ext_median",
         "ext_mad",
         "method",
+        "dust_radius",
+        "trim_radius",
+        "otsu_mult",
+        "fwhm_alpha",
         "core_dark_frac",
         "fringe_dark_frac",
         "min_contrast_mad",
         "min_well_snr",
         "min_contrast_abs",
         "min_bead_area_frac",
-        "max_outer_dist_frac",
+        "max_outer_dist_px",
+        "allow_multi_component",
         "snap_max_radius_frac",
         "snap_handle_spacing",
         "snap_grad_sigma",
         "snap_multi_seed",
-        "snap_seed_jitter_frac",
+        "snap_seed_jitter_px",
         "snap_combine",
         "fluid_bead_margin",
         "quantile_lo",
@@ -14916,9 +15198,47 @@
         },
         {
           "name": "method",
-          "type": "\"hybrid\"|\"blob_snap\"|\"threshold\"",
-          "default": "\"hybrid\"",
+          "type": "\"threshold_otsu\"|\"hybrid\"|\"blob_snap\"|\"threshold_fwhm\"|\"threshold\"",
+          "default": "\"threshold_otsu\"",
           "required": false
+        },
+        {
+          "name": "dust_radius",
+          "type": "int",
+          "default": "3L",
+          "required": false,
+          "min": 0,
+          "max": 15,
+          "step": 1,
+          "strict_min": true
+        },
+        {
+          "name": "trim_radius",
+          "type": "int",
+          "default": "4L",
+          "required": false,
+          "min": 0,
+          "max": 15,
+          "step": 1,
+          "strict_min": true
+        },
+        {
+          "name": "otsu_mult",
+          "type": "num",
+          "default": "0.85",
+          "required": false,
+          "min": 0.4,
+          "max": 1.5,
+          "step": 0.05
+        },
+        {
+          "name": "fwhm_alpha",
+          "type": "num",
+          "default": "0.42",
+          "required": false,
+          "min": 0.15,
+          "max": 0.8,
+          "step": 0.02
         },
         {
           "name": "core_dark_frac",
@@ -14975,13 +15295,19 @@
           "step": 0.002
         },
         {
-          "name": "max_outer_dist_frac",
+          "name": "max_outer_dist_px",
           "type": "num",
-          "default": "0.08",
+          "default": "16",
           "required": false,
-          "min": 0.01,
-          "max": 0.4,
-          "step": 0.01
+          "min": 2,
+          "max": 80,
+          "step": 2
+        },
+        {
+          "name": "allow_multi_component",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false
         },
         {
           "name": "snap_max_radius_frac",
@@ -15021,13 +15347,13 @@
           "strict_min": true
         },
         {
-          "name": "snap_seed_jitter_frac",
+          "name": "snap_seed_jitter_px",
           "type": "num",
-          "default": "0.02",
+          "default": "4",
           "required": false,
-          "min": 0.005,
-          "max": 0.1,
-          "step": 0.005
+          "min": 1,
+          "max": 30,
+          "step": 1
         },
         {
           "name": "snap_combine",
@@ -21504,6 +21830,306 @@
           "default": "TRUE",
           "required": false,
           "doc": "TRUE links weak-to-strong pixels via 8-neighbor connectivity; FALSE uses 4-neighbor"
+        }
+      ]
+    },
+    {
+      "r_name": "fia_filter_gray_erode",
+      "cpp_name": "fia::tools::grayErode",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Grayscale morphological erosion (local minimum over structuring element; edge-clamped).",
+      "return_type": "ImageF32",
+      "return_tag": "fia_image(1ch)",
+      "return_fields": [],
+      "return_meta_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
+      "params": [
+        "img",
+        "radius",
+        "shape"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "cpp_type": "const ImageF32&",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "cpp_type": "int",
+          "default": "1",
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Structuring element radius in pixels (0 returns unchanged copy)"
+        },
+        {
+          "name": "shape",
+          "type": "\"disk\"|\"box\"|\"cross\"",
+          "cpp_type": "StructElemShape",
+          "default": "\"disk\"",
+          "required": false,
+          "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
+        }
+      ]
+    },
+    {
+      "r_name": "fia_filter_gray_dilate",
+      "cpp_name": "fia::tools::grayDilate",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Grayscale morphological dilation (local maximum over structuring element; edge-clamped).",
+      "return_type": "ImageF32",
+      "return_tag": "fia_image(1ch)",
+      "return_fields": [],
+      "return_meta_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
+      "params": [
+        "img",
+        "radius",
+        "shape"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "cpp_type": "const ImageF32&",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "cpp_type": "int",
+          "default": "1",
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Structuring element radius in pixels (0 returns unchanged copy)"
+        },
+        {
+          "name": "shape",
+          "type": "\"disk\"|\"box\"|\"cross\"",
+          "cpp_type": "StructElemShape",
+          "default": "\"disk\"",
+          "required": false,
+          "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
+        }
+      ]
+    },
+    {
+      "r_name": "fia_filter_gray_open",
+      "cpp_name": "fia::tools::grayOpen",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Grayscale morphological opening (erode then dilate; removes bright thin lines/specks up to ~2*radius wide while preserving dark-to-bright edges and convex dark corners).",
+      "return_type": "ImageF32",
+      "return_tag": "fia_image(1ch)",
+      "return_fields": [],
+      "return_meta_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
+      "params": [
+        "img",
+        "radius",
+        "shape"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "cpp_type": "const ImageF32&",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "cpp_type": "int",
+          "default": "1",
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Opening radius in pixels (0 returns unchanged copy)"
+        },
+        {
+          "name": "shape",
+          "type": "\"disk\"|\"box\"|\"cross\"",
+          "cpp_type": "StructElemShape",
+          "default": "\"disk\"",
+          "required": false,
+          "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
+        }
+      ]
+    },
+    {
+      "r_name": "fia_filter_gray_close",
+      "cpp_name": "fia::tools::grayClose",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Grayscale morphological closing (dilate then erode; fills dark thin cracks/pits up to ~2*radius wide while preserving bright-to-dark edges).",
+      "return_type": "ImageF32",
+      "return_tag": "fia_image(1ch)",
+      "return_fields": [],
+      "return_meta_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, radius<int = 1>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
+      "params": [
+        "img",
+        "radius",
+        "shape"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "cpp_type": "const ImageF32&",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "cpp_type": "int",
+          "default": "1",
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Closing radius in pixels (0 returns unchanged copy)"
+        },
+        {
+          "name": "shape",
+          "type": "\"disk\"|\"box\"|\"cross\"",
+          "cpp_type": "StructElemShape",
+          "default": "\"disk\"",
+          "required": false,
+          "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
+        }
+      ]
+    },
+    {
+      "r_name": "fia_filter_gray_tophat",
+      "cpp_name": "fia::tools::grayTopHat",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Grayscale white top-hat (img - grayOpen(img); isolates bright thin lines, fibers, and specks smaller than 2*radius).",
+      "return_type": "ImageF32",
+      "return_tag": "fia_image(1ch)",
+      "return_fields": [],
+      "return_meta_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, radius<int = 3>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
+      "params": [
+        "img",
+        "radius",
+        "shape"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "cpp_type": "const ImageF32&",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "cpp_type": "int",
+          "default": "3",
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Opening radius in pixels"
+        },
+        {
+          "name": "shape",
+          "type": "\"disk\"|\"box\"|\"cross\"",
+          "cpp_type": "StructElemShape",
+          "default": "\"disk\"",
+          "required": false,
+          "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
+        }
+      ]
+    },
+    {
+      "r_name": "fia_filter_gray_blackhat",
+      "cpp_name": "fia::tools::grayBlackHat",
+      "header": "morphology.hpp",
+      "type": "workflow",
+      "doc": "Grayscale black-hat (grayClose(img) - img; isolates dark thin cracks and pits smaller than 2*radius).",
+      "return_type": "ImageF32",
+      "return_tag": "fia_image(1ch)",
+      "return_fields": [],
+      "return_meta_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, radius<int = 3>, shape<\"disk\"|\"box\"|\"cross\" = \"disk\">",
+      "params": [
+        "img",
+        "radius",
+        "shape"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "cpp_type": "const ImageF32&",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "int",
+          "cpp_type": "int",
+          "default": "3",
+          "required": false,
+          "min": 0.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "doc": "Closing radius in pixels"
+        },
+        {
+          "name": "shape",
+          "type": "\"disk\"|\"box\"|\"cross\"",
+          "cpp_type": "StructElemShape",
+          "default": "\"disk\"",
+          "required": false,
+          "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
         }
       ]
     },
@@ -27993,7 +28619,7 @@
         }
       ],
       "primary_input_type": "fia_image|c(w,h)",
-      "inputs_sig": "dim<fia_image|c(w,h)>, tube_circle<fia_blob_snap_result|list>, divider_pose<fia_radial_divider_result|list>, n_lines<int|NULL = NULL>, divider_width_frac<num = 0.20>, inner_radius_frac<num = 0.58>, outer_inset_frac<num = 0.02>, well_margin_frac<num = 0.01>, corner_radius_frac<num = 0>, divider_inset_frac<num = 0.02>, divider_width<num|NULL = NULL>, inner_radius<num|NULL = NULL>, outer_inset_px<num|NULL = NULL>, well_margin_px<num|NULL = NULL>, corner_radius_px<num|NULL = NULL>, divider_inset_px<num|NULL = NULL>, numbering_start_deg<num = -90>, clockwise<lgl = TRUE>, ext_donut_gap_frac<num = 0.05>, ext_donut_width_frac<num = 0.10>, opts<json|NULL = NULL>",
+      "inputs_sig": "dim<fia_image|c(w,h)>, tube_circle<fia_blob_snap_result|list>, divider_pose<fia_radial_divider_result|list>, n_lines<int|NULL = NULL>, divider_width_frac<num = 0.20>, inner_radius_frac<num = 0.58>, outer_inset_px<num = 4>, well_margin_px<num = 2>, corner_radius_px<num = 12>, divider_inset_px<num = 4>, divider_width<num|NULL = NULL>, inner_radius<num|NULL = NULL>, numbering_start_deg<num = -90>, clockwise<lgl = TRUE>, ext_donut_gap_frac<num = 0.05>, ext_donut_width_frac<num = 0.10>, opts<json|NULL = NULL>",
       "params": [
         "dim",
         "tube_circle",
@@ -28001,16 +28627,12 @@
         "n_lines",
         "divider_width_frac",
         "inner_radius_frac",
-        "outer_inset_frac",
-        "well_margin_frac",
-        "corner_radius_frac",
-        "divider_inset_frac",
-        "divider_width",
-        "inner_radius",
         "outer_inset_px",
         "well_margin_px",
         "corner_radius_px",
         "divider_inset_px",
+        "divider_width",
+        "inner_radius",
         "numbering_start_deg",
         "clockwise",
         "ext_donut_gap_frac",
@@ -28065,40 +28687,40 @@
           "step": 0.02
         },
         {
-          "name": "outer_inset_frac",
+          "name": "outer_inset_px",
           "type": "num",
-          "default": "0.02",
+          "default": "4",
           "required": false,
-          "min": 0.0,
-          "max": 0.2,
-          "step": 0.005
+          "min": 0,
+          "max": 40,
+          "step": 1
         },
         {
-          "name": "well_margin_frac",
+          "name": "well_margin_px",
           "type": "num",
-          "default": "0.01",
+          "default": "2",
           "required": false,
-          "min": 0.0,
-          "max": 0.1,
-          "step": 0.005
+          "min": 0,
+          "max": 25,
+          "step": 1
         },
         {
-          "name": "corner_radius_frac",
+          "name": "corner_radius_px",
           "type": "num",
-          "default": "0",
+          "default": "12",
           "required": false,
-          "min": 0.0,
-          "max": 0.25,
-          "step": 0.01
+          "min": 0,
+          "max": 50,
+          "step": 1
         },
         {
-          "name": "divider_inset_frac",
+          "name": "divider_inset_px",
           "type": "num",
-          "default": "0.02",
+          "default": "4",
           "required": false,
-          "min": 0.0,
-          "max": 0.1,
-          "step": 0.005
+          "min": 0,
+          "max": 25,
+          "step": 1
         },
         {
           "name": "divider_width",
@@ -28108,30 +28730,6 @@
         },
         {
           "name": "inner_radius",
-          "type": "num|NULL",
-          "default": "NULL",
-          "required": false
-        },
-        {
-          "name": "outer_inset_px",
-          "type": "num|NULL",
-          "default": "NULL",
-          "required": false
-        },
-        {
-          "name": "well_margin_px",
-          "type": "num|NULL",
-          "default": "NULL",
-          "required": false
-        },
-        {
-          "name": "corner_radius_px",
-          "type": "num|NULL",
-          "default": "NULL",
-          "required": false
-        },
-        {
-          "name": "divider_inset_px",
           "type": "num|NULL",
           "default": "NULL",
           "required": false
@@ -28791,14 +29389,14 @@
       "cpp_name": "fia_detect_well_beads",
       "header": "radon.hpp",
       "type": "workflow",
-      "doc": "Exposure-invariant per-well bead-packet presence detection, core+diffuse area segmentation, and bead-free fluorescence quantification.",
+      "doc": "Exposure-invariant per-well bead-packet presence detection, dust-resistant Open->Close Otsu / FWHM / snap segmentation, and bead-free fluorescence quantification.",
       "return_type": "fia_well_beads_result",
       "return_tag": "fia_well_beads_result",
       "return_fields": [
         {
           "name": "bead_labels",
           "type": "fia_labels",
-          "doc": "Primary snapped/hybrid bead-packet core labels (1..N)"
+          "doc": "Primary bead-packet labels from selected method (1..N)"
         },
         {
           "name": "bead_diffuse_labels",
@@ -28816,9 +29414,14 @@
           "doc": "Exposure-invariant per-well normalized darkness map [0..1]"
         },
         {
+          "name": "bead_clean_map",
+          "type": "fia_image(1ch)",
+          "doc": "Well-clamped grayscale-opened normalized [0..100] map for inspecting dust erasure"
+        },
+        {
           "name": "bead_rois",
           "type": "fia_roi_set",
-          "doc": "Snapped bead-packet contours"
+          "doc": "Detected bead-packet contours"
         },
         {
           "name": "seed_rois",
@@ -28828,11 +29431,11 @@
         {
           "name": "summary",
           "type": "data.table",
-          "doc": "Per-well bead presence, snap & diffuse areas, bright quantile means, divider autofluor ref, radial localization"
+          "doc": "Per-well bead presence, otsu/snap/diffuse areas, bright quantile means, divider autofluor ref, radial localization"
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, well_labels<fia_labels>, tube_circle<fia_blob_snap_result|list>, divider_labels<fia_labels|NULL = NULL>, ext_median<num|NULL = NULL>, ext_mad<num|NULL = NULL>, method<\"hybrid\"|\"blob_snap\"|\"threshold\" = \"hybrid\">, core_dark_frac<num = 0.55>, fringe_dark_frac<num = 0.42>, min_contrast_mad<num = 3.0>, min_well_snr<num = 4.0>, min_contrast_abs<num = 0>, min_bead_area_frac<num = 0.008>, max_outer_dist_frac<num = 0.08>, snap_max_radius_frac<num = 0.33>, snap_handle_spacing<num = 4>, snap_grad_sigma<num = 0.4>, snap_multi_seed<int = 1L>, snap_seed_jitter_frac<num = 0.02>, snap_combine<\"median\"|\"union\"|\"intersection\" = \"median\">, fluid_bead_margin<int = 3L>, quantile_lo<num = 0.65>, quantile_hi<num = 0.90>, ext_gap_frac<num = 0.05>, ext_width_frac<num = 0.10>",
+      "inputs_sig": "img<fia_image(1ch)>, well_labels<fia_labels>, tube_circle<fia_blob_snap_result|list>, divider_labels<fia_labels|NULL = NULL>, ext_median<num|NULL = NULL>, ext_mad<num|NULL = NULL>, method<\"threshold_otsu\"|\"hybrid\"|\"blob_snap\"|\"threshold_fwhm\"|\"threshold\" = \"threshold_otsu\">, dust_radius<int = 3L>, trim_radius<int = 4L>, otsu_mult<num = 0.85>, fwhm_alpha<num = 0.42>, core_dark_frac<num = 0.55>, fringe_dark_frac<num = 0.42>, min_contrast_mad<num = 3.0>, min_well_snr<num = 4.0>, min_contrast_abs<num = 0>, min_bead_area_frac<num = 0.008>, max_outer_dist_px<num = 16>, allow_multi_component<lgl = TRUE>, snap_max_radius_frac<num = 0.33>, snap_handle_spacing<num = 4>, snap_grad_sigma<num = 0.4>, snap_multi_seed<int = 1L>, snap_seed_jitter_px<num = 4>, snap_combine<\"median\"|\"union\"|\"intersection\" = \"median\">, fluid_bead_margin<int = 3L>, quantile_lo<num = 0.65>, quantile_hi<num = 0.90>, ext_gap_frac<num = 0.05>, ext_width_frac<num = 0.10>",
       "params": [
         "img",
         "well_labels",
@@ -28841,18 +29444,23 @@
         "ext_median",
         "ext_mad",
         "method",
+        "dust_radius",
+        "trim_radius",
+        "otsu_mult",
+        "fwhm_alpha",
         "core_dark_frac",
         "fringe_dark_frac",
         "min_contrast_mad",
         "min_well_snr",
         "min_contrast_abs",
         "min_bead_area_frac",
-        "max_outer_dist_frac",
+        "max_outer_dist_px",
+        "allow_multi_component",
         "snap_max_radius_frac",
         "snap_handle_spacing",
         "snap_grad_sigma",
         "snap_multi_seed",
-        "snap_seed_jitter_frac",
+        "snap_seed_jitter_px",
         "snap_combine",
         "fluid_bead_margin",
         "quantile_lo",
@@ -28899,9 +29507,47 @@
         },
         {
           "name": "method",
-          "type": "\"hybrid\"|\"blob_snap\"|\"threshold\"",
-          "default": "\"hybrid\"",
+          "type": "\"threshold_otsu\"|\"hybrid\"|\"blob_snap\"|\"threshold_fwhm\"|\"threshold\"",
+          "default": "\"threshold_otsu\"",
           "required": false
+        },
+        {
+          "name": "dust_radius",
+          "type": "int",
+          "default": "3L",
+          "required": false,
+          "min": 0,
+          "max": 15,
+          "step": 1,
+          "strict_min": true
+        },
+        {
+          "name": "trim_radius",
+          "type": "int",
+          "default": "4L",
+          "required": false,
+          "min": 0,
+          "max": 15,
+          "step": 1,
+          "strict_min": true
+        },
+        {
+          "name": "otsu_mult",
+          "type": "num",
+          "default": "0.85",
+          "required": false,
+          "min": 0.4,
+          "max": 1.5,
+          "step": 0.05
+        },
+        {
+          "name": "fwhm_alpha",
+          "type": "num",
+          "default": "0.42",
+          "required": false,
+          "min": 0.15,
+          "max": 0.8,
+          "step": 0.02
         },
         {
           "name": "core_dark_frac",
@@ -28958,13 +29604,19 @@
           "step": 0.002
         },
         {
-          "name": "max_outer_dist_frac",
+          "name": "max_outer_dist_px",
           "type": "num",
-          "default": "0.08",
+          "default": "16",
           "required": false,
-          "min": 0.01,
-          "max": 0.4,
-          "step": 0.01
+          "min": 2,
+          "max": 80,
+          "step": 2
+        },
+        {
+          "name": "allow_multi_component",
+          "type": "lgl",
+          "default": "TRUE",
+          "required": false
         },
         {
           "name": "snap_max_radius_frac",
@@ -29004,13 +29656,13 @@
           "strict_min": true
         },
         {
-          "name": "snap_seed_jitter_frac",
+          "name": "snap_seed_jitter_px",
           "type": "num",
-          "default": "0.02",
+          "default": "4",
           "required": false,
-          "min": 0.005,
-          "max": 0.1,
-          "step": 0.005
+          "min": 1,
+          "max": 30,
+          "step": 1
         },
         {
           "name": "snap_combine",

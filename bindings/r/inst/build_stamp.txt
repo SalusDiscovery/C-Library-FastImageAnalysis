@@ -1,6 +1,6 @@
 {
   "pkg_dir": "/Users/jaywarrick/Documents/GitHub/C-Library-FastImageAnalysis/bindings/r",
   "fia_root": "/Users/jaywarrick/Documents/GitHub/C-Library-FastImageAnalysis",
-  "cpp_mtime": 1797830004.5328965,
-  "tool_count": 184
+  "cpp_mtime": 1797832789.421374,
+  "tool_count": 190
 }

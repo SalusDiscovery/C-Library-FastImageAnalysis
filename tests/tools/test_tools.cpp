@@ -2262,6 +2262,66 @@ void testSymmetryAndRadonAlignment() {
     const double round_iou = (union_px > 0) ? (static_cast<double>(inter_px) / static_cast<double>(union_px)) : 0.0;
     EXPECT_TRUE(wstats_r[0].area < wstats[0].area && wstats_r[0].area > 0.75 * wstats[0].area);
     EXPECT_TRUE(round_iou > 0.97);
+
+    // 6. Generic Grayscale Morphology: bright thin-line erasure, affine exposure invariance & Box exactness
+    {
+        const int GW = 64, GH = 64;
+        fia::ImageF32 gimg(GW, GH, 100.0f);
+        // Dark bead rectangle [12..52] x [20..44] at intensity 15
+        for (int y = 20; y <= 44; ++y) {
+            for (int x = 12; x <= 52; ++x) {
+                gimg.at(x, y) = 15.0f;
+            }
+        }
+        // 3-px wide bright dust line (x = 30..32) slicing right through the dark bead!
+        for (int y = 18; y <= 46; ++y) {
+            for (int x = 30; x <= 32; ++x) {
+                gimg.at(x, y) = 95.0f;
+            }
+        }
+        // Disk opening (radius = 3) must erase the 3-px bright line while preserving dark interior & bright exterior!
+        auto opened = grayOpen(gimg, 3, StructElemShape::Disk);
+        EXPECT_NEAR(opened.at(31, 32), 15.0f, 1e-4f);  // Bright line completely erased!
+        EXPECT_NEAR(opened.at(20, 32), 15.0f, 1e-4f);  // Dark interior untouched!
+        EXPECT_NEAR(opened.at(5, 5), 100.0f, 1e-4f);   // Bright fluid untouched!
+        EXPECT_NEAR(opened.at(12, 32), 15.0f, 1e-4f);  // Boundary edge unshifted!
+        EXPECT_NEAR(opened.at(11, 32), 100.0f, 1e-4f); // Just outside boundary unshifted!
+
+        // White top-hat isolates the bright dust line cleanly!
+        auto th = grayTopHat(gimg, 3, StructElemShape::Disk);
+        EXPECT_NEAR(th.at(31, 32), 80.0f, 1e-4f);
+        EXPECT_NEAR(th.at(5, 5), 0.0f, 1e-4f);
+
+        // Strict affine exposure invariance: grayOpen(a*I + b) == a*grayOpen(I) + b
+        fia::ImageF32 g_scaled(GW, GH, 0.0f);
+        const float a = 3.25f, b = 18.5f;
+        for (size_t i = 0; i < gimg.size(); ++i) g_scaled.data[i] = a * gimg.data[i] + b;
+        auto opened_sc = grayOpen(g_scaled, 3, StructElemShape::Disk);
+        for (size_t i = 0; i < opened.size(); ++i) {
+            EXPECT_NEAR(opened_sc.data[i], a * opened.data[i] + b, 1e-3f);
+        }
+
+        // Exactness of O(1) Box van Herk vs naive reference + grayClose / grayBlackHat
+        auto b_er = grayErode(gimg, 2, StructElemShape::Box);
+        auto b_di = grayDilate(gimg, 2, StructElemShape::Box);
+        for (int y = 0; y < GH; ++y) {
+            for (int x = 0; x < GW; ++x) {
+                float mn = 1e30f, mx = -1e30f;
+                for (int dy = -2; dy <= 2; ++dy) {
+                    const int ny = std::min(std::max(y + dy, 0), GH - 1);
+                    for (int dx = -2; dx <= 2; ++dx) {
+                        const int nx = std::min(std::max(x + dx, 0), GW - 1);
+                        mn = std::min(mn, gimg.at(nx, ny));
+                        mx = std::max(mx, gimg.at(nx, ny));
+                    }
+                }
+                EXPECT_NEAR(b_er.at(x, y), mn, 1e-5f);
+                EXPECT_NEAR(b_di.at(x, y), mx, 1e-5f);
+            }
+        }
+        auto bh = grayBlackHat(gimg, 2, StructElemShape::Cross);
+        EXPECT_TRUE(bh.width == GW && bh.height == GH);
+    }
 }
 
 } // namespace
