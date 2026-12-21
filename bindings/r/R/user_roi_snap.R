@@ -264,7 +264,7 @@
     if (r_val > 1.5) args <- c(args, sprintf("radius = %s", .fmt_num(r_val, 1L)))
     add_if_diff("outward", params$outward, TRUE)
     add_if_diff("polarity", params$polarity, "start_any")
-    add_if_diff("max_radius", params$max_radius, 150)
+    if (isTRUE(params$outward)) add_if_diff("max_radius", params$max_radius, 150)
     add_if_diff("grad_sigma", params$grad_sigma, 1.1)
   } else if (mode == "edge") {
     fn <- "fia_snap_single_edge"

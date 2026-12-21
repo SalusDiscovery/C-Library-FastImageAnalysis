@@ -1685,7 +1685,7 @@ const ImageF32& normalizeBlobImgForSnap(const ImageF32& img, ImageF32& owned_sca
         }
     }
     const float dyn = mx - mn;
-    if (dyn > 1e-6f && (dyn <= 2.5f || dyn > 512.0f)) {
+    if (dyn > 1e-6f && (dyn < 128.0f || dyn > 512.0f)) {
         owned_scaled = ImageF32(img.width, img.height, 0.0f);
         const float inv = 255.0f / dyn;
         for (size_t i = 0; i < n; ++i) {

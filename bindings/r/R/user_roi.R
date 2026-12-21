@@ -1653,12 +1653,16 @@ function renderSnapPanel() {
     r.appendChild(s); r.appendChild(inp);
     box.appendChild(r); box.appendChild(sl);
   };
-  const addCheck = (lbl, key) => {
+  const addCheck = (lbl, key, onAfter) => {
     const r = document.createElement("label");
     r.className = "row-ctrl"; r.style.cursor = "pointer";
     const s = document.createElement("span"); s.textContent = lbl;
     const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!st.snapParams[key];
-    cb.onchange = () => { st.snapParams[key] = cb.checked; scheduleResnapSelected(true); };
+    cb.onchange = () => {
+      st.snapParams[key] = cb.checked;
+      if (onAfter) onAfter(cb.checked);
+      scheduleResnapSelected(true);
+    };
     r.appendChild(s); r.appendChild(cb); box.appendChild(r);
   };
 
@@ -1704,9 +1708,47 @@ function renderSnapPanel() {
     addNum("Handle Spacing", "handle_spacing", 3, 40, 1);
     addNum("Grad Sigma", "grad_sigma", 0.4, 5.0, 0.1);
   } else if (activeSnapTool === "snap.circle") {
-    addCheck("Outward (unchecked = inward)", "outward");
+    addCheck("Outward (unchecked = inward)", "outward", () => renderSnapPanel());
     addSelect("Polarity", "polarity", [["start_any","start_any"],["start_light","start_light"],["start_dark","start_dark"]]);
-    addNum("Max Radius", "max_radius", 10, 500, 5);
+    if (st.snapParams.outward) {
+      addNum("Max Radius", "max_radius", 10, 500, 5);
+    } else if (sr && sr.snap && sr.snap.guess && sr.snap.guess.kind === "circle") {
+      const g = sr.snap.guess;
+      const curR = Math.round(Number(g.rx || 0) * 10) / 10;
+      const maxGuessR = Math.max(500, Math.ceil(Math.hypot(CFG.w || 960, CFG.h || 600) * 0.6));
+      const rRow = document.createElement("div"); rRow.className = "row-ctrl";
+      rRow.title = "Outer guess circle radius (start_radius) to cinch inward from — syncs live with the dashed blue circle";
+      const rLbl = document.createElement("span"); rLbl.textContent = "Start Radius";
+      const rInp = document.createElement("input"); rInp.type = "number"; rInp.style.width = "76px";
+      rInp.min = "2"; rInp.max = String(maxGuessR); rInp.step = "1"; rInp.value = String(curR);
+      const rSl = document.createElement("input"); rSl.type = "range";
+      rSl.min = "2"; rSl.max = String(maxGuessR); rSl.step = "1";
+      rSl.value = String(Math.min(maxGuessR, Math.max(2, curR)));
+      rSl.style.width = "100%";
+      const applyGuessR = (v, commit) => {
+        if (!Number.isFinite(v) || v < 2) return;
+        g.rx = v; g.ry = v;
+        drawCanvas();
+        scheduleResnapSelected(commit);
+      };
+      rInp.onchange = () => {
+        const v = Number(rInp.value);
+        if (Number.isFinite(v) && v >= 2) { rSl.value = String(Math.min(maxGuessR, Math.max(2, v))); applyGuessR(v, true); }
+      };
+      rSl.oninput = () => {
+        const v = Number(rSl.value);
+        rInp.value = String(v);
+        applyGuessR(v, false);
+      };
+      rSl.onchange = () => applyGuessR(Number(rSl.value), true);
+      rRow.appendChild(rLbl); rRow.appendChild(rInp);
+      box.appendChild(rRow); box.appendChild(rSl);
+    } else {
+      const hint = document.createElement("div");
+      hint.style.cssText = "font-size:11px;color:#94a3b8;padding:2px 0 6px;";
+      hint.textContent = "Drag a circle on the image to set Start Radius (inward cinch).";
+      box.appendChild(hint);
+    }
     addNum("Grad Sigma", "grad_sigma", 0.4, 5.0, 0.1);
   } else if (activeSnapTool === "snap.edge") {
     addSelect("Search Dir", "search_dir", [["1","+1 (right normal)"],["-1","-1 (left normal)"]], v => {
