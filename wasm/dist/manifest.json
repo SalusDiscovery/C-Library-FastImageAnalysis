@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "version": "1.1.10",
+  "source_commit_sha": "94fb4853739773537a6a13357c5476ac0079e1bd",
+  "emscripten_version": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 7.0.5 (8a4769663e53a3b44b1da03809cb079b45e032a4)",
+  "built_at": "2026-12-21T20:55:39Z",
+  "modules": [
+    "lfa_computer"
+  ],
+  "files": {
+    "dist/lfa_computer.js": "fa957a944c08f12751febc0338956db153d7f5f246cce73a3d33b6174883d1ee",
+    "dist/lfa_computer.wasm": "71f90bad742352f2d456308442ce98dbdfe1ae1e836d8739ef3c4720bebb80fd",
+    "js/fia-camera-source.js": "ba36d3fe63c3d928e4522d4c003209a3534c29de8addfc71c06f7571ce57a9ea",
+    "js/fia-overlay.js": "6c13b73b905f4250d74fbfa3ff0480722297f0ab8cc73a686a0b7fb71c158c5f",
+    "js/fia-plot.js": "640258f77338f5c2a0f644f6f1cd869cee5db44df6840d98d8f72c4e7cbe0da0",
+    "js/fia-stream.js": "4b8ddaad025b75445a5a96ad35c18835d6faec074976ff87303a1a5a60fbeb5d",
+    "js/fia-viewport.js": "2b1ffd7554aabce9db2eb71f310b45e1b3a132e8832500e535a305d79bee1fed",
+    "js/fia-worker.js": "b1bef03ecc30065683321a9897960abee07bbd68b307e9b5fa05e6bd2b7ab4b4",
+    "js/usbcamera-adapter.js": "2d049fcee5140d94022b73f6a3f1a668d49170039870f2ad6cf077b3c3ae517c"
+  }
+}
