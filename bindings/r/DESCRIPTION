@@ -1,6 +1,6 @@
 Package: rfia
 Title: Interactive C++17 FastImageAnalysis Workflows from R
-Version: 1.1.10
+Version: 1.1.11
 Authors@R: person("Jay", "Warrick", email = "jay.warrick@wisc.edu", role = c("aut", "cre"))
 Description: Zero-copy R interface to C-Library-FastImageAnalysis (fia::tools and
     fia::computers). Keeps images, masks, label images, gradient fields, integral
