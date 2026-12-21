@@ -9,7 +9,7 @@ fia_run_dt(
   ...,
   keep = "all",
   unpack = c("auto", "all", "none"),
-  include_run = FALSE,
+  include_run = TRUE,
   flatten = NULL
 )
 }
@@ -27,9 +27,10 @@ fia_run_dt(
 \code{"auto"} (default: unpack unnamed maps, keep named aliases or \code{I(...)} packaged),
 \code{"all"} (recursively unpack all maps), or \code{"none"} (always 1 column per item).}
 
-\item{include_run}{Logical; if \code{TRUE}, prepends a \code{run} list-column containing
+\item{include_run}{Logical; if \code{TRUE} (default), prepends a \code{run} list-column containing
 the \code{fia_run_result} so the resulting \code{data.table} can be passed straight to
-\code{fia_inspect()} with the full step indexer.}
+\code{fia_inspect()} with the full step indexer and live parameter tuner. Pass
+\code{include_run = FALSE} for in-place \verb{:=} column assignment or minimal RAM retention.}
 
 \item{flatten}{Optional backwards-compatible alias (\code{flatten = TRUE} sets \code{unpack = "all"}).}
 }

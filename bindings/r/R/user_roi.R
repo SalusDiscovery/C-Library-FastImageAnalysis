@@ -2246,12 +2246,17 @@ window.addEventListener("mouseup", () => {
 
 wrap.addEventListener("wheel", e => {
   e.preventDefault();
+  const dy = e.deltaMode === 1 ? e.deltaY * 16 : (e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY);
+  if (!dy) return;
   const rect = wrap.getBoundingClientRect();
   const mx = e.clientX - rect.left, my = e.clientY - rect.top;
-  const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
-  st.panX = mx - (mx - st.panX) * factor;
-  st.panY = my - (my - st.panY) * factor;
-  st.zoom *= factor; drawCanvas();
+  const clamped = Math.max(-120, Math.min(120, dy));
+  const factor = Math.exp(-clamped * (Math.log(1.15) / 480));
+  const nextZoom = Math.min(64, Math.max(0.02, st.zoom * factor));
+  const ratio = nextZoom / st.zoom;
+  st.panX = mx - (mx - st.panX) * ratio;
+  st.panY = my - (my - st.panY) * ratio;
+  st.zoom = nextZoom; drawCanvas();
 });
 
 window.addEventListener("keydown", e => {

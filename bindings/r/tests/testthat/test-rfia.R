@@ -294,19 +294,22 @@ test_that("DAG fia_workflow(): cross-step refs, R math, cached prev_run, disk st
   expect_true("fia_signal_peaks_auc" %in% t_vec$r_name)
   expect_s3_class(fia_schema(wf_sub), "data.table")
 
-  # Case A: Unquoted keep = .(blur, prof$signal, als, stats) -> `als` stays 1 data.table col; `stats` JSON map auto-unpacks!
+  # Case A: Unquoted keep = .(blur, prof$signal, als, stats) -> `include_run = TRUE` by default + `als` stays 1 data.table col + `stats` auto-unpacks!
   dt_unpacked <- exp_dt[, fia_run_dt(wf_sub, img_path, keep = .(blur, prof$signal, als, stats)),
                         by = .(sample_id, condition, z_depth)]
-  expect_true(all(c("blur", "prof.signal", "als", "stats.mean", "stats.n_obj", "stats.qc.pass", "stats.qc.tag") %in% names(dt_unpacked)))
+  expect_true(all(c("run", "blur", "prof.signal", "als", "stats.mean", "stats.n_obj", "stats.qc.pass", "stats.qc.tag") %in% names(dt_unpacked)))
+  expect_s3_class(dt_unpacked$run[[1]], "fia_run_result")
   expect_s3_class(dt_unpacked$blur[[1]], "fia_image")
   expect_true(is.numeric(dt_unpacked$prof.signal[[1]]) && length(dt_unpacked$prof.signal[[1]]) > 10L)
   expect_s3_class(dt_unpacked$als[[1]], "data.table")
   expect_true(all(c("baseline", "corrected", "smoothed", "weights") %in% names(dt_unpacked$als[[1]])))
   expect_true(is.integer(fia_meta(dt_unpacked$als[[1]])$iterations))
   fia_release(dt_unpacked$blur)
+  fia_release(dt_unpacked$run)
 
   # Case B: Named unquoted keep = .(blur = blur, myprof = prof$signal, alsTable = als, statsObj = stats) -> `statsObj` stays packaged!
-  dt_pkg <- exp_dt[, fia_run_dt(wf_sub, img_path, keep = .(blur = blur, myprof = prof$signal, alsTable = als, statsObj = stats)),
+  dt_pkg <- exp_dt[, fia_run_dt(wf_sub, img_path, keep = .(blur = blur, myprof = prof$signal, alsTable = als, statsObj = stats),
+                                include_run = FALSE),
                    by = .(sample_id, condition, z_depth)]
   expect_equal(names(dt_pkg), c("sample_id", "condition", "z_depth", "blur", "myprof", "alsTable", "statsObj"))
   expect_s3_class(dt_pkg$alsTable[[1]], "data.table")
@@ -315,7 +318,8 @@ test_that("DAG fia_workflow(): cross-step refs, R math, cached prev_run, disk st
   fia_release(dt_pkg$blur)
 
   # Case C: Quoted strings inside .() + I() packaging + wf$ prefix + arbitrary R expression!
-  dt_q <- exp_dt[, fia_run_dt(wf_sub, img_path, keep = .(myprof = "prof$signal", alsObject = "als", n_cells = nrow(tbl), I(stats))),
+  dt_q <- exp_dt[, fia_run_dt(wf_sub, img_path, keep = .(myprof = "prof$signal", alsObject = "als", n_cells = nrow(tbl), I(stats)),
+                              include_run = FALSE),
                  by = .(sample_id, condition, z_depth)]
   expect_equal(names(dt_q), c("sample_id", "condition", "z_depth", "myprof", "alsObject", "n_cells", "stats"))
   expect_equal(dt_q$n_cells, c(2L, 2L))
@@ -326,7 +330,7 @@ test_that("DAG fia_workflow(): cross-step refs, R math, cached prev_run, disk st
   gc(FALSE)
   h_before <- fia_mem_stats()$live_handles
   dt_cols[, c("mean_val", "tbl", "filteredImg", "rois") :=
-            fia_run_dt(wf_sub, img_path, keep = .(stats$mean, tbl, blur, rois)),
+            fia_run_dt(wf_sub, img_path, keep = .(stats$mean, tbl, blur, rois), include_run = FALSE),
           by = .(sample_id, condition, z_depth)]
   gc(FALSE) # collects the unnamed |> intermediate inside step "mask"
   expect_equal(fia_mem_stats()$live_handles - h_before, 2L) # Only 2 kept blur handles!
@@ -2063,4 +2067,70 @@ test_that("Radon alignment, symmetry suite, sector wells & bead detection are ex
   expect_true(all(b_uni$summary$bead_area_snap[c(1, 3, 5)] >= b_med$summary$bead_area_snap[c(1, 3, 5)]))
 
   fia_release(im1, im2, g1, g_lo, g_hi)
+})
+
+test_that("fia_run_dt default include_run=TRUE & multi-row lazy fia_inspect() live tuning work", {
+  skip_if_not_installed("httpuv")
+  p_cells <- fia_example_image("cells")
+  files_dt <- data.table::data.table(
+    file = c("img_A.png", "img_B.png", "img_C.png"),
+    path = c(p_cells, p_cells, p_cells)
+  )
+  wf <- fia_workflow("multi_row_inspect_test") +
+    fia_step("g",      img$g) +
+    fia_step("blur",   fia_filter_gaussian(g, sigma_x = 1.5, sigma_y = 1.5)) +
+    fia_step("thresh", fia_thresh_otsu_value(blur)) +
+    fia_step("mask",   fia_thresh_fixed(blur, thresh))
+
+  # Default include_run = TRUE includes `run` column automatically
+  runs <- files_dt[, fia_run_dt(wf, img = path), by = .(file)]
+  on.exit({
+    fia_inspect_stop(quiet = TRUE)
+    fia_release(runs$run)
+  }, add = TRUE)
+
+  expect_true("run" %in% names(runs))
+  expect_equal(nrow(runs), 3L)
+  expect_s3_class(runs$run[[1L]], "fia_run_result")
+
+  # Launch lazy live inspector on multi-row data.table (without opening browser)
+  url <- fia_inspect(runs, live = TRUE, open = FALSE)
+  expect_true(is.character(url) && grepl("^http://127\\.0\\.0\\.1:", url))
+
+  # Initial HTML payload uses lightweight lazy stubs (< 250 KB!) and contains compact filter UI & 4x gentler zoom
+  html_page <- get("html_page", envir = rfia:::.fia_live_state, inherits = FALSE)
+  expect_lt(nchar(html_page, type = "bytes"), 250000L)
+  expect_true(grepl("\\+ Add filter", html_page))
+  expect_true(grepl("Math\\.log\\(1\\.15\\) / 480", html_page))
+  expect_true(grepl("Cmd\\+Enter", html_page))
+  expect_true(grepl("img_A\\.png", html_page))
+
+  # Lazy row fetch loads full step records on demand
+  r0 <- rfia:::.fia_live_handle_record(0L)
+  expect_true(isTRUE(r0$ok))
+  expect_equal(r0$record$label, "img_A.png")
+  step_ids <- vapply(r0$record$steps, `[[`, character(1), "id")
+  expect_true(all(c("g", "blur", "thresh", "mask") %in% step_ids))
+
+  # Live parameter update on Row 0 updates workflow & propagates cleanly when switching to Row 1
+  tps <- rfia:::.fia_build_workflow_tunables(wf)
+  tp_sig <- Filter(function(t) identical(t$step_id, "blur") && identical(t$name, "sigma_x"), tps)[[1L]]
+  upd <- rfia:::.fia_live_handle_update(list(list(
+    step_id = tp_sig$step_id, param_id = tp_sig$id, path = tp_sig$path,
+    is_default = isTRUE(tp_sig$is_default), call_path = tp_sig$call_path,
+    arg_name = tp_sig$arg_name, kind = tp_sig$kind, value = 3.0
+  )), row_idx = 0L)
+  expect_true(isTRUE(upd$ok))
+  expect_true("blur" %in% unlist(upd$recomputed_steps))
+
+  r1 <- rfia:::.fia_live_handle_record(1L)
+  expect_true(isTRUE(r1$ok))
+  expect_equal(r1$record$label, "img_B.png")
+  blur_step_r1 <- Filter(function(s) identical(s$id, "blur"), r1$record$steps)[[1L]]
+  expect_equal(blur_step_r1$params$sigma_x, 3.0)
+
+  # Reset restores original sigma_x = 1.5
+  rst <- rfia:::.fia_live_handle_reset(row_idx = 1L)
+  expect_true(isTRUE(rst$ok))
+  expect_equal(rst$steps[["2"]]$params$sigma_x, 1.5)
 })

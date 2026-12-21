@@ -397,7 +397,19 @@
          background: #0f172a; color: #e2e8f0; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
   .bar { background: #1e293b; border-bottom: 1px solid #334155; padding: 6px 10px;
          display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; }
-  .bar-dim { background: #172033; }
+  .bar-dim { background: #172033; gap: 6px; padding: 5px 10px; }
+  .row-nav { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .row-info { font-weight: 600; color: #e2e8f0; max-width: 360px; overflow: hidden; text-overflow: ellipsis;
+              white-space: nowrap; font-size: 12px; }
+  .dim-sep { width: 1px; height: 18px; background: #334155; margin: 0 2px; flex-shrink: 0; }
+  .flt-chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+  .flt-chip { display: inline-flex; align-items: center; gap: 4px; background: #0f172a;
+              border: 1px solid #334155; border-radius: 5px; padding: 2px 5px; font-size: 11.5px; }
+  .flt-chip.active { border-color: #38bdf8; }
+  .flt-lbl { color: #93c5fd; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+  .flt-chip select { border: none; background: transparent; padding: 1px 2px; font-size: 11.5px; max-width: 170px; }
+  .flt-add { font-size: 11.5px; padding: 2px 6px; color: #94a3b8; border-style: dashed; }
+  .flt-add:hover { color: #e2e8f0; border-color: #38bdf8; }
   .bar-step { background: #1e293b; flex-direction: column; align-items: stretch; gap: 6px; }
   .step-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
   .step-call { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 5px; border-top: 1px solid #334155; }
@@ -516,7 +528,7 @@
 <body>
 <div id="dimBar" class="bar bar-dim" style="display:none;"></div>
 <div id="liveBar" class="bar-live">
-  <button id="btnRunUpdates" class="btn btn-run" disabled title="Click or press Shift+Enter (or Enter inside a parameter box) to re-run modified steps">&#9654; Run (Shift+Enter)</button>
+  <button id="btnRunUpdates" class="btn btn-run" disabled title="Click or press Cmd/Ctrl+Enter (or Enter inside a parameter box) to re-run modified steps">&#9654; Run (Cmd+Enter)</button>
   <button id="btnResetParams" class="btn" disabled title="Revert all tuned parameters to original workflow values">Reset</button>
   <button id="btnCopyWf" class="btn" title="Copy updated fia_workflow() R code to clipboard">Copy Workflow</button>
   <button id="btnToggleParams" class="btn active" title="Show/hide workflow parameter widgets">Params</button>
@@ -574,6 +586,7 @@ const OV_PALETTE = ["#38bdf8", "#facc15", "#22c55e", "#f472b6", "#fb923c", "#a78
 const state = {
   filteredRows: DATA.records.map((_, i) => i),
   dimFilters: {},
+  activeFilterCols: Array.isArray(DATA.init_filter_cols) ? [...DATA.init_filter_cols] : [],
   rowPos: 0,
   stepIdx: 0,
   tab: "images",
@@ -585,9 +598,14 @@ const state = {
   overlayPaletteIdx: 0,
   overlaySeededRec: null,
   decodedCache: {},
+  loadedRowOrder: [],
+  loadingRowIdx: -1,
+  loadReqId: 0,
   imgObj: null,
   offscreen: document.createElement("canvas")
 };
+const MAX_CACHED_LAZY_ROWS = 4;
+const RUN_SHORTCUT = /Mac|iPhone|iPad/i.test(navigator.platform || "") ? "Cmd+Enter" : "Ctrl+Enter";
 
 function hexToRgb(hex) {
   const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || "#38bdf8");
@@ -684,10 +702,11 @@ function makeOverlaySlot(catItem) {
 }
 
 function seedDefaultOverlaysIfNeeded() {
-  const recIdx = state.filteredRows[state.rowPos] ?? 0;
+  const rec = currentRecord();
+  if (!rec || rec.lazy || !rec.steps || rec.steps.length === 0) return;
+  const recIdx = currentRowIndex();
   if (state.overlaySeededRec === recIdx) return;
   state.overlaySeededRec = recIdx;
-  const rec = currentRecord();
   const cat = getWorkflowOverlayCatalog();
   if (rec.steps.length === 1) {
     state.overlayStack = cat.items.filter(it => it.ovType === "roi").map(it => makeOverlaySlot(it));
@@ -955,14 +974,99 @@ function renderOverlayStack() {
   ovBox.appendChild(addRow);
 }
 
+const EMPTY_STEP = {
+  index: 0, id: "loading", expr: "Loading row...", params: {}, elapsed_ms: 0,
+  payload: { images: [], tables: [], jsons: [], overlays: [], vectors: [] }
+};
+function currentRowIndex() {
+  return state.filteredRows[state.rowPos] ?? 0;
+}
 function currentRecord() {
-  const idx = state.filteredRows[state.rowPos] ?? 0;
-  return DATA.records[idx];
+  const idx = currentRowIndex();
+  return DATA.records[idx] || { label: "", dims: {}, steps: [] };
 }
 function currentStep() {
   const rec = currentRecord();
+  if (!rec.steps || rec.steps.length === 0) return EMPTY_STEP;
   if (state.stepIdx >= rec.steps.length) state.stepIdx = 0;
   return rec.steps[state.stepIdx];
+}
+function isRecordLoaded(rec) {
+  return !!(rec && !rec.lazy && Array.isArray(rec.steps) && rec.steps.length > 0);
+}
+function recordLoadedLRU(recIdx) {
+  state.loadedRowOrder = state.loadedRowOrder.filter(i => i !== recIdx);
+  state.loadedRowOrder.push(recIdx);
+  while (state.loadedRowOrder.length > MAX_CACHED_LAZY_ROWS) {
+    const evict = state.loadedRowOrder.shift();
+    if (evict !== recIdx && DATA.records[evict]) {
+      DATA.records[evict].steps = [];
+      DATA.records[evict].lazy = true;
+    }
+  }
+}
+function invalidateOtherRows(keepIdx) {
+  if (!LIVE.lazy) return;
+  for (let i = 0; i < DATA.records.length; i++) {
+    if (i !== keepIdx && DATA.records[i]) {
+      DATA.records[i].steps = [];
+      DATA.records[i].lazy = true;
+    }
+  }
+  state.loadedRowOrder = [keepIdx];
+}
+async function ensureRowLoaded(recIdx, preserveView = false) {
+  const rec = DATA.records[recIdx];
+  if (!rec || isRecordLoaded(rec) || !LIVE.lazy) return;
+  const myReq = ++state.loadReqId;
+  state.loadingRowIdx = recIdx;
+  const info = document.getElementById("rowInfo");
+  if (info) info.textContent = formatRowInfo(rec) + " (loading...)";
+  if (LIVE.enabled) setLiveStatus("\\u27F3 Loading row " + (recIdx + 1) + "...", "busy");
+  const hud = document.getElementById("hud");
+  if (hud) hud.textContent = "Loading row " + (recIdx + 1) + " / " + DATA.records.length + "...";
+  try {
+    const resp = await fetch("/api/record?row=" + recIdx, {
+      method: "GET",
+      headers: { "X-FIA-Token": LIVE.token }
+    });
+    const res = await resp.json();
+    if (myReq !== state.loadReqId) return;
+    state.loadingRowIdx = -1;
+    if (!res.ok || !res.record) {
+      if (LIVE.enabled) setLiveStatus("\\u2716 " + (res.error || "Failed to load row"), "err");
+      if (hud) hud.textContent = "Error loading row: " + (res.error || "unknown error");
+      return;
+    }
+    DATA.records[recIdx] = Object.assign({}, rec, res.record, { lazy: false });
+    state.decodedCache = {};
+    recordLoadedLRU(recIdx);
+    if (LIVE.enabled) setLiveStatus("\\u25CF Ready", "");
+    renderAll(preserveView);
+  } catch (err) {
+    if (myReq !== state.loadReqId) return;
+    state.loadingRowIdx = -1;
+    if (LIVE.enabled) setLiveStatus("\\u2716 Server unreachable while loading row", "err");
+    if (hud) hud.textContent = "Server unreachable while loading row";
+  }
+}
+
+function formatRowInfo(rec) {
+  const base = "Row " + (state.rowPos + 1) + " / " + state.filteredRows.length;
+  const lbl = rec && rec.label ? String(rec.label) : "";
+  if (!lbl || lbl === ("Row " + (currentRowIndex() + 1))) return base;
+  return base + " \\u00B7 " + lbl;
+}
+
+function formatDimsTooltip(rec) {
+  if (!rec || !rec.dims) return "";
+  return Object.entries(rec.dims).map(([k, v]) => k + " = " + String(v ?? "")).join("\\n");
+}
+
+function sortDimValues(vals) {
+  const allNum = vals.length > 0 && vals.every(v => v !== "" && Number.isFinite(Number(v)));
+  if (allNum) return [...vals].sort((a, b) => Number(a) - Number(b));
+  return [...vals].sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: "base" }));
 }
 
 function buildDimBar() {
@@ -970,10 +1074,35 @@ function buildDimBar() {
   if (DATA.records.length <= 1) { bar.style.display = "none"; return; }
   bar.style.display = "flex";
   bar.innerHTML = "";
+
+  // Compact row stepper first (always visible on the left!)
+  const nav = document.createElement("div");
+  nav.className = "row-nav";
+  const prevBtn = document.createElement("button"); prevBtn.className = "btn"; prevBtn.textContent = "\\u25C0"; prevBtn.title = "Previous row";
+  const info = document.createElement("span"); info.id = "rowInfo"; info.className = "row-info";
+  const nextBtn = document.createElement("button"); nextBtn.className = "btn"; nextBtn.textContent = "\\u25B6"; nextBtn.title = "Next row";
+  prevBtn.onclick = () => { state.rowPos = (state.rowPos - 1 + state.filteredRows.length) % state.filteredRows.length; renderAll(); };
+  nextBtn.onclick = () => { state.rowPos = (state.rowPos + 1) % state.filteredRows.length; renderAll(); };
+  nav.appendChild(prevBtn); nav.appendChild(info); nav.appendChild(nextBtn);
+  bar.appendChild(nav);
+
   const dimCols = DATA.dim_cols || [];
-  for (const col of dimCols) {
-    const vals = [...new Set(DATA.records.map(r => String(r.dims[col] ?? "")))];
-    const lbl = document.createElement("span"); lbl.textContent = col + ":";
+  if (dimCols.length === 0) return;
+
+  const sep = document.createElement("span"); sep.className = "dim-sep";
+  bar.appendChild(sep);
+
+  // Render only user-added active filters as compact removable chips
+  const chips = document.createElement("div");
+  chips.className = "flt-chips";
+  state.activeFilterCols = state.activeFilterCols.filter(c => dimCols.includes(c));
+
+  for (const col of state.activeFilterCols) {
+    const vals = sortDimValues([...new Set(DATA.records.map(r => String((r.dims && r.dims[col]) ?? "")))]);
+    const chip = document.createElement("span");
+    chip.className = "flt-chip" + (state.dimFilters[col] !== undefined ? " active" : "");
+
+    const lbl = document.createElement("span"); lbl.className = "flt-lbl"; lbl.textContent = col + ":";
     const sel = document.createElement("select");
     const optAll = document.createElement("option"); optAll.value = "__ALL__"; optAll.textContent = "All (" + vals.length + ")";
     sel.appendChild(optAll);
@@ -985,16 +1114,85 @@ function buildDimBar() {
     sel.onchange = () => {
       if (sel.value === "__ALL__") delete state.dimFilters[col];
       else state.dimFilters[col] = sel.value;
+      chip.classList.toggle("active", state.dimFilters[col] !== undefined);
       applyDimFilter();
     };
-    bar.appendChild(lbl); bar.appendChild(sel);
+
+    const rmBtn = document.createElement("button");
+    rmBtn.className = "ov-icon-btn del";
+    rmBtn.innerHTML = "&times;";
+    rmBtn.title = "Remove " + col + " filter";
+    rmBtn.onclick = () => {
+      state.activeFilterCols = state.activeFilterCols.filter(c => c !== col);
+      delete state.dimFilters[col];
+      buildDimBar();
+      applyDimFilter();
+    };
+
+    chip.appendChild(lbl); chip.appendChild(sel); chip.appendChild(rmBtn);
+    chips.appendChild(chip);
   }
-  const prevBtn = document.createElement("button"); prevBtn.className = "btn"; prevBtn.textContent = "◀";
-  const nextBtn = document.createElement("button"); nextBtn.className = "btn"; nextBtn.textContent = "▶";
-  const info = document.createElement("span"); info.id = "rowInfo";
-  prevBtn.onclick = () => { state.rowPos = (state.rowPos - 1 + state.filteredRows.length) % state.filteredRows.length; renderAll(); };
-  nextBtn.onclick = () => { state.rowPos = (state.rowPos + 1) % state.filteredRows.length; renderAll(); };
-  bar.appendChild(prevBtn); bar.appendChild(info); bar.appendChild(nextBtn);
+  bar.appendChild(chips);
+
+  // "+ Add filter" picker for remaining columns (primary columns first, step.field outputs grouped below)
+  const availCols = dimCols.filter(c => !state.activeFilterCols.includes(c));
+  if (availCols.length > 0) {
+    const addSel = document.createElement("select");
+    addSel.className = "flt-add";
+    addSel.title = "Add a column filter";
+    const ph = document.createElement("option");
+    ph.value = "";
+    ph.textContent = "+ Add filter (" + availCols.length + ")";
+    ph.selected = true;
+    addSel.appendChild(ph);
+
+    const primaryCols = availCols.filter(c => !c.includes("."));
+    const stepCols = availCols.filter(c => c.includes("."));
+    if (primaryCols.length > 0 && stepCols.length > 0) {
+      const og1 = document.createElement("optgroup"); og1.label = "Columns";
+      for (const c of primaryCols) {
+        const o = document.createElement("option"); o.value = c; o.textContent = c; og1.appendChild(o);
+      }
+      const og2 = document.createElement("optgroup"); og2.label = "Step Outputs";
+      for (const c of stepCols) {
+        const o = document.createElement("option"); o.value = c; o.textContent = c; og2.appendChild(o);
+      }
+      addSel.appendChild(og1); addSel.appendChild(og2);
+    } else {
+      for (const c of availCols) {
+        const o = document.createElement("option"); o.value = c; o.textContent = c; addSel.appendChild(o);
+      }
+    }
+
+    addSel.onchange = () => {
+      const col = addSel.value;
+      if (!col) return;
+      state.activeFilterCols.push(col);
+      buildDimBar();
+      // Keep rowInfo text synced immediately
+      const infoEl = document.getElementById("rowInfo");
+      if (infoEl) {
+        const rec = currentRecord();
+        infoEl.textContent = formatRowInfo(rec);
+        infoEl.title = formatDimsTooltip(rec);
+      }
+    };
+    bar.appendChild(addSel);
+  }
+
+  if (state.activeFilterCols.length > 0) {
+    const clrBtn = document.createElement("button");
+    clrBtn.className = "ov-icon-btn";
+    clrBtn.textContent = "Clear filters";
+    clrBtn.title = "Remove all column filters";
+    clrBtn.onclick = () => {
+      state.activeFilterCols = [];
+      state.dimFilters = {};
+      buildDimBar();
+      applyDimFilter();
+    };
+    bar.appendChild(clrBtn);
+  }
 }
 
 function applyDimFilter() {
@@ -1326,8 +1524,17 @@ function renderActivePane(preserveView = false) {
 }
 
 function renderAll(preserveView = false) {
+  const rec = currentRecord();
   const info = document.getElementById("rowInfo");
-  if (info) info.textContent = "Row " + (state.rowPos + 1) + " / " + state.filteredRows.length + " (" + currentRecord().label + ")";
+  if (info) {
+    info.textContent = formatRowInfo(rec);
+    info.title = formatDimsTooltip(rec);
+  }
+  if (!isRecordLoaded(rec)) {
+    renderParamPanel();
+    ensureRowLoaded(currentRowIndex(), preserveView);
+    return;
+  }
   renderStepBar();
   renderTabs();
   renderActivePane(preserveView);
@@ -1508,15 +1715,15 @@ function updateLiveButtons() {
   } else if (pending.length > 0) {
     btnRun.disabled = false;
     btnRun.classList.add("dirty");
-    btnRun.title = "";
+    btnRun.title = "Click or press " + RUN_SHORTCUT + " to apply changes";
     btnRun.textContent = pending.length === 1
-      ? "\\u25B6 Run Update (Shift+Enter)"
-      : ("\\u25B6 Run " + pending.length + " Updates (Shift+Enter)");
+      ? ("\\u25B6 Run Update (" + RUN_SHORTCUT + ")")
+      : ("\\u25B6 Run " + pending.length + " Updates (" + RUN_SHORTCUT + ")");
   } else {
     btnRun.disabled = true;
     btnRun.classList.remove("dirty");
     btnRun.title = "";
-    btnRun.textContent = "\\u25B6 Run (Shift+Enter)";
+    btnRun.textContent = "\\u25B6 Run (" + RUN_SHORTCUT + ")";
   }
   btnReset.disabled = liveState.running || !hasAnyTunedOrPending();
 }
@@ -1692,6 +1899,7 @@ function renderParamPanel() {
       numIn.onkeydown = (e) => {
         if (e.key === "Enter") {
           e.preventDefault();
+          e.stopPropagation();
           if (getInvalidParams().length === 0 && getPendingUpdates().length > 0) runPendingUpdates();
         }
       };
@@ -1706,7 +1914,8 @@ function renderParamPanel() {
       txtIn.onkeydown = (e) => {
         if (e.key === "Enter") {
           e.preventDefault();
-          if (getPendingUpdates().length > 0) runPendingUpdates();
+          e.stopPropagation();
+          if (getInvalidParams().length === 0 && getPendingUpdates().length > 0) runPendingUpdates();
         }
       };
       card.appendChild(txtIn);
@@ -1792,11 +2001,12 @@ async function runPendingUpdates() {
   setLiveStatus("\\u27F3 Re-running downstream steps...", "busy");
 
   let res;
+  const rowIdx = currentRowIndex();
   try {
     const resp = await fetch("/api/update", {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-FIA-Token": LIVE.token },
-      body: JSON.stringify({ updates })
+      body: JSON.stringify({ updates, row_idx: rowIdx })
     });
     res = await resp.json();
   } catch (err) {
@@ -1818,6 +2028,7 @@ async function runPendingUpdates() {
     }
     if (res.workflow_code) liveState.workflowCode = res.workflow_code;
     applyStepPatches(res.steps);
+    invalidateOtherRows(rowIdx);
     const nRec = (res.recomputed_steps || []).length;
     setLiveStatus("\\u2713 Updated " + nRec + " step" + (nRec === 1 ? "" : "s") + " in " + res.elapsed_total_ms + " ms", "ok");
     liveState.running = false;
@@ -1846,11 +2057,12 @@ async function resetAllParams() {
   updateLiveButtons();
   setLiveStatus("\\u27F3 Resetting workflow...", "busy");
   let res;
+  const rowIdx = currentRowIndex();
   try {
     const resp = await fetch("/api/reset", {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-FIA-Token": LIVE.token },
-      body: "{}"
+      body: JSON.stringify({ row_idx: rowIdx })
     });
     res = await resp.json();
   } catch (err) {
@@ -1868,6 +2080,7 @@ async function resetAllParams() {
       }
       if (res.workflow_code) liveState.workflowCode = res.workflow_code;
       applyStepPatches(res.steps);
+      invalidateOtherRows(rowIdx);
       setLiveStatus("\\u25CF Reset to original", "ok");
     } else {
       setLiveStatus("\\u2716 " + (res.error || "Reset failed"), "err");
@@ -1880,7 +2093,10 @@ async function resetAllParams() {
 }
 
 function initLiveTuning() {
-  if (!LIVE.enabled) return;
+  if (!LIVE.enabled) {
+    if (LIVE.lazy && LIVE.token) fiaConnectLifecycle(LIVE.token);
+    return;
+  }
   document.getElementById("liveBar").style.display = "flex";
   for (const tp of (LIVE.tunables || [])) {
     const k = paramKey(tp);
@@ -1915,8 +2131,8 @@ function initLiveTuning() {
     };
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && e.shiftKey) {
-      if (getPendingUpdates().length > 0 && !liveState.running) {
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey || e.shiftKey)) {
+      if (getInvalidParams().length === 0 && getPendingUpdates().length > 0 && !liveState.running) {
         e.preventDefault();
         runPendingUpdates();
       }
@@ -1990,12 +2206,17 @@ window.onmousemove = e => {
 };
 wrap.onwheel = e => {
   e.preventDefault();
+  const dy = e.deltaMode === 1 ? e.deltaY * 16 : (e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY);
+  if (!dy) return;
   const rect = wrap.getBoundingClientRect();
   const mx = e.clientX - rect.left, my = e.clientY - rect.top;
-  const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
-  state.panX = mx - (mx - state.panX) * factor;
-  state.panY = my - (my - state.panY) * factor;
-  state.zoom *= factor;
+  const clamped = Math.max(-120, Math.min(120, dy));
+  const factor = Math.exp(-clamped * (Math.log(1.15) / 480));
+  const nextZoom = Math.min(64, Math.max(0.02, state.zoom * factor));
+  const ratio = nextZoom / state.zoom;
+  state.panX = mx - (mx - state.panX) * ratio;
+  state.panY = my - (my - state.panY) * ratio;
+  state.zoom = nextZoom;
   drawCanvas();
 };
 function handleViewportChange() {
@@ -2030,11 +2251,13 @@ requestAnimationFrame(handleViewportChange);
 #'    (`0: input` -> step N), Datatype Tabs (`Images`, `Tables`, `JSON / Lists`, `ROIs`, `Vectors`),
 #'    AND **live parameter widgets** for every user-supplied atomic parameter (`num`, `int`, `lgl`,
 #'    `enum`/`chr`, including arithmetic/filter constants)! Edit parameters across `This Step` or
-#'    `All Steps`, then click the highlighted **`Run (Shift+Enter)`** button to re-run ONLY affected
+#'    `All Steps`, then click the highlighted **`Run (Cmd/Ctrl+Enter)`** button to re-run ONLY affected
 #'    downstream steps without blocking your R console. Grab tuned objects back in R anytime via
 #'    `fia_inspect_workflow()` and `fia_inspect_result()`.
-#' 3. **N-dimensional `data.table`**: Adds top-level dimension dropdown filters + row stepper,
-#'    inspecting either a `fia_run_result` column or an image column + adjacent ROI/overlay columns.
+#' 3. **N-dimensional `data.table`**: Adds a compact row stepper + on-demand `+ Add filter` picker,
+#'    streaming rows lazily via `httpuv` so even large multi-image batches open instantly. When a
+#'    `fia_run_result` column (default from `fia_run_dt()`) is present, the full step bar and live
+#'    parameter panel are enabled automatically!
 #'
 #' @param x A `fia_workflow`, `fia_run_result`, `fia_image`, `fia_mask`, `fia_labels`,
 #'   `fia_file_ref`, `fia_view`, or `data.table`.
@@ -2069,8 +2292,13 @@ fia_inspect <- function(x,
   caller_env <- parent.frame()
   records <- list()
   detected_dims <- character(0)
+  init_filter_cols <- character(0)
   live_wf <- NULL
   live_res <- NULL
+  lazy_row_runs <- NULL
+  lazy_row_meta <- NULL
+  lazy_row_builder <- NULL
+  use_lazy_server <- FALSE
 
   if (inherits(x, "fia_workflow")) {
     if (is.null(input)) {
@@ -2114,42 +2342,81 @@ fia_inspect <- function(x,
         }
       }
     }
-    if (is.null(overlay_col)) {
+    if (is.null(overlay_col) && is.null(run_col)) {
       ov_cands <- character(0)
       for (cn in names(dt)) {
         if (is.list(dt[[cn]]) && nr > 0L) {
           v1 <- dt[[cn]][[1]]
           if (inherits(v1, "fia_roi") || inherits(v1, "fia_roi_set") ||
               inherits(v1, "fia_blob_snap_result") || inherits(v1, "fia_four_side_edge_result") ||
-              inherits(v1, "fia_corridor_edge_result")) {
+              inherits(v1, "fia_corridor_edge_result") || inherits(v1, "fia_radial_divider_result") ||
+              inherits(v1, "fia_sector_wells_result") || inherits(v1, "fia_well_beads_result")) {
             ov_cands <- c(ov_cands, cn)
           }
         }
       }
       if (length(ov_cands) > 0L) overlay_col <- ov_cands
     }
+    run_col_idx <- if (!is.null(run_col)) match(run_col, names(dt)) else NA_integer_
     if (is.null(dim_cols)) {
-      for (cn in names(dt)) {
+      primary_cands <- character(0)
+      step_cands <- character(0)
+      for (ci in seq_along(names(dt))) {
+        cn <- names(dt)[ci]
         col <- dt[[cn]]
         if (!is.list(col) && !(cn %in% c(image_col, overlay_col, run_col))) {
-          # Skip file path columns as dimension filters unless very few unique values
-          if (is.character(col) && any(grepl("\\.(png|jpg|jpeg|tif|tiff)$", col, ignore.case = TRUE))) next
-          detected_dims <- c(detected_dims, cn)
+          # Skip full filesystem path columns, but keep clean filenames (like `file`)!
+          if (is.character(col) && any(grepl("[/\\\\]", col)) &&
+              any(grepl("\\.(png|jpg|jpeg|tif|tiff)$", col, ignore.case = TRUE))) next
+          is_step_col <- grepl(".", cn, fixed = TRUE) || (!is.na(run_col_idx) && ci > run_col_idx)
+          if (is_step_col) {
+            step_cands <- c(step_cands, cn)
+          } else {
+            primary_cands <- c(primary_cands, cn)
+          }
         }
       }
+      detected_dims <- c(primary_cands, step_cands)
+      init_filter_cols <- character(0)
     } else {
       detected_dims <- intersect(dim_cols, names(dt))
+      primary_cands <- detected_dims
+      init_filter_cols <- detected_dims
     }
 
+    # Pick concise row-label columns (prefer primary grouping columns, max 3)
+    lbl_cols <- if (length(primary_cands) > 0L) primary_cands else detected_dims
+    if (length(lbl_cols) > 3L) lbl_cols <- lbl_cols[seq_len(3L)]
+
+    # Extract workflow & run handles when a run_col is present
+    if (!is.null(run_col) && nr > 0L) {
+      live_res <- dt[[run_col]][[1L]]
+      live_wf <- attr(live_res, "workflow")
+      if (is.null(live_wf) && inherits(input, "fia_workflow")) {
+        live_wf <- input
+      }
+    }
+
+    # Decide whether to stream rows lazily over httpuv (prevents V8 >512MB HTML crashes!)
+    has_httpuv <- requireNamespace("httpuv", quietly = TRUE)
+    wants_live_wf <- !is.null(live_wf) && !is.null(live_res)
+    use_lazy_server <- has_httpuv && !isFALSE(live) && (
+      (isTRUE(live) && (wants_live_wf || nr > 1L)) ||
+      (is.null(live) && isTRUE(open) && (wants_live_wf || nr > 1L))
+    )
+
+    # Pre-compute lightweight metadata & extra overlays per row
+    row_meta_list <- vector("list", nr)
     for (i in seq_len(nr)) {
       row_dims <- list()
       for (dc in detected_dims) row_dims[[dc]] <- dt[[dc]][i]
-      row_lbl <- if (length(detected_dims) > 0L) {
-        paste(vapply(detected_dims, function(dc) paste0(dc, "=", dt[[dc]][i]), character(1)), collapse = ", ")
+      row_lbl <- if (length(lbl_cols) == 1L) {
+        as.character(dt[[lbl_cols[1L]]][i])
+      } else if (length(lbl_cols) > 1L) {
+        paste(vapply(lbl_cols, function(dc) paste0(dc, "=", dt[[dc]][i]), character(1)), collapse = ", ")
       } else {
         paste0("Row ", i)
       }
-
       extra_ovs <- list()
       if (!is.null(overlay_col)) {
         for (oc in overlay_col) {
@@ -2159,12 +2426,23 @@ fia_inspect <- function(x,
           }
         }
       }
+      row_meta_list[[i]] <- list(label = row_lbl, dims = row_dims, extra_overlays = extra_ovs)
+    }
 
+    if (use_lazy_server) {
+      # Lightweight row stubs in initial HTML (<200 KB even for 500 rows!) — full rows load on demand!
+      for (i in seq_len(nr)) {
+        records[[i]] <- list(
+          label = row_meta_list[[i]]$label,
+          dims = row_meta_list[[i]]$dims,
+          lazy = TRUE,
+          steps = list()
+        )
+      }
+      lazy_row_meta <- row_meta_list
       if (!is.null(run_col)) {
-        records[[i]] <- .build_run_record(dt[[run_col]][[i]], row_label = row_lbl,
-                                          dims = row_dims, extra_overlays = extra_ovs, max_dim = max_dim)
+        lazy_row_runs <- dt[[run_col]][seq_len(nr)]
       } else {
-        # Direct data.table image column(s) mode
         img_cols <- if (!is.null(image_col)) image_col else {
           cand <- character(0)
           for (cn in names(dt)) {
@@ -2177,16 +2455,54 @@ fia_inspect <- function(x,
           }
           cand
         }
-        imgs <- list()
-        for (ic in img_cols) imgs <- c(imgs, .serialize_image_entry(ic, dt[[ic]][[i]], max_dim = max_dim))
-        records[[i]] <- list(
-          label = row_lbl, dims = row_dims,
-          steps = list(list(
-            index = 0L, id = "view", expr = row_lbl, params = row_dims, elapsed_ms = 0,
-            payload = list(images = imgs, tables = list(), jsons = list(list(name = "row", value = row_dims)),
-                           overlays = extra_ovs, vectors = list())
-          ))
-        )
+        lazy_row_builder <- function(i) {
+          meta <- row_meta_list[[i]]
+          imgs <- list()
+          for (ic in img_cols) imgs <- c(imgs, .serialize_image_entry(ic, dt[[ic]][[i]], max_dim = max_dim))
+          list(
+            label = meta$label, dims = meta$dims,
+            steps = list(list(
+              index = 0L, id = "view", expr = meta$label, params = meta$dims, elapsed_ms = 0,
+              payload = list(images = imgs, tables = list(), jsons = list(list(name = "row", value = meta$dims)),
+                             overlays = meta$extra_overlays, vectors = list())
+            ))
+          )
+        }
+      }
+    } else {
+      # Static standalone HTML fallback (e.g. open = FALSE or live = FALSE)
+      img_cols <- if (is.null(run_col)) {
+        if (!is.null(image_col)) image_col else {
+          cand <- character(0)
+          for (cn in names(dt)) {
+            v1 <- dt[[cn]][[1]]
+            if (inherits(v1, "fia_image") || inherits(v1, "fia_mask") ||
+                inherits(v1, "fia_labels") || inherits(v1, "fia_file_ref") ||
+                (is.character(v1) && length(v1) == 1L && file.exists(v1))) {
+              cand <- c(cand, cn)
+            }
+          }
+          cand
+        }
+      } else character(0)
+
+      for (i in seq_len(nr)) {
+        meta <- row_meta_list[[i]]
+        if (!is.null(run_col)) {
+          records[[i]] <- .build_run_record(dt[[run_col]][[i]], row_label = meta$label,
+                                            dims = meta$dims, extra_overlays = meta$extra_overlays, max_dim = max_dim)
+        } else {
+          imgs <- list()
+          for (ic in img_cols) imgs <- c(imgs, .serialize_image_entry(ic, dt[[ic]][[i]], max_dim = max_dim))
+          records[[i]] <- list(
+            label = meta$label, dims = meta$dims,
+            steps = list(list(
+              index = 0L, id = "view", expr = meta$label, params = meta$dims, elapsed_ms = 0,
+              payload = list(images = imgs, tables = list(), jsons = list(list(name = "row", value = meta$dims)),
+                             overlays = meta$extra_overlays, vectors = list())
+            ))
+          )
+        }
       }
     }
   } else {
@@ -2201,21 +2517,29 @@ fia_inspect <- function(x,
     )
   }
 
-  viewer_data <- list(dim_cols = as.list(detected_dims), records = records)
+  viewer_data <- list(
+    dim_cols = as.list(detected_dims),
+    init_filter_cols = as.list(init_filter_cols),
+    records = records
+  )
 
   use_live <- if (is.null(live)) {
-    isTRUE(open) && !is.null(live_wf) && !is.null(live_res) && requireNamespace("httpuv", quietly = TRUE)
+    use_lazy_server || (isTRUE(open) && !is.null(live_wf) && !is.null(live_res) && requireNamespace("httpuv", quietly = TRUE))
   } else {
     isTRUE(live)
   }
 
   if (use_live) {
-    if (is.null(live_wf) || is.null(live_res)) {
-      stop("`live = TRUE` requires a `fia_workflow` (with `input`) or a `fia_run_result`")
+    if (!use_lazy_server && (is.null(live_wf) || is.null(live_res))) {
+      stop("`live = TRUE` requires a `fia_workflow` (with `input`), a `fia_run_result`, or a multi-row `data.table`")
     }
     return(.fia_start_live_inspector(
       wf = live_wf, res = live_res, viewer_data = viewer_data,
-      max_dim = max_dim, caller_env = caller_env, viewer = viewer, open = open
+      max_dim = max_dim, caller_env = caller_env, viewer = viewer, open = open,
+      lazy = isTRUE(use_lazy_server),
+      row_runs = lazy_row_runs,
+      row_meta = lazy_row_meta,
+      row_builder = lazy_row_builder
     ))
   }
 

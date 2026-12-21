@@ -59,10 +59,12 @@ live \verb{(x, y, value)} cursor HUD, and toggleable \verb{+ fia_layer_*()} over
 (\code{0: input} -> step N), Datatype Tabs (\code{Images}, \code{Tables}, \code{JSON / Lists}, \code{ROIs}, \code{Vectors}),
 AND \strong{live parameter widgets} for every user-supplied atomic parameter (\code{num}, \code{int}, \code{lgl},
 \code{enum}/\code{chr}, including arithmetic/filter constants)! Edit parameters across \verb{This Step} or
-\verb{All Steps}, then click the highlighted \strong{\code{Run (Shift+Enter)}} button to re-run ONLY affected
+\verb{All Steps}, then click the highlighted \strong{\code{Run (Cmd/Ctrl+Enter)}} button to re-run ONLY affected
 downstream steps without blocking your R console. Grab tuned objects back in R anytime via
 \code{fia_inspect_workflow()} and \code{fia_inspect_result()}.
-\item \strong{N-dimensional \code{data.table}}: Adds top-level dimension dropdown filters + row stepper,
-inspecting either a \code{fia_run_result} column or an image column + adjacent ROI/overlay columns.
+\item \strong{N-dimensional \code{data.table}}: Adds a compact row stepper + on-demand \verb{+ Add filter} picker,
+streaming rows lazily via \code{httpuv} so even large multi-image batches open instantly. When a
+\code{fia_run_result} column (default from \code{fia_run_dt()}) is present, the full step bar and live
+parameter panel are enabled automatically!
 }
 }

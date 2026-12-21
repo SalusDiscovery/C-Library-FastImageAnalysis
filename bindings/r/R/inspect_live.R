@@ -67,11 +67,16 @@ fia_inspect_stop <- function(quiet = FALSE) {
   invisible(stopped)
 }
 
-.fia_extract_query_token <- function(qs) {
+.fia_extract_query_param <- function(qs, key) {
   if (is.null(qs) || !nzchar(qs)) return("")
-  m <- regmatches(qs, regexpr("(?:^|[?&])token=([^&]+)", qs, perl = TRUE))
+  pat <- paste0("(?:^|[?&])", key, "=([^&]+)")
+  m <- regmatches(qs, regexpr(pat, qs, perl = TRUE))
   if (length(m) == 0L || !nzchar(m)) return("")
-  utils::URLdecode(sub("^(?:[?&])?token=", "", m))
+  utils::URLdecode(sub(paste0("^(?:[?&])?", key, "="), "", m))
+}
+
+.fia_extract_query_token <- function(qs) {
+  .fia_extract_query_param(qs, "token")
 }
 
 .fia_inject_static_lifecycle <- function(html_str, token) {
@@ -512,16 +517,156 @@ fia_inspect_result <- function() {
   out
 }
 
+.fia_live_collect_keep_addrs <- function(exclude_row = NULL, extra_obj = NULL) {
+  keep <- if (exists("orig_ptrs", envir = .fia_live_state, inherits = FALSE)) {
+    get("orig_ptrs", envir = .fia_live_state, inherits = FALSE)
+  } else character(0)
+  if (!is.null(extra_obj)) keep <- c(keep, .fia_collect_handle_addrs(extra_obj))
+  row_runs <- if (exists("row_cur_runs", envir = .fia_live_state, inherits = FALSE)) {
+    get("row_cur_runs", envir = .fia_live_state, inherits = FALSE)
+  } else NULL
+  if (is.list(row_runs)) {
+    for (i in seq_along(row_runs)) {
+      if (!is.null(exclude_row) && identical(as.integer(i), as.integer(exclude_row))) next
+      keep <- c(keep, .fia_collect_handle_addrs(row_runs[[i]]))
+    }
+  }
+  unique(keep)
+}
+
+# Lazy on-demand row loader (used by GET /api/record?row=<0-based> and unit tests)
+.fia_live_handle_record <- function(row_idx = 0L) {
+  r_idx <- suppressWarnings(as.integer(row_idx)) + 1L
+  row_meta <- if (exists("row_meta", envir = .fia_live_state, inherits = FALSE)) {
+    get("row_meta", envir = .fia_live_state, inherits = FALSE)
+  } else NULL
+  n_rows <- if (is.list(row_meta)) length(row_meta) else 1L
+  if (is.na(r_idx) || r_idx < 1L || r_idx > n_rows) {
+    return(list(ok = FALSE, error = sprintf("Row index %s out of range (0..%d)", as.character(row_idx), n_rows - 1L)))
+  }
+
+  assign("active_row", r_idx, envir = .fia_live_state)
+  max_dim <- get("max_dim", envir = .fia_live_state, inherits = FALSE)
+  caller_env <- get("caller_env", envir = .fia_live_state, inherits = FALSE)
+
+  row_builder <- if (exists("row_builder", envir = .fia_live_state, inherits = FALSE)) {
+    get("row_builder", envir = .fia_live_state, inherits = FALSE)
+  } else NULL
+  row_cur_runs <- if (exists("row_cur_runs", envir = .fia_live_state, inherits = FALSE)) {
+    get("row_cur_runs", envir = .fia_live_state, inherits = FALSE)
+  } else NULL
+
+  if (!is.null(row_cur_runs)) {
+    cur_wf <- get("cur_wf", envir = .fia_live_state, inherits = FALSE)
+    cur_wf_ver <- get("cur_wf_ver", envir = .fia_live_state, inherits = FALSE)
+    row_wf_ver <- get("row_wf_ver", envir = .fia_live_state, inherits = FALSE)
+    row_input_paths <- get("row_input_paths", envir = .fia_live_state, inherits = FALSE)
+    meta <- row_meta[[r_idx]]
+    r_paths <- if (r_idx <= length(row_input_paths)) row_input_paths[[r_idx]] else list()
+    target_res <- row_cur_runs[[r_idx]]
+
+    # If workflow parameters were tuned on another row, bring this row up to date cleanly!
+    if (!is.null(cur_wf) && !identical(row_wf_ver[r_idx], cur_wf_ver)) {
+      upd <- tryCatch({
+        new_res <- fia_run(cur_wf, prev_run = target_res, .caller_env = caller_env)
+        list(ok = TRUE, res = new_res)
+      }, error = function(e) {
+        msg <- conditionMessage(e)
+        if (grepl("Null or released", msg, fixed = TRUE) && length(r_paths) > 0L) {
+          reloaded_inps <- tryCatch(.fia_reload_inputs_from_paths(r_paths), error = function(e2) NULL)
+          if (!is.null(reloaded_inps)) {
+            return(tryCatch({
+              new_res <- if (length(reloaded_inps) == 1L && identical(names(reloaded_inps)[1L], "input")) {
+                fia_run(cur_wf, reloaded_inps[[1L]], .caller_env = caller_env)
+              } else {
+                do.call(fia_run, c(list(wf = cur_wf, .caller_env = caller_env), reloaded_inps))
+              }
+              list(ok = TRUE, res = new_res)
+            }, error = function(e3) list(ok = FALSE, error = conditionMessage(e3))))
+          }
+        }
+        list(ok = FALSE, error = msg)
+      })
+      if (!isTRUE(upd$ok)) {
+        return(list(ok = FALSE, error = upd$error %||% "Failed to apply tuned workflow to row"))
+      }
+      keep_addrs <- .fia_live_collect_keep_addrs(exclude_row = r_idx, extra_obj = upd$res)
+      .fia_release_handles_except(target_res, keep_addrs)
+      target_res <- upd$res
+      row_cur_runs[[r_idx]] <- target_res
+      row_wf_ver[r_idx] <- cur_wf_ver
+      assign("row_cur_runs", row_cur_runs, envir = .fia_live_state)
+      assign("row_wf_ver", row_wf_ver, envir = .fia_live_state)
+    }
+
+    assign("cur_res", target_res, envir = .fia_live_state)
+
+    rec <- tryCatch(
+      .build_run_record(target_res, row_label = meta$label, dims = meta$dims,
+                        extra_overlays = meta$extra_overlays %||% list(), max_dim = max_dim),
+      error = function(e) {
+        if (grepl("Null or released", conditionMessage(e), fixed = TRUE) && length(r_paths) > 0L && !is.null(cur_wf)) {
+          reloaded_inps <- .fia_reload_inputs_from_paths(r_paths)
+          if (!is.null(reloaded_inps)) {
+            re_res <- if (length(reloaded_inps) == 1L && identical(names(reloaded_inps)[1L], "input")) {
+              fia_run(cur_wf, reloaded_inps[[1L]], .caller_env = caller_env)
+            } else {
+              do.call(fia_run, c(list(wf = cur_wf, .caller_env = caller_env), reloaded_inps))
+            }
+            row_cur_runs[[r_idx]] <<- re_res
+            row_wf_ver[r_idx] <<- cur_wf_ver
+            assign("row_cur_runs", row_cur_runs, envir = .fia_live_state)
+            assign("row_wf_ver", row_wf_ver, envir = .fia_live_state)
+            assign("cur_res", re_res, envir = .fia_live_state)
+            return(.build_run_record(re_res, row_label = meta$label, dims = meta$dims,
+                                     extra_overlays = meta$extra_overlays %||% list(), max_dim = max_dim))
+          }
+        }
+        stop(e)
+      }
+    )
+    return(list(ok = TRUE, row_idx = r_idx - 1L, record = rec))
+  }
+
+  if (is.function(row_builder)) {
+    rec <- tryCatch(row_builder(r_idx), error = function(e) list(.err = conditionMessage(e)))
+    if (is.list(rec) && !is.null(rec$.err)) {
+      return(list(ok = FALSE, error = rec$.err))
+    }
+    return(list(ok = TRUE, row_idx = r_idx - 1L, record = rec))
+  }
+
+  list(ok = FALSE, error = "No lazy row source available")
+}
+
 # Core live update handler (used both by httpuv POST /api/update and unit tests)
-.fia_live_handle_update <- function(updates) {
+.fia_live_handle_update <- function(updates, row_idx = NULL) {
   cur_wf <- get("cur_wf", envir = .fia_live_state, inherits = FALSE)
-  cur_res <- get("cur_res", envir = .fia_live_state, inherits = FALSE)
-  orig_ptrs <- get("orig_ptrs", envir = .fia_live_state, inherits = FALSE)
+  row_cur_runs <- if (exists("row_cur_runs", envir = .fia_live_state, inherits = FALSE)) {
+    get("row_cur_runs", envir = .fia_live_state, inherits = FALSE)
+  } else NULL
+
+  r_idx <- if (!is.null(row_idx)) {
+    suppressWarnings(as.integer(row_idx)) + 1L
+  } else if (exists("active_row", envir = .fia_live_state, inherits = FALSE)) {
+    as.integer(get("active_row", envir = .fia_live_state, inherits = FALSE))
+  } else 1L
+
+  if (!is.null(row_cur_runs)) {
+    if (is.na(r_idx) || r_idx < 1L || r_idx > length(row_cur_runs)) r_idx <- 1L
+    assign("active_row", r_idx, envir = .fia_live_state)
+    cur_res <- row_cur_runs[[r_idx]]
+    row_input_paths <- get("row_input_paths", envir = .fia_live_state, inherits = FALSE)
+    input_paths <- if (r_idx <= length(row_input_paths)) row_input_paths[[r_idx]] else list()
+  } else {
+    cur_res <- get("cur_res", envir = .fia_live_state, inherits = FALSE)
+    input_paths <- if (exists("input_paths", envir = .fia_live_state, inherits = FALSE)) {
+      get("input_paths", envir = .fia_live_state, inherits = FALSE)
+    } else list()
+  }
+
   caller_env <- get("caller_env", envir = .fia_live_state, inherits = FALSE)
   max_dim <- get("max_dim", envir = .fia_live_state, inherits = FALSE)
-  input_paths <- if (exists("input_paths", envir = .fia_live_state, inherits = FALSE)) {
-    get("input_paths", envir = .fia_live_state, inherits = FALSE)
-  } else list()
 
   t_start <- proc.time()[3]
   res_obj <- tryCatch({
@@ -561,12 +706,23 @@ fia_inspect_result <- function() {
   new_res <- res_obj$res
   total_ms <- round((proc.time()[3] - t_start) * 1000.0, 2)
 
-  # Deterministically release replaced temporary C++ handles without touching orig_ptrs or new_res
-  keep_addrs <- unique(c(orig_ptrs, .fia_collect_handle_addrs(new_res)))
+  # Deterministically release replaced temporary C++ handles without touching orig_ptrs, other rows, or new_res
+  keep_addrs <- .fia_live_collect_keep_addrs(exclude_row = if (!is.null(row_cur_runs)) r_idx else NULL, extra_obj = new_res)
   .fia_release_handles_except(cur_res, keep_addrs)
 
+  cur_wf_ver <- if (exists("cur_wf_ver", envir = .fia_live_state, inherits = FALSE)) {
+    as.integer(get("cur_wf_ver", envir = .fia_live_state, inherits = FALSE)) + 1L
+  } else 1L
   assign("cur_wf", new_wf, envir = .fia_live_state)
+  assign("cur_wf_ver", cur_wf_ver, envir = .fia_live_state)
   assign("cur_res", new_res, envir = .fia_live_state)
+  if (!is.null(row_cur_runs)) {
+    row_cur_runs[[r_idx]] <- new_res
+    row_wf_ver <- get("row_wf_ver", envir = .fia_live_state, inherits = FALSE)
+    row_wf_ver[r_idx] <- cur_wf_ver
+    assign("row_cur_runs", row_cur_runs, envir = .fia_live_state)
+    assign("row_wf_ver", row_wf_ver, envir = .fia_live_state)
+  }
 
   # Serialize ONLY recomputed (non-cached) steps for blazingly fast UI patching
   cached_flags <- attr(new_res, "cached")
@@ -596,6 +752,7 @@ fia_inspect_result <- function() {
 
   list(
     ok = TRUE,
+    row_idx = r_idx - 1L,
     elapsed_total_ms = total_ms,
     recomputed_steps = as.list(recomp_ids),
     steps = updated_steps,
@@ -604,13 +761,83 @@ fia_inspect_result <- function() {
 }
 
 # Core live reset handler (restores original workflow & result cleanly)
-.fia_live_handle_reset <- function() {
+.fia_live_handle_reset <- function(row_idx = NULL) {
   orig_wf <- get("orig_wf", envir = .fia_live_state, inherits = FALSE)
-  orig_res <- get("orig_res", envir = .fia_live_state, inherits = FALSE)
-  cur_res <- get("cur_res", envir = .fia_live_state, inherits = FALSE)
   orig_ptrs <- get("orig_ptrs", envir = .fia_live_state, inherits = FALSE)
   caller_env <- get("caller_env", envir = .fia_live_state, inherits = FALSE)
   max_dim <- get("max_dim", envir = .fia_live_state, inherits = FALSE)
+
+  row_orig_runs <- if (exists("row_orig_runs", envir = .fia_live_state, inherits = FALSE)) {
+    get("row_orig_runs", envir = .fia_live_state, inherits = FALSE)
+  } else NULL
+  row_cur_runs <- if (exists("row_cur_runs", envir = .fia_live_state, inherits = FALSE)) {
+    get("row_cur_runs", envir = .fia_live_state, inherits = FALSE)
+  } else NULL
+
+  r_idx <- if (!is.null(row_idx)) {
+    suppressWarnings(as.integer(row_idx)) + 1L
+  } else if (exists("active_row", envir = .fia_live_state, inherits = FALSE)) {
+    as.integer(get("active_row", envir = .fia_live_state, inherits = FALSE))
+  } else 1L
+
+  if (!is.null(row_orig_runs)) {
+    if (is.na(r_idx) || r_idx < 1L || r_idx > length(row_orig_runs)) r_idx <- 1L
+    assign("active_row", r_idx, envir = .fia_live_state)
+    row_meta <- get("row_meta", envir = .fia_live_state, inherits = FALSE)
+    row_input_paths <- get("row_input_paths", envir = .fia_live_state, inherits = FALSE)
+    meta <- row_meta[[r_idx]]
+    r_paths <- if (r_idx <= length(row_input_paths)) row_input_paths[[r_idx]] else list()
+    target_orig <- row_orig_runs[[r_idx]]
+
+    rec <- tryCatch(
+      .build_run_record(target_orig, row_label = meta$label, dims = meta$dims,
+                        extra_overlays = meta$extra_overlays %||% list(), max_dim = max_dim),
+      error = function(e) {
+        if (grepl("Null or released", conditionMessage(e), fixed = TRUE) && length(r_paths) > 0L) {
+          reloaded_inps <- .fia_reload_inputs_from_paths(r_paths)
+          if (!is.null(reloaded_inps)) {
+            target_orig <<- if (length(reloaded_inps) == 1L && identical(names(reloaded_inps)[1L], "input")) {
+              fia_run(orig_wf, reloaded_inps[[1L]], .caller_env = caller_env)
+            } else {
+              do.call(fia_run, c(list(wf = orig_wf, .caller_env = caller_env), reloaded_inps))
+            }
+            row_orig_runs[[r_idx]] <<- target_orig
+            assign("row_orig_runs", row_orig_runs, envir = .fia_live_state)
+            orig_ptrs <<- unique(c(orig_ptrs, .fia_collect_handle_addrs(target_orig)))
+            assign("orig_ptrs", orig_ptrs, envir = .fia_live_state)
+            return(.build_run_record(target_orig, row_label = meta$label, dims = meta$dims,
+                                     extra_overlays = meta$extra_overlays %||% list(), max_dim = max_dim))
+          }
+        }
+        stop(e)
+      }
+    )
+
+    if (is.list(row_cur_runs)) {
+      for (rr in row_cur_runs) .fia_release_handles_except(rr, orig_ptrs)
+    }
+    assign("row_cur_runs", row_orig_runs, envir = .fia_live_state)
+    assign("row_wf_ver", integer(length(row_orig_runs)), envir = .fia_live_state)
+    assign("cur_wf", orig_wf, envir = .fia_live_state)
+    assign("cur_wf_ver", 0L, envir = .fia_live_state)
+    assign("cur_res", target_orig, envir = .fia_live_state)
+
+    steps_map <- list()
+    for (st in rec$steps) {
+      if (st$index > 0L) steps_map[[as.character(st$index)]] <- st
+    }
+    return(list(
+      ok = TRUE,
+      row_idx = r_idx - 1L,
+      elapsed_total_ms = 0,
+      recomputed_steps = as.list(names(target_orig)),
+      steps = steps_map,
+      workflow_code = .format_workflow_code(orig_wf)
+    ))
+  }
+
+  orig_res <- get("orig_res", envir = .fia_live_state, inherits = FALSE)
+  cur_res <- get("cur_res", envir = .fia_live_state, inherits = FALSE)
   input_paths <- if (exists("input_paths", envir = .fia_live_state, inherits = FALSE)) {
     get("input_paths", envir = .fia_live_state, inherits = FALSE)
   } else list()
@@ -638,6 +865,7 @@ fia_inspect_result <- function() {
 
   .fia_release_handles_except(cur_res, orig_ptrs)
   assign("cur_wf", orig_wf, envir = .fia_live_state)
+  assign("cur_wf_ver", 0L, envir = .fia_live_state)
   assign("cur_res", orig_res, envir = .fia_live_state)
 
   steps_map <- list()
@@ -647,6 +875,7 @@ fia_inspect_result <- function() {
 
   list(
     ok = TRUE,
+    row_idx = 0L,
     elapsed_total_ms = 0,
     recomputed_steps = as.list(names(orig_res)),
     steps = steps_map,
@@ -655,10 +884,15 @@ fia_inspect_result <- function() {
 }
 
 # Launch a non-blocking localhost httpuv server serving the live fia_inspect() HTML5 app
-.fia_start_live_inspector <- function(wf, res, viewer_data, max_dim = 1024L,
+# (supports single-run live tuning, multi-row lazy data.table live tuning, and lazy image tables)
+.fia_start_live_inspector <- function(wf = NULL, res = NULL, viewer_data, max_dim = 1024L,
                                       caller_env = parent.frame(),
                                       viewer = getOption("rfia.viewer", "window"),
-                                      open = interactive()) {
+                                      open = interactive(),
+                                      lazy = FALSE,
+                                      row_runs = NULL,
+                                      row_meta = NULL,
+                                      row_builder = NULL) {
   if (!requireNamespace("httpuv", quietly = TRUE)) {
     stop("Package 'httpuv' is required for live workflow parameter tuning. Install with install.packages('httpuv') or pass live = FALSE.")
   }
@@ -667,23 +901,43 @@ fia_inspect_result <- function() {
   fia_inspect_stop(quiet = TRUE)
 
   tok <- .fia_random_token()
-  tunables <- .fia_build_workflow_tunables(wf)
+  has_live_wf <- !is.null(wf) && (!is.null(res) || !is.null(row_runs))
+  tunables <- if (has_live_wf) .fia_build_workflow_tunables(wf) else list()
   viewer_data$live <- list(
-    enabled = TRUE,
+    enabled = isTRUE(has_live_wf),
+    lazy = isTRUE(lazy),
     token = tok,
-    workflow_name = unclass(wf)$name %||% "workflow",
-    workflow_code = .format_workflow_code(wf),
+    workflow_name = if (!is.null(wf)) (unclass(wf)$name %||% "workflow") else "inspector",
+    workflow_code = if (!is.null(wf)) .format_workflow_code(wf) else "",
     tunables = tunables
   )
 
   html_page <- .render_inspect_html(viewer_data)
 
+  orig_ptrs <- character(0)
+  if (!is.null(row_runs)) {
+    for (rr in row_runs) orig_ptrs <- c(orig_ptrs, .fia_collect_handle_addrs(rr))
+    orig_ptrs <- unique(orig_ptrs)
+    row_input_paths <- lapply(row_runs, .fia_extract_input_paths)
+  } else {
+    if (!is.null(res)) orig_ptrs <- .fia_collect_handle_addrs(res)
+    row_input_paths <- NULL
+  }
+
   assign("orig_wf", wf, envir = .fia_live_state)
   assign("orig_res", res, envir = .fia_live_state)
-  assign("orig_ptrs", .fia_collect_handle_addrs(res), envir = .fia_live_state)
-  assign("input_paths", .fia_extract_input_paths(res), envir = .fia_live_state)
+  assign("orig_ptrs", orig_ptrs, envir = .fia_live_state)
+  assign("input_paths", if (!is.null(res)) .fia_extract_input_paths(res) else list(), envir = .fia_live_state)
   assign("cur_wf", wf, envir = .fia_live_state)
+  assign("cur_wf_ver", 0L, envir = .fia_live_state)
   assign("cur_res", res, envir = .fia_live_state)
+  assign("active_row", 1L, envir = .fia_live_state)
+  assign("row_orig_runs", row_runs, envir = .fia_live_state)
+  assign("row_cur_runs", row_runs, envir = .fia_live_state)
+  assign("row_wf_ver", if (!is.null(row_runs)) integer(length(row_runs)) else NULL, envir = .fia_live_state)
+  assign("row_input_paths", row_input_paths, envir = .fia_live_state)
+  assign("row_meta", row_meta, envir = .fia_live_state)
+  assign("row_builder", row_builder, envir = .fia_live_state)
   assign("caller_env", caller_env, envir = .fia_live_state)
   assign("max_dim", as.integer(max_dim), envir = .fia_live_state)
   assign("token", tok, envir = .fia_live_state)
@@ -712,6 +966,18 @@ fia_inspect_result <- function() {
         ))
       }
 
+      if (method == "GET" && path == "/api/record") {
+        hdr_tok <- req$HTTP_X_FIA_TOKEN %||% ""
+        qs_tok <- .fia_extract_query_token(req$QUERY_STRING %||% "")
+        expected_tok <- get("token", envir = .fia_live_state, inherits = FALSE)
+        if (!identical(hdr_tok, expected_tok) && !identical(qs_tok, expected_tok)) {
+          return(json_resp(list(ok = FALSE, error = "Invalid session token"), status = 403L))
+        }
+        row_str <- .fia_extract_query_param(req$QUERY_STRING %||% "", "row")
+        row_idx <- if (nzchar(row_str)) suppressWarnings(as.integer(row_str)) else 0L
+        return(json_resp(.fia_live_handle_record(row_idx)))
+      }
+
       if (method == "POST" && path == "/api/close") {
         hdr_tok <- req$HTTP_X_FIA_TOKEN %||% ""
         qs_tok <- .fia_extract_query_token(req$QUERY_STRING %||% "")
@@ -726,14 +992,14 @@ fia_inspect_result <- function() {
         if (!identical(hdr_tok, get("token", envir = .fia_live_state, inherits = FALSE))) {
           return(json_resp(list(ok = FALSE, error = "Invalid session token"), status = 403L))
         }
-        if (path == "/api/reset") {
-          return(json_resp(.fia_live_handle_reset()))
-        }
         raw_body <- tryCatch(req$rook.input$read(), error = function(e) raw(0))
         body_txt <- if (length(raw_body) > 0L) rawToChar(raw_body) else "{}"
         parsed <- tryCatch(jsonlite::fromJSON(body_txt, simplifyVector = FALSE), error = function(e) list())
+        if (path == "/api/reset") {
+          return(json_resp(.fia_live_handle_reset(row_idx = parsed$row_idx)))
+        }
         updates <- parsed$updates %||% list()
-        return(json_resp(.fia_live_handle_update(updates)))
+        return(json_resp(.fia_live_handle_update(updates, row_idx = parsed$row_idx)))
       }
 
       list(status = 404L, headers = list("Content-Type" = "text/plain"), body = "Not found")
@@ -761,7 +1027,8 @@ fia_inspect_result <- function() {
   assign("url", url, envir = .fia_live_state)
 
   if (isTRUE(open)) {
-    .fia_open_viewer(url, viewer = viewer, title = paste0("rfia Inspector: ", unclass(wf)$name %||% "workflow"),
+    win_title <- if (!is.null(wf)) paste0("rfia Inspector: ", unclass(wf)$name %||% "workflow") else "rfia Inspector"
+    .fia_open_viewer(url, viewer = viewer, title = win_title,
                      width = 1220L, height = 800L, is_url = TRUE)
   }
   invisible(url)

@@ -1450,15 +1450,16 @@ as.data.table.fia_run_result <- function(x, keep.rownames = FALSE, steps = NULL,
 #' @param unpack How to handle multi-output `fia_result` structs and plain named JSON-like maps:
 #'   `"auto"` (default: unpack unnamed maps, keep named aliases or `I(...)` packaged),
 #'   `"all"` (recursively unpack all maps), or `"none"` (always 1 column per item).
-#' @param include_run Logical; if `TRUE`, prepends a `run` list-column containing
+#' @param include_run Logical; if `TRUE` (default), prepends a `run` list-column containing
 #'   the `fia_run_result` so the resulting `data.table` can be passed straight to
-#'   `fia_inspect()` with the full step indexer.
+#'   `fia_inspect()` with the full step indexer and live parameter tuner. Pass
+#'   `include_run = FALSE` for in-place `:=` column assignment or minimal RAM retention.
 #' @param flatten Optional backwards-compatible alias (`flatten = TRUE` sets `unpack = "all"`).
 #' @return A 1-row `data.table` with one column per output.
 #' @export
 fia_run_dt <- function(wf, ..., keep = "all",
                        unpack = c("auto", "all", "none"),
-                       include_run = FALSE,
+                       include_run = TRUE,
                        flatten = NULL) {
   if (!inherits(wf, "fia_workflow")) stop("Expected a fia_workflow")
   unpack <- if (isTRUE(flatten)) "all" else match.arg(unpack)
