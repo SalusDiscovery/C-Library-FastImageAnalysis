@@ -2097,11 +2097,13 @@ test_that("fia_run_dt default include_run=TRUE & multi-row lazy fia_inspect() li
   url <- fia_inspect(runs, live = TRUE, open = FALSE)
   expect_true(is.character(url) && grepl("^http://127\\.0\\.0\\.1:", url))
 
-  # Initial HTML payload uses lightweight lazy stubs (< 250 KB!) and contains compact filter UI & 4x gentler zoom
+  # Initial HTML payload uses lightweight lazy stubs (< 250 KB!), split-pill + scrub slider, persistent view, & tuned zoom
   html_page <- get("html_page", envir = rfia:::.fia_live_state, inherits = FALSE)
   expect_lt(nchar(html_page, type = "bytes"), 250000L)
-  expect_true(grepl("\\+ Add filter", html_page))
-  expect_true(grepl("Math\\.log\\(1\\.15\\) / 480", html_page))
+  expect_true(grepl("rowSlider", html_page))
+  expect_true(grepl("row-split", html_page))
+  expect_true(grepl("displayMem", html_page))
+  expect_true(grepl("Math\\.log\\(1\\.15\\) / 264", html_page))
   expect_true(grepl("Cmd\\+Enter", html_page))
   expect_true(grepl("img_A\\.png", html_page))
 

@@ -62,9 +62,11 @@ AND \strong{live parameter widgets} for every user-supplied atomic parameter (\c
 \verb{All Steps}, then click the highlighted \strong{\code{Run (Cmd/Ctrl+Enter)}} button to re-run ONLY affected
 downstream steps without blocking your R console. Grab tuned objects back in R anytime via
 \code{fia_inspect_workflow()} and \code{fia_inspect_result()}.
-\item \strong{N-dimensional \code{data.table}}: Adds a compact row stepper + on-demand \verb{+ Add filter} picker,
-streaming rows lazily via \code{httpuv} so even large multi-image batches open instantly. When a
-\code{fia_run_result} column (default from \code{fia_run_dt()}) is present, the full step bar and live
-parameter panel are enabled automatically!
+\item \strong{N-dimensional \code{data.table}}: Adds a compact split-pill stepper (\verb{◀ | ▶}) + scrub slider
+(live lightweight filename/index preview while sliding; loads heavy data on release), streaming
+rows lazily via \code{httpuv} so even large multi-image batches open instantly while preserving
+display settings (min/max/gamma/colormap/zoom/overlays) across runs. When a \code{fia_run_result}
+column (default from \code{fia_run_dt()}) is present, the full step bar and live parameter panel
+are enabled automatically!
 }
 }

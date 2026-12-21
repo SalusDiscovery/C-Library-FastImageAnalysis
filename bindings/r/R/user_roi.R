@@ -2251,7 +2251,7 @@ wrap.addEventListener("wheel", e => {
   const rect = wrap.getBoundingClientRect();
   const mx = e.clientX - rect.left, my = e.clientY - rect.top;
   const clamped = Math.max(-120, Math.min(120, dy));
-  const factor = Math.exp(-clamped * (Math.log(1.15) / 480));
+  const factor = Math.exp(-clamped * (Math.log(1.15) / 264));
   const nextZoom = Math.min(64, Math.max(0.02, st.zoom * factor));
   const ratio = nextZoom / st.zoom;
   st.panX = mx - (mx - st.panX) * ratio;

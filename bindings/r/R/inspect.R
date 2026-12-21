@@ -397,19 +397,18 @@
          background: #0f172a; color: #e2e8f0; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
   .bar { background: #1e293b; border-bottom: 1px solid #334155; padding: 6px 10px;
          display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; }
-  .bar-dim { background: #172033; gap: 6px; padding: 5px 10px; }
-  .row-nav { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
-  .row-info { font-weight: 600; color: #e2e8f0; max-width: 360px; overflow: hidden; text-overflow: ellipsis;
+  .bar-dim { background: #172033; gap: 10px; padding: 5px 10px; flex-wrap: nowrap; }
+  .row-split { display: inline-flex; background: #0f172a; border: 1px solid #475569; border-radius: 999px;
+               overflow: hidden; flex-shrink: 0; }
+  .row-split button { background: #334155; color: #f8fafc; border: none; padding: 3px 10px;
+                      cursor: pointer; font-size: 11px; line-height: 1.3; }
+  .row-split button:first-child { border-right: 1px solid #475569; }
+  .row-split button:hover:not(:disabled) { background: #475569; }
+  .row-split button:active:not(:disabled) { background: #0284c7; }
+  .row-slider { width: 220px; max-width: 34vw; flex-shrink: 0; cursor: pointer; margin: 0; }
+  .row-info { font-weight: 600; color: #e2e8f0; min-width: 0; overflow: hidden; text-overflow: ellipsis;
               white-space: nowrap; font-size: 12px; }
-  .dim-sep { width: 1px; height: 18px; background: #334155; margin: 0 2px; flex-shrink: 0; }
-  .flt-chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; }
-  .flt-chip { display: inline-flex; align-items: center; gap: 4px; background: #0f172a;
-              border: 1px solid #334155; border-radius: 5px; padding: 2px 5px; font-size: 11.5px; }
-  .flt-chip.active { border-color: #38bdf8; }
-  .flt-lbl { color: #93c5fd; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
-  .flt-chip select { border: none; background: transparent; padding: 1px 2px; font-size: 11.5px; max-width: 170px; }
-  .flt-add { font-size: 11.5px; padding: 2px 6px; color: #94a3b8; border-style: dashed; }
-  .flt-add:hover { color: #e2e8f0; border-color: #38bdf8; }
+  .row-info.previewing { color: #fbbf24; }
   .bar-step { background: #1e293b; flex-direction: column; align-items: stretch; gap: 6px; }
   .step-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
   .step-call { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 5px; border-top: 1px solid #334155; }
@@ -584,19 +583,21 @@ const DATA = ', data_json, ';
 const OV_PALETTE = ["#38bdf8", "#facc15", "#22c55e", "#f472b6", "#fb923c", "#a78bfa", "#ef4444"];
 
 const state = {
-  filteredRows: DATA.records.map((_, i) => i),
-  dimFilters: {},
-  activeFilterCols: Array.isArray(DATA.init_filter_cols) ? [...DATA.init_filter_cols] : [],
   rowPos: 0,
+  previewRowPos: null,
   stepIdx: 0,
   tab: "images",
   imgIdx: 0,
   zoom: 1, panX: 0, panY: 0,
   needsFit: true,
+  lastImgDim: null,
+  lastImgKind: null,
+  hasDisplayWindow: false,
+  displayMem: {},
   vmin: 0, vmax: 255, dataMin: 0, dataMax: 255, gamma: 1.0, cmap: "gray",
   overlayStack: [],
   overlayPaletteIdx: 0,
-  overlaySeededRec: null,
+  overlaySeededOnce: false,
   decodedCache: {},
   loadedRowOrder: [],
   loadingRowIdx: -1,
@@ -704,14 +705,11 @@ function makeOverlaySlot(catItem) {
 function seedDefaultOverlaysIfNeeded() {
   const rec = currentRecord();
   if (!rec || rec.lazy || !rec.steps || rec.steps.length === 0) return;
-  const recIdx = currentRowIndex();
-  if (state.overlaySeededRec === recIdx) return;
-  state.overlaySeededRec = recIdx;
+  if (state.overlaySeededOnce) return;
+  state.overlaySeededOnce = true;
   const cat = getWorkflowOverlayCatalog();
   if (rec.steps.length === 1) {
     state.overlayStack = cat.items.filter(it => it.ovType === "roi").map(it => makeOverlaySlot(it));
-  } else {
-    state.overlayStack = state.overlayStack.filter(s => cat.byKey.has(s.key));
   }
 }
 
@@ -811,12 +809,11 @@ function renderOverlayStack() {
   ovBox.innerHTML = "";
 
   const catalog = getWorkflowOverlayCatalog();
-  state.overlayStack = state.overlayStack.filter(s => catalog.byKey.has(s.key));
   if (clearBtn) {
     clearBtn.style.display = state.overlayStack.length > 0 ? "inline-block" : "none";
   }
 
-  if (catalog.items.length === 0) {
+  if (catalog.items.length === 0 && state.overlayStack.length === 0) {
     const emptyMsg = document.createElement("span");
     emptyMsg.style.color = "#64748b";
     emptyMsg.textContent = "No overlays";
@@ -833,6 +830,44 @@ function renderOverlayStack() {
 
     const row = document.createElement("div");
     row.className = "ov-row";
+
+    if (!catItem) {
+      // Keep overlay slot persisted across rows even if empty on this particular row!
+      const dot = document.createElement("span");
+      dot.className = "ov-dot";
+      dot.style.background = slot.color || "#64748b";
+      dot.style.opacity = "0.4";
+      row.appendChild(dot);
+
+      const miss = document.createElement("span");
+      miss.style.flex = "1";
+      miss.style.minWidth = "0";
+      miss.style.overflow = "hidden";
+      miss.style.textOverflow = "ellipsis";
+      miss.style.whiteSpace = "nowrap";
+      miss.style.color = "#64748b";
+      miss.style.fontSize = "11px";
+      miss.style.fontStyle = "italic";
+      const parts = String(slot.key).split("::");
+      const shortName = parts.length > 1 ? parts[1] : slot.key;
+      miss.textContent = shortName + " (none on this row)";
+      miss.title = "Overlay preserved for other rows; not present on this row";
+      row.appendChild(miss);
+
+      const delBtn = document.createElement("button");
+      delBtn.className = "ov-icon-btn del";
+      delBtn.innerHTML = "&times;";
+      delBtn.title = "Remove overlay";
+      delBtn.onclick = () => {
+        state.overlayStack.splice(idx, 1);
+        renderOverlayStack();
+        drawCanvas();
+      };
+      row.appendChild(delBtn);
+      wrapDiv.appendChild(row);
+      ovBox.appendChild(wrapDiv);
+      return;
+    }
 
     const dot = document.createElement("span");
     dot.className = "ov-dot" + (catItem.ovType === "labels" ? " ov-dot-rainbow" : "");
@@ -979,7 +1014,7 @@ const EMPTY_STEP = {
   payload: { images: [], tables: [], jsons: [], overlays: [], vectors: [] }
 };
 function currentRowIndex() {
-  return state.filteredRows[state.rowPos] ?? 0;
+  return Math.max(0, Math.min(DATA.records.length - 1, state.rowPos));
 }
 function currentRecord() {
   const idx = currentRowIndex();
@@ -1015,13 +1050,15 @@ function invalidateOtherRows(keepIdx) {
   }
   state.loadedRowOrder = [keepIdx];
 }
-async function ensureRowLoaded(recIdx, preserveView = false) {
+async function ensureRowLoaded(recIdx, preserveView = true) {
   const rec = DATA.records[recIdx];
   if (!rec || isRecordLoaded(rec) || !LIVE.lazy) return;
   const myReq = ++state.loadReqId;
   state.loadingRowIdx = recIdx;
   const info = document.getElementById("rowInfo");
-  if (info) info.textContent = formatRowInfo(rec) + " (loading...)";
+  if (info && state.previewRowPos === null) {
+    info.textContent = formatRowInfoAt(recIdx) + " (loading...)";
+  }
   if (LIVE.enabled) setLiveStatus("\\u27F3 Loading row " + (recIdx + 1) + "...", "busy");
   const hud = document.getElementById("hud");
   if (hud) hud.textContent = "Loading row " + (recIdx + 1) + " / " + DATA.records.length + "...";
@@ -1051,10 +1088,13 @@ async function ensureRowLoaded(recIdx, preserveView = false) {
   }
 }
 
-function formatRowInfo(rec) {
-  const base = "Row " + (state.rowPos + 1) + " / " + state.filteredRows.length;
+function formatRowInfoAt(idx) {
+  const n = DATA.records.length;
+  const safeIdx = Math.max(0, Math.min(n - 1, idx));
+  const rec = DATA.records[safeIdx];
+  const base = "Row " + (safeIdx + 1) + " / " + n;
   const lbl = rec && rec.label ? String(rec.label) : "";
-  if (!lbl || lbl === ("Row " + (currentRowIndex() + 1))) return base;
+  if (!lbl || lbl === ("Row " + (safeIdx + 1))) return base;
   return base + " \\u00B7 " + lbl;
 }
 
@@ -1063,151 +1103,89 @@ function formatDimsTooltip(rec) {
   return Object.entries(rec.dims).map(([k, v]) => k + " = " + String(v ?? "")).join("\\n");
 }
 
-function sortDimValues(vals) {
-  const allNum = vals.length > 0 && vals.every(v => v !== "" && Number.isFinite(Number(v)));
-  if (allNum) return [...vals].sort((a, b) => Number(a) - Number(b));
-  return [...vals].sort((a, b) => String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: "base" }));
+function syncRowBar() {
+  const n = DATA.records.length;
+  if (n <= 1) return;
+  const sl = document.getElementById("rowSlider");
+  const info = document.getElementById("rowInfo");
+  const idx = state.previewRowPos !== null ? state.previewRowPos : currentRowIndex();
+  if (sl && state.previewRowPos === null) sl.value = String(idx);
+  if (info) {
+    const rec = DATA.records[idx];
+    const isPrev = state.previewRowPos !== null && state.previewRowPos !== currentRowIndex();
+    info.classList.toggle("previewing", isPrev);
+    info.textContent = formatRowInfoAt(idx) + (isPrev ? " (release to load)" : "");
+    info.title = formatDimsTooltip(rec);
+  }
+}
+
+function selectRow(idx) {
+  const n = DATA.records.length;
+  if (n <= 0) return;
+  const target = ((idx % n) + n) % n;
+  state.previewRowPos = null;
+  state.rowPos = target;
+  syncRowBar();
+  renderAll(true);
 }
 
 function buildDimBar() {
   const bar = document.getElementById("dimBar");
-  if (DATA.records.length <= 1) { bar.style.display = "none"; return; }
+  const n = DATA.records.length;
+  if (n <= 1) { bar.style.display = "none"; return; }
   bar.style.display = "flex";
   bar.innerHTML = "";
 
-  // Compact row stepper first (always visible on the left!)
-  const nav = document.createElement("div");
-  nav.className = "row-nav";
-  const prevBtn = document.createElement("button"); prevBtn.className = "btn"; prevBtn.textContent = "\\u25C0"; prevBtn.title = "Previous row";
-  const info = document.createElement("span"); info.id = "rowInfo"; info.className = "row-info";
-  const nextBtn = document.createElement("button"); nextBtn.className = "btn"; nextBtn.textContent = "\\u25B6"; nextBtn.title = "Next row";
-  prevBtn.onclick = () => { state.rowPos = (state.rowPos - 1 + state.filteredRows.length) % state.filteredRows.length; renderAll(); };
-  nextBtn.onclick = () => { state.rowPos = (state.rowPos + 1) % state.filteredRows.length; renderAll(); };
-  nav.appendChild(prevBtn); nav.appendChild(info); nav.appendChild(nextBtn);
-  bar.appendChild(nav);
+  // Far-left split pill: [ ◀ | ▶ ]
+  const split = document.createElement("div");
+  split.className = "row-split";
+  const prevBtn = document.createElement("button");
+  prevBtn.id = "btnRowPrev";
+  prevBtn.textContent = "\\u25C0";
+  prevBtn.title = "Previous run";
+  prevBtn.onclick = () => selectRow(state.rowPos - 1);
 
-  const dimCols = DATA.dim_cols || [];
-  if (dimCols.length === 0) return;
+  const nextBtn = document.createElement("button");
+  nextBtn.id = "btnRowNext";
+  nextBtn.textContent = "\\u25B6";
+  nextBtn.title = "Next run";
+  nextBtn.onclick = () => selectRow(state.rowPos + 1);
 
-  const sep = document.createElement("span"); sep.className = "dim-sep";
-  bar.appendChild(sep);
+  split.appendChild(prevBtn);
+  split.appendChild(nextBtn);
+  bar.appendChild(split);
 
-  // Render only user-added active filters as compact removable chips
-  const chips = document.createElement("div");
-  chips.className = "flt-chips";
-  state.activeFilterCols = state.activeFilterCols.filter(c => dimCols.includes(c));
-
-  for (const col of state.activeFilterCols) {
-    const vals = sortDimValues([...new Set(DATA.records.map(r => String((r.dims && r.dims[col]) ?? "")))]);
-    const chip = document.createElement("span");
-    chip.className = "flt-chip" + (state.dimFilters[col] !== undefined ? " active" : "");
-
-    const lbl = document.createElement("span"); lbl.className = "flt-lbl"; lbl.textContent = col + ":";
-    const sel = document.createElement("select");
-    const optAll = document.createElement("option"); optAll.value = "__ALL__"; optAll.textContent = "All (" + vals.length + ")";
-    sel.appendChild(optAll);
-    for (const v of vals) {
-      const o = document.createElement("option"); o.value = v; o.textContent = v;
-      if (state.dimFilters[col] === v) o.selected = true;
-      sel.appendChild(o);
-    }
-    sel.onchange = () => {
-      if (sel.value === "__ALL__") delete state.dimFilters[col];
-      else state.dimFilters[col] = sel.value;
-      chip.classList.toggle("active", state.dimFilters[col] !== undefined);
-      applyDimFilter();
-    };
-
-    const rmBtn = document.createElement("button");
-    rmBtn.className = "ov-icon-btn del";
-    rmBtn.innerHTML = "&times;";
-    rmBtn.title = "Remove " + col + " filter";
-    rmBtn.onclick = () => {
-      state.activeFilterCols = state.activeFilterCols.filter(c => c !== col);
-      delete state.dimFilters[col];
-      buildDimBar();
-      applyDimFilter();
-    };
-
-    chip.appendChild(lbl); chip.appendChild(sel); chip.appendChild(rmBtn);
-    chips.appendChild(chip);
-  }
-  bar.appendChild(chips);
-
-  // "+ Add filter" picker for remaining columns (primary columns first, step.field outputs grouped below)
-  const availCols = dimCols.filter(c => !state.activeFilterCols.includes(c));
-  if (availCols.length > 0) {
-    const addSel = document.createElement("select");
-    addSel.className = "flt-add";
-    addSel.title = "Add a column filter";
-    const ph = document.createElement("option");
-    ph.value = "";
-    ph.textContent = "+ Add filter (" + availCols.length + ")";
-    ph.selected = true;
-    addSel.appendChild(ph);
-
-    const primaryCols = availCols.filter(c => !c.includes("."));
-    const stepCols = availCols.filter(c => c.includes("."));
-    if (primaryCols.length > 0 && stepCols.length > 0) {
-      const og1 = document.createElement("optgroup"); og1.label = "Columns";
-      for (const c of primaryCols) {
-        const o = document.createElement("option"); o.value = c; o.textContent = c; og1.appendChild(o);
-      }
-      const og2 = document.createElement("optgroup"); og2.label = "Step Outputs";
-      for (const c of stepCols) {
-        const o = document.createElement("option"); o.value = c; o.textContent = c; og2.appendChild(o);
-      }
-      addSel.appendChild(og1); addSel.appendChild(og2);
+  // Quick-jump slider: live lightweight text preview on slide, loads heavy data ONLY on release!
+  const slider = document.createElement("input");
+  slider.type = "range";
+  slider.id = "rowSlider";
+  slider.className = "row-slider";
+  slider.min = "0";
+  slider.max = String(n - 1);
+  slider.step = "1";
+  slider.value = String(state.rowPos);
+  slider.title = "Slide to preview run index; release to load";
+  slider.oninput = () => {
+    state.previewRowPos = parseInt(slider.value, 10);
+    syncRowBar();
+  };
+  slider.onchange = () => {
+    const target = parseInt(slider.value, 10);
+    state.previewRowPos = null;
+    if (target !== state.rowPos) {
+      selectRow(target);
     } else {
-      for (const c of availCols) {
-        const o = document.createElement("option"); o.value = c; o.textContent = c; addSel.appendChild(o);
-      }
+      syncRowBar();
     }
+  };
+  bar.appendChild(slider);
 
-    addSel.onchange = () => {
-      const col = addSel.value;
-      if (!col) return;
-      state.activeFilterCols.push(col);
-      buildDimBar();
-      // Keep rowInfo text synced immediately
-      const infoEl = document.getElementById("rowInfo");
-      if (infoEl) {
-        const rec = currentRecord();
-        infoEl.textContent = formatRowInfo(rec);
-        infoEl.title = formatDimsTooltip(rec);
-      }
-    };
-    bar.appendChild(addSel);
-  }
-
-  if (state.activeFilterCols.length > 0) {
-    const clrBtn = document.createElement("button");
-    clrBtn.className = "ov-icon-btn";
-    clrBtn.textContent = "Clear filters";
-    clrBtn.title = "Remove all column filters";
-    clrBtn.onclick = () => {
-      state.activeFilterCols = [];
-      state.dimFilters = {};
-      buildDimBar();
-      applyDimFilter();
-    };
-    bar.appendChild(clrBtn);
-  }
-}
-
-function applyDimFilter() {
-  state.filteredRows = [];
-  for (let i = 0; i < DATA.records.length; i++) {
-    const d = DATA.records[i].dims || {};
-    let ok = true;
-    for (const [k, v] of Object.entries(state.dimFilters)) {
-      if (String(d[k] ?? "") !== v) { ok = false; break; }
-    }
-    if (ok) state.filteredRows.push(i);
-  }
-  if (state.filteredRows.length === 0) state.filteredRows = [0];
-  state.rowPos = 0;
-  renderAll();
+  // Selected run text info
+  const info = document.createElement("span");
+  info.id = "rowInfo";
+  info.className = "row-info";
+  bar.appendChild(info);
+  syncRowBar();
 }
 
 function renderStepBar() {
@@ -1273,11 +1251,28 @@ function renderTabs() {
   document.getElementById("pane-" + state.tab).classList.add("active");
 }
 
+function activeDisplayKey(entry) {
+  const st = currentStep();
+  return (st ? st.id : "view") + "::" + (entry ? entry.name : "");
+}
+
+function saveDisplayMem(entry) {
+  if (!entry || entry.kind === "mask" || entry.kind === "labels") return;
+  state.displayMem[activeDisplayKey(entry)] = {
+    vmin: state.vmin,
+    vmax: state.vmax,
+    gamma: state.gamma,
+    cmap: state.cmap
+  };
+}
+
 function updateImageOffscreen() {
   const imgs = getActiveImages().images;
   if (imgs.length === 0) return;
   if (state.imgIdx >= imgs.length) state.imgIdx = 0;
-  fiaRenderEntryToOffscreen(imgs[state.imgIdx], state);
+  const entry = imgs[state.imgIdx];
+  saveDisplayMem(entry);
+  fiaRenderEntryToOffscreen(entry, state);
   drawCanvas();
 }
 
@@ -1414,7 +1409,7 @@ function fitView() {
 
 function syncSliders() { fiaSyncDisplaySliders(state); }
 
-function loadActiveImage(resetWindow = true, preserveView = false) {
+function loadActiveImage(forceResetWindow = false, preserveView = true) {
   const actImgs = getActiveImages();
   const imgs = actImgs.images;
   const subBar = document.getElementById("imgSubBar");
@@ -1424,7 +1419,7 @@ function loadActiveImage(resetWindow = true, preserveView = false) {
     const p = document.createElement("button");
     p.className = "pill" + (idx === state.imgIdx ? " active" : "");
     p.textContent = im.name + " (" + im.orig_width + "x" + im.orig_height + ")";
-    p.onclick = () => { state.imgIdx = idx; loadActiveImage(true, false); };
+    p.onclick = () => { state.imgIdx = idx; loadActiveImage(false, true); };
     subBar.appendChild(p);
   });
   if (actImgs.isBackdrop) {
@@ -1437,18 +1432,38 @@ function loadActiveImage(resetWindow = true, preserveView = false) {
   if (imgs.length === 0) return;
   const entry = imgs[state.imgIdx];
   const arr = getDecoded(entry);
-  if (resetWindow) {
-    state.dataMin = entry.kind === "f32" ? entry.min : 0;
-    state.dataMax = entry.kind === "f32" ? (entry.max > entry.min ? entry.max : entry.min + 1) : 255;
+  const dmin = entry.kind === "f32" ? entry.min : 0;
+  const dmax = entry.kind === "f32" ? (entry.max > entry.min ? entry.max : entry.min + 1) : 255;
+  const saved = state.displayMem[activeDisplayKey(entry)];
+
+  if (!forceResetWindow && saved && entry.kind !== "mask" && entry.kind !== "labels") {
+    state.vmin = saved.vmin;
+    state.vmax = saved.vmax;
+    state.dataMin = Math.min(dmin, state.vmin);
+    state.dataMax = Math.max(dmax, state.vmax);
+  } else if (!forceResetWindow && state.hasDisplayWindow && entry.kind === state.lastImgKind &&
+             entry.kind !== "mask" && entry.kind !== "labels" &&
+             state.vmax > dmin && state.vmin < dmax) {
+    // Compatible dynamic range across images: keep current min/max/gamma/colormap for apples-to-apples comparison!
+    state.dataMin = Math.min(dmin, state.vmin);
+    state.dataMax = Math.max(dmax, state.vmax);
+  } else {
+    state.dataMin = dmin;
+    state.dataMax = dmax;
     const [lo, hi] = computeAutoWindow(arr, entry.kind);
     state.vmin = lo; state.vmax = hi;
-    syncSliders();
-  } else if (entry.kind === "f32") {
-    state.dataMin = entry.min;
-    state.dataMax = entry.max > entry.min ? entry.max : entry.min + 1;
-    syncSliders();
   }
-  if (preserveView) {
+  state.hasDisplayWindow = true;
+  state.lastImgKind = entry.kind;
+  syncSliders();
+
+  const sameDim = !!(state.lastImgDim &&
+                     state.lastImgDim.w === entry.orig_width &&
+                     state.lastImgDim.h === entry.orig_height &&
+                     !state.needsFit);
+  state.lastImgDim = { w: entry.orig_width, h: entry.orig_height };
+
+  if (preserveView && sameDim) {
     updateImageOffscreen();
   } else {
     state.needsFit = true;
@@ -1458,10 +1473,10 @@ function loadActiveImage(resetWindow = true, preserveView = false) {
   }
 }
 
-function renderActivePane(preserveView = false) {
+function renderActivePane(preserveView = true) {
   const pl = currentStep().payload;
   if (state.tab === "images") {
-    loadActiveImage(!preserveView, preserveView);
+    loadActiveImage(false, preserveView);
   } else if (state.tab === "tables") {
     const el = document.getElementById("pane-tables"); el.innerHTML = "";
     for (const tb of pl.tables) {
@@ -1523,13 +1538,9 @@ function renderActivePane(preserveView = false) {
   }
 }
 
-function renderAll(preserveView = false) {
+function renderAll(preserveView = true) {
   const rec = currentRecord();
-  const info = document.getElementById("rowInfo");
-  if (info) {
-    info.textContent = formatRowInfo(rec);
-    info.title = formatDimsTooltip(rec);
-  }
+  syncRowBar();
   if (!isRecordLoaded(rec)) {
     renderParamPanel();
     ensureRowLoaded(currentRowIndex(), preserveView);
@@ -2211,7 +2222,7 @@ wrap.onwheel = e => {
   const rect = wrap.getBoundingClientRect();
   const mx = e.clientX - rect.left, my = e.clientY - rect.top;
   const clamped = Math.max(-120, Math.min(120, dy));
-  const factor = Math.exp(-clamped * (Math.log(1.15) / 480));
+  const factor = Math.exp(-clamped * (Math.log(1.15) / 264));
   const nextZoom = Math.min(64, Math.max(0.02, state.zoom * factor));
   const ratio = nextZoom / state.zoom;
   state.panX = mx - (mx - state.panX) * ratio;
@@ -2254,10 +2265,12 @@ requestAnimationFrame(handleViewportChange);
 #'    `All Steps`, then click the highlighted **`Run (Cmd/Ctrl+Enter)`** button to re-run ONLY affected
 #'    downstream steps without blocking your R console. Grab tuned objects back in R anytime via
 #'    `fia_inspect_workflow()` and `fia_inspect_result()`.
-#' 3. **N-dimensional `data.table`**: Adds a compact row stepper + on-demand `+ Add filter` picker,
-#'    streaming rows lazily via `httpuv` so even large multi-image batches open instantly. When a
-#'    `fia_run_result` column (default from `fia_run_dt()`) is present, the full step bar and live
-#'    parameter panel are enabled automatically!
+#' 3. **N-dimensional `data.table`**: Adds a compact split-pill stepper (`◀ | ▶`) + scrub slider
+#'    (live lightweight filename/index preview while sliding; loads heavy data on release), streaming
+#'    rows lazily via `httpuv` so even large multi-image batches open instantly while preserving
+#'    display settings (min/max/gamma/colormap/zoom/overlays) across runs. When a `fia_run_result`
+#'    column (default from `fia_run_dt()`) is present, the full step bar and live parameter panel
+#'    are enabled automatically!
 #'
 #' @param x A `fia_workflow`, `fia_run_result`, `fia_image`, `fia_mask`, `fia_labels`,
 #'   `fia_file_ref`, `fia_view`, or `data.table`.
@@ -2292,7 +2305,6 @@ fia_inspect <- function(x,
   caller_env <- parent.frame()
   records <- list()
   detected_dims <- character(0)
-  init_filter_cols <- character(0)
   live_wf <- NULL
   live_res <- NULL
   lazy_row_runs <- NULL
@@ -2377,11 +2389,9 @@ fia_inspect <- function(x,
         }
       }
       detected_dims <- c(primary_cands, step_cands)
-      init_filter_cols <- character(0)
     } else {
       detected_dims <- intersect(dim_cols, names(dt))
       primary_cands <- detected_dims
-      init_filter_cols <- detected_dims
     }
 
     # Pick concise row-label columns (prefer primary grouping columns, max 3)
@@ -2519,7 +2529,6 @@ fia_inspect <- function(x,
 
   viewer_data <- list(
     dim_cols = as.list(detected_dims),
-    init_filter_cols = as.list(init_filter_cols),
     records = records
   )
 
