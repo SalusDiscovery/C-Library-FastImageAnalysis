@@ -27,50 +27,31 @@ wf <- fia_workflow("tube_6well_bead_pipeline") +
   fia_step("wall_ev", fia_wall_evidence_map(g, tube,
                                             var_radius = 2, var_scale = 2,
                                             r_in_frac = 0.56, r_out_frac = 0.94,
-                                            floor_mad_mult = 2.5, floor_soft_mad = 1.5)) +
-  fia_step("pose",    fia_align_radial_dividers(wall_ev$wall_map, g, tube,
+                                            floor_mad_mult = 2.5)) +
+  fia_step("pose",    fia_align_radial_dividers(wall_ev, g, tube,
                                                 n_lines = 3L,
                                                 divider_width_frac = 0.20,
-                                                r_in_frac = 0.56, r_out_frac = 0.94,
                                                 max_shift_frac = 0.06,
                                                 angle_prior_deg = 0,
-                                                angle_search_half_deg = 30,
-                                                wall_weight = 1.0, edge_weight = 0.75,
-                                                sym_weight = 0.25, shift_penalty = 0.08)) +
+                                                edge_weight = 0.75,
+                                                shift_penalty = 0.08)) +
   fia_step("wells",   fia_make_sector_wells(g, tube, pose,
-                                            n_lines = 3L,
-                                            divider_width_frac = 0.20,
                                             inner_radius_frac = 0.58,
                                             outer_inset_px = 4,
                                             well_margin_px = 2,
                                             corner_radius_px = 12,
-                                            divider_inset_px = 4,
                                             numbering_start_deg = -90,
                                             clockwise = TRUE)) +
-  fia_step("beads",   fia_detect_well_beads(g, wells$well_labels, tube,
-                                            divider_labels = wells$divider_labels,
-                                            ext_median = wall_ev$ext_median,
-                                            ext_mad = wall_ev$ext_mad,
+  fia_step("beads",   fia_detect_well_beads(g, wells, tube, wall_ev,
                                             method = "threshold_otsu",
                                             dust_radius = 3L,
                                             trim_radius = 4L,
                                             otsu_mult = 0.85,
-                                            core_dark_frac = 0.55,
-                                            fringe_dark_frac = 0.42,
-                                            min_contrast_mad = 3.0,
-                                            min_well_snr = 4.0,
+                                            plastic_weight = 1.0,
+                                            consensus_weight = 0.5,
                                             min_bead_area_frac = 0.008,
                                             max_outer_dist_px = 16,
-                                            allow_multi_component = TRUE,
-                                            snap_max_radius_frac = 0.33,
-                                            snap_handle_spacing = 4,
-                                            snap_grad_sigma = 0.4,
-                                            snap_multi_seed = 1L,
-                                            snap_seed_jitter_px = 4,
-                                            snap_combine = "median",
-                                            fluid_bead_margin = 3L,
-                                            quantile_lo = 0.65,
-                                            quantile_hi = 0.90))
+                                            fluid_bead_margin = 3L))
 
 # ----------------------------------------------------------------------------
 # 3. Single-image interactive debugging via fia_inspect()

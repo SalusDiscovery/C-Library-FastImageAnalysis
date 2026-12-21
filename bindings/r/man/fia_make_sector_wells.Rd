@@ -8,19 +8,12 @@ fia_make_sector_wells(
   dim,
   tube_circle,
   divider_pose,
-  n_lines = NULL,
-  divider_width_frac = 0.2,
   inner_radius_frac = 0.58,
   outer_inset_px = 4,
   well_margin_px = 2,
   corner_radius_px = 12,
-  divider_inset_px = 4,
-  divider_width = NULL,
-  inner_radius = NULL,
   numbering_start_deg = -90,
   clockwise = TRUE,
-  ext_donut_gap_frac = 0.05,
-  ext_donut_width_frac = 0.1,
   opts = NULL
 )
 }
@@ -29,29 +22,21 @@ fia_make_sector_wells(
 
 \item{tube_circle}{A \code{fia_snap_circle()} result, circle \code{fia_roi}, or \code{list(center=, radius=)}.}
 
-\item{divider_pose}{A \code{fia_align_radial_dividers()} result, or \code{list(center_img=, angle_deg=)}.}
+\item{divider_pose}{A \code{fia_align_radial_dividers()} result (auto-inherits \code{center_img}, \code{angle_deg}, \code{n_lines}, \code{divider_width}), or \code{list(center_img=, angle_deg=)}.}
 
-\item{n_lines}{Integer number of divider lines (defaults to \code{divider_pose$n_lines} or \code{3L}).}
-
-\item{divider_width_frac, divider_width}{Parallel divider thickness as fraction of \code{R} (default \code{0.20}) or pixels.}
-
-\item{inner_radius_frac, inner_radius}{Inner cavity exclusion radius as fraction of \code{R} (default \code{0.58}) or pixels.}
+\item{inner_radius_frac}{Inner cavity exclusion radius as fraction of \code{R} (default \code{0.58}).}
 
 \item{outer_inset_px}{Outer rim inset in pixels (default \code{4}).}
 
 \item{well_margin_px}{Extra inward safety margin from each divider face in pixels (default \code{2}).}
 
-\item{corner_radius_px}{Circular fillet radius in pixels for rounding all 4 internal corners of each well (default \code{12}; \code{0} = sharp corners).}
-
-\item{divider_inset_px}{Inward trim in pixels for \code{divider_labels} to sample pure flat plastic core (default \code{4}).}
+\item{corner_radius_px}{Circular fillet radius in pixels rounding all 4 internal molded corners of each well (default \code{12}; \code{0} = sharp).}
 
 \item{numbering_start_deg}{Canonical angle of Well 1 in degrees CW from \code{+x} (\code{-90} = top / 12 o'clock).}
 
 \item{clockwise}{Logical; \code{TRUE} (default) numbers wells clockwise (\code{1} top -> \code{2} upper-right -> ...).}
 
-\item{ext_donut_gap_frac, ext_donut_width_frac}{Exterior background donut gap and width as fractions of \code{R}.}
-
-\item{opts}{Optional named list of advanced overrides.}
+\item{opts}{Optional named list of advanced overrides (\code{n_lines}, \code{divider_width_frac}, \code{divider_width}, \code{inner_radius}, \code{divider_inset_px}, \code{ext_donut_gap_frac}, \code{ext_donut_width_frac}).}
 }
 \value{
 A \code{fia_sector_wells_result} (\code{fia_result}) list with \code{well_labels}, \code{divider_labels}, \code{exterior_donut_mask}, \code{well_center_angles_deg}, \code{well_rois}, and \code{divider_rois}.
@@ -59,6 +44,6 @@ A \code{fia_sector_wells_result} (\code{fia_result}) list with \code{well_labels
 \description{
 Generates numbered annular-sector wells (\verb{1..2N}, defaulting to Well \code{1} at 12 o'clock / top
 increasing clockwise), corresponding divider-spoke labels (\verb{1..2N}), an exterior background
-reference donut, and analytical closed polygon ROIs. Dimensions default to magnification-agnostic
-fractions of the detected outer circle radius \code{R} (with optional explicit pixel overrides).
+reference donut, and analytical closed polygon ROIs. Automatically inherits \code{n_lines} and
+\code{divider_width} from \code{divider_pose}. Small edge/fillet tuning parameters are in pixels.
 }

@@ -11,7 +11,7 @@ fia_filter_gray_blackhat(img, radius = 3, shape = "disk")
 }
 \arguments{
   \item{img}{A 1-channel \code{fia_image} (e.g., \code{img$g}).}
-  \item{radius}{Closing radius in pixels (Integer scalar. Default: 3.) Range: \code{>= 0; slider ..50}.}
+  \item{radius}{Closing radius in pixels defining the maximum dark crack/pit half-width isolated in the black-hat residual (Integer scalar. Default: 3.) Range: \code{>= 0; slider ..50}.}
   \item{shape}{Structuring element geometry: disk (circular), box (square), or cross (4-connected) (Character string (StructElemShape). One of: \code{"disk", "box", "cross"}. Default: \code{"disk"}.)}
 }
 \value{

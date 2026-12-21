@@ -10,26 +10,15 @@ fia_align_radial_dividers(
   center_prior,
   n_lines = 3L,
   divider_width_frac = 0.2,
-  r_in_frac = 0.56,
-  r_out_frac = 0.94,
   max_shift_frac = 0.06,
-  divider_width = NULL,
-  r_in = NULL,
-  r_out = NULL,
-  max_shift_px = NULL,
   angle_prior_deg = 0,
-  angle_search_half_deg = 30,
-  wall_weight = 1,
   edge_weight = 0.75,
-  sym_weight = 0.25,
   shift_penalty = 0.08,
-  angle_penalty = 0,
-  radius = NULL,
   opts = NULL
 )
 }
 \arguments{
-\item{wall_evidence}{Single-channel \code{fia_image} wall-likelihood map (or \code{fia_wall_evidence_result}), or \code{NULL} if aligning on edges alone.}
+\item{wall_evidence}{A \code{fia_wall_evidence_result} from \code{fia_wall_evidence_map()} (auto-inherits \verb{[r_in, r_out]}), a single-channel \code{fia_image}, or \code{NULL}.}
 
 \item{raw_img}{Optional single-channel \code{fia_image} used for exposure-invariant parallel wall-edge gradients.}
 
@@ -37,25 +26,17 @@ fia_align_radial_dividers(
 
 \item{n_lines}{Integer number of concurrent straight divider lines (\code{3L} for 6-well tubes, \code{2L} for quadrants, etc.).}
 
-\item{divider_width_frac, divider_width}{Divider wall thickness as fraction of circle radius \code{R} (default \code{0.20}) or explicit pixels.}
+\item{divider_width_frac}{Parallel divider wall thickness as a fraction of circle radius \code{R} (default \code{0.20}).}
 
-\item{r_in_frac, r_in}{Inner search annulus radius as fraction of \code{R} (default \code{0.56}) or explicit pixels.}
-
-\item{r_out_frac, r_out}{Outer search annulus radius as fraction of \code{R} (default \code{0.94}) or explicit pixels.}
-
-\item{max_shift_frac, max_shift_px}{Maximum allowed center offset as fraction of \code{R} (default \code{0.06}) or explicit pixels.}
+\item{max_shift_frac}{Maximum allowed center offset from \code{center_prior} as a fraction of \code{R} (default \code{0.06}).}
 
 \item{angle_prior_deg}{Prior orientation for divider axis 0 in degrees CW from \code{+x} (default \code{0}).}
 
-\item{angle_search_half_deg}{Angular search half-width in degrees (capped to \code{90 / n_lines}).}
+\item{edge_weight}{Relative weight on exposure-invariant parallel wall-face edge pairs at \verb{+/- divider_width/2} (default \code{0.75}; \code{0} disables).}
 
-\item{wall_weight, edge_weight, sym_weight}{Relative weights on smooth wall flatness, parallel wall-edge pairs, and 2N-axis dihedral reflection symmetry.}
+\item{shift_penalty}{Soft quadratic penalty on \code{(shift / max_shift)^2} anchoring the intersection gently near tube center (default \code{0.08}).}
 
-\item{shift_penalty, angle_penalty}{Soft quadratic regularization penalties in dimensionless SNR units.}
-
-\item{radius}{Optional explicit reference radius \code{R} in pixels (auto-extracted when \code{center_prior} is a circle snap result).}
-
-\item{opts}{Optional named list / JSON overrides for advanced \code{RadialDividerConfig} fields.}
+\item{opts}{Optional named list / JSON overrides for advanced \code{RadialDividerConfig} fields (\code{r_in_frac}, \code{r_out_frac}, \code{divider_width}, \code{r_in}, \code{r_out}, \code{max_shift_px}, \code{angle_search_half_deg}, \code{wall_weight}, \code{sym_weight}, \code{angle_penalty}, \code{grad_sigma}, \code{edge_saturation}, \code{radius}, \code{polish}).}
 }
 \value{
 A \code{fia_radial_divider_result} (\code{fia_result}) list with refined \code{center_img}, \code{shift_dx}, \code{shift_dy}, \code{angle_deg}, SNR diagnostics, sinograms, and \code{divider_rois}.
@@ -63,6 +44,7 @@ A \code{fia_radial_divider_result} (\code{fia_result}) list with refined \code{c
 \description{
 Exposure-invariant 3-DOF rigid-body solver for \code{n_lines} straight divider centerlines spaced by
 \code{180 / n_lines} degrees intersecting at a common point \verb{(cx + dx, cy + dy)} near \code{center_prior}.
-Supports magnification-agnostic dimensions as fractions of the detected circle radius (\verb{*_frac})
-or explicit pixel overrides (\code{divider_width}, \code{r_in}, \code{r_out}, \code{max_shift_px}).
+When \code{wall_evidence} is a \code{fia_wall_evidence_result} from \code{fia_wall_evidence_map()}, its search
+annulus \verb{[r_in, r_out]} is automatically inherited. Secondary solver tolerances and pixel overrides
+can be supplied via \code{opts}.
 }

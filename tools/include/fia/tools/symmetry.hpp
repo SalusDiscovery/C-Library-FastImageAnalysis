@@ -50,10 +50,13 @@ struct AngularHarmonicsResult {
 // (C++17 generalization of JEX DefaultSymmetryLineAngle).
 // Works on intensity images (img != nullptr) or pure binary shape masks (img == nullptr, mask != nullptr).
 // Optional annulus [r_min, r_max] restricts evaluation radially (r_max <= 0 disables outer cap).
-// @param max_fold(min=1, max=24, step=1, strict_min=T) Maximum rotational fold order m to evaluate (1..max_fold)
-// @param r_min(min=0, max=2000, step=1, strict_min=T) Inner exclusion radius in pixels around center
-// @param r_max(min=0, max=4000, step=1, strict_min=T) Outer inclusion radius in pixels around center (0 = unbounded)
-// @param radial_power(min=-2, max=4, step=0.5) Optional radial weighting exponent p in r^p (0 = uniform)
+// @param mask Optional binary mask or label image restricting the region analyzed (or standalone shape when img is NULL)
+// @param center Optional polar origin c(x, y) in pixels (NULL computes intensity-weighted center of mass)
+// @param max_fold(name="Max Fold Order", min=1, max=24, step=1, strict_min=T) Maximum rotational fold order m to evaluate (computes m = 1..max_fold in a single pass)
+// @param r_min(name="Inner Radius (px)", min=0, max=2000, step=1, strict_min=T) Inner exclusion radius in pixels around center
+// @param r_max(name="Outer Radius (px)", min=0, max=4000, step=1, strict_min=T) Outer inclusion radius in pixels around center (0 = unbounded)
+// @param baseline_mode(name="Baseline Mode") Intensity baseline subtraction: min (strictly affine exposure-invariant), mean (zero-mean), or none (raw JEX formula)
+// @param radial_power(name="Radial Weight Power", min=-2, max=4, step=0.5) Optional radial weighting exponent p in r^p (0 = uniform pixel weighting; >0 emphasizes outer rim)
 AngularHarmonicsResult computeAngularHarmonics(
     const ImageF32* img,
     const MaskU8* mask = nullptr,
@@ -84,9 +87,14 @@ struct ReflectionSymmetryResult {
 // Evaluate reflectional symmetry across one or more line angles (degrees CW from +x) passing through `center`
 // (fast C++17 affine-reflection port of JEX MirroredLabelRegionCursor / TwinMirroredLabelRegionCursor).
 // Visits each mirrored pixel pair exactly once with bilinear interpolation; strictly exposure-invariant.
-// @param r_min(min=0, max=2000, step=1, strict_min=T) Inner exclusion radius in pixels around center
-// @param r_max(min=0, max=4000, step=1, strict_min=T) Outer inclusion radius in pixels around center (0 = unbounded)
-// @param paired_inside_only TRUE requires both pixel and its reflection to lie inside the mask/annulus; FALSE matches JEX union pairing
+// @param angles_deg(name="Mirror Angles (deg)") One or more mirror-line angles in degrees clockwise from +x passing through center
+// @param center Optional reflection origin c(x, y) in pixels (NULL uses intensity-weighted center of mass)
+// @param mask Optional binary mask or label image restricting evaluated pixels
+// @param r_min(name="Inner Radius (px)", min=0, max=2000, step=1, strict_min=T) Inner exclusion radius in pixels around center
+// @param r_max(name="Outer Radius (px)", min=0, max=4000, step=1, strict_min=T) Outer inclusion radius in pixels around center (0 = unbounded)
+// @param metric(name="Similarity Metric") Exposure-invariant paired similarity: spearman (rank correlation, matches JEX), pearson (linear), or l1_centered (robust L1)
+// @param paired_inside_only(name="Both Reflected Inside") TRUE requires both a pixel and its mirror reflection to lie inside the mask/annulus; FALSE matches JEX union pairing
+// @param weights Optional continuous per-pixel weight image for weighted correlation
 ReflectionSymmetryResult computeReflectionSymmetry(
     const ImageF32& img,
     const std::vector<float>& angles_deg,
@@ -107,8 +115,13 @@ struct RotationalFoldRow {
 
 // Evaluate pure rotational C_m self-symmetry by correlating I(r, theta) with I(r, theta + 2*pi/m)
 // over an optional mask and radial annulus [r_min, r_max]. Strictly exposure-invariant.
-// @param r_min(min=0, max=2000, step=1, strict_min=T) Inner exclusion radius in pixels around center
-// @param r_max(min=0, max=4000, step=1, strict_min=T) Outer inclusion radius in pixels around center (0 = unbounded)
+// @param folds(name="Rotational Folds") One or more integer fold orders m (correlates I(r, theta) with I(r, theta + 360/m))
+// @param center Optional rotation origin c(x, y) in pixels (NULL uses intensity-weighted center of mass)
+// @param mask Optional binary mask or label image restricting evaluated pixels
+// @param r_min(name="Inner Radius (px)", min=0, max=2000, step=1, strict_min=T) Inner exclusion radius in pixels around center
+// @param r_max(name="Outer Radius (px)", min=0, max=4000, step=1, strict_min=T) Outer inclusion radius in pixels around center (0 = unbounded)
+// @param metric(name="Similarity Metric") Exposure-invariant paired similarity: spearman, pearson, or l1_centered
+// @param weights Optional continuous per-pixel weight image
 std::vector<RotationalFoldRow> computeRotationalSymmetry(
     const ImageF32& img,
     const std::vector<int>& folds,
@@ -142,10 +155,14 @@ struct SymmetryFeaturesResult {
 
 // Comprehensive m-fold symmetry descriptor combining angular Fourier harmonics, per-axis dihedral
 // reflectional correlations (JEX DefaultSymmetryCoefficients), and rotational C_m self-correlations.
-// @param max_fold(min=1, max=12, step=1, strict_min=T) Maximum fold symmetry order to compute
-// @param r_min(min=0, max=2000, step=1, strict_min=T) Inner exclusion radius in pixels around center
-// @param r_max(min=0, max=4000, step=1, strict_min=T) Outer inclusion radius in pixels around center (0 = unbounded)
-// @param paired_inside_only TRUE requires both reflected points inside mask/annulus; FALSE matches JEX union pairing
+// @param mask Optional binary mask or label image restricting evaluated pixels
+// @param center Optional polar origin c(x, y) in pixels (NULL uses intensity-weighted center of mass)
+// @param max_fold(name="Max Fold Order", min=1, max=12, step=1, strict_min=T) Maximum fold symmetry order m to compute (evaluates harmonics, m reflection axes, and C_m rotation for 1..max_fold)
+// @param r_min(name="Inner Radius (px)", min=0, max=2000, step=1, strict_min=T) Inner exclusion radius in pixels around center
+// @param r_max(name="Outer Radius (px)", min=0, max=4000, step=1, strict_min=T) Outer inclusion radius in pixels around center (0 = unbounded)
+// @param metric(name="Similarity Metric") Exposure-invariant correlation metric: spearman (JEX default), pearson, or l1_centered
+// @param baseline_mode(name="Baseline Mode") Harmonic baseline subtraction: min (strictly affine exposure-invariant), mean, or none
+// @param paired_inside_only(name="Both Reflected Inside") TRUE requires both reflected points inside mask/annulus; FALSE matches JEX union pairing
 SymmetryFeaturesResult computeSymmetryFeatures(
     const ImageF32& img,
     const MaskU8* mask = nullptr,
@@ -176,6 +193,9 @@ struct RadialLocalizationRow {
 // when `use_center == false`, measures around each region's own centroid.
 // When `subtract_min == true` (default), subtracts each region's minimum intensity so the ratio is
 // strictly invariant to positive affine exposure scaling I -> a*I + b.
+// @param labels Region label image (or binary mask) defining the objects to measure
+// @param center Optional fixed reference point c(x, y) in pixels (NULL measures radial spread around each region's own geometric centroid)
+// @param subtract_min(name="Subtract Region Min") TRUE subtracts each label's minimum intensity so the radial localization ratio is strictly invariant to positive affine exposure scaling I -> a*I + b
 std::vector<RadialLocalizationRow> computeRadialLocalization(
     const ImageF32& img,
     const LabelImageI32& labels,

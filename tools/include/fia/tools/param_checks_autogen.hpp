@@ -1028,7 +1028,27 @@ inline bool validate_radonTransform(float angle_step_deg, float rho_step, float 
     return true;
 }
 
-inline bool validate_radonEdgeTransform(float grad_sigma, float edge_saturation, std::string* err = nullptr) {
+inline bool validate_radonEdgeTransform(float angle_step_deg, float rho_step, float r_min, float r_max, float sample_step_px, float grad_sigma, float edge_saturation, std::string* err = nullptr) {
+    if (!(std::isfinite(static_cast<double>(angle_step_deg)) && (static_cast<double>(angle_step_deg) > 0))) {
+        if (err) *err = detail::formatParamError("radonEdgeTransform::angle_step_deg", "> 0", static_cast<double>(angle_step_deg));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(rho_step)) && (static_cast<double>(rho_step) > 0))) {
+        if (err) *err = detail::formatParamError("radonEdgeTransform::rho_step", "> 0", static_cast<double>(rho_step));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(r_min)) && (static_cast<double>(r_min) >= 0))) {
+        if (err) *err = detail::formatParamError("radonEdgeTransform::r_min", ">= 0", static_cast<double>(r_min));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(r_max)) && (static_cast<double>(r_max) >= 0))) {
+        if (err) *err = detail::formatParamError("radonEdgeTransform::r_max", ">= 0", static_cast<double>(r_max));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(sample_step_px)) && (static_cast<double>(sample_step_px) > 0))) {
+        if (err) *err = detail::formatParamError("radonEdgeTransform::sample_step_px", "> 0", static_cast<double>(sample_step_px));
+        return false;
+    }
     if (!(std::isfinite(static_cast<double>(grad_sigma)) && (static_cast<double>(grad_sigma) >= 0.20000000000000001))) {
         if (err) *err = detail::formatParamError("radonEdgeTransform::grad_sigma", ">= 0.2", static_cast<double>(grad_sigma));
         return false;

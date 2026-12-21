@@ -251,43 +251,43 @@ MaskU8 labelsToMask(const LabelImageI32& labels, int label_id = 0);
 // ============================================================================
 
 // Grayscale morphological erosion (local minimum over structuring element; edge-clamped).
-// @param radius(min=0, max=50, step=1, strict_min=T) Structuring element radius in pixels (0 returns unchanged copy)
-// @param shape Structuring element geometry: disk (circular), box (square), or cross (4-connected)
+// @param radius(name="Erode Radius (px)", min=0, max=50, step=1, strict_min=T) Structuring element radius in pixels for local minimum filtering (0 returns unchanged copy)
+// @param shape(name="Structuring Element") Structuring element geometry: disk (circular), box (square), or cross (4-connected)
 ImageF32 grayErode(const ImageF32& img,
                    int radius = 1,
                    StructElemShape shape = StructElemShape::Disk);
 
 // Grayscale morphological dilation (local maximum over structuring element; edge-clamped).
-// @param radius(min=0, max=50, step=1, strict_min=T) Structuring element radius in pixels (0 returns unchanged copy)
-// @param shape Structuring element geometry: disk (circular), box (square), or cross (4-connected)
+// @param radius(name="Dilate Radius (px)", min=0, max=50, step=1, strict_min=T) Structuring element radius in pixels for local maximum filtering (0 returns unchanged copy)
+// @param shape(name="Structuring Element") Structuring element geometry: disk (circular), box (square), or cross (4-connected)
 ImageF32 grayDilate(const ImageF32& img,
                     int radius = 1,
                     StructElemShape shape = StructElemShape::Disk);
 
 // Grayscale morphological opening (erode then dilate; removes bright thin lines/specks up to ~2*radius wide while preserving dark-to-bright edges and convex dark corners).
-// @param radius(min=0, max=50, step=1, strict_min=T) Opening radius in pixels (0 returns unchanged copy)
-// @param shape Structuring element geometry: disk (circular), box (square), or cross (4-connected)
+// @param radius(name="Open Radius (px)", min=0, max=50, step=1, strict_min=T) Opening radius in pixels (removes bright thin dust/fiber lines up to 2*radius wide while keeping dark bead boundaries sharp; 0 = disabled)
+// @param shape(name="Structuring Element") Structuring element geometry: disk (circular), box (square), or cross (4-connected)
 ImageF32 grayOpen(const ImageF32& img,
                   int radius = 1,
                   StructElemShape shape = StructElemShape::Disk);
 
 // Grayscale morphological closing (dilate then erode; fills dark thin cracks/pits up to ~2*radius wide while preserving bright-to-dark edges).
-// @param radius(min=0, max=50, step=1, strict_min=T) Closing radius in pixels (0 returns unchanged copy)
-// @param shape Structuring element geometry: disk (circular), box (square), or cross (4-connected)
+// @param radius(name="Close Radius (px)", min=0, max=50, step=1, strict_min=T) Closing radius in pixels (fills thin dark cracks/pits up to 2*radius wide without expanding dark borders; 0 = disabled)
+// @param shape(name="Structuring Element") Structuring element geometry: disk (circular), box (square), or cross (4-connected)
 ImageF32 grayClose(const ImageF32& img,
                    int radius = 1,
                    StructElemShape shape = StructElemShape::Disk);
 
 // Grayscale white top-hat (img - grayOpen(img); isolates bright thin lines, fibers, and specks smaller than 2*radius).
-// @param radius(min=0, max=50, step=1, strict_min=T) Opening radius in pixels
-// @param shape Structuring element geometry: disk (circular), box (square), or cross (4-connected)
+// @param radius(name="Top-Hat Radius (px)", min=0, max=50, step=1, strict_min=T) Opening radius in pixels defining the maximum feature half-width isolated in the white top-hat residual
+// @param shape(name="Structuring Element") Structuring element geometry: disk (circular), box (square), or cross (4-connected)
 ImageF32 grayTopHat(const ImageF32& img,
                     int radius = 3,
                     StructElemShape shape = StructElemShape::Disk);
 
 // Grayscale black-hat (grayClose(img) - img; isolates dark thin cracks and pits smaller than 2*radius).
-// @param radius(min=0, max=50, step=1, strict_min=T) Closing radius in pixels
-// @param shape Structuring element geometry: disk (circular), box (square), or cross (4-connected)
+// @param radius(name="Black-Hat Radius (px)", min=0, max=50, step=1, strict_min=T) Closing radius in pixels defining the maximum dark crack/pit half-width isolated in the black-hat residual
+// @param shape(name="Structuring Element") Structuring element geometry: disk (circular), box (square), or cross (4-connected)
 ImageF32 grayBlackHat(const ImageF32& img,
                       int radius = 3,
                       StructElemShape shape = StructElemShape::Disk);

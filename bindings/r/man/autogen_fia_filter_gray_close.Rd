@@ -11,7 +11,7 @@ fia_filter_gray_close(img, radius = 1, shape = "disk")
 }
 \arguments{
   \item{img}{A 1-channel \code{fia_image} (e.g., \code{img$g}).}
-  \item{radius}{Closing radius in pixels (0 returns unchanged copy) (Integer scalar. Default: 1.) Range: \code{>= 0; slider ..50}.}
+  \item{radius}{Closing radius in pixels (fills thin dark cracks/pits up to 2*radius wide without expanding dark borders; 0 = disabled) (Integer scalar. Default: 1.) Range: \code{>= 0; slider ..50}.}
   \item{shape}{Structuring element geometry: disk (circular), box (square), or cross (4-connected) (Character string (StructElemShape). One of: \code{"disk", "box", "cross"}. Default: \code{"disk"}.)}
 }
 \value{

@@ -11,7 +11,7 @@ fia_filter_gray_open(img, radius = 1, shape = "disk")
 }
 \arguments{
   \item{img}{A 1-channel \code{fia_image} (e.g., \code{img$g}).}
-  \item{radius}{Opening radius in pixels (0 returns unchanged copy) (Integer scalar. Default: 1.) Range: \code{>= 0; slider ..50}.}
+  \item{radius}{Opening radius in pixels (removes bright thin dust/fiber lines up to 2*radius wide while keeping dark bead boundaries sharp; 0 = disabled) (Integer scalar. Default: 1.) Range: \code{>= 0; slider ..50}.}
   \item{shape}{Structuring element geometry: disk (circular), box (square), or cross (4-connected) (Character string (StructElemShape). One of: \code{"disk", "box", "cross"}. Default: \code{"disk"}.)}
 }
 \value{

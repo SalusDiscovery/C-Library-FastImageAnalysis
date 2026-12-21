@@ -238,11 +238,17 @@ fia_workflow <- function(name = "workflow") {
       bounds <- list(min = NULL, max = NULL, step = NULL)
     }
     chk <- .check_param_value_constraint(val, p_info, kind = kind)
+    disp_nm <- if (!is.null(p_info) && !is.null(p_info$label) && nzchar(as.character(p_info$label))) {
+      as.character(p_info$label)
+    } else {
+      label
+    }
     results[[length(results) + 1L]] <<- list(
       id = paste0("p", counter),
       step_id = step_id,
       fn_name = fn_name %||% "",
       name = label,
+      display_name = disp_nm,
       kind = kind,
       value = val,
       orig_value = val,

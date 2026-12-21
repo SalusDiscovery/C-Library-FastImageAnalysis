@@ -2,106 +2,73 @@
 % Please edit documentation in R/radon_symmetry.R
 \name{fia_detect_well_beads}
 \alias{fia_detect_well_beads}
-\title{Exposure-Invariant Per-Well Bead-Packet Detection, Dust-Resistant Segmentation & Fluid Quantification}
+\title{Exposure-Invariant 2-Predictor Per-Well Bead-Packet Detection & Fluid Quantification}
 \usage{
 fia_detect_well_beads(
   img,
-  well_labels,
+  wells,
   tube_circle,
-  divider_labels = NULL,
-  ext_median = NULL,
-  ext_mad = NULL,
+  wall_ev = NULL,
   method = c("threshold_otsu", "hybrid", "blob_snap", "threshold_fwhm", "threshold"),
   dust_radius = 3L,
   trim_radius = 4L,
   otsu_mult = 0.85,
-  fwhm_alpha = 0.42,
-  core_dark_frac = 0.55,
-  fringe_dark_frac = 0.42,
-  min_contrast_mad = 3,
-  min_well_snr = 4,
-  min_contrast_abs = 0,
+  plastic_weight = 1,
+  consensus_weight = 0.5,
   min_bead_area_frac = 0.008,
   max_outer_dist_px = 16,
-  allow_multi_component = TRUE,
-  snap_max_radius_frac = 0.33,
-  snap_handle_spacing = 4,
-  snap_grad_sigma = 0.4,
-  snap_multi_seed = 1L,
-  snap_seed_jitter_px = 4,
-  snap_combine = c("median", "union", "intersection"),
   fluid_bead_margin = 3L,
-  quantile_lo = 0.65,
-  quantile_hi = 0.9,
-  ext_gap_frac = 0.05,
-  ext_width_frac = 0.1
+  opts = NULL
 )
 }
 \arguments{
-\item{img}{Single-channel \code{fia_image}.}
+\item{img}{Raw single-channel \code{fia_image}.}
 
-\item{well_labels}{A \code{fia_labels} map of numbered wells (e.g., \code{wells$well_labels} from \code{fia_make_sector_wells()}).}
+\item{wells}{A \code{fia_sector_wells_result} from \code{fia_make_sector_wells()} (supplies both \code{well_labels} and \code{divider_labels}) or a bare \code{fia_labels} map.}
 
 \item{tube_circle}{A \code{fia_snap_circle()} result or \code{list(center=, radius=)}.}
 
-\item{divider_labels}{Optional \code{fia_labels} of numbered divider spokes (\code{wells$divider_labels}) for per-well flanking divider autofluorescence normalization.}
+\item{wall_ev}{Optional \code{fia_wall_evidence_result} from \code{fia_wall_evidence_map()} (supplies \code{wall_map}, \code{ext_median}, \code{ext_mad}), or a bare \code{fia_image} wall map.}
 
-\item{ext_median, ext_mad}{Optional exterior background median and MAD (auto-computed from exterior donut when \code{NULL}).}
+\item{method}{Primary \code{bead_labels} segmentation mode: \code{"threshold_otsu"} (default: 2-predictor score + Open->Close), \code{"hybrid"} (\code{blob_snap} with 2-predictor fallback), \code{"blob_snap"}, \code{"threshold_fwhm"}, or \code{"threshold"} (diffuse hysteresis).}
 
-\item{method}{Primary \code{bead_labels} segmentation mode: \code{"threshold_otsu"} (default: GrayOpen + scaled normalized Otsu + Open->Close), \code{"hybrid"} (GrayOpen + \code{blob_snap} with core fallback), \code{"blob_snap"}, \code{"threshold_fwhm"} (GrayOpen + adaptive FWHM midpoint + Open->Close), or \code{"threshold"} (diffuse hysteresis).}
+\item{dust_radius}{Circular pixel radius (\code{0L} disables; default \code{3L}) for well-clamped grayscale opening (erases bright dust lines up to \code{2 * dust_radius} px wide) and post-trim binary closing.}
 
-\item{dust_radius}{Circular pixel radius (\code{0L} disables; default \code{3L}) used both for well-clamped grayscale opening (erases thin bright dust/fiber lines up to \code{2 * dust_radius} px wide) and post-trim binary closing (seals residual narrow cracks).}
+\item{trim_radius}{Circular pixel radius (\code{0L} disables; default \code{4L}) for binary opening trimming thin dark meniscus/divider arms.}
 
-\item{trim_radius}{Circular pixel radius (\code{0L} disables; default \code{4L}) for binary opening (min->max) to trim thin dark divider-corner meniscus arms and break perimeter rings.}
+\item{otsu_mult}{Multiplicative adjustment on Predictor 2's per-well exposure-invariant Otsu cutoff (default \code{0.85}).}
 
-\item{otsu_mult}{Dimensionless multiplicative factor applied to the \verb{[0, 100]} affine-normalized per-well Otsu threshold (default \code{0.85}; strictly exposure-invariant).}
+\item{plastic_weight}{Strength of Predictor 1 (Bead vs. Plastic; \code{0} = pure fluid Otsu, \code{1.0} = calibrated default, \verb{>1} = stricter plastic rejection for defocused images).}
 
-\item{fwhm_alpha}{Dimensionless adaptive midpoint fraction \code{I_core + fwhm_alpha * (100 - I_core)} for \code{method = "threshold_fwhm"} (default \code{0.42}).}
+\item{consensus_weight}{Mix \verb{[0..1]} between independent per-well Predictor 1 (\code{0}) and tube-wide consensus across all wells (\code{1}); default \code{0.5}.}
 
-\item{core_dark_frac}{Normalized darkness cutoff \verb{[0..1]} defining a dense bead core for the presence gate (default \code{0.55}).}
+\item{min_bead_area_frac}{Minimum bead area as a fraction of the well's pixel area required to call a bead packet present (default \code{0.008}).}
 
-\item{fringe_dark_frac}{Lower normalized darkness cutoff \verb{[0..1]} defining the diffuse bead fringe (default \code{0.42}).}
+\item{max_outer_dist_px}{Maximum radial distance in pixels from the well's outer rim for a dark component to qualify as a magnet-pulled bead packet (default \code{16}).}
 
-\item{min_contrast_mad}{Minimum \code{I_fluid - I_core} contrast in exterior MAD units (default \code{3.0}; exposure-invariant).}
+\item{fluid_bead_margin}{Dilation radius in pixels excluded around detected beads when building \code{fluid_labels} (default \code{3L}).}
 
-\item{min_well_snr}{Minimum \code{I_fluid - I_ext} well brightness in exterior MAD units to allow bead calling (default \code{4.0}; prevents false positives in unlit/empty dark wells).}
-
-\item{min_contrast_abs}{Optional absolute intensity contrast floor (default \code{0} = disabled for strict exposure invariance).}
-
-\item{min_bead_area_frac}{Minimum bead core area as a fraction of the well's pixel area (default \code{0.008}, ~75 px for a ~9500 px well).}
-
-\item{max_outer_dist_px}{Maximum radial distance in pixels from the well's outer arc for a component to count as an outer-pulled bead packet (default \code{16}).}
-
-\item{allow_multi_component}{Logical; if \code{TRUE} (default), retains all valid outer-arc core components when an unusually wide artifact still splits a bead packet.}
-
-\item{snap_max_radius_frac}{Maximum \code{fia_snap_blob_from_seed()} radius as fraction of \code{R} (default \code{0.33}, ~65 px at R=200).}
-
-\item{snap_handle_spacing}{Spline handle spacing in pixels for \code{fia_snap_blob_from_seed()} (default \code{4}).}
-
-\item{snap_grad_sigma}{Gradient sigma in pixels for \code{fia_snap_blob_from_seed()} (default \code{0.4}).}
-
-\item{snap_multi_seed}{Number of seed locations per core component (\code{1L} default = single deepest core seed; \verb{> 1L}, e.g. \code{3L} or \code{5L}, adds nearby seeds strictly inside the dark core along tangential/radial offsets).}
-
-\item{snap_seed_jitter_px}{Offset radius in pixels for extra nearby seeds when \code{snap_multi_seed > 1L} (default \code{4}).}
-
-\item{snap_combine}{How to combine valid non-leaked multi-seed snaps when \code{snap_multi_seed > 1L}: \code{"median"} (default), \code{"union"}, or \code{"intersection"}.}
-
-\item{fluid_bead_margin}{Dilation margin (px) excluded around detected beads before measuring bead-free fluid fluorescence (default \code{3L}).}
-
-\item{quantile_lo, quantile_hi}{Quantile range \verb{[lo, hi]} for bright-pixel fluid quantile mean (default \verb{[0.65, 0.90]}).}
-
-\item{ext_gap_frac, ext_width_frac}{Exterior donut geometry (used only when \code{ext_median} / \code{ext_mad} are \code{NULL}).}
+\item{opts}{Optional named list of secondary/micro-tuning overrides (\code{divider_labels}, \code{ext_median}, \code{ext_mad}, \code{fwhm_alpha}, \code{core_dark_frac}, \code{fringe_dark_frac}, \code{min_contrast_mad}, \code{min_well_snr}, \code{min_contrast_abs}, \code{allow_multi_component}, \code{snap_max_radius_frac}, \code{snap_handle_spacing}, \code{snap_grad_sigma}, \code{snap_multi_seed}, \code{snap_seed_jitter_px}, \code{snap_combine}, \code{quantile_lo}, \code{quantile_hi}, \code{ext_gap_frac}, \code{ext_width_frac}).}
 }
 \value{
-A \code{fia_well_beads_result} (\code{fia_result}) list with \code{bead_labels}, \code{bead_diffuse_labels}, \code{fluid_labels}, \code{darkness_map}, \code{bead_clean_map}, \code{bead_rois}, \code{seed_rois}, and \code{summary} (\code{data.table}).
+A \code{fia_well_beads_result} (\code{fia_result}) list with \code{bead_labels}, \code{bead_diffuse_labels}, \code{fluid_labels}, \code{bead_score_map}, \code{plastic_score_map}, \code{fluid_score_map}, \code{bead_clean_map}, \code{darkness_map}, \code{bead_rois}, \code{seed_rois}, and \code{summary} (\code{data.table}).
 }
 \description{
-Automatically determines whether a magnetic bead packet is present in each well (using a
-strictly exposure-invariant dual contrast + outer-arc proximity presence gate that prevents
-false positives on empty/no-bead wells), bridges thin bright dust/fiber lines via well-clamped
-circular grayscale opening (\code{fia_filter_gray_open(..., radius = dust_radius)}), segments the
-bead packet using the selected \code{method} (default \code{"threshold_otsu"}: exposure-invariant
-normalized Otsu * \code{otsu_mult} followed by circular \code{Open(trim_radius) -> Close(dust_radius)},
-without unbounded hole filling), and also reports \code{bead_area_otsu}, \code{bead_area_snap}, and
-\code{bead_area_diffuse} alongside raw-image bright-pixel fluid quantification.
+Discriminates magnetic bead packets from both autofluorescent plastic shoulders and highly
+variable well fluid using two decoupled, strictly affine exposure-invariant predictors:
+\enumerate{
+\item \strong{Predictor 1 (Bead vs. Autofluorescent Plastic — fluid-intensity-agnostic):}
+Anchors each grayscale-opened pixel strictly to the exterior black floor (\code{ext_median}) and
+autofluorescent plastic divider intensity (\code{divider_labels}), combined with smooth plastic
+evidence (\code{wall_ev$wall_map}), divider-wall proximity, and an outer-rim radial prior.
+Controlled by \code{plastic_weight} (\code{0} disables, \code{1} calibrated default) and \code{consensus_weight}
+(\code{0} = per-well independent, \code{1} = tube-wide consensus across all wells in concert,
+\verb{0..1} = convex blend).
+\item \strong{Predictor 2 (Dark Object vs. Variable Fluid):}
+Adapts independently per well via exposure-invariant Otsu (\verb{* otsu_mult}), handling large
+well-to-well variation in fluorescence (including dim unamplified droplets).
+}
+Thin bright dust/fiber lines are bridged via well-clamped circular grayscale opening
+(\code{dust_radius}), and final masks are cleaned via circular \code{Open(trim_radius) -> Close(dust_radius)}
+without unbounded hole filling.
 }

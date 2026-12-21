@@ -11,12 +11,8 @@ fia_wall_evidence_map(
   var_scale = 2,
   r_in_frac = 0.56,
   r_out_frac = 0.94,
-  r_in = NULL,
-  r_out = NULL,
   floor_mad_mult = 2.5,
-  floor_soft_mad = 1.5,
-  ext_gap_frac = 0.05,
-  ext_width_frac = 0.1
+  opts = NULL
 )
 }
 \arguments{
@@ -30,20 +26,17 @@ fia_wall_evidence_map(
 
 \item{r_in_frac, r_out_frac}{Search annulus bounds as fractions of detected radius \code{R} (defaults \code{0.56}, \code{0.94}).}
 
-\item{r_in, r_out}{Optional explicit pixel overrides for annulus bounds.}
+\item{floor_mad_mult}{Intensity floor above exterior median in exterior MAD units (default \code{2.5}; sigmoid softness auto-scales as \code{0.6 * floor_mad_mult}).}
 
-\item{floor_mad_mult}{Intensity floor above exterior median in exterior MAD units (default \code{2.5}).}
-
-\item{floor_soft_mad}{Sigmoid softness width in exterior MAD units (default \code{1.5}).}
-
-\item{ext_gap_frac, ext_width_frac}{Exterior background donut gap and width as fractions of \code{R} (defaults \code{0.05}, \code{0.10}).}
+\item{opts}{Optional named list of advanced overrides (\code{r_in}, \code{r_out} in px, \code{floor_soft_mad}, \code{ext_gap_frac}, \code{ext_width_frac}).}
 }
 \value{
-A \code{fia_wall_evidence_result} (\code{fia_result}) list with \code{wall_map}, \code{var_weights}, \code{above_bg}, \code{ext_mask}, \code{ext_median}, and \code{ext_mad}.
+A \code{fia_wall_evidence_result} (\code{fia_result}) list with \code{wall_map}, \code{var_weights}, \code{above_bg}, \code{ext_mask}, \code{ext_median}, \code{ext_mad}, \code{r_in_px}, and \code{r_out_px}.
 }
 \description{
-Combines inverse-variance smoothness weights (\code{fia_filter_weighted_mean()}) with an
+Combines inverse-variance smoothness weights (\code{fia_filter_variance_weights()}) with an
 exterior-donut MAD-normalized intensity floor gate (\code{sigmoid((I - I_floor) / I_scale)})
 masked to the tube annulus \verb{[r_in, r_out]}. Strictly invariant to positive affine exposure
-scaling \code{I -> a * I + b}.
+scaling \code{I -> a * I + b}. Pass the returned object directly to \code{fia_align_radial_dividers()}
+and \code{fia_detect_well_beads()} to propagate \code{wall_map}, \code{ext_median}, \code{ext_mad}, and \verb{[r_in, r_out]}.
 }

@@ -331,16 +331,85 @@ def _fmt_num(x: float) -> str:
     return f"{float(x):.10g}"
 
 
+def _extract_balanced_parens(text: str, open_idx: int):
+    """Return (inside_str, close_idx) matching '(' at open_idx, respecting single/double quotes."""
+    if open_idx < 0 or open_idx >= len(text) or text[open_idx] != "(":
+        return None, -1
+    depth = 0
+    in_quote = None
+    i = open_idx
+    n = len(text)
+    while i < n:
+        ch = text[i]
+        if in_quote is not None:
+            if ch == "\\" and i + 1 < n:
+                i += 2
+                continue
+            if ch == in_quote:
+                in_quote = None
+        else:
+            if ch in ('"', "'"):
+                in_quote = ch
+            elif ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+                if depth == 0:
+                    return text[open_idx + 1:i], i
+        i += 1
+    return None, -1
+
+
+def _split_param_spec(spec_str: str) -> list:
+    """Split a comma-separated @param(...) spec while preserving commas inside quotes."""
+    tokens = []
+    buf = []
+    in_quote = None
+    i = 0
+    n = len(spec_str)
+    while i < n:
+        ch = spec_str[i]
+        if in_quote is not None:
+            if ch == "\\" and i + 1 < n:
+                buf.append(ch)
+                buf.append(spec_str[i + 1])
+                i += 2
+                continue
+            if ch == in_quote:
+                in_quote = None
+            buf.append(ch)
+        else:
+            if ch in ('"', "'"):
+                in_quote = ch
+                buf.append(ch)
+            elif ch == ",":
+                tokens.append("".join(buf))
+                buf = []
+            else:
+                buf.append(ch)
+        i += 1
+    if buf:
+        tokens.append("".join(buf))
+    return tokens
+
+
+def _strip_quotes(val: str) -> str:
+    v = val.strip()
+    if len(v) >= 2 and v[0] == v[-1] and v[0] in ('"', "'"):
+        return v[1:-1].replace('\\"', '"').replace("\\'", "'")
+    return v
+
+
 def parse_param_spec(spec_str: str) -> dict:
     """Parse @param(...) key/inequality tokens:
-       min=X, min>X, max=X, max<X, step=S, strict=T|F, strict_min=T|F, strict_max=T|F, default=V.
+       name="UI Label", label="UI Label", min=X, min>X, max=X, max<X, step=S, strict=T|F, strict_min=T|F, strict_max=T|F, default=V.
     """
     spec = {}
     explicit_strict_min = None
     explicit_strict_max = None
     explicit_strict_both = None
 
-    for raw_tok in spec_str.split(","):
+    for raw_tok in _split_param_spec(spec_str):
         tok = raw_tok.strip()
         if not tok:
             continue
@@ -372,7 +441,11 @@ def parse_param_spec(spec_str: str) -> dict:
         if m_kv:
             k = m_kv.group(1).strip().lower()
             v = m_kv.group(2).strip()
-            if k == "step":
+            if k in ("name", "label"):
+                lbl = _strip_quotes(v)
+                if lbl:
+                    spec["label"] = lbl
+            elif k == "step":
                 spec["step"] = float(v)
             elif k == "strict":
                 explicit_strict_both = _parse_bool_flag(v)
@@ -453,17 +526,22 @@ def apply_param_spec(target: dict, spec: dict):
             target[k] = spec[k]
     if target.get("default") is None and spec.get("default") is not None:
         target["default"] = spec["default"]
+    if not target.get("label") and spec.get("label"):
+        target["label"] = spec["label"]
     if not target.get("doc") and spec.get("doc"):
         target["doc"] = spec["doc"]
 
 
 def _extract_inline_param_directive(text: str):
-    """Extract @param(...) from a struct field comment; returns (cleaned_comment, spec_or_None)."""
-    m = re.search(r"@param\s*\(([^)]*)\)", text)
+    """Extract @param(...) from a struct field comment (quote/paren-safe); returns (cleaned_comment, spec_or_None)."""
+    m = re.search(r"@param\s*\(", text)
     if not m:
         return text.strip(), None
-    spec = parse_param_spec(m.group(1))
-    cleaned = (text[:m.start()] + " " + text[m.end():]).strip()
+    inside, close_idx = _extract_balanced_parens(text, m.end() - 1)
+    if inside is None:
+        return text.strip(), None
+    spec = parse_param_spec(inside)
+    cleaned = (text[:m.start()] + " " + text[close_idx + 1:]).strip()
     cleaned = re.sub(r"\s+", " ", cleaned)
     return cleaned, spec
 
@@ -492,30 +570,34 @@ def extract_doc_comments_from_header(raw: str):
             continue
         if s.startswith("//"):
             body = s[2:].strip()
-            # Free-function parameter directive with range + optional doc:
-            #   // @param name(min>0, max=25, ...) Description text
-            m_fp = re.match(r"^@param\s+(\w+)\s*\(([^)]*)\)\s*(.*)$", body)
-            if m_fp and cur_struct is None:
-                spec = parse_param_spec(m_fp.group(2))
-                pdoc = m_fp.group(3).strip()
-                if pdoc:
-                    spec["doc"] = pdoc
-                pending_func_params[m_fp.group(1)] = spec
-                continue
+            # Free-function parameter directive with range/label + optional doc:
+            #   // @param name(name="UI Label", min>0, max=25, ...) Description text
+            m_fp_head = re.match(r"^@param\s+(\w+)\s*\(", body)
+            if m_fp_head and cur_struct is None:
+                inside, close_idx = _extract_balanced_parens(body, m_fp_head.end() - 1)
+                if inside is not None:
+                    spec = parse_param_spec(inside)
+                    pdoc = body[close_idx + 1:].strip()
+                    if pdoc:
+                        spec["doc"] = pdoc
+                    pending_func_params[m_fp_head.group(1)] = spec
+                    continue
             # Free-function doc-only parameter directive (bool, enum, image, etc.):
             #   // @param name Description text
             m_fp_doc = re.match(r"^@param\s+(\w+)\s+([^(\s].*)$", body)
             if m_fp_doc and cur_struct is None:
                 pending_func_params[m_fp_doc.group(1)] = {"doc": m_fp_doc.group(2).strip()}
                 continue
-            # Struct-field preceding directive: // @param(min>0, max=25, ...)
-            m_sp = re.match(r"^@param\s*\(([^)]*)\)\s*(.*)$", body)
-            if m_sp and cur_struct is not None:
-                pending_field_spec = parse_param_spec(m_sp.group(1))
-                rest = m_sp.group(2).strip()
-                if rest:
-                    pending_comments.append(rest)
-                continue
+            # Struct-field preceding directive: // @param(name="...", min>0, max=25, ...)
+            m_sp_head = re.match(r"^@param\s*\(", body)
+            if m_sp_head and cur_struct is not None:
+                inside, close_idx = _extract_balanced_parens(body, m_sp_head.end() - 1)
+                if inside is not None:
+                    pending_field_spec = parse_param_spec(inside)
+                    rest = body[close_idx + 1:].strip()
+                    if rest:
+                        pending_comments.append(rest)
+                    continue
             # Ignore decorative banner lines like // ===== or // ---
             if body and not re.match(r"^[=\-*#]+$", body) and not (body.startswith("---") and body.endswith("---")):
                 pending_comments.append(body)
@@ -2446,7 +2528,7 @@ def build_custom_tools_catalog(enums: dict, structs: dict, all_field_docs: dict,
         entry(
             "fia_radon_transform", "radon.hpp",
             "Compute a 2D or Annular Radon sinogram around center (optionally restricted to [r_min, r_max] and mask).",
-            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True},
+            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True, "doc": "Single-channel input image to project into Radon (angle, rho) space"},
              {"name": "center", "type": "c(x,y)<num>", "default": "NULL", "required": False},
              {"name": "angle_start_deg", "type": "num", "default": "0", "required": False},
              {"name": "angle_end_deg", "type": "num", "default": "180", "required": False},
@@ -2467,7 +2549,7 @@ def build_custom_tools_catalog(enums: dict, structs: dict, all_field_docs: dict,
         entry(
             "fia_radon_edge_transform", "radon.hpp",
             "Exposure-invariant directional normal-gradient Annular Radon sinogram (auto-adapting soft saturation).",
-            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True},
+            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True, "doc": "Single-channel image whose directional normal gradients are projected into Radon space"},
              {"name": "center", "type": "c(x,y)<num>", "default": "NULL", "required": False},
              {"name": "angle_start_deg", "type": "num", "default": "0", "required": False},
              {"name": "angle_end_deg", "type": "num", "default": "180", "required": False},
@@ -2489,9 +2571,9 @@ def build_custom_tools_catalog(enums: dict, structs: dict, all_field_docs: dict,
         entry(
             "fia_radon_matched_filter", "radon.hpp",
             "Apply a 1D strip or dual-edge matched filter along the rho axis of every angle column in a Radon sinogram.",
-            [{"name": "sinogram", "type": "fia_image(1ch)", "default": None, "required": True},
-             {"name": "rho_step", "type": "num", "default": "1", "required": False, "min": 0.25, "max": 20, "step": 0.25},
-             {"name": "width_px", "type": "num", "default": "40", "required": True, "min": 1, "max": 300, "step": 1},
+            [{"name": "sinogram", "type": "fia_image(1ch)", "default": None, "required": True, "doc": "Input 1-channel Radon sinogram or fia_radon_result object"},
+             {"name": "rho_step", "type": "num", "default": "NULL", "required": False, "min": 0.25, "max": 20, "step": 0.25},
+             {"name": "width_px", "type": "num", "default": "40", "required": False, "min": 1, "max": 300, "step": 1},
              {"name": "kernel", "type": '"boxcar_core"|"boxcar_contrast"|"dual_edge_pair"', "default": '"boxcar_core"', "required": False},
              {"name": "margin_px", "type": "num", "default": "2.5", "required": False, "min": 0, "max": 50, "step": 0.5},
              {"name": "flank_px", "type": "num", "default": "8", "required": False, "min": 0, "max": 100, "step": 1}],
@@ -2502,53 +2584,52 @@ def build_custom_tools_catalog(enums: dict, structs: dict, all_field_docs: dict,
         entry(
             "fia_align_radial_dividers", "radon.hpp",
             "Exposure-invariant 3-DOF Annular Radon + concurrency + dihedral-symmetry solver for N concurrent finite-width radial dividers.",
-            [{"name": "wall_evidence", "type": "fia_image(1ch)", "default": None, "required": True},
-             {"name": "raw_img", "type": "fia_image(1ch)|NULL", "default": "NULL", "required": False},
-             {"name": "center_prior", "type": "c(x,y)|fia_blob_snap_result", "default": None, "required": True},
+            [{"name": "wall_evidence", "type": "fia_wall_evidence_result|fia_image(1ch)", "default": None, "required": True,
+              "doc": "Smooth autofluorescent wall-evidence map (pass wall_ev directly to auto-inherit its search annulus [r_in, r_out], or pass wall_ev$wall_map)"},
+             {"name": "raw_img", "type": "fia_image(1ch)|NULL", "default": "NULL", "required": False,
+              "doc": "Optional raw fluorescence image used to score exposure-invariant parallel wall-face edges at +/- divider_width/2"},
+             {"name": "center_prior", "type": "fia_blob_snap_result|c(x,y)", "default": None, "required": True,
+              "doc": "Detected tube circle (fia_snap_circle result) supplying the heat-block hole center and reference radius R"},
              {"name": "n_lines", "type": "int", "default": "3L", "required": False, "min": 1, "max": 12, "step": 1, "strict_min": True},
-             {"name": "divider_width_frac", "type": "num", "default": "0.20", "required": False, "min": 0.02, "max": 0.6, "step": 0.01},
-             {"name": "r_in_frac", "type": "num", "default": "0.56", "required": False, "min": 0.0, "max": 0.9, "step": 0.02},
-             {"name": "r_out_frac", "type": "num", "default": "0.94", "required": False, "min": 0.2, "max": 1.0, "step": 0.02},
-             {"name": "max_shift_frac", "type": "num", "default": "0.06", "required": False, "min": 0.0, "max": 0.3, "step": 0.01},
-             {"name": "divider_width", "type": "num|NULL", "default": "NULL", "required": False},
-             {"name": "r_in", "type": "num|NULL", "default": "NULL", "required": False},
-             {"name": "r_out", "type": "num|NULL", "default": "NULL", "required": False},
-             {"name": "max_shift_px", "type": "num|NULL", "default": "NULL", "required": False},
+             {"name": "divider_width_frac", "type": "num", "default": "0.20", "required": False, "min": 0.02, "max": 0.6, "step": 0.01, "strict_min": True,
+              "label": "Divider Width (frac R)",
+              "doc": "Physical parallel divider wall thickness expressed as a fraction of detected tube radius R (magnification-agnostic; ~0.20 for 6-well tubes). Override in pixels via opts = list(divider_width = ...)."},
+             {"name": "max_shift_frac", "type": "num", "default": "0.06", "required": False, "min": 0.0, "max": 0.3, "step": 0.01, "strict_min": True,
+              "label": "Max Center Shift (frac R)",
+              "doc": "Maximum allowed offset between the concurrent divider intersection and the heat-block hole center, as a fraction of R (accommodates tube clearance & molding eccentricity)."},
              {"name": "angle_prior_deg", "type": "num", "default": "0", "required": False, "min": -180, "max": 180, "step": 1},
-             {"name": "angle_search_half_deg", "type": "num", "default": "30", "required": False, "min": 1, "max": 90, "step": 1},
-             {"name": "wall_weight", "type": "num", "default": "1.0", "required": False, "min": 0, "max": 5, "step": 0.1},
-             {"name": "edge_weight", "type": "num", "default": "0.75", "required": False, "min": 0, "max": 5, "step": 0.1},
-             {"name": "sym_weight", "type": "num", "default": "0.25", "required": False, "min": 0, "max": 5, "step": 0.05},
-             {"name": "shift_penalty", "type": "num", "default": "0.08", "required": False, "min": 0, "max": 2, "step": 0.01},
-             {"name": "angle_penalty", "type": "num", "default": "0", "required": False, "min": 0, "max": 2, "step": 0.01},
-             {"name": "radius", "type": "num|NULL", "default": "NULL", "required": False},
-             {"name": "opts", "type": "json|NULL", "default": "NULL", "required": False}],
+             {"name": "edge_weight", "type": "num", "default": "0.75", "required": False, "min": 0, "max": 5, "step": 0.1, "strict_min": True},
+             {"name": "shift_penalty", "type": "num", "default": "0.08", "required": False, "min": 0, "max": 2, "step": 0.01, "strict_min": True},
+             {"name": "opts", "type": "json|NULL", "default": "NULL", "required": False, "config_struct": "RadialDividerConfig",
+              "doc": "Optional named list of advanced overrides (r_in_frac, r_out_frac, divider_width, max_shift_px, angle_search_half_deg, wall_weight, sym_weight, angle_penalty, grad_sigma, polish)."}],
             "fia_radial_divider_result",
             [{"name": "sinogram_wall", "type": "fia_image(1ch)", "doc": "Annular Radon sinogram of wall_evidence"},
              {"name": "sinogram_edge", "type": "fia_image(1ch)", "doc": "Annular Radon sinogram of normal edges"},
              {"name": "divider_rois", "type": "fia_roi_set", "doc": "Aligned divider centerlines & parallel wall faces"}],
             cpp_name="fia::tools::alignRadialDividers",
+            source_struct="RadialDividerConfig",
         ),
         entry(
             "fia_make_sector_wells", "radon.hpp",
             "Build exact annular-sector well labels (1 at top, clockwise by default), divider spoke labels, exterior background donut, and vector ROIs.",
-            [{"name": "dim", "type": "fia_image|c(w,h)", "default": None, "required": True},
-             {"name": "tube_circle", "type": "fia_blob_snap_result|list", "default": None, "required": True},
-             {"name": "divider_pose", "type": "fia_radial_divider_result|list", "default": None, "required": True},
-             {"name": "n_lines", "type": "int|NULL", "default": "NULL", "required": False, "min": 1, "max": 12, "step": 1, "strict_min": True},
-             {"name": "divider_width_frac", "type": "num", "default": "0.20", "required": False, "min": 0.02, "max": 0.6, "step": 0.01},
-             {"name": "inner_radius_frac", "type": "num", "default": "0.58", "required": False, "min": 0.0, "max": 0.9, "step": 0.02},
-             {"name": "outer_inset_px", "type": "num", "default": "4", "required": False, "min": 0, "max": 40, "step": 1},
-             {"name": "well_margin_px", "type": "num", "default": "2", "required": False, "min": 0, "max": 25, "step": 1},
-             {"name": "corner_radius_px", "type": "num", "default": "12", "required": False, "min": 0, "max": 50, "step": 1},
-             {"name": "divider_inset_px", "type": "num", "default": "4", "required": False, "min": 0, "max": 25, "step": 1},
-             {"name": "divider_width", "type": "num|NULL", "default": "NULL", "required": False},
-             {"name": "inner_radius", "type": "num|NULL", "default": "NULL", "required": False},
+            [{"name": "dim", "type": "fia_image|c(w,h)", "default": None, "required": True,
+              "doc": "Reference image, mask, or c(width, height) defining the output label-map dimensions"},
+             {"name": "tube_circle", "type": "fia_blob_snap_result|list", "default": None, "required": True,
+              "doc": "Detected outer heat-block hole circle from fia_snap_circle() (defines outer arc center & reference radius R)"},
+             {"name": "divider_pose", "type": "fia_radial_divider_result|list", "default": None, "required": True,
+              "doc": "Aligned divider pose from fia_align_radial_dividers() (auto-inherits divider center, angle_deg, n_lines, and divider_width)"},
+             {"name": "inner_radius_frac", "type": "num", "default": "0.58", "required": False, "min": 0.0, "max": 0.9, "step": 0.02, "strict_min": True,
+              "label": "Inner Cavity Radius (frac R)",
+              "doc": "Inner exclusion radius around the divider center as a fraction of R; increase slightly to exclude dark magnet-cavity blur"},
+             {"name": "outer_inset_px", "type": "num", "default": "4", "required": False, "min": 0, "max": 40, "step": 1, "strict_min": True},
+             {"name": "well_margin_px", "type": "num", "default": "2", "required": False, "min": 0, "max": 25, "step": 1, "strict_min": True},
+             {"name": "corner_radius_px", "type": "num", "default": "12", "required": False, "min": 0, "max": 50, "step": 1, "strict_min": True,
+              "label": "Corner Fillet Radius (px)",
+              "doc": "Circular fillet radius in pixels rounding all 4 internal molded corners of each sector well (0 = sharp corners; ~10-14 px trims plastic corner autofluorescence cleanly)"},
              {"name": "numbering_start_deg", "type": "num", "default": "-90", "required": False, "min": -180, "max": 180, "step": 15},
              {"name": "clockwise", "type": "lgl", "default": "TRUE", "required": False},
-             {"name": "ext_donut_gap_frac", "type": "num", "default": "0.05", "required": False, "min": 0.0, "max": 0.3, "step": 0.01},
-             {"name": "ext_donut_width_frac", "type": "num", "default": "0.10", "required": False, "min": 0.02, "max": 0.4, "step": 0.02},
-             {"name": "opts", "type": "json|NULL", "default": "NULL", "required": False}],
+             {"name": "opts", "type": "json|NULL", "default": "NULL", "required": False, "config_struct": "SectorWellsConfig",
+              "doc": "Optional named list of advanced overrides (n_lines, divider_width_frac, divider_width, inner_radius, divider_inset_px, ext_donut_gap_frac, ext_donut_width_frac)."}],
             "fia_sector_wells_result",
             [{"name": "well_labels", "type": "fia_labels", "doc": "Numbered sector well label map (1..2N)"},
              {"name": "divider_labels", "type": "fia_labels", "doc": "Numbered divider spoke label map (1..2N)"},
@@ -2556,11 +2637,12 @@ def build_custom_tools_catalog(enums: dict, structs: dict, all_field_docs: dict,
              {"name": "well_rois", "type": "fia_roi_set", "doc": "Analytical closed polygon ROIs for wells"},
              {"name": "divider_rois", "type": "fia_roi_set", "doc": "Analytical closed polygon ROIs for dividers"}],
             cpp_name="fia::tools::buildSectorWells",
+            source_struct="SectorWellsConfig",
         ),
         entry(
             "fia_symmetry_harmonics", "symmetry.hpp",
             "Exposure-invariant single-pass m-fold angular Fourier harmonic analysis (C++17 port of JEX DefaultSymmetryLineAngle).",
-            [{"name": "img", "type": "fia_image(1ch)|NULL", "default": "NULL", "required": False},
+            [{"name": "img", "type": "fia_image(1ch)|NULL", "default": "NULL", "required": False, "doc": "Single-channel intensity image (or NULL to analyze pure binary shape symmetry of mask)"},
              {"name": "mask", "type": "fia_mask|NULL", "default": "NULL", "required": False},
              {"name": "center", "type": "c(x,y)|NULL", "default": "NULL", "required": False},
              {"name": "max_fold", "type": "int", "default": "6L", "required": False, "min": 1, "max": 24, "step": 1, "strict_min": True},
@@ -2575,7 +2657,7 @@ def build_custom_tools_catalog(enums: dict, structs: dict, all_field_docs: dict,
         entry(
             "fia_symmetry_reflection", "symmetry.hpp",
             "Exposure-invariant affine-reflection symmetry correlation across user-specified mirror axes (C++17 port of JEX MirroredLabelRegionCursor).",
-            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True},
+            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True, "doc": "Single-channel image whose mirrored pixel pairs are correlated"},
              {"name": "angles_deg", "type": "num[]", "default": None, "required": True},
              {"name": "center", "type": "c(x,y)|NULL", "default": "NULL", "required": False},
              {"name": "mask", "type": "fia_mask|NULL", "default": "NULL", "required": False},
@@ -2591,7 +2673,7 @@ def build_custom_tools_catalog(enums: dict, structs: dict, all_field_docs: dict,
         entry(
             "fia_symmetry_rotational", "symmetry.hpp",
             "Exposure-invariant rotational C_m self-symmetry correlation for one or more fold orders.",
-            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True},
+            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True, "doc": "Single-channel image whose rotated pixel pairs are correlated"},
              {"name": "folds", "type": "int[]", "default": "c(2L, 3L, 4L, 6L)", "required": False},
              {"name": "center", "type": "c(x,y)|NULL", "default": "NULL", "required": False},
              {"name": "mask", "type": "fia_mask|NULL", "default": "NULL", "required": False},
@@ -2606,7 +2688,7 @@ def build_custom_tools_catalog(enums: dict, structs: dict, all_field_docs: dict,
         entry(
             "fia_symmetry_features", "symmetry.hpp",
             "Comprehensive exposure-invariant m-fold symmetry descriptor (harmonics + per-axis reflection + rotational fold correlations; C++17 port of JEX DefaultSymmetryCoefficients).",
-            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True},
+            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True, "doc": "Single-channel image analyzed for m-fold angular, reflectional, and rotational symmetry"},
              {"name": "mask", "type": "fia_mask|NULL", "default": "NULL", "required": False},
              {"name": "center", "type": "c(x,y)|NULL", "default": "NULL", "required": False},
              {"name": "max_fold", "type": "int", "default": "6L", "required": False, "min": 1, "max": 12, "step": 1, "strict_min": True},
@@ -2624,7 +2706,7 @@ def build_custom_tools_catalog(enums: dict, structs: dict, all_field_docs: dict,
         entry(
             "fia_radial_localization", "symmetry.hpp",
             "Exposure-invariant per-label Radius of Gyration Squared and Radial Localization ratio (C++17 port of JEX DefaultRadialLocalization).",
-            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True},
+            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True, "doc": "Single-channel intensity image measured over each labeled region"},
              {"name": "labels", "type": "fia_labels|fia_mask", "default": None, "required": True},
              {"name": "center", "type": "c(x,y)|NULL", "default": "NULL", "required": False},
              {"name": "subtract_min", "type": "lgl", "default": "TRUE", "required": False}],
@@ -2635,63 +2717,82 @@ def build_custom_tools_catalog(enums: dict, structs: dict, all_field_docs: dict,
         entry(
             "fia_wall_evidence_map", "radon.hpp",
             "Build an exposure-invariant smooth-autofluorescence divider-wall evidence map inside a tube annulus.",
-            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True},
-             {"name": "tube_circle", "type": "fia_blob_snap_result|list", "default": None, "required": True},
-             {"name": "var_radius", "type": "num", "default": "2", "required": False, "min": 1, "max": 15, "step": 0.5},
-             {"name": "var_scale", "type": "num", "default": "2", "required": False, "min": 0.25, "max": 6, "step": 0.25},
-             {"name": "r_in_frac", "type": "num", "default": "0.56", "required": False, "min": 0, "max": 0.9, "step": 0.02},
-             {"name": "r_out_frac", "type": "num", "default": "0.94", "required": False, "min": 0.2, "max": 1.0, "step": 0.02},
-             {"name": "r_in", "type": "num|NULL", "default": "NULL", "required": False},
-             {"name": "r_out", "type": "num|NULL", "default": "NULL", "required": False},
-             {"name": "floor_mad_mult", "type": "num", "default": "2.5", "required": False, "min": 0, "max": 10, "step": 0.25},
-             {"name": "floor_soft_mad", "type": "num", "default": "1.5", "required": False, "min": 0.25, "max": 6, "step": 0.25},
-             {"name": "ext_gap_frac", "type": "num", "default": "0.05", "required": False, "min": 0.01, "max": 0.3, "step": 0.01},
-             {"name": "ext_width_frac", "type": "num", "default": "0.10", "required": False, "min": 0.02, "max": 0.4, "step": 0.02}],
+            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True,
+              "doc": "Single-channel fluorescence image of the tube bottom"},
+             {"name": "tube_circle", "type": "fia_blob_snap_result|list", "default": None, "required": True,
+              "doc": "Detected tube hole circle from fia_snap_circle() providing center and radius R"},
+             {"name": "var_radius", "type": "num", "default": "2", "required": False, "min": 1, "max": 15, "step": 0.5, "strict_min": True,
+              "label": "Smoothness Radius (px)",
+              "doc": "Circular disk radius in pixels for measuring local intensity SD; smooth autofluorescent plastic has low local SD and high weight"},
+             {"name": "var_scale", "type": "num", "default": "2", "required": False, "min": 0.25, "max": 6, "step": 0.25, "strict_min": True,
+              "label": "Smoothness Sharpness",
+              "doc": "Inverse-variance weight sharpness exponent (higher suppresses textured fluid edges more strongly while highlighting smooth plastic dividers)"},
+             {"name": "r_in_frac", "type": "num", "default": "0.56", "required": False, "min": 0, "max": 0.9, "step": 0.02, "strict_min": True,
+              "label": "Inner Annulus (frac R)",
+              "doc": "Inner radius of the divider search annulus as a fraction of R (excludes dark central magnet cavity and blur); automatically inherited by fia_align_radial_dividers()"},
+             {"name": "r_out_frac", "type": "num", "default": "0.94", "required": False, "min": 0.2, "max": 1.0, "step": 0.02, "strict_min": True,
+              "label": "Outer Annulus (frac R)",
+              "doc": "Outer radius of the divider search annulus as a fraction of R (stays inside the heat-block hole rim)"},
+             {"name": "floor_mad_mult", "type": "num", "default": "2.5", "required": False, "min": 0, "max": 10, "step": 0.25, "strict_min": True,
+              "label": "Background Floor (MAD)",
+              "doc": "Minimum autofluorescence elevation above exterior heat-block median (in exterior MAD units; strictly exposure-invariant). Sigmoid softness auto-scales as 0.6 * floor_mad_mult."},
+             {"name": "opts", "type": "json|NULL", "default": "NULL", "required": False,
+              "doc": "Optional named list of advanced overrides (r_in, r_out in px, floor_soft_mad, ext_gap_frac, ext_width_frac)."}],
             "fia_wall_evidence_result",
-            [{"name": "wall_map", "type": "fia_image(1ch)", "doc": "Annular wall-likelihood evidence map"},
-             {"name": "var_weights", "type": "fia_image(1ch)", "doc": "Local inverse-variance smoothness weights"},
-             {"name": "above_bg", "type": "fia_image(1ch)", "doc": "Smooth above-exterior-background floor gate"},
-             {"name": "ext_mask", "type": "fia_mask", "doc": "Exterior background reference donut mask"}],
+            [{"name": "wall_map", "type": "fia_image(1ch)", "doc": "Annular smooth-autofluorescence wall-likelihood evidence map [0..1]"},
+             {"name": "var_weights", "type": "fia_image(1ch)", "doc": "Local inverse-variance smoothness weights [0..1]"},
+             {"name": "above_bg", "type": "fia_image(1ch)", "doc": "Smooth above-exterior-background floor gate [0..1]"},
+             {"name": "ext_mask", "type": "fia_mask", "doc": "Exterior heat-block background reference donut mask"}],
         ),
         entry(
             "fia_detect_well_beads", "radon.hpp",
-            "Exposure-invariant per-well bead-packet presence detection, dust-resistant Open->Close Otsu / FWHM / snap segmentation, and bead-free fluorescence quantification.",
-            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True},
-             {"name": "well_labels", "type": "fia_labels", "default": None, "required": True},
-             {"name": "tube_circle", "type": "fia_blob_snap_result|list", "default": None, "required": True},
-             {"name": "divider_labels", "type": "fia_labels|NULL", "default": "NULL", "required": False},
-             {"name": "ext_median", "type": "num|NULL", "default": "NULL", "required": False},
-             {"name": "ext_mad", "type": "num|NULL", "default": "NULL", "required": False},
-             {"name": "method", "type": '"threshold_otsu"|"hybrid"|"blob_snap"|"threshold_fwhm"|"threshold"', "default": '"threshold_otsu"', "required": False},
-             {"name": "dust_radius", "type": "int", "default": "3L", "required": False, "min": 0, "max": 15, "step": 1, "strict_min": True},
-             {"name": "trim_radius", "type": "int", "default": "4L", "required": False, "min": 0, "max": 15, "step": 1, "strict_min": True},
-             {"name": "otsu_mult", "type": "num", "default": "0.85", "required": False, "min": 0.4, "max": 1.5, "step": 0.05},
-             {"name": "fwhm_alpha", "type": "num", "default": "0.42", "required": False, "min": 0.15, "max": 0.8, "step": 0.02},
-             {"name": "core_dark_frac", "type": "num", "default": "0.55", "required": False, "min": 0.1, "max": 0.95, "step": 0.05},
-             {"name": "fringe_dark_frac", "type": "num", "default": "0.42", "required": False, "min": 0.05, "max": 0.9, "step": 0.05},
-             {"name": "min_contrast_mad", "type": "num", "default": "3.0", "required": False, "min": 0.5, "max": 15, "step": 0.5},
-             {"name": "min_well_snr", "type": "num", "default": "4.0", "required": False, "min": 0.5, "max": 20, "step": 0.5},
-             {"name": "min_contrast_abs", "type": "num", "default": "0", "required": False, "min": 0, "max": 100, "step": 1},
-             {"name": "min_bead_area_frac", "type": "num", "default": "0.008", "required": False, "min": 0.001, "max": 0.2, "step": 0.002},
-             {"name": "max_outer_dist_px", "type": "num", "default": "16", "required": False, "min": 2, "max": 80, "step": 2},
-             {"name": "allow_multi_component", "type": "lgl", "default": "TRUE", "required": False},
-             {"name": "snap_max_radius_frac", "type": "num", "default": "0.33", "required": False, "min": 0.05, "max": 0.6, "step": 0.02},
-             {"name": "snap_handle_spacing", "type": "num", "default": "4", "required": False, "min": 2, "max": 20, "step": 1},
-             {"name": "snap_grad_sigma", "type": "num", "default": "0.4", "required": False, "min": 0.1, "max": 4, "step": 0.1},
-             {"name": "snap_multi_seed", "type": "int", "default": "1L", "required": False, "min": 1, "max": 9, "step": 1, "strict_min": True},
-             {"name": "snap_seed_jitter_px", "type": "num", "default": "4", "required": False, "min": 1, "max": 30, "step": 1},
-             {"name": "snap_combine", "type": '"median"|"union"|"intersection"', "default": '"median"', "required": False},
-             {"name": "fluid_bead_margin", "type": "int", "default": "3L", "required": False, "min": 0, "max": 20, "step": 1},
-             {"name": "quantile_lo", "type": "num", "default": "0.65", "required": False, "min": 0, "max": 0.95, "step": 0.05},
-             {"name": "quantile_hi", "type": "num", "default": "0.90", "required": False, "min": 0.05, "max": 1.0, "step": 0.05},
-             {"name": "ext_gap_frac", "type": "num", "default": "0.05", "required": False, "min": 0.01, "max": 0.3, "step": 0.01},
-             {"name": "ext_width_frac", "type": "num", "default": "0.10", "required": False, "min": 0.02, "max": 0.4, "step": 0.02}],
+            "Exposure-invariant 2-predictor (Bead-vs-Plastic + Dark-vs-Variable-Fluid) per-well bead-packet segmentation and bead-free fluorescence quantification.",
+            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True,
+              "doc": "Raw single-channel fluorescence image"},
+             {"name": "wells", "type": "fia_sector_wells_result|fia_labels", "default": None, "required": True,
+              "doc": "Result of fia_make_sector_wells() (provides both well_labels and divider_labels for plastic discrimination) or a bare well_labels map"},
+             {"name": "tube_circle", "type": "fia_blob_snap_result|list", "default": None, "required": True,
+              "doc": "Detected tube circle from fia_snap_circle() (provides outer rim center and radius R)"},
+             {"name": "wall_ev", "type": "fia_wall_evidence_result|fia_image|NULL", "default": "NULL", "required": False,
+              "doc": "Optional fia_wall_evidence_map() result supplying smooth plastic wall_map plus exterior median & MAD (auto-computed if omitted)"},
+             {"name": "method", "type": '"threshold_otsu"|"hybrid"|"blob_snap"|"threshold_fwhm"|"threshold"', "default": '"threshold_otsu"', "required": False,
+              "label": "Segmentation Method",
+              "doc": "Primary bead segmentation mode: threshold_otsu (default: 2-predictor Bead-vs-Plastic * Fluid-Otsu score + Open->Close), hybrid (blob_snap with 2-predictor fallback), blob_snap, threshold_fwhm, or threshold (diffuse hysteresis)"},
+             {"name": "dust_radius", "type": "int", "default": "3L", "required": False, "min": 0, "max": 15, "step": 1, "strict_min": True,
+              "label": "Dust Line Radius (px)",
+              "doc": "Circular pixel radius for well-clamped grayscale opening (erases thin bright dust/fiber lines up to 2*dust_radius px wide without blurring edges) and post-trim binary closing to seal narrow cracks (0 = disabled)"},
+             {"name": "trim_radius", "type": "int", "default": "4L", "required": False, "min": 0, "max": 15, "step": 1, "strict_min": True,
+              "label": "Edge Trim Radius (px)",
+              "doc": "Circular pixel radius for binary opening (min->max) that trims thin dark meniscus/shoulder arms along divider walls and breaks perimeter rings (0 = disabled)"},
+             {"name": "otsu_mult", "type": "num", "default": "0.85", "required": False, "min": 0.4, "max": 1.5, "step": 0.05, "strict_min": True,
+              "label": "Fluid Threshold Factor",
+              "doc": "Multiplicative adjustment on Predictor 2's per-well exposure-invariant Otsu cutoff separating dark objects from variable fluid (higher expands into dimmer fringe; lower tightens to dark core)"},
+             {"name": "plastic_weight", "type": "num", "default": "1.0", "required": False, "min": 0, "max": 3, "step": 0.1, "strict_min": True,
+              "label": "Plastic Rejection Weight",
+              "doc": "Strength of Predictor 1 (Bead vs Autofluorescent Plastic, anchored to exterior floor + divider plastic + wall_map, completely independent of fluid intensity). 0 = pure fluid Otsu; 1 = calibrated rejection; >1 = stricter rejection for defocused plastic shoulders."},
+             {"name": "consensus_weight", "type": "num", "default": "0.5", "required": False, "min": 0, "max": 1, "step": 0.05, "strict_min": True, "strict_max": True,
+              "label": "Well Consensus Weight",
+              "doc": "Mix between independent per-well plastic/bead classification (0) and tube-wide consensus across all wells in concert (1). Fluid brightness (Predictor 2) always adapts independently per well."},
+             {"name": "min_bead_area_frac", "type": "num", "default": "0.008", "required": False, "min": 0.001, "max": 0.2, "step": 0.002, "strict_min": True,
+              "label": "Min Bead Area (frac well)",
+              "doc": "Minimum dark component area as a fraction of the well's pixel area required to call a bead packet present (rejects tiny specks and empty wells)"},
+             {"name": "max_outer_dist_px", "type": "num", "default": "16", "required": False, "min": 2, "max": 80, "step": 2, "strict_min": True,
+              "label": "Max Rim Distance (px)",
+              "doc": "Maximum radial distance in pixels from the well's outer rim for a dark component to qualify as a magnet-pulled bead packet (rejects inner cavity shadows)"},
+             {"name": "fluid_bead_margin", "type": "int", "default": "3L", "required": False, "min": 0, "max": 20, "step": 1, "strict_min": True,
+              "label": "Fluid Exclusion Margin (px)",
+              "doc": "Dilation radius in pixels excluded around detected beads before measuring bead-free fluid fluorescence in fluid_labels"},
+             {"name": "opts", "type": "json|NULL", "default": "NULL", "required": False,
+              "doc": "Optional named list of secondary/micro-tuning overrides (divider_labels, ext_median, ext_mad, fwhm_alpha, core_dark_frac, fringe_dark_frac, min_contrast_mad, min_well_snr, min_contrast_abs, allow_multi_component, snap_max_radius_frac, snap_handle_spacing, snap_grad_sigma, snap_multi_seed, snap_seed_jitter_px, snap_combine, quantile_lo, quantile_hi, ext_gap_frac, ext_width_frac)."}],
             "fia_well_beads_result",
             [{"name": "bead_labels", "type": "fia_labels", "doc": "Primary bead-packet labels from selected method (1..N)"},
              {"name": "bead_diffuse_labels", "type": "fia_labels", "doc": "Diffuse hysteresis dark bead-packet labels (1..N)"},
-             {"name": "fluid_labels", "type": "fia_labels", "doc": "Bead-free well fluid labels for fluorescence quantification"},
+             {"name": "fluid_labels", "type": "fia_labels", "doc": "Bead-free well fluid labels for downstream fluorescence quantification"},
+             {"name": "bead_score_map", "type": "fia_image(1ch)", "doc": "Combined 2-predictor Bead Likelihood Score [0..1] (Predictor 1 * Predictor 2)"},
+             {"name": "plastic_score_map", "type": "fia_image(1ch)", "doc": "Predictor 1: fluid-agnostic Bead-vs-Plastic probability [0..1] (anchored to dividers + wall_map)"},
+             {"name": "fluid_score_map", "type": "fia_image(1ch)", "doc": "Predictor 2: per-well Dark-vs-Variable-Fluid probability [0..1]"},
+             {"name": "bead_clean_map", "type": "fia_image(1ch)", "doc": "Well-clamped grayscale-opened normalized [0..100] map for inspecting dust-line erasure"},
              {"name": "darkness_map", "type": "fia_image(1ch)", "doc": "Exposure-invariant per-well normalized darkness map [0..1]"},
-             {"name": "bead_clean_map", "type": "fia_image(1ch)", "doc": "Well-clamped grayscale-opened normalized [0..100] map for inspecting dust erasure"},
              {"name": "bead_rois", "type": "fia_roi_set", "doc": "Detected bead-packet contours"},
              {"name": "seed_rois", "type": "fia_roi_set", "doc": "Auto-detected interior core seed points"},
              {"name": "summary", "type": "data.table", "doc": "Per-well bead presence, otsu/snap/diffuse areas, bright quantile means, divider autofluor ref, radial localization"}],

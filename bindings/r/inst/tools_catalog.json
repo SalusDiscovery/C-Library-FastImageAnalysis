@@ -2049,266 +2049,285 @@
           "type": "int",
           "cpp_type": "int",
           "default": 3,
-          "doc": "Number of concurrent straight divider lines (2N sectors)",
+          "doc": "Number of concurrent straight divider lines intersecting at the tube core (3 lines = 6 equal 60-deg wells)",
           "min": 1.0,
           "max": 12.0,
           "step": 1.0,
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "label": "Divider Lines"
         },
         {
           "name": "divider_width",
           "type": "num",
           "cpp_type": "float",
           "default": 40.0,
-          "doc": "Divider wall thickness in pixels",
+          "doc": "Physical parallel thickness of each divider wall in pixels",
           "min": 1.0,
           "max": 300.0,
           "step": 1.0,
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "label": "Divider Thickness (px)"
         },
         {
           "name": "r_in",
           "type": "num",
           "cpp_type": "float",
           "default": 110.0,
-          "doc": "Inner search annulus radius in pixels",
+          "doc": "Inner exclusion radius in pixels (ignores central magnet cavity and blur)",
           "min": 0.0,
           "max": 2000.0,
           "step": 1.0,
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "label": "Inner Annulus (px)"
         },
         {
           "name": "r_out",
           "type": "num",
           "cpp_type": "float",
           "default": 188.0,
-          "doc": "Outer search annulus radius in pixels",
+          "doc": "Outer inclusion radius in pixels (stays inside heat-block ledge)",
           "min": 1.0,
           "max": 4000.0,
           "step": 1.0,
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "label": "Outer Annulus (px)"
         },
         {
           "name": "max_shift_px",
           "type": "num",
           "cpp_type": "float",
           "default": 12.0,
-          "doc": "Maximum allowed center offset from center_prior in pixels",
+          "doc": "Maximum allowed offset of the divider intersection from the detected heat-block hole center",
           "min": 0.0,
           "max": 100.0,
           "step": 1.0,
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "label": "Max Center Shift (px)"
         },
         {
           "name": "angle_prior_deg",
           "type": "num",
           "cpp_type": "float",
           "default": 0.0,
-          "doc": "Prior angle for line 0 in degrees (CW from +x)",
+          "doc": "Expected orientation of divider line 0 in degrees clockwise from horizontal +x (0 = roughly horizontal divider)",
           "min": -180.0,
           "max": 180.0,
           "step": 1.0,
           "strict_min": false,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "label": "Prior Angle (deg)"
         },
         {
           "name": "angle_search_half_deg",
           "type": "num",
           "cpp_type": "float",
           "default": 30.0,
-          "doc": "Half-width of angular search around angle_prior_deg (capped to 90/n_lines)",
+          "doc": "Angular search half-window around angle_prior_deg (capped to 90/n_lines to cover one full unique period)",
           "min": 1.0,
           "max": 90.0,
           "step": 1.0,
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "label": "Angle Search Half-Width (deg)"
         },
         {
           "name": "wall_weight",
           "type": "num",
           "cpp_type": "float",
           "default": 1.0,
-          "doc": "Weight on smooth wall-evidence sinogram score",
+          "doc": "Relative weight on smooth autofluorescent wall-evidence sinogram score",
           "min": 0.0,
           "max": 5.0,
           "step": 0.1,
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "label": "Wall Evidence Weight"
         },
         {
           "name": "edge_weight",
           "type": "num",
           "cpp_type": "float",
           "default": 0.75,
-          "doc": "Weight on parallel wall-edge pair sinogram score",
+          "doc": "Relative weight on exposure-invariant parallel wall-face gradient pairs at +/- divider_width/2 (0 disables edge term)",
           "min": 0.0,
           "max": 5.0,
           "step": 0.1,
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "label": "Wall Edge Weight"
         },
         {
           "name": "sym_weight",
           "type": "num",
           "cpp_type": "float",
           "default": 0.25,
-          "doc": "Weight on 2N-axis dihedral reflection symmetry polish on wall_evidence",
+          "doc": "Weight on 2N-axis dihedral reflection symmetry polish across divider and well-bisector lines",
           "min": 0.0,
           "max": 5.0,
           "step": 0.05,
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "label": "Dihedral Symmetry Weight"
         },
         {
           "name": "shift_penalty",
           "type": "num",
           "cpp_type": "float",
           "default": 0.08,
-          "doc": "Quadratic penalty on (shift / max_shift)^2 in normalized SNR units",
+          "doc": "Soft quadratic penalty on (shift / max_shift)^2 keeping divider intersection gently anchored near tube center",
           "min": 0.0,
           "max": 2.0,
           "step": 0.01,
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "label": "Center Shift Penalty"
         },
         {
           "name": "angle_penalty",
           "type": "num",
           "cpp_type": "float",
           "default": 0.0,
-          "doc": "Quadratic penalty on ((theta - prior) / search_half)^2",
+          "doc": "Soft quadratic penalty on angular deviation from angle_prior_deg (0 = uniform within search window)",
           "min": 0.0,
           "max": 2.0,
           "step": 0.01,
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "label": "Angle Deviation Penalty"
         },
         {
           "name": "grad_sigma",
           "type": "num",
           "cpp_type": "float",
           "default": 1.2,
-          "doc": "Gaussian derivative sigma for wall-edge gradient field",
+          "doc": "Gaussian derivative smoothing sigma in pixels for wall-edge detection",
           "min": 0.2,
           "max": 10.0,
           "step": 0.1,
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "label": "Edge Gradient Sigma (px)"
         },
         {
           "name": "edge_saturation",
           "type": "num",
           "cpp_type": "float",
           "default": 0.0,
-          "doc": "Edge soft-saturation scale (0 = auto exposure-invariant)",
+          "doc": "Soft gradient saturation scale (0 = automatic exposure-invariant 2*median(|grad|))",
           "min": 0.0,
           "max": 200.0,
           "step": 1.0,
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "label": "Edge Saturation Scale"
         },
         {
           "name": "core_inset_px",
           "type": "num",
           "cpp_type": "float",
           "default": 3.0,
-          "doc": "Inset from wall faces when averaging interior wall evidence",
+          "doc": "Inward inset from divider faces when integrating smooth interior wall evidence",
           "min": 0.0,
           "max": 30.0,
           "step": 0.5,
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "label": "Wall Core Inset (px)"
         },
         {
           "name": "edge_band_px",
           "type": "num",
           "cpp_type": "float",
           "default": 2.5,
-          "doc": "Half-width of parallel-edge detection bands at +/- divider_width/2",
+          "doc": "Half-width of parallel-edge detection bands centered at +/- divider_width/2",
           "min": 0.5,
           "max": 20.0,
           "step": 0.5,
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "label": "Edge Band Half-Width (px)"
         },
         {
           "name": "coarse_angle_step_deg",
           "type": "num",
           "cpp_type": "float",
           "default": 1.0,
-          "doc": "Stage-1 coarse angular step in degrees",
+          "doc": "Stage-1 coarse angular scan step in degrees",
           "min": 0.25,
           "max": 5.0,
           "step": 0.25,
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "label": "Coarse Angle Step (deg)"
         },
         {
           "name": "fine_angle_step_deg",
           "type": "num",
           "cpp_type": "float",
           "default": 0.25,
-          "doc": "Stage-2 fine angular step in degrees",
+          "doc": "Stage-2 fine angular refinement step in degrees",
           "min": 0.05,
           "max": 2.0,
           "step": 0.05,
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "label": "Fine Angle Step (deg)"
         },
         {
           "name": "sample_step_px",
           "type": "num",
           "cpp_type": "float",
           "default": 1.5,
-          "doc": "Radial integration step in pixels",
+          "doc": "Sampling spacing along each radial integration line in pixels",
           "min": 0.5,
           "max": 5.0,
           "step": 0.5,
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "label": "Radial Sample Step (px)"
         },
         {
           "name": "wall_reduction",
@@ -2322,7 +2341,12 @@
           "type": "lgl",
           "cpp_type": "bool",
           "default": true,
-          "doc": "Enable continuous sub-pixel / sub-degree coordinate polish"
+          "doc": "Enable continuous sub-pixel (dx, dy) and sub-degree (angle) coordinate-descent polish",
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Sub-Pixel Polish"
         }
       ],
       "meta_fields": []
@@ -3235,147 +3259,162 @@
           "type": "int",
           "cpp_type": "int",
           "default": 3,
-          "doc": "Number of divider lines (produces 2*n_lines wells)",
+          "doc": "Number of concurrent divider lines (produces 2*n_lines numbered wells)",
           "min": 1.0,
           "max": 12.0,
           "step": 1.0,
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "label": "Divider Lines"
         },
         {
           "name": "divider_width",
           "type": "num",
           "cpp_type": "float",
           "default": 40.0,
-          "doc": "Parallel divider wall thickness in pixels",
+          "doc": "Parallel thickness of each plastic divider wall in pixels",
           "min": 0.0,
           "max": 300.0,
           "step": 1.0,
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "label": "Divider Thickness (px)"
         },
         {
           "name": "inner_radius",
           "type": "num",
           "cpp_type": "float",
           "default": 116.0,
-          "doc": "Inner cavity exclusion radius (centered on divider_center)",
+          "doc": "Inner exclusion radius around divider center excluding the magnet cavity and dark blur",
           "min": 0.0,
           "max": 2000.0,
           "step": 1.0,
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "label": "Inner Cavity Radius (px)"
         },
         {
           "name": "outer_inset_px",
           "type": "num",
           "cpp_type": "float",
           "default": 4.0,
-          "doc": "Radial inset from outer_radius (centered on outer_center)",
+          "doc": "Inward radial inset in pixels from the detected heat-block hole edge to trim the outer tube wall",
           "min": 0.0,
           "max": 100.0,
           "step": 0.5,
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "label": "Outer Rim Inset (px)"
         },
         {
           "name": "well_margin_px",
           "type": "num",
           "cpp_type": "float",
           "default": 2.0,
-          "doc": "Extra inward safety margin from each divider wall face",
+          "doc": "Extra inward safety margin in pixels away from each parallel divider wall face",
           "min": 0.0,
           "max": 50.0,
           "step": 0.5,
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "label": "Divider Wall Margin (px)"
         },
         {
           "name": "corner_radius",
           "type": "num",
           "cpp_type": "float",
           "default": 0.0,
-          "doc": "Circular fillet radius in pixels for rounding all 4 internal corners of each sector well (0 = sharp)",
+          "doc": "Circular fillet radius in pixels for rounding all 4 internal corners of each molded well (0 = sharp corners)",
           "min": 0.0,
           "max": 200.0,
           "step": 0.5,
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "label": "Corner Fillet Radius (px)"
         },
         {
           "name": "divider_inset_px",
           "type": "num",
           "cpp_type": "float",
           "default": 4.0,
-          "doc": "Inward trim on divider_labels to stay purely on flat plastic core",
+          "doc": "Inward trim in pixels on divider_labels so plastic reference sampling stays strictly on flat divider cores",
           "min": 0.0,
           "max": 50.0,
           "step": 0.5,
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "label": "Divider Core Inset (px)"
         },
         {
           "name": "numbering_start_deg",
           "type": "num",
           "cpp_type": "float",
           "default": -90.0,
-          "doc": "Canonical angle of Well 1 (-90 = 12 o'clock / top in image coords)",
+          "doc": "Canonical angular location of Well 1 in degrees CW from +x (-90 = 12 o'clock / top)",
           "min": -180.0,
           "max": 180.0,
           "step": 15.0,
           "strict_min": false,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "label": "Well 1 Angle (deg)"
         },
         {
           "name": "clockwise",
           "type": "lgl",
           "cpp_type": "bool",
           "default": true,
-          "doc": "TRUE numbers wells clockwise (1 at top -> 2 upper-right -> ...); FALSE counter-clockwise"
+          "doc": "TRUE numbers wells clockwise (1 at top -> 2 upper-right -> ...); FALSE numbers counter-clockwise",
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Clockwise Numbering"
         },
         {
           "name": "ext_donut_gap_px",
           "type": "num",
           "cpp_type": "float",
           "default": 10.0,
-          "doc": "Safety gap outside outer_radius for exterior background donut",
+          "doc": "Safety gap outside outer_radius before sampling exterior heat-block background",
           "min": 0.0,
           "max": 200.0,
           "step": 1.0,
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "label": "Exterior Donut Gap (px)"
         },
         {
           "name": "ext_donut_width_px",
           "type": "num",
           "cpp_type": "float",
           "default": 20.0,
-          "doc": "Radial thickness of exterior background donut",
+          "doc": "Radial thickness of the exterior background reference donut in pixels",
           "min": 1.0,
           "max": 200.0,
           "step": 1.0,
           "strict_min": true,
           "strict_max": false,
           "excl_min": false,
-          "excl_max": false
+          "excl_max": false,
+          "label": "Exterior Donut Width (px)"
         }
       ],
       "meta_fields": []
@@ -7560,7 +7599,8 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
-          "doc": "Structuring element radius in pixels (0 returns unchanged copy)"
+          "label": "Erode Radius (px)",
+          "doc": "Structuring element radius in pixels for local minimum filtering (0 returns unchanged copy)"
         },
         {
           "name": "shape",
@@ -7568,6 +7608,11 @@
           "cpp_type": "StructElemShape",
           "default": "\"disk\"",
           "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Structuring Element",
           "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
         }
       ]
@@ -7610,7 +7655,8 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
-          "doc": "Structuring element radius in pixels (0 returns unchanged copy)"
+          "label": "Dilate Radius (px)",
+          "doc": "Structuring element radius in pixels for local maximum filtering (0 returns unchanged copy)"
         },
         {
           "name": "shape",
@@ -7618,6 +7664,11 @@
           "cpp_type": "StructElemShape",
           "default": "\"disk\"",
           "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Structuring Element",
           "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
         }
       ]
@@ -7660,7 +7711,8 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
-          "doc": "Opening radius in pixels (0 returns unchanged copy)"
+          "label": "Open Radius (px)",
+          "doc": "Opening radius in pixels (removes bright thin dust/fiber lines up to 2*radius wide while keeping dark bead boundaries sharp; 0 = disabled)"
         },
         {
           "name": "shape",
@@ -7668,6 +7720,11 @@
           "cpp_type": "StructElemShape",
           "default": "\"disk\"",
           "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Structuring Element",
           "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
         }
       ]
@@ -7710,7 +7767,8 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
-          "doc": "Closing radius in pixels (0 returns unchanged copy)"
+          "label": "Close Radius (px)",
+          "doc": "Closing radius in pixels (fills thin dark cracks/pits up to 2*radius wide without expanding dark borders; 0 = disabled)"
         },
         {
           "name": "shape",
@@ -7718,6 +7776,11 @@
           "cpp_type": "StructElemShape",
           "default": "\"disk\"",
           "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Structuring Element",
           "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
         }
       ]
@@ -7760,7 +7823,8 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
-          "doc": "Opening radius in pixels"
+          "label": "Top-Hat Radius (px)",
+          "doc": "Opening radius in pixels defining the maximum feature half-width isolated in the white top-hat residual"
         },
         {
           "name": "shape",
@@ -7768,6 +7832,11 @@
           "cpp_type": "StructElemShape",
           "default": "\"disk\"",
           "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Structuring Element",
           "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
         }
       ]
@@ -7810,7 +7879,8 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
-          "doc": "Closing radius in pixels"
+          "label": "Black-Hat Radius (px)",
+          "doc": "Closing radius in pixels defining the maximum dark crack/pit half-width isolated in the black-hat residual"
         },
         {
           "name": "shape",
@@ -7818,6 +7888,11 @@
           "cpp_type": "StructElemShape",
           "default": "\"disk\"",
           "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Structuring Element",
           "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
         }
       ]
@@ -13690,27 +13765,39 @@
           "name": "img",
           "type": "fia_image(1ch)",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Single-channel input image to project into Radon (angle, rho) space"
         },
         {
           "name": "center",
           "type": "c(x,y)<num>",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Origin c(x, y) in upper-left (0, 0) pixel coordinates around which lines are parameterized"
         },
         {
           "name": "angle_start_deg",
           "type": "num",
           "default": "0",
           "required": false,
-          "doc": "Starting line orientation angle in degrees (CW from +x)"
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Start Angle (deg)",
+          "doc": "Starting line orientation angle in degrees (clockwise from +x axis)"
         },
         {
           "name": "angle_end_deg",
           "type": "num",
           "default": "180",
           "required": false,
-          "doc": "Ending line orientation angle in degrees (exclusive when wrapping 180)"
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "End Angle (deg)",
+          "doc": "Ending line orientation angle in degrees (exclusive when wrapping 180 deg)"
         },
         {
           "name": "angle_step_deg",
@@ -13724,21 +13811,32 @@
           "strict_max": false,
           "excl_min": true,
           "excl_max": false,
-          "doc": "Angular step in degrees"
+          "label": "Angle Step (deg)",
+          "doc": "Angular spacing in degrees between sinogram columns (smaller = finer orientation resolution)"
         },
         {
           "name": "rho_min",
           "type": "num",
           "default": "-40",
           "required": false,
-          "doc": "Minimum signed perpendicular line offset in pixels"
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Min Offset rho (px)",
+          "doc": "Minimum signed perpendicular offset from center in pixels"
         },
         {
           "name": "rho_max",
           "type": "num",
           "default": "40",
           "required": false,
-          "doc": "Maximum signed perpendicular line offset in pixels"
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Max Offset rho (px)",
+          "doc": "Maximum signed perpendicular offset from center in pixels"
         },
         {
           "name": "rho_step",
@@ -13752,7 +13850,8 @@
           "strict_max": false,
           "excl_min": true,
           "excl_max": false,
-          "doc": "Perpendicular offset step in pixels"
+          "label": "Offset Step rho (px)",
+          "doc": "Perpendicular offset spacing in pixels between sinogram rows"
         },
         {
           "name": "r_min",
@@ -13766,7 +13865,8 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
-          "doc": "Inner annular exclusion radius in pixels"
+          "label": "Inner Radius (px)",
+          "doc": "Inner annular exclusion radius in pixels around center (excludes dark central cavity)"
         },
         {
           "name": "r_max",
@@ -13780,7 +13880,8 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
-          "doc": "Outer annular inclusion radius in pixels (0 = image bounds)"
+          "label": "Outer Radius (px)",
+          "doc": "Outer annular inclusion radius in pixels around center (0 = full image bounds)"
         },
         {
           "name": "sample_step_px",
@@ -13794,19 +13895,27 @@
           "strict_max": false,
           "excl_min": true,
           "excl_max": false,
-          "doc": "Sampling step along each line in pixels"
+          "label": "Line Sample Step (px)",
+          "doc": "Sampling step along each line in pixels for bilinear integration"
         },
         {
           "name": "reduction",
           "type": "\"mean\"|\"sum\"|\"trimmed_mean\"|\"median\"",
           "default": "\"mean\"",
-          "required": false
+          "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Line Reduction",
+          "doc": "Aggregation along each line: mean, sum, trimmed_mean (10%-trimmed, outlier-resistant), or median"
         },
         {
           "name": "mask",
           "type": "fia_mask|NULL",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Optional binary mask or label image restricting contributing pixels"
         }
       ]
     },
@@ -13849,150 +13958,78 @@
           "name": "img",
           "type": "fia_image(1ch)",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Single-channel image whose directional normal gradients are projected into Radon space"
         },
         {
           "name": "center",
           "type": "c(x,y)<num>",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Origin c(x, y) in upper-left (0, 0) pixel coordinates around which edge lines are parameterized"
         },
         {
           "name": "angle_start_deg",
           "type": "num",
           "default": "0",
-          "required": false
+          "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Start Angle (deg)",
+          "doc": "Starting line orientation angle in degrees (clockwise from +x axis)"
         },
         {
           "name": "angle_end_deg",
           "type": "num",
           "default": "180",
-          "required": false
+          "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "End Angle (deg)",
+          "doc": "Ending line orientation angle in degrees"
         },
         {
           "name": "angle_step_deg",
           "type": "num",
           "default": "1",
           "required": false,
-          "min": 0.25,
-          "max": 45,
-          "step": 0.25
+          "min": 0.0,
+          "max": 45.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false,
+          "label": "Angle Step (deg)",
+          "doc": "Angular spacing in degrees between sinogram columns"
         },
         {
           "name": "rho_min",
           "type": "num",
           "default": "-40",
-          "required": false
+          "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Min Offset rho (px)",
+          "doc": "Minimum signed perpendicular offset from center in pixels"
         },
         {
           "name": "rho_max",
           "type": "num",
           "default": "40",
-          "required": false
-        },
-        {
-          "name": "rho_step",
-          "type": "num",
-          "default": "1",
           "required": false,
-          "min": 0.25,
-          "max": 20,
-          "step": 0.25
-        },
-        {
-          "name": "r_min",
-          "type": "num",
-          "default": "0",
-          "required": false,
-          "min": 0,
-          "max": 2000,
-          "step": 1
-        },
-        {
-          "name": "r_max",
-          "type": "num",
-          "default": "0",
-          "required": false,
-          "min": 0,
-          "max": 4000,
-          "step": 1
-        },
-        {
-          "name": "sample_step_px",
-          "type": "num",
-          "default": "1",
-          "required": false,
-          "min": 0.5,
-          "max": 10,
-          "step": 0.5
-        },
-        {
-          "name": "grad_sigma",
-          "type": "num",
-          "default": "1.2",
-          "required": false,
-          "min": 0.2,
-          "max": 10.0,
-          "step": 0.1,
-          "strict_min": true,
+          "strict_min": false,
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
-          "doc": "Gaussian derivative sigma in pixels"
-        },
-        {
-          "name": "edge_saturation",
-          "type": "num",
-          "default": "0",
-          "required": false,
-          "min": 0.0,
-          "max": 200.0,
-          "step": 1.0,
-          "strict_min": true,
-          "strict_max": false,
-          "excl_min": false,
-          "excl_max": false,
-          "doc": "Soft gradient saturation scale (0 = auto exposure-invariant)"
-        },
-        {
-          "name": "signed_grad",
-          "type": "lgl",
-          "default": "FALSE",
-          "required": false
-        },
-        {
-          "name": "mask",
-          "type": "fia_mask|NULL",
-          "default": "NULL",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_radon_matched_filter",
-      "cpp_name": "fia::tools::radonMatchedFilter",
-      "header": "radon.hpp",
-      "type": "workflow",
-      "doc": "Apply a 1D strip or dual-edge matched filter along the rho axis of every angle column in a Radon sinogram.",
-      "return_type": "fia_image(1ch)",
-      "return_tag": "fia_image(1ch)",
-      "return_fields": [],
-      "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "sinogram<fia_image(1ch)>, rho_step<num = 1>, width_px<num = 40>, kernel<\"boxcar_core\"|\"boxcar_contrast\"|\"dual_edge_pair\" = \"boxcar_core\">, margin_px<num = 2.5>, flank_px<num = 8>",
-      "params": [
-        "sinogram",
-        "rho_step",
-        "width_px",
-        "kernel",
-        "margin_px",
-        "flank_px"
-      ],
-      "params_detailed": [
-        {
-          "name": "sinogram",
-          "type": "fia_image(1ch)",
-          "default": null,
-          "required": true
+          "label": "Max Offset rho (px)",
+          "doc": "Maximum signed perpendicular offset from center in pixels"
         },
         {
           "name": "rho_step",
@@ -14006,13 +14043,152 @@
           "strict_max": false,
           "excl_min": true,
           "excl_max": false,
-          "doc": "Rho spacing of the input sinogram in pixels"
+          "label": "Offset Step rho (px)",
+          "doc": "Perpendicular offset spacing in pixels between sinogram rows"
+        },
+        {
+          "name": "r_min",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0.0,
+          "max": 2000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Inner Radius (px)",
+          "doc": "Inner annular exclusion radius in pixels"
+        },
+        {
+          "name": "r_max",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0.0,
+          "max": 4000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Outer Radius (px)",
+          "doc": "Outer annular inclusion radius in pixels (0 = full image bounds)"
+        },
+        {
+          "name": "sample_step_px",
+          "type": "num",
+          "default": "1",
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false,
+          "label": "Line Sample Step (px)",
+          "doc": "Sampling step along each line in pixels"
+        },
+        {
+          "name": "grad_sigma",
+          "type": "num",
+          "default": "1.2",
+          "required": false,
+          "min": 0.2,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Edge Gradient Sigma (px)",
+          "doc": "Gaussian derivative smoothing sigma in pixels before directional edge projection"
+        },
+        {
+          "name": "edge_saturation",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0.0,
+          "max": 200.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Edge Saturation Scale",
+          "doc": "Soft gradient saturation knee g/(g + g_sat) preventing bright wells from dominating (0 = auto exposure-invariant 2*median(|grad|))"
+        },
+        {
+          "name": "signed_grad",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Keep Gradient Sign",
+          "doc": "TRUE preserves signed normal gradient (dark-to-bright vs bright-to-dark); FALSE uses unsigned magnitude"
+        },
+        {
+          "name": "mask",
+          "type": "fia_mask|NULL",
+          "default": "NULL",
+          "required": false,
+          "doc": "Optional binary mask or label image restricting contributing pixels"
+        }
+      ]
+    },
+    {
+      "r_name": "fia_radon_matched_filter",
+      "cpp_name": "fia::tools::radonMatchedFilter",
+      "header": "radon.hpp",
+      "type": "workflow",
+      "doc": "Apply a 1D strip or dual-edge matched filter along the rho axis of every angle column in a Radon sinogram.",
+      "return_type": "fia_image(1ch)",
+      "return_tag": "fia_image(1ch)",
+      "return_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "sinogram<fia_image(1ch)>, rho_step<num = NULL>, width_px<num = 40>, kernel<\"boxcar_core\"|\"boxcar_contrast\"|\"dual_edge_pair\" = \"boxcar_core\">, margin_px<num = 2.5>, flank_px<num = 8>",
+      "params": [
+        "sinogram",
+        "rho_step",
+        "width_px",
+        "kernel",
+        "margin_px",
+        "flank_px"
+      ],
+      "params_detailed": [
+        {
+          "name": "sinogram",
+          "type": "fia_image(1ch)",
+          "default": null,
+          "required": true,
+          "doc": "Input 1-channel Radon sinogram or fia_radon_result object"
+        },
+        {
+          "name": "rho_step",
+          "type": "num",
+          "default": "NULL",
+          "required": false,
+          "min": 0.0,
+          "max": 20.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false,
+          "label": "Offset Step rho (px)",
+          "doc": "Perpendicular offset spacing of the input sinogram in pixels (auto-read from fia_radon_result)"
         },
         {
           "name": "width_px",
           "type": "num",
           "default": "40",
-          "required": true,
+          "required": false,
           "min": 0.0,
           "max": 300.0,
           "step": 1.0,
@@ -14020,13 +14196,20 @@
           "strict_max": false,
           "excl_min": true,
           "excl_max": false,
-          "doc": "Target strip / divider thickness in pixels"
+          "label": "Strip Width (px)",
+          "doc": "Target divider / strip thickness in pixels"
         },
         {
           "name": "kernel",
           "type": "\"boxcar_core\"|\"boxcar_contrast\"|\"dual_edge_pair\"",
           "default": "\"boxcar_core\"",
-          "required": false
+          "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Matched Filter Kernel",
+          "doc": "1D rho filter shape: boxcar_core (flat strip interior), boxcar_contrast (interior minus flanking wings), or dual_edge_pair (parallel wall faces at +/- width/2)"
         },
         {
           "name": "margin_px",
@@ -14040,7 +14223,8 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
-          "doc": "Core inset (BoxcarCore) or edge half-band (DualEdgePair) in pixels"
+          "label": "Margin / Edge Band (px)",
+          "doc": "Inward core inset for boxcar_core or edge band half-width for dual_edge_pair in pixels"
         },
         {
           "name": "flank_px",
@@ -14054,7 +14238,8 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
-          "doc": "Negative flank width in pixels (BoxcarContrast only)"
+          "label": "Flank Width (px)",
+          "doc": "Width of negative flanking wings in pixels (used by boxcar_contrast only)"
         }
       ]
     },
@@ -14083,59 +14268,56 @@
           "doc": "Aligned divider centerlines & parallel wall faces"
         }
       ],
-      "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "wall_evidence<fia_image(1ch)>, raw_img<fia_image(1ch)|NULL = NULL>, center_prior<c(x,y)|fia_blob_snap_result>, n_lines<int = 3L>, divider_width_frac<num = 0.20>, r_in_frac<num = 0.56>, r_out_frac<num = 0.94>, max_shift_frac<num = 0.06>, divider_width<num|NULL = NULL>, r_in<num|NULL = NULL>, r_out<num|NULL = NULL>, max_shift_px<num|NULL = NULL>, angle_prior_deg<num = 0>, angle_search_half_deg<num = 30>, wall_weight<num = 1.0>, edge_weight<num = 0.75>, sym_weight<num = 0.25>, shift_penalty<num = 0.08>, angle_penalty<num = 0>, radius<num|NULL = NULL>, opts<json|NULL = NULL>",
+      "primary_input_type": "fia_wall_evidence_result|fia_image(1ch)",
+      "inputs_sig": "wall_evidence<fia_wall_evidence_result|fia_image(1ch)>, raw_img<fia_image(1ch)|NULL = NULL>, center_prior<fia_blob_snap_result|c(x,y)>, n_lines<int = 3L>, divider_width_frac<num = 0.20>, max_shift_frac<num = 0.06>, angle_prior_deg<num = 0>, edge_weight<num = 0.75>, shift_penalty<num = 0.08>, opts<json|NULL = NULL>",
       "params": [
         "wall_evidence",
         "raw_img",
         "center_prior",
         "n_lines",
         "divider_width_frac",
-        "r_in_frac",
-        "r_out_frac",
         "max_shift_frac",
-        "divider_width",
-        "r_in",
-        "r_out",
-        "max_shift_px",
         "angle_prior_deg",
-        "angle_search_half_deg",
-        "wall_weight",
         "edge_weight",
-        "sym_weight",
         "shift_penalty",
-        "angle_penalty",
-        "radius",
         "opts"
       ],
       "params_detailed": [
         {
           "name": "wall_evidence",
-          "type": "fia_image(1ch)",
+          "type": "fia_wall_evidence_result|fia_image(1ch)",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Smooth autofluorescent wall-evidence map (pass wall_ev directly to auto-inherit its search annulus [r_in, r_out], or pass wall_ev$wall_map)"
         },
         {
           "name": "raw_img",
           "type": "fia_image(1ch)|NULL",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Optional raw fluorescence image used to score exposure-invariant parallel wall-face edges at +/- divider_width/2"
         },
         {
           "name": "center_prior",
-          "type": "c(x,y)|fia_blob_snap_result",
+          "type": "fia_blob_snap_result|c(x,y)",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Detected tube circle (fia_snap_circle result) supplying the heat-block hole center and reference radius R"
         },
         {
           "name": "n_lines",
           "type": "int",
           "default": "3L",
           "required": false,
-          "min": 1,
-          "max": 12,
-          "step": 1,
-          "strict_min": true
+          "min": 1.0,
+          "max": 12.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Divider Lines",
+          "doc": "Number of concurrent straight divider lines intersecting at the tube core (3 lines = 6 equal 60-deg wells)"
         },
         {
           "name": "divider_width_frac",
@@ -14144,25 +14326,10 @@
           "required": false,
           "min": 0.02,
           "max": 0.6,
-          "step": 0.01
-        },
-        {
-          "name": "r_in_frac",
-          "type": "num",
-          "default": "0.56",
-          "required": false,
-          "min": 0.0,
-          "max": 0.9,
-          "step": 0.02
-        },
-        {
-          "name": "r_out_frac",
-          "type": "num",
-          "default": "0.94",
-          "required": false,
-          "min": 0.2,
-          "max": 1.0,
-          "step": 0.02
+          "step": 0.01,
+          "strict_min": true,
+          "label": "Divider Width (frac R)",
+          "doc": "Physical parallel divider wall thickness expressed as a fraction of detected tube radius R (magnification-agnostic; ~0.20 for 6-well tubes). Override in pixels via opts = list(divider_width = ...)."
         },
         {
           "name": "max_shift_frac",
@@ -14171,106 +14338,63 @@
           "required": false,
           "min": 0.0,
           "max": 0.3,
-          "step": 0.01
-        },
-        {
-          "name": "divider_width",
-          "type": "num|NULL",
-          "default": "NULL",
-          "required": false
-        },
-        {
-          "name": "r_in",
-          "type": "num|NULL",
-          "default": "NULL",
-          "required": false
-        },
-        {
-          "name": "r_out",
-          "type": "num|NULL",
-          "default": "NULL",
-          "required": false
-        },
-        {
-          "name": "max_shift_px",
-          "type": "num|NULL",
-          "default": "NULL",
-          "required": false
+          "step": 0.01,
+          "strict_min": true,
+          "label": "Max Center Shift (frac R)",
+          "doc": "Maximum allowed offset between the concurrent divider intersection and the heat-block hole center, as a fraction of R (accommodates tube clearance & molding eccentricity)."
         },
         {
           "name": "angle_prior_deg",
           "type": "num",
           "default": "0",
           "required": false,
-          "min": -180,
-          "max": 180,
-          "step": 1
-        },
-        {
-          "name": "angle_search_half_deg",
-          "type": "num",
-          "default": "30",
-          "required": false,
-          "min": 1,
-          "max": 90,
-          "step": 1
-        },
-        {
-          "name": "wall_weight",
-          "type": "num",
-          "default": "1.0",
-          "required": false,
-          "min": 0,
-          "max": 5,
-          "step": 0.1
+          "min": -180.0,
+          "max": 180.0,
+          "step": 1.0,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Prior Angle (deg)",
+          "doc": "Expected orientation of divider line 0 in degrees clockwise from horizontal +x (0 = roughly horizontal divider)"
         },
         {
           "name": "edge_weight",
           "type": "num",
           "default": "0.75",
           "required": false,
-          "min": 0,
-          "max": 5,
-          "step": 0.1
-        },
-        {
-          "name": "sym_weight",
-          "type": "num",
-          "default": "0.25",
-          "required": false,
-          "min": 0,
-          "max": 5,
-          "step": 0.05
+          "min": 0.0,
+          "max": 5.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Wall Edge Weight",
+          "doc": "Relative weight on exposure-invariant parallel wall-face gradient pairs at +/- divider_width/2 (0 disables edge term)"
         },
         {
           "name": "shift_penalty",
           "type": "num",
           "default": "0.08",
           "required": false,
-          "min": 0,
-          "max": 2,
-          "step": 0.01
-        },
-        {
-          "name": "angle_penalty",
-          "type": "num",
-          "default": "0",
-          "required": false,
-          "min": 0,
-          "max": 2,
-          "step": 0.01
-        },
-        {
-          "name": "radius",
-          "type": "num|NULL",
-          "default": "NULL",
-          "required": false
+          "min": 0.0,
+          "max": 2.0,
+          "step": 0.01,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Center Shift Penalty",
+          "doc": "Soft quadratic penalty on (shift / max_shift)^2 keeping divider intersection gently anchored near tube center"
         },
         {
           "name": "opts",
           "type": "json|NULL",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "config_struct": "RadialDividerConfig",
+          "doc": "Optional named list of advanced overrides (r_in_frac, r_out_frac, divider_width, max_shift_px, angle_search_half_deg, wall_weight, sym_weight, angle_penalty, grad_sigma, polish)."
         }
       ]
     },
@@ -14310,24 +14434,17 @@
         }
       ],
       "primary_input_type": "fia_image|c(w,h)",
-      "inputs_sig": "dim<fia_image|c(w,h)>, tube_circle<fia_blob_snap_result|list>, divider_pose<fia_radial_divider_result|list>, n_lines<int|NULL = NULL>, divider_width_frac<num = 0.20>, inner_radius_frac<num = 0.58>, outer_inset_px<num = 4>, well_margin_px<num = 2>, corner_radius_px<num = 12>, divider_inset_px<num = 4>, divider_width<num|NULL = NULL>, inner_radius<num|NULL = NULL>, numbering_start_deg<num = -90>, clockwise<lgl = TRUE>, ext_donut_gap_frac<num = 0.05>, ext_donut_width_frac<num = 0.10>, opts<json|NULL = NULL>",
+      "inputs_sig": "dim<fia_image|c(w,h)>, tube_circle<fia_blob_snap_result|list>, divider_pose<fia_radial_divider_result|list>, inner_radius_frac<num = 0.58>, outer_inset_px<num = 4>, well_margin_px<num = 2>, corner_radius_px<num = 12>, numbering_start_deg<num = -90>, clockwise<lgl = TRUE>, opts<json|NULL = NULL>",
       "params": [
         "dim",
         "tube_circle",
         "divider_pose",
-        "n_lines",
-        "divider_width_frac",
         "inner_radius_frac",
         "outer_inset_px",
         "well_margin_px",
         "corner_radius_px",
-        "divider_inset_px",
-        "divider_width",
-        "inner_radius",
         "numbering_start_deg",
         "clockwise",
-        "ext_donut_gap_frac",
-        "ext_donut_width_frac",
         "opts"
       ],
       "params_detailed": [
@@ -14335,38 +14452,22 @@
           "name": "dim",
           "type": "fia_image|c(w,h)",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Reference image, mask, or c(width, height) defining the output label-map dimensions"
         },
         {
           "name": "tube_circle",
           "type": "fia_blob_snap_result|list",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Detected outer heat-block hole circle from fia_snap_circle() (defines outer arc center & reference radius R)"
         },
         {
           "name": "divider_pose",
           "type": "fia_radial_divider_result|list",
           "default": null,
-          "required": true
-        },
-        {
-          "name": "n_lines",
-          "type": "int|NULL",
-          "default": "NULL",
-          "required": false,
-          "min": 1,
-          "max": 12,
-          "step": 1,
-          "strict_min": true
-        },
-        {
-          "name": "divider_width_frac",
-          "type": "num",
-          "default": "0.20",
-          "required": false,
-          "min": 0.02,
-          "max": 0.6,
-          "step": 0.01
+          "required": true,
+          "doc": "Aligned divider pose from fia_align_radial_dividers() (auto-inherits divider center, angle_deg, n_lines, and divider_width)"
         },
         {
           "name": "inner_radius_frac",
@@ -14375,25 +14476,40 @@
           "required": false,
           "min": 0.0,
           "max": 0.9,
-          "step": 0.02
+          "step": 0.02,
+          "strict_min": true,
+          "label": "Inner Cavity Radius (frac R)",
+          "doc": "Inner exclusion radius around the divider center as a fraction of R; increase slightly to exclude dark magnet-cavity blur"
         },
         {
           "name": "outer_inset_px",
           "type": "num",
           "default": "4",
           "required": false,
-          "min": 0,
-          "max": 40,
-          "step": 1
+          "min": 0.0,
+          "max": 100.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Outer Rim Inset (px)",
+          "doc": "Inward radial inset in pixels from the detected heat-block hole edge to trim the outer tube wall"
         },
         {
           "name": "well_margin_px",
           "type": "num",
           "default": "2",
           "required": false,
-          "min": 0,
-          "max": 25,
-          "step": 1
+          "min": 0.0,
+          "max": 50.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Divider Wall Margin (px)",
+          "doc": "Extra inward safety margin in pixels away from each parallel divider wall face"
         },
         {
           "name": "corner_radius_px",
@@ -14402,67 +14518,45 @@
           "required": false,
           "min": 0,
           "max": 50,
-          "step": 1
-        },
-        {
-          "name": "divider_inset_px",
-          "type": "num",
-          "default": "4",
-          "required": false,
-          "min": 0,
-          "max": 25,
-          "step": 1
-        },
-        {
-          "name": "divider_width",
-          "type": "num|NULL",
-          "default": "NULL",
-          "required": false
-        },
-        {
-          "name": "inner_radius",
-          "type": "num|NULL",
-          "default": "NULL",
-          "required": false
+          "step": 1,
+          "strict_min": true,
+          "label": "Corner Fillet Radius (px)",
+          "doc": "Circular fillet radius in pixels rounding all 4 internal molded corners of each sector well (0 = sharp corners; ~10-14 px trims plastic corner autofluorescence cleanly)"
         },
         {
           "name": "numbering_start_deg",
           "type": "num",
           "default": "-90",
           "required": false,
-          "min": -180,
-          "max": 180,
-          "step": 15
+          "min": -180.0,
+          "max": 180.0,
+          "step": 15.0,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Well 1 Angle (deg)",
+          "doc": "Canonical angular location of Well 1 in degrees CW from +x (-90 = 12 o'clock / top)"
         },
         {
           "name": "clockwise",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
-        },
-        {
-          "name": "ext_donut_gap_frac",
-          "type": "num",
-          "default": "0.05",
           "required": false,
-          "min": 0.0,
-          "max": 0.3,
-          "step": 0.01
-        },
-        {
-          "name": "ext_donut_width_frac",
-          "type": "num",
-          "default": "0.10",
-          "required": false,
-          "min": 0.02,
-          "max": 0.4,
-          "step": 0.02
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Clockwise Numbering",
+          "doc": "TRUE numbers wells clockwise (1 at top -> 2 upper-right -> ...); FALSE numbers counter-clockwise"
         },
         {
           "name": "opts",
           "type": "json|NULL",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "config_struct": "SectorWellsConfig",
+          "doc": "Optional named list of advanced overrides (n_lines, divider_width_frac, divider_width, inner_radius, divider_inset_px, ext_donut_gap_frac, ext_donut_width_frac)."
         }
       ]
     },
@@ -14498,19 +14592,22 @@
           "name": "img",
           "type": "fia_image(1ch)|NULL",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Single-channel intensity image (or NULL to analyze pure binary shape symmetry of mask)"
         },
         {
           "name": "mask",
           "type": "fia_mask|NULL",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Optional binary mask or label image restricting the region analyzed (or standalone shape when img is NULL)"
         },
         {
           "name": "center",
           "type": "c(x,y)|NULL",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Optional polar origin c(x, y) in pixels (NULL computes intensity-weighted center of mass)"
         },
         {
           "name": "max_fold",
@@ -14524,7 +14621,8 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
-          "doc": "Maximum rotational fold order m to evaluate (1..max_fold)"
+          "label": "Max Fold Order",
+          "doc": "Maximum rotational fold order m to evaluate (computes m = 1..max_fold in a single pass)"
         },
         {
           "name": "r_min",
@@ -14538,6 +14636,7 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
+          "label": "Inner Radius (px)",
           "doc": "Inner exclusion radius in pixels around center"
         },
         {
@@ -14552,13 +14651,20 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
+          "label": "Outer Radius (px)",
           "doc": "Outer inclusion radius in pixels around center (0 = unbounded)"
         },
         {
           "name": "baseline_mode",
           "type": "\"min\"|\"mean\"|\"none\"",
           "default": "\"min\"",
-          "required": false
+          "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Baseline Mode",
+          "doc": "Intensity baseline subtraction: min (strictly affine exposure-invariant), mean (zero-mean), or none (raw JEX formula)"
         },
         {
           "name": "radial_power",
@@ -14572,7 +14678,8 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
-          "doc": "Optional radial weighting exponent p in r^p (0 = uniform)"
+          "label": "Radial Weight Power",
+          "doc": "Optional radial weighting exponent p in r^p (0 = uniform pixel weighting; >0 emphasizes outer rim)"
         }
       ]
     },
@@ -14609,25 +14716,34 @@
           "name": "img",
           "type": "fia_image(1ch)",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Single-channel image whose mirrored pixel pairs are correlated"
         },
         {
           "name": "angles_deg",
           "type": "num[]",
           "default": null,
-          "required": true
+          "required": true,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Mirror Angles (deg)",
+          "doc": "One or more mirror-line angles in degrees clockwise from +x passing through center"
         },
         {
           "name": "center",
           "type": "c(x,y)|NULL",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Optional reflection origin c(x, y) in pixels (NULL uses intensity-weighted center of mass)"
         },
         {
           "name": "mask",
           "type": "fia_mask|NULL",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Optional binary mask or label image restricting evaluated pixels"
         },
         {
           "name": "r_min",
@@ -14641,6 +14757,7 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
+          "label": "Inner Radius (px)",
           "doc": "Inner exclusion radius in pixels around center"
         },
         {
@@ -14655,26 +14772,39 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
+          "label": "Outer Radius (px)",
           "doc": "Outer inclusion radius in pixels around center (0 = unbounded)"
         },
         {
           "name": "metric",
           "type": "\"spearman\"|\"pearson\"|\"l1_centered\"",
           "default": "\"spearman\"",
-          "required": false
+          "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Similarity Metric",
+          "doc": "Exposure-invariant paired similarity: spearman (rank correlation, matches JEX), pearson (linear), or l1_centered (robust L1)"
         },
         {
           "name": "paired_inside_only",
           "type": "lgl",
           "default": "FALSE",
           "required": false,
-          "doc": "TRUE requires both pixel and its reflection to lie inside the mask/annulus; FALSE matches JEX union pairing"
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Both Reflected Inside",
+          "doc": "TRUE requires both a pixel and its mirror reflection to lie inside the mask/annulus; FALSE matches JEX union pairing"
         },
         {
           "name": "weights",
           "type": "fia_image(1ch)|NULL",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Optional continuous per-pixel weight image for weighted correlation"
         }
       ]
     },
@@ -14704,25 +14834,34 @@
           "name": "img",
           "type": "fia_image(1ch)",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Single-channel image whose rotated pixel pairs are correlated"
         },
         {
           "name": "folds",
           "type": "int[]",
           "default": "c(2L, 3L, 4L, 6L)",
-          "required": false
+          "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Rotational Folds",
+          "doc": "One or more integer fold orders m (correlates I(r, theta) with I(r, theta + 360/m))"
         },
         {
           "name": "center",
           "type": "c(x,y)|NULL",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Optional rotation origin c(x, y) in pixels (NULL uses intensity-weighted center of mass)"
         },
         {
           "name": "mask",
           "type": "fia_mask|NULL",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Optional binary mask or label image restricting evaluated pixels"
         },
         {
           "name": "r_min",
@@ -14736,6 +14875,7 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
+          "label": "Inner Radius (px)",
           "doc": "Inner exclusion radius in pixels around center"
         },
         {
@@ -14750,19 +14890,27 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
+          "label": "Outer Radius (px)",
           "doc": "Outer inclusion radius in pixels around center (0 = unbounded)"
         },
         {
           "name": "metric",
           "type": "\"spearman\"|\"pearson\"|\"l1_centered\"",
           "default": "\"spearman\"",
-          "required": false
+          "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Similarity Metric",
+          "doc": "Exposure-invariant paired similarity: spearman, pearson, or l1_centered"
         },
         {
           "name": "weights",
           "type": "fia_image(1ch)|NULL",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Optional continuous per-pixel weight image"
         }
       ]
     },
@@ -14809,19 +14957,22 @@
           "name": "img",
           "type": "fia_image(1ch)",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Single-channel image analyzed for m-fold angular, reflectional, and rotational symmetry"
         },
         {
           "name": "mask",
           "type": "fia_mask|NULL",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Optional binary mask or label image restricting evaluated pixels"
         },
         {
           "name": "center",
           "type": "c(x,y)|NULL",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Optional polar origin c(x, y) in pixels (NULL uses intensity-weighted center of mass)"
         },
         {
           "name": "max_fold",
@@ -14835,7 +14986,8 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
-          "doc": "Maximum fold symmetry order to compute"
+          "label": "Max Fold Order",
+          "doc": "Maximum fold symmetry order m to compute (evaluates harmonics, m reflection axes, and C_m rotation for 1..max_fold)"
         },
         {
           "name": "r_min",
@@ -14849,6 +15001,7 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
+          "label": "Inner Radius (px)",
           "doc": "Inner exclusion radius in pixels around center"
         },
         {
@@ -14863,25 +15016,43 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
+          "label": "Outer Radius (px)",
           "doc": "Outer inclusion radius in pixels around center (0 = unbounded)"
         },
         {
           "name": "metric",
           "type": "\"spearman\"|\"pearson\"|\"l1_centered\"",
           "default": "\"spearman\"",
-          "required": false
+          "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Similarity Metric",
+          "doc": "Exposure-invariant correlation metric: spearman (JEX default), pearson, or l1_centered"
         },
         {
           "name": "baseline_mode",
           "type": "\"min\"|\"mean\"|\"none\"",
           "default": "\"min\"",
-          "required": false
+          "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Baseline Mode",
+          "doc": "Harmonic baseline subtraction: min (strictly affine exposure-invariant), mean, or none"
         },
         {
           "name": "paired_inside_only",
           "type": "lgl",
           "default": "FALSE",
           "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Both Reflected Inside",
           "doc": "TRUE requires both reflected points inside mask/annulus; FALSE matches JEX union pairing"
         }
       ]
@@ -14908,25 +15079,34 @@
           "name": "img",
           "type": "fia_image(1ch)",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Single-channel intensity image measured over each labeled region"
         },
         {
           "name": "labels",
           "type": "fia_labels|fia_mask",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Region label image (or binary mask) defining the objects to measure"
         },
         {
           "name": "center",
           "type": "c(x,y)|NULL",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Optional fixed reference point c(x, y) in pixels (NULL measures radial spread around each region's own geometric centroid)"
         },
         {
           "name": "subtract_min",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Subtract Region Min",
+          "doc": "TRUE subtracts each label's minimum intensity so the radial localization ratio is strictly invariant to positive affine exposure scaling I -> a*I + b"
         }
       ]
     },
@@ -14942,26 +15122,26 @@
         {
           "name": "wall_map",
           "type": "fia_image(1ch)",
-          "doc": "Annular wall-likelihood evidence map"
+          "doc": "Annular smooth-autofluorescence wall-likelihood evidence map [0..1]"
         },
         {
           "name": "var_weights",
           "type": "fia_image(1ch)",
-          "doc": "Local inverse-variance smoothness weights"
+          "doc": "Local inverse-variance smoothness weights [0..1]"
         },
         {
           "name": "above_bg",
           "type": "fia_image(1ch)",
-          "doc": "Smooth above-exterior-background floor gate"
+          "doc": "Smooth above-exterior-background floor gate [0..1]"
         },
         {
           "name": "ext_mask",
           "type": "fia_mask",
-          "doc": "Exterior background reference donut mask"
+          "doc": "Exterior heat-block background reference donut mask"
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, tube_circle<fia_blob_snap_result|list>, var_radius<num = 2>, var_scale<num = 2>, r_in_frac<num = 0.56>, r_out_frac<num = 0.94>, r_in<num|NULL = NULL>, r_out<num|NULL = NULL>, floor_mad_mult<num = 2.5>, floor_soft_mad<num = 1.5>, ext_gap_frac<num = 0.05>, ext_width_frac<num = 0.10>",
+      "inputs_sig": "img<fia_image(1ch)>, tube_circle<fia_blob_snap_result|list>, var_radius<num = 2>, var_scale<num = 2>, r_in_frac<num = 0.56>, r_out_frac<num = 0.94>, floor_mad_mult<num = 2.5>, opts<json|NULL = NULL>",
       "params": [
         "img",
         "tube_circle",
@@ -14969,25 +15149,23 @@
         "var_scale",
         "r_in_frac",
         "r_out_frac",
-        "r_in",
-        "r_out",
         "floor_mad_mult",
-        "floor_soft_mad",
-        "ext_gap_frac",
-        "ext_width_frac"
+        "opts"
       ],
       "params_detailed": [
         {
           "name": "img",
           "type": "fia_image(1ch)",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Single-channel fluorescence image of the tube bottom"
         },
         {
           "name": "tube_circle",
           "type": "fia_blob_snap_result|list",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Detected tube hole circle from fia_snap_circle() providing center and radius R"
         },
         {
           "name": "var_radius",
@@ -14996,7 +15174,10 @@
           "required": false,
           "min": 1,
           "max": 15,
-          "step": 0.5
+          "step": 0.5,
+          "strict_min": true,
+          "label": "Smoothness Radius (px)",
+          "doc": "Circular disk radius in pixels for measuring local intensity SD; smooth autofluorescent plastic has low local SD and high weight"
         },
         {
           "name": "var_scale",
@@ -15005,7 +15186,10 @@
           "required": false,
           "min": 0.25,
           "max": 6,
-          "step": 0.25
+          "step": 0.25,
+          "strict_min": true,
+          "label": "Smoothness Sharpness",
+          "doc": "Inverse-variance weight sharpness exponent (higher suppresses textured fluid edges more strongly while highlighting smooth plastic dividers)"
         },
         {
           "name": "r_in_frac",
@@ -15014,7 +15198,10 @@
           "required": false,
           "min": 0,
           "max": 0.9,
-          "step": 0.02
+          "step": 0.02,
+          "strict_min": true,
+          "label": "Inner Annulus (frac R)",
+          "doc": "Inner radius of the divider search annulus as a fraction of R (excludes dark central magnet cavity and blur); automatically inherited by fia_align_radial_dividers()"
         },
         {
           "name": "r_out_frac",
@@ -15023,19 +15210,10 @@
           "required": false,
           "min": 0.2,
           "max": 1.0,
-          "step": 0.02
-        },
-        {
-          "name": "r_in",
-          "type": "num|NULL",
-          "default": "NULL",
-          "required": false
-        },
-        {
-          "name": "r_out",
-          "type": "num|NULL",
-          "default": "NULL",
-          "required": false
+          "step": 0.02,
+          "strict_min": true,
+          "label": "Outer Annulus (frac R)",
+          "doc": "Outer radius of the divider search annulus as a fraction of R (stays inside the heat-block hole rim)"
         },
         {
           "name": "floor_mad_mult",
@@ -15044,34 +15222,17 @@
           "required": false,
           "min": 0,
           "max": 10,
-          "step": 0.25
+          "step": 0.25,
+          "strict_min": true,
+          "label": "Background Floor (MAD)",
+          "doc": "Minimum autofluorescence elevation above exterior heat-block median (in exterior MAD units; strictly exposure-invariant). Sigmoid softness auto-scales as 0.6 * floor_mad_mult."
         },
         {
-          "name": "floor_soft_mad",
-          "type": "num",
-          "default": "1.5",
+          "name": "opts",
+          "type": "json|NULL",
+          "default": "NULL",
           "required": false,
-          "min": 0.25,
-          "max": 6,
-          "step": 0.25
-        },
-        {
-          "name": "ext_gap_frac",
-          "type": "num",
-          "default": "0.05",
-          "required": false,
-          "min": 0.01,
-          "max": 0.3,
-          "step": 0.01
-        },
-        {
-          "name": "ext_width_frac",
-          "type": "num",
-          "default": "0.10",
-          "required": false,
-          "min": 0.02,
-          "max": 0.4,
-          "step": 0.02
+          "doc": "Optional named list of advanced overrides (r_in, r_out in px, floor_soft_mad, ext_gap_frac, ext_width_frac)."
         }
       ]
     },
@@ -15080,7 +15241,7 @@
       "cpp_name": "fia_detect_well_beads",
       "header": "radon.hpp",
       "type": "workflow",
-      "doc": "Exposure-invariant per-well bead-packet presence detection, dust-resistant Open->Close Otsu / FWHM / snap segmentation, and bead-free fluorescence quantification.",
+      "doc": "Exposure-invariant 2-predictor (Bead-vs-Plastic + Dark-vs-Variable-Fluid) per-well bead-packet segmentation and bead-free fluorescence quantification.",
       "return_type": "fia_well_beads_result",
       "return_tag": "fia_well_beads_result",
       "return_fields": [
@@ -15097,17 +15258,32 @@
         {
           "name": "fluid_labels",
           "type": "fia_labels",
-          "doc": "Bead-free well fluid labels for fluorescence quantification"
+          "doc": "Bead-free well fluid labels for downstream fluorescence quantification"
+        },
+        {
+          "name": "bead_score_map",
+          "type": "fia_image(1ch)",
+          "doc": "Combined 2-predictor Bead Likelihood Score [0..1] (Predictor 1 * Predictor 2)"
+        },
+        {
+          "name": "plastic_score_map",
+          "type": "fia_image(1ch)",
+          "doc": "Predictor 1: fluid-agnostic Bead-vs-Plastic probability [0..1] (anchored to dividers + wall_map)"
+        },
+        {
+          "name": "fluid_score_map",
+          "type": "fia_image(1ch)",
+          "doc": "Predictor 2: per-well Dark-vs-Variable-Fluid probability [0..1]"
+        },
+        {
+          "name": "bead_clean_map",
+          "type": "fia_image(1ch)",
+          "doc": "Well-clamped grayscale-opened normalized [0..100] map for inspecting dust-line erasure"
         },
         {
           "name": "darkness_map",
           "type": "fia_image(1ch)",
           "doc": "Exposure-invariant per-well normalized darkness map [0..1]"
-        },
-        {
-          "name": "bead_clean_map",
-          "type": "fia_image(1ch)",
-          "doc": "Well-clamped grayscale-opened normalized [0..100] map for inspecting dust erasure"
         },
         {
           "name": "bead_rois",
@@ -15126,81 +15302,59 @@
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, well_labels<fia_labels>, tube_circle<fia_blob_snap_result|list>, divider_labels<fia_labels|NULL = NULL>, ext_median<num|NULL = NULL>, ext_mad<num|NULL = NULL>, method<\"threshold_otsu\"|\"hybrid\"|\"blob_snap\"|\"threshold_fwhm\"|\"threshold\" = \"threshold_otsu\">, dust_radius<int = 3L>, trim_radius<int = 4L>, otsu_mult<num = 0.85>, fwhm_alpha<num = 0.42>, core_dark_frac<num = 0.55>, fringe_dark_frac<num = 0.42>, min_contrast_mad<num = 3.0>, min_well_snr<num = 4.0>, min_contrast_abs<num = 0>, min_bead_area_frac<num = 0.008>, max_outer_dist_px<num = 16>, allow_multi_component<lgl = TRUE>, snap_max_radius_frac<num = 0.33>, snap_handle_spacing<num = 4>, snap_grad_sigma<num = 0.4>, snap_multi_seed<int = 1L>, snap_seed_jitter_px<num = 4>, snap_combine<\"median\"|\"union\"|\"intersection\" = \"median\">, fluid_bead_margin<int = 3L>, quantile_lo<num = 0.65>, quantile_hi<num = 0.90>, ext_gap_frac<num = 0.05>, ext_width_frac<num = 0.10>",
+      "inputs_sig": "img<fia_image(1ch)>, wells<fia_sector_wells_result|fia_labels>, tube_circle<fia_blob_snap_result|list>, wall_ev<fia_wall_evidence_result|fia_image|NULL = NULL>, method<\"threshold_otsu\"|\"hybrid\"|\"blob_snap\"|\"threshold_fwhm\"|\"threshold\" = \"threshold_otsu\">, dust_radius<int = 3L>, trim_radius<int = 4L>, otsu_mult<num = 0.85>, plastic_weight<num = 1.0>, consensus_weight<num = 0.5>, min_bead_area_frac<num = 0.008>, max_outer_dist_px<num = 16>, fluid_bead_margin<int = 3L>, opts<json|NULL = NULL>",
       "params": [
         "img",
-        "well_labels",
+        "wells",
         "tube_circle",
-        "divider_labels",
-        "ext_median",
-        "ext_mad",
+        "wall_ev",
         "method",
         "dust_radius",
         "trim_radius",
         "otsu_mult",
-        "fwhm_alpha",
-        "core_dark_frac",
-        "fringe_dark_frac",
-        "min_contrast_mad",
-        "min_well_snr",
-        "min_contrast_abs",
+        "plastic_weight",
+        "consensus_weight",
         "min_bead_area_frac",
         "max_outer_dist_px",
-        "allow_multi_component",
-        "snap_max_radius_frac",
-        "snap_handle_spacing",
-        "snap_grad_sigma",
-        "snap_multi_seed",
-        "snap_seed_jitter_px",
-        "snap_combine",
         "fluid_bead_margin",
-        "quantile_lo",
-        "quantile_hi",
-        "ext_gap_frac",
-        "ext_width_frac"
+        "opts"
       ],
       "params_detailed": [
         {
           "name": "img",
           "type": "fia_image(1ch)",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Raw single-channel fluorescence image"
         },
         {
-          "name": "well_labels",
-          "type": "fia_labels",
+          "name": "wells",
+          "type": "fia_sector_wells_result|fia_labels",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Result of fia_make_sector_wells() (provides both well_labels and divider_labels for plastic discrimination) or a bare well_labels map"
         },
         {
           "name": "tube_circle",
           "type": "fia_blob_snap_result|list",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Detected tube circle from fia_snap_circle() (provides outer rim center and radius R)"
         },
         {
-          "name": "divider_labels",
-          "type": "fia_labels|NULL",
+          "name": "wall_ev",
+          "type": "fia_wall_evidence_result|fia_image|NULL",
           "default": "NULL",
-          "required": false
-        },
-        {
-          "name": "ext_median",
-          "type": "num|NULL",
-          "default": "NULL",
-          "required": false
-        },
-        {
-          "name": "ext_mad",
-          "type": "num|NULL",
-          "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Optional fia_wall_evidence_map() result supplying smooth plastic wall_map plus exterior median & MAD (auto-computed if omitted)"
         },
         {
           "name": "method",
           "type": "\"threshold_otsu\"|\"hybrid\"|\"blob_snap\"|\"threshold_fwhm\"|\"threshold\"",
           "default": "\"threshold_otsu\"",
-          "required": false
+          "required": false,
+          "label": "Segmentation Method",
+          "doc": "Primary bead segmentation mode: threshold_otsu (default: 2-predictor Bead-vs-Plastic * Fluid-Otsu score + Open->Close), hybrid (blob_snap with 2-predictor fallback), blob_snap, threshold_fwhm, or threshold (diffuse hysteresis)"
         },
         {
           "name": "dust_radius",
@@ -15210,7 +15364,9 @@
           "min": 0,
           "max": 15,
           "step": 1,
-          "strict_min": true
+          "strict_min": true,
+          "label": "Dust Line Radius (px)",
+          "doc": "Circular pixel radius for well-clamped grayscale opening (erases thin bright dust/fiber lines up to 2*dust_radius px wide without blurring edges) and post-trim binary closing to seal narrow cracks (0 = disabled)"
         },
         {
           "name": "trim_radius",
@@ -15220,7 +15376,9 @@
           "min": 0,
           "max": 15,
           "step": 1,
-          "strict_min": true
+          "strict_min": true,
+          "label": "Edge Trim Radius (px)",
+          "doc": "Circular pixel radius for binary opening (min->max) that trims thin dark meniscus/shoulder arms along divider walls and breaks perimeter rings (0 = disabled)"
         },
         {
           "name": "otsu_mult",
@@ -15229,61 +15387,35 @@
           "required": false,
           "min": 0.4,
           "max": 1.5,
-          "step": 0.05
+          "step": 0.05,
+          "strict_min": true,
+          "label": "Fluid Threshold Factor",
+          "doc": "Multiplicative adjustment on Predictor 2's per-well exposure-invariant Otsu cutoff separating dark objects from variable fluid (higher expands into dimmer fringe; lower tightens to dark core)"
         },
         {
-          "name": "fwhm_alpha",
+          "name": "plastic_weight",
           "type": "num",
-          "default": "0.42",
-          "required": false,
-          "min": 0.15,
-          "max": 0.8,
-          "step": 0.02
-        },
-        {
-          "name": "core_dark_frac",
-          "type": "num",
-          "default": "0.55",
-          "required": false,
-          "min": 0.1,
-          "max": 0.95,
-          "step": 0.05
-        },
-        {
-          "name": "fringe_dark_frac",
-          "type": "num",
-          "default": "0.42",
-          "required": false,
-          "min": 0.05,
-          "max": 0.9,
-          "step": 0.05
-        },
-        {
-          "name": "min_contrast_mad",
-          "type": "num",
-          "default": "3.0",
-          "required": false,
-          "min": 0.5,
-          "max": 15,
-          "step": 0.5
-        },
-        {
-          "name": "min_well_snr",
-          "type": "num",
-          "default": "4.0",
-          "required": false,
-          "min": 0.5,
-          "max": 20,
-          "step": 0.5
-        },
-        {
-          "name": "min_contrast_abs",
-          "type": "num",
-          "default": "0",
+          "default": "1.0",
           "required": false,
           "min": 0,
-          "max": 100,
-          "step": 1
+          "max": 3,
+          "step": 0.1,
+          "strict_min": true,
+          "label": "Plastic Rejection Weight",
+          "doc": "Strength of Predictor 1 (Bead vs Autofluorescent Plastic, anchored to exterior floor + divider plastic + wall_map, completely independent of fluid intensity). 0 = pure fluid Otsu; 1 = calibrated rejection; >1 = stricter rejection for defocused plastic shoulders."
+        },
+        {
+          "name": "consensus_weight",
+          "type": "num",
+          "default": "0.5",
+          "required": false,
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": true,
+          "label": "Well Consensus Weight",
+          "doc": "Mix between independent per-well plastic/bead classification (0) and tube-wide consensus across all wells in concert (1). Fluid brightness (Predictor 2) always adapts independently per well."
         },
         {
           "name": "min_bead_area_frac",
@@ -15292,7 +15424,10 @@
           "required": false,
           "min": 0.001,
           "max": 0.2,
-          "step": 0.002
+          "step": 0.002,
+          "strict_min": true,
+          "label": "Min Bead Area (frac well)",
+          "doc": "Minimum dark component area as a fraction of the well's pixel area required to call a bead packet present (rejects tiny specks and empty wells)"
         },
         {
           "name": "max_outer_dist_px",
@@ -15301,65 +15436,10 @@
           "required": false,
           "min": 2,
           "max": 80,
-          "step": 2
-        },
-        {
-          "name": "allow_multi_component",
-          "type": "lgl",
-          "default": "TRUE",
-          "required": false
-        },
-        {
-          "name": "snap_max_radius_frac",
-          "type": "num",
-          "default": "0.33",
-          "required": false,
-          "min": 0.05,
-          "max": 0.6,
-          "step": 0.02
-        },
-        {
-          "name": "snap_handle_spacing",
-          "type": "num",
-          "default": "4",
-          "required": false,
-          "min": 2,
-          "max": 20,
-          "step": 1
-        },
-        {
-          "name": "snap_grad_sigma",
-          "type": "num",
-          "default": "0.4",
-          "required": false,
-          "min": 0.1,
-          "max": 4,
-          "step": 0.1
-        },
-        {
-          "name": "snap_multi_seed",
-          "type": "int",
-          "default": "1L",
-          "required": false,
-          "min": 1,
-          "max": 9,
-          "step": 1,
-          "strict_min": true
-        },
-        {
-          "name": "snap_seed_jitter_px",
-          "type": "num",
-          "default": "4",
-          "required": false,
-          "min": 1,
-          "max": 30,
-          "step": 1
-        },
-        {
-          "name": "snap_combine",
-          "type": "\"median\"|\"union\"|\"intersection\"",
-          "default": "\"median\"",
-          "required": false
+          "step": 2,
+          "strict_min": true,
+          "label": "Max Rim Distance (px)",
+          "doc": "Maximum radial distance in pixels from the well's outer rim for a dark component to qualify as a magnet-pulled bead packet (rejects inner cavity shadows)"
         },
         {
           "name": "fluid_bead_margin",
@@ -15368,43 +15448,17 @@
           "required": false,
           "min": 0,
           "max": 20,
-          "step": 1
+          "step": 1,
+          "strict_min": true,
+          "label": "Fluid Exclusion Margin (px)",
+          "doc": "Dilation radius in pixels excluded around detected beads before measuring bead-free fluid fluorescence in fluid_labels"
         },
         {
-          "name": "quantile_lo",
-          "type": "num",
-          "default": "0.65",
+          "name": "opts",
+          "type": "json|NULL",
+          "default": "NULL",
           "required": false,
-          "min": 0,
-          "max": 0.95,
-          "step": 0.05
-        },
-        {
-          "name": "quantile_hi",
-          "type": "num",
-          "default": "0.90",
-          "required": false,
-          "min": 0.05,
-          "max": 1.0,
-          "step": 0.05
-        },
-        {
-          "name": "ext_gap_frac",
-          "type": "num",
-          "default": "0.05",
-          "required": false,
-          "min": 0.01,
-          "max": 0.3,
-          "step": 0.01
-        },
-        {
-          "name": "ext_width_frac",
-          "type": "num",
-          "default": "0.10",
-          "required": false,
-          "min": 0.02,
-          "max": 0.4,
-          "step": 0.02
+          "doc": "Optional named list of secondary/micro-tuning overrides (divider_labels, ext_median, ext_mad, fwhm_alpha, core_dark_frac, fringe_dark_frac, min_contrast_mad, min_well_snr, min_contrast_abs, allow_multi_component, snap_max_radius_frac, snap_handle_spacing, snap_grad_sigma, snap_multi_seed, snap_seed_jitter_px, snap_combine, quantile_lo, quantile_hi, ext_gap_frac, ext_width_frac)."
         }
       ]
     },
@@ -21871,7 +21925,8 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
-          "doc": "Structuring element radius in pixels (0 returns unchanged copy)"
+          "label": "Erode Radius (px)",
+          "doc": "Structuring element radius in pixels for local minimum filtering (0 returns unchanged copy)"
         },
         {
           "name": "shape",
@@ -21879,6 +21934,11 @@
           "cpp_type": "StructElemShape",
           "default": "\"disk\"",
           "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Structuring Element",
           "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
         }
       ]
@@ -21921,7 +21981,8 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
-          "doc": "Structuring element radius in pixels (0 returns unchanged copy)"
+          "label": "Dilate Radius (px)",
+          "doc": "Structuring element radius in pixels for local maximum filtering (0 returns unchanged copy)"
         },
         {
           "name": "shape",
@@ -21929,6 +21990,11 @@
           "cpp_type": "StructElemShape",
           "default": "\"disk\"",
           "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Structuring Element",
           "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
         }
       ]
@@ -21971,7 +22037,8 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
-          "doc": "Opening radius in pixels (0 returns unchanged copy)"
+          "label": "Open Radius (px)",
+          "doc": "Opening radius in pixels (removes bright thin dust/fiber lines up to 2*radius wide while keeping dark bead boundaries sharp; 0 = disabled)"
         },
         {
           "name": "shape",
@@ -21979,6 +22046,11 @@
           "cpp_type": "StructElemShape",
           "default": "\"disk\"",
           "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Structuring Element",
           "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
         }
       ]
@@ -22021,7 +22093,8 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
-          "doc": "Closing radius in pixels (0 returns unchanged copy)"
+          "label": "Close Radius (px)",
+          "doc": "Closing radius in pixels (fills thin dark cracks/pits up to 2*radius wide without expanding dark borders; 0 = disabled)"
         },
         {
           "name": "shape",
@@ -22029,6 +22102,11 @@
           "cpp_type": "StructElemShape",
           "default": "\"disk\"",
           "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Structuring Element",
           "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
         }
       ]
@@ -22071,7 +22149,8 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
-          "doc": "Opening radius in pixels"
+          "label": "Top-Hat Radius (px)",
+          "doc": "Opening radius in pixels defining the maximum feature half-width isolated in the white top-hat residual"
         },
         {
           "name": "shape",
@@ -22079,6 +22158,11 @@
           "cpp_type": "StructElemShape",
           "default": "\"disk\"",
           "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Structuring Element",
           "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
         }
       ]
@@ -22121,7 +22205,8 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
-          "doc": "Closing radius in pixels"
+          "label": "Black-Hat Radius (px)",
+          "doc": "Closing radius in pixels defining the maximum dark crack/pit half-width isolated in the black-hat residual"
         },
         {
           "name": "shape",
@@ -22129,6 +22214,11 @@
           "cpp_type": "StructElemShape",
           "default": "\"disk\"",
           "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Structuring Element",
           "doc": "Structuring element geometry: disk (circular), box (square), or cross (4-connected)"
         }
       ]
@@ -27999,27 +28089,39 @@
           "name": "img",
           "type": "fia_image(1ch)",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Single-channel input image to project into Radon (angle, rho) space"
         },
         {
           "name": "center",
           "type": "c(x,y)<num>",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Origin c(x, y) in upper-left (0, 0) pixel coordinates around which lines are parameterized"
         },
         {
           "name": "angle_start_deg",
           "type": "num",
           "default": "0",
           "required": false,
-          "doc": "Starting line orientation angle in degrees (CW from +x)"
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Start Angle (deg)",
+          "doc": "Starting line orientation angle in degrees (clockwise from +x axis)"
         },
         {
           "name": "angle_end_deg",
           "type": "num",
           "default": "180",
           "required": false,
-          "doc": "Ending line orientation angle in degrees (exclusive when wrapping 180)"
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "End Angle (deg)",
+          "doc": "Ending line orientation angle in degrees (exclusive when wrapping 180 deg)"
         },
         {
           "name": "angle_step_deg",
@@ -28033,21 +28135,32 @@
           "strict_max": false,
           "excl_min": true,
           "excl_max": false,
-          "doc": "Angular step in degrees"
+          "label": "Angle Step (deg)",
+          "doc": "Angular spacing in degrees between sinogram columns (smaller = finer orientation resolution)"
         },
         {
           "name": "rho_min",
           "type": "num",
           "default": "-40",
           "required": false,
-          "doc": "Minimum signed perpendicular line offset in pixels"
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Min Offset rho (px)",
+          "doc": "Minimum signed perpendicular offset from center in pixels"
         },
         {
           "name": "rho_max",
           "type": "num",
           "default": "40",
           "required": false,
-          "doc": "Maximum signed perpendicular line offset in pixels"
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Max Offset rho (px)",
+          "doc": "Maximum signed perpendicular offset from center in pixels"
         },
         {
           "name": "rho_step",
@@ -28061,7 +28174,8 @@
           "strict_max": false,
           "excl_min": true,
           "excl_max": false,
-          "doc": "Perpendicular offset step in pixels"
+          "label": "Offset Step rho (px)",
+          "doc": "Perpendicular offset spacing in pixels between sinogram rows"
         },
         {
           "name": "r_min",
@@ -28075,7 +28189,8 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
-          "doc": "Inner annular exclusion radius in pixels"
+          "label": "Inner Radius (px)",
+          "doc": "Inner annular exclusion radius in pixels around center (excludes dark central cavity)"
         },
         {
           "name": "r_max",
@@ -28089,7 +28204,8 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
-          "doc": "Outer annular inclusion radius in pixels (0 = image bounds)"
+          "label": "Outer Radius (px)",
+          "doc": "Outer annular inclusion radius in pixels around center (0 = full image bounds)"
         },
         {
           "name": "sample_step_px",
@@ -28103,19 +28219,27 @@
           "strict_max": false,
           "excl_min": true,
           "excl_max": false,
-          "doc": "Sampling step along each line in pixels"
+          "label": "Line Sample Step (px)",
+          "doc": "Sampling step along each line in pixels for bilinear integration"
         },
         {
           "name": "reduction",
           "type": "\"mean\"|\"sum\"|\"trimmed_mean\"|\"median\"",
           "default": "\"mean\"",
-          "required": false
+          "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Line Reduction",
+          "doc": "Aggregation along each line: mean, sum, trimmed_mean (10%-trimmed, outlier-resistant), or median"
         },
         {
           "name": "mask",
           "type": "fia_mask|NULL",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Optional binary mask or label image restricting contributing pixels"
         }
       ]
     },
@@ -28158,150 +28282,78 @@
           "name": "img",
           "type": "fia_image(1ch)",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Single-channel image whose directional normal gradients are projected into Radon space"
         },
         {
           "name": "center",
           "type": "c(x,y)<num>",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Origin c(x, y) in upper-left (0, 0) pixel coordinates around which edge lines are parameterized"
         },
         {
           "name": "angle_start_deg",
           "type": "num",
           "default": "0",
-          "required": false
+          "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Start Angle (deg)",
+          "doc": "Starting line orientation angle in degrees (clockwise from +x axis)"
         },
         {
           "name": "angle_end_deg",
           "type": "num",
           "default": "180",
-          "required": false
+          "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "End Angle (deg)",
+          "doc": "Ending line orientation angle in degrees"
         },
         {
           "name": "angle_step_deg",
           "type": "num",
           "default": "1",
           "required": false,
-          "min": 0.25,
-          "max": 45,
-          "step": 0.25
+          "min": 0.0,
+          "max": 45.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false,
+          "label": "Angle Step (deg)",
+          "doc": "Angular spacing in degrees between sinogram columns"
         },
         {
           "name": "rho_min",
           "type": "num",
           "default": "-40",
-          "required": false
+          "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Min Offset rho (px)",
+          "doc": "Minimum signed perpendicular offset from center in pixels"
         },
         {
           "name": "rho_max",
           "type": "num",
           "default": "40",
-          "required": false
-        },
-        {
-          "name": "rho_step",
-          "type": "num",
-          "default": "1",
           "required": false,
-          "min": 0.25,
-          "max": 20,
-          "step": 0.25
-        },
-        {
-          "name": "r_min",
-          "type": "num",
-          "default": "0",
-          "required": false,
-          "min": 0,
-          "max": 2000,
-          "step": 1
-        },
-        {
-          "name": "r_max",
-          "type": "num",
-          "default": "0",
-          "required": false,
-          "min": 0,
-          "max": 4000,
-          "step": 1
-        },
-        {
-          "name": "sample_step_px",
-          "type": "num",
-          "default": "1",
-          "required": false,
-          "min": 0.5,
-          "max": 10,
-          "step": 0.5
-        },
-        {
-          "name": "grad_sigma",
-          "type": "num",
-          "default": "1.2",
-          "required": false,
-          "min": 0.2,
-          "max": 10.0,
-          "step": 0.1,
-          "strict_min": true,
+          "strict_min": false,
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
-          "doc": "Gaussian derivative sigma in pixels"
-        },
-        {
-          "name": "edge_saturation",
-          "type": "num",
-          "default": "0",
-          "required": false,
-          "min": 0.0,
-          "max": 200.0,
-          "step": 1.0,
-          "strict_min": true,
-          "strict_max": false,
-          "excl_min": false,
-          "excl_max": false,
-          "doc": "Soft gradient saturation scale (0 = auto exposure-invariant)"
-        },
-        {
-          "name": "signed_grad",
-          "type": "lgl",
-          "default": "FALSE",
-          "required": false
-        },
-        {
-          "name": "mask",
-          "type": "fia_mask|NULL",
-          "default": "NULL",
-          "required": false
-        }
-      ]
-    },
-    {
-      "r_name": "fia_radon_matched_filter",
-      "cpp_name": "fia::tools::radonMatchedFilter",
-      "header": "radon.hpp",
-      "type": "workflow",
-      "doc": "Apply a 1D strip or dual-edge matched filter along the rho axis of every angle column in a Radon sinogram.",
-      "return_type": "fia_image(1ch)",
-      "return_tag": "fia_image(1ch)",
-      "return_fields": [],
-      "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "sinogram<fia_image(1ch)>, rho_step<num = 1>, width_px<num = 40>, kernel<\"boxcar_core\"|\"boxcar_contrast\"|\"dual_edge_pair\" = \"boxcar_core\">, margin_px<num = 2.5>, flank_px<num = 8>",
-      "params": [
-        "sinogram",
-        "rho_step",
-        "width_px",
-        "kernel",
-        "margin_px",
-        "flank_px"
-      ],
-      "params_detailed": [
-        {
-          "name": "sinogram",
-          "type": "fia_image(1ch)",
-          "default": null,
-          "required": true
+          "label": "Max Offset rho (px)",
+          "doc": "Maximum signed perpendicular offset from center in pixels"
         },
         {
           "name": "rho_step",
@@ -28315,13 +28367,152 @@
           "strict_max": false,
           "excl_min": true,
           "excl_max": false,
-          "doc": "Rho spacing of the input sinogram in pixels"
+          "label": "Offset Step rho (px)",
+          "doc": "Perpendicular offset spacing in pixels between sinogram rows"
+        },
+        {
+          "name": "r_min",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0.0,
+          "max": 2000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Inner Radius (px)",
+          "doc": "Inner annular exclusion radius in pixels"
+        },
+        {
+          "name": "r_max",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0.0,
+          "max": 4000.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Outer Radius (px)",
+          "doc": "Outer annular inclusion radius in pixels (0 = full image bounds)"
+        },
+        {
+          "name": "sample_step_px",
+          "type": "num",
+          "default": "1",
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false,
+          "label": "Line Sample Step (px)",
+          "doc": "Sampling step along each line in pixels"
+        },
+        {
+          "name": "grad_sigma",
+          "type": "num",
+          "default": "1.2",
+          "required": false,
+          "min": 0.2,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Edge Gradient Sigma (px)",
+          "doc": "Gaussian derivative smoothing sigma in pixels before directional edge projection"
+        },
+        {
+          "name": "edge_saturation",
+          "type": "num",
+          "default": "0",
+          "required": false,
+          "min": 0.0,
+          "max": 200.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Edge Saturation Scale",
+          "doc": "Soft gradient saturation knee g/(g + g_sat) preventing bright wells from dominating (0 = auto exposure-invariant 2*median(|grad|))"
+        },
+        {
+          "name": "signed_grad",
+          "type": "lgl",
+          "default": "FALSE",
+          "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Keep Gradient Sign",
+          "doc": "TRUE preserves signed normal gradient (dark-to-bright vs bright-to-dark); FALSE uses unsigned magnitude"
+        },
+        {
+          "name": "mask",
+          "type": "fia_mask|NULL",
+          "default": "NULL",
+          "required": false,
+          "doc": "Optional binary mask or label image restricting contributing pixels"
+        }
+      ]
+    },
+    {
+      "r_name": "fia_radon_matched_filter",
+      "cpp_name": "fia::tools::radonMatchedFilter",
+      "header": "radon.hpp",
+      "type": "workflow",
+      "doc": "Apply a 1D strip or dual-edge matched filter along the rho axis of every angle column in a Radon sinogram.",
+      "return_type": "fia_image(1ch)",
+      "return_tag": "fia_image(1ch)",
+      "return_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "sinogram<fia_image(1ch)>, rho_step<num = NULL>, width_px<num = 40>, kernel<\"boxcar_core\"|\"boxcar_contrast\"|\"dual_edge_pair\" = \"boxcar_core\">, margin_px<num = 2.5>, flank_px<num = 8>",
+      "params": [
+        "sinogram",
+        "rho_step",
+        "width_px",
+        "kernel",
+        "margin_px",
+        "flank_px"
+      ],
+      "params_detailed": [
+        {
+          "name": "sinogram",
+          "type": "fia_image(1ch)",
+          "default": null,
+          "required": true,
+          "doc": "Input 1-channel Radon sinogram or fia_radon_result object"
+        },
+        {
+          "name": "rho_step",
+          "type": "num",
+          "default": "NULL",
+          "required": false,
+          "min": 0.0,
+          "max": 20.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false,
+          "label": "Offset Step rho (px)",
+          "doc": "Perpendicular offset spacing of the input sinogram in pixels (auto-read from fia_radon_result)"
         },
         {
           "name": "width_px",
           "type": "num",
           "default": "40",
-          "required": true,
+          "required": false,
           "min": 0.0,
           "max": 300.0,
           "step": 1.0,
@@ -28329,13 +28520,20 @@
           "strict_max": false,
           "excl_min": true,
           "excl_max": false,
-          "doc": "Target strip / divider thickness in pixels"
+          "label": "Strip Width (px)",
+          "doc": "Target divider / strip thickness in pixels"
         },
         {
           "name": "kernel",
           "type": "\"boxcar_core\"|\"boxcar_contrast\"|\"dual_edge_pair\"",
           "default": "\"boxcar_core\"",
-          "required": false
+          "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Matched Filter Kernel",
+          "doc": "1D rho filter shape: boxcar_core (flat strip interior), boxcar_contrast (interior minus flanking wings), or dual_edge_pair (parallel wall faces at +/- width/2)"
         },
         {
           "name": "margin_px",
@@ -28349,7 +28547,8 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
-          "doc": "Core inset (BoxcarCore) or edge half-band (DualEdgePair) in pixels"
+          "label": "Margin / Edge Band (px)",
+          "doc": "Inward core inset for boxcar_core or edge band half-width for dual_edge_pair in pixels"
         },
         {
           "name": "flank_px",
@@ -28363,7 +28562,8 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
-          "doc": "Negative flank width in pixels (BoxcarContrast only)"
+          "label": "Flank Width (px)",
+          "doc": "Width of negative flanking wings in pixels (used by boxcar_contrast only)"
         }
       ]
     },
@@ -28392,59 +28592,56 @@
           "doc": "Aligned divider centerlines & parallel wall faces"
         }
       ],
-      "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "wall_evidence<fia_image(1ch)>, raw_img<fia_image(1ch)|NULL = NULL>, center_prior<c(x,y)|fia_blob_snap_result>, n_lines<int = 3L>, divider_width_frac<num = 0.20>, r_in_frac<num = 0.56>, r_out_frac<num = 0.94>, max_shift_frac<num = 0.06>, divider_width<num|NULL = NULL>, r_in<num|NULL = NULL>, r_out<num|NULL = NULL>, max_shift_px<num|NULL = NULL>, angle_prior_deg<num = 0>, angle_search_half_deg<num = 30>, wall_weight<num = 1.0>, edge_weight<num = 0.75>, sym_weight<num = 0.25>, shift_penalty<num = 0.08>, angle_penalty<num = 0>, radius<num|NULL = NULL>, opts<json|NULL = NULL>",
+      "primary_input_type": "fia_wall_evidence_result|fia_image(1ch)",
+      "inputs_sig": "wall_evidence<fia_wall_evidence_result|fia_image(1ch)>, raw_img<fia_image(1ch)|NULL = NULL>, center_prior<fia_blob_snap_result|c(x,y)>, n_lines<int = 3L>, divider_width_frac<num = 0.20>, max_shift_frac<num = 0.06>, angle_prior_deg<num = 0>, edge_weight<num = 0.75>, shift_penalty<num = 0.08>, opts<json|NULL = NULL>",
       "params": [
         "wall_evidence",
         "raw_img",
         "center_prior",
         "n_lines",
         "divider_width_frac",
-        "r_in_frac",
-        "r_out_frac",
         "max_shift_frac",
-        "divider_width",
-        "r_in",
-        "r_out",
-        "max_shift_px",
         "angle_prior_deg",
-        "angle_search_half_deg",
-        "wall_weight",
         "edge_weight",
-        "sym_weight",
         "shift_penalty",
-        "angle_penalty",
-        "radius",
         "opts"
       ],
       "params_detailed": [
         {
           "name": "wall_evidence",
-          "type": "fia_image(1ch)",
+          "type": "fia_wall_evidence_result|fia_image(1ch)",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Smooth autofluorescent wall-evidence map (pass wall_ev directly to auto-inherit its search annulus [r_in, r_out], or pass wall_ev$wall_map)"
         },
         {
           "name": "raw_img",
           "type": "fia_image(1ch)|NULL",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Optional raw fluorescence image used to score exposure-invariant parallel wall-face edges at +/- divider_width/2"
         },
         {
           "name": "center_prior",
-          "type": "c(x,y)|fia_blob_snap_result",
+          "type": "fia_blob_snap_result|c(x,y)",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Detected tube circle (fia_snap_circle result) supplying the heat-block hole center and reference radius R"
         },
         {
           "name": "n_lines",
           "type": "int",
           "default": "3L",
           "required": false,
-          "min": 1,
-          "max": 12,
-          "step": 1,
-          "strict_min": true
+          "min": 1.0,
+          "max": 12.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Divider Lines",
+          "doc": "Number of concurrent straight divider lines intersecting at the tube core (3 lines = 6 equal 60-deg wells)"
         },
         {
           "name": "divider_width_frac",
@@ -28453,25 +28650,10 @@
           "required": false,
           "min": 0.02,
           "max": 0.6,
-          "step": 0.01
-        },
-        {
-          "name": "r_in_frac",
-          "type": "num",
-          "default": "0.56",
-          "required": false,
-          "min": 0.0,
-          "max": 0.9,
-          "step": 0.02
-        },
-        {
-          "name": "r_out_frac",
-          "type": "num",
-          "default": "0.94",
-          "required": false,
-          "min": 0.2,
-          "max": 1.0,
-          "step": 0.02
+          "step": 0.01,
+          "strict_min": true,
+          "label": "Divider Width (frac R)",
+          "doc": "Physical parallel divider wall thickness expressed as a fraction of detected tube radius R (magnification-agnostic; ~0.20 for 6-well tubes). Override in pixels via opts = list(divider_width = ...)."
         },
         {
           "name": "max_shift_frac",
@@ -28480,106 +28662,63 @@
           "required": false,
           "min": 0.0,
           "max": 0.3,
-          "step": 0.01
-        },
-        {
-          "name": "divider_width",
-          "type": "num|NULL",
-          "default": "NULL",
-          "required": false
-        },
-        {
-          "name": "r_in",
-          "type": "num|NULL",
-          "default": "NULL",
-          "required": false
-        },
-        {
-          "name": "r_out",
-          "type": "num|NULL",
-          "default": "NULL",
-          "required": false
-        },
-        {
-          "name": "max_shift_px",
-          "type": "num|NULL",
-          "default": "NULL",
-          "required": false
+          "step": 0.01,
+          "strict_min": true,
+          "label": "Max Center Shift (frac R)",
+          "doc": "Maximum allowed offset between the concurrent divider intersection and the heat-block hole center, as a fraction of R (accommodates tube clearance & molding eccentricity)."
         },
         {
           "name": "angle_prior_deg",
           "type": "num",
           "default": "0",
           "required": false,
-          "min": -180,
-          "max": 180,
-          "step": 1
-        },
-        {
-          "name": "angle_search_half_deg",
-          "type": "num",
-          "default": "30",
-          "required": false,
-          "min": 1,
-          "max": 90,
-          "step": 1
-        },
-        {
-          "name": "wall_weight",
-          "type": "num",
-          "default": "1.0",
-          "required": false,
-          "min": 0,
-          "max": 5,
-          "step": 0.1
+          "min": -180.0,
+          "max": 180.0,
+          "step": 1.0,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Prior Angle (deg)",
+          "doc": "Expected orientation of divider line 0 in degrees clockwise from horizontal +x (0 = roughly horizontal divider)"
         },
         {
           "name": "edge_weight",
           "type": "num",
           "default": "0.75",
           "required": false,
-          "min": 0,
-          "max": 5,
-          "step": 0.1
-        },
-        {
-          "name": "sym_weight",
-          "type": "num",
-          "default": "0.25",
-          "required": false,
-          "min": 0,
-          "max": 5,
-          "step": 0.05
+          "min": 0.0,
+          "max": 5.0,
+          "step": 0.1,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Wall Edge Weight",
+          "doc": "Relative weight on exposure-invariant parallel wall-face gradient pairs at +/- divider_width/2 (0 disables edge term)"
         },
         {
           "name": "shift_penalty",
           "type": "num",
           "default": "0.08",
           "required": false,
-          "min": 0,
-          "max": 2,
-          "step": 0.01
-        },
-        {
-          "name": "angle_penalty",
-          "type": "num",
-          "default": "0",
-          "required": false,
-          "min": 0,
-          "max": 2,
-          "step": 0.01
-        },
-        {
-          "name": "radius",
-          "type": "num|NULL",
-          "default": "NULL",
-          "required": false
+          "min": 0.0,
+          "max": 2.0,
+          "step": 0.01,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Center Shift Penalty",
+          "doc": "Soft quadratic penalty on (shift / max_shift)^2 keeping divider intersection gently anchored near tube center"
         },
         {
           "name": "opts",
           "type": "json|NULL",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "config_struct": "RadialDividerConfig",
+          "doc": "Optional named list of advanced overrides (r_in_frac, r_out_frac, divider_width, max_shift_px, angle_search_half_deg, wall_weight, sym_weight, angle_penalty, grad_sigma, polish)."
         }
       ]
     },
@@ -28619,24 +28758,17 @@
         }
       ],
       "primary_input_type": "fia_image|c(w,h)",
-      "inputs_sig": "dim<fia_image|c(w,h)>, tube_circle<fia_blob_snap_result|list>, divider_pose<fia_radial_divider_result|list>, n_lines<int|NULL = NULL>, divider_width_frac<num = 0.20>, inner_radius_frac<num = 0.58>, outer_inset_px<num = 4>, well_margin_px<num = 2>, corner_radius_px<num = 12>, divider_inset_px<num = 4>, divider_width<num|NULL = NULL>, inner_radius<num|NULL = NULL>, numbering_start_deg<num = -90>, clockwise<lgl = TRUE>, ext_donut_gap_frac<num = 0.05>, ext_donut_width_frac<num = 0.10>, opts<json|NULL = NULL>",
+      "inputs_sig": "dim<fia_image|c(w,h)>, tube_circle<fia_blob_snap_result|list>, divider_pose<fia_radial_divider_result|list>, inner_radius_frac<num = 0.58>, outer_inset_px<num = 4>, well_margin_px<num = 2>, corner_radius_px<num = 12>, numbering_start_deg<num = -90>, clockwise<lgl = TRUE>, opts<json|NULL = NULL>",
       "params": [
         "dim",
         "tube_circle",
         "divider_pose",
-        "n_lines",
-        "divider_width_frac",
         "inner_radius_frac",
         "outer_inset_px",
         "well_margin_px",
         "corner_radius_px",
-        "divider_inset_px",
-        "divider_width",
-        "inner_radius",
         "numbering_start_deg",
         "clockwise",
-        "ext_donut_gap_frac",
-        "ext_donut_width_frac",
         "opts"
       ],
       "params_detailed": [
@@ -28644,38 +28776,22 @@
           "name": "dim",
           "type": "fia_image|c(w,h)",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Reference image, mask, or c(width, height) defining the output label-map dimensions"
         },
         {
           "name": "tube_circle",
           "type": "fia_blob_snap_result|list",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Detected outer heat-block hole circle from fia_snap_circle() (defines outer arc center & reference radius R)"
         },
         {
           "name": "divider_pose",
           "type": "fia_radial_divider_result|list",
           "default": null,
-          "required": true
-        },
-        {
-          "name": "n_lines",
-          "type": "int|NULL",
-          "default": "NULL",
-          "required": false,
-          "min": 1,
-          "max": 12,
-          "step": 1,
-          "strict_min": true
-        },
-        {
-          "name": "divider_width_frac",
-          "type": "num",
-          "default": "0.20",
-          "required": false,
-          "min": 0.02,
-          "max": 0.6,
-          "step": 0.01
+          "required": true,
+          "doc": "Aligned divider pose from fia_align_radial_dividers() (auto-inherits divider center, angle_deg, n_lines, and divider_width)"
         },
         {
           "name": "inner_radius_frac",
@@ -28684,25 +28800,40 @@
           "required": false,
           "min": 0.0,
           "max": 0.9,
-          "step": 0.02
+          "step": 0.02,
+          "strict_min": true,
+          "label": "Inner Cavity Radius (frac R)",
+          "doc": "Inner exclusion radius around the divider center as a fraction of R; increase slightly to exclude dark magnet-cavity blur"
         },
         {
           "name": "outer_inset_px",
           "type": "num",
           "default": "4",
           "required": false,
-          "min": 0,
-          "max": 40,
-          "step": 1
+          "min": 0.0,
+          "max": 100.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Outer Rim Inset (px)",
+          "doc": "Inward radial inset in pixels from the detected heat-block hole edge to trim the outer tube wall"
         },
         {
           "name": "well_margin_px",
           "type": "num",
           "default": "2",
           "required": false,
-          "min": 0,
-          "max": 25,
-          "step": 1
+          "min": 0.0,
+          "max": 50.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Divider Wall Margin (px)",
+          "doc": "Extra inward safety margin in pixels away from each parallel divider wall face"
         },
         {
           "name": "corner_radius_px",
@@ -28711,67 +28842,45 @@
           "required": false,
           "min": 0,
           "max": 50,
-          "step": 1
-        },
-        {
-          "name": "divider_inset_px",
-          "type": "num",
-          "default": "4",
-          "required": false,
-          "min": 0,
-          "max": 25,
-          "step": 1
-        },
-        {
-          "name": "divider_width",
-          "type": "num|NULL",
-          "default": "NULL",
-          "required": false
-        },
-        {
-          "name": "inner_radius",
-          "type": "num|NULL",
-          "default": "NULL",
-          "required": false
+          "step": 1,
+          "strict_min": true,
+          "label": "Corner Fillet Radius (px)",
+          "doc": "Circular fillet radius in pixels rounding all 4 internal molded corners of each sector well (0 = sharp corners; ~10-14 px trims plastic corner autofluorescence cleanly)"
         },
         {
           "name": "numbering_start_deg",
           "type": "num",
           "default": "-90",
           "required": false,
-          "min": -180,
-          "max": 180,
-          "step": 15
+          "min": -180.0,
+          "max": 180.0,
+          "step": 15.0,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Well 1 Angle (deg)",
+          "doc": "Canonical angular location of Well 1 in degrees CW from +x (-90 = 12 o'clock / top)"
         },
         {
           "name": "clockwise",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
-        },
-        {
-          "name": "ext_donut_gap_frac",
-          "type": "num",
-          "default": "0.05",
           "required": false,
-          "min": 0.0,
-          "max": 0.3,
-          "step": 0.01
-        },
-        {
-          "name": "ext_donut_width_frac",
-          "type": "num",
-          "default": "0.10",
-          "required": false,
-          "min": 0.02,
-          "max": 0.4,
-          "step": 0.02
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Clockwise Numbering",
+          "doc": "TRUE numbers wells clockwise (1 at top -> 2 upper-right -> ...); FALSE numbers counter-clockwise"
         },
         {
           "name": "opts",
           "type": "json|NULL",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "config_struct": "SectorWellsConfig",
+          "doc": "Optional named list of advanced overrides (n_lines, divider_width_frac, divider_width, inner_radius, divider_inset_px, ext_donut_gap_frac, ext_donut_width_frac)."
         }
       ]
     },
@@ -28807,19 +28916,22 @@
           "name": "img",
           "type": "fia_image(1ch)|NULL",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Single-channel intensity image (or NULL to analyze pure binary shape symmetry of mask)"
         },
         {
           "name": "mask",
           "type": "fia_mask|NULL",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Optional binary mask or label image restricting the region analyzed (or standalone shape when img is NULL)"
         },
         {
           "name": "center",
           "type": "c(x,y)|NULL",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Optional polar origin c(x, y) in pixels (NULL computes intensity-weighted center of mass)"
         },
         {
           "name": "max_fold",
@@ -28833,7 +28945,8 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
-          "doc": "Maximum rotational fold order m to evaluate (1..max_fold)"
+          "label": "Max Fold Order",
+          "doc": "Maximum rotational fold order m to evaluate (computes m = 1..max_fold in a single pass)"
         },
         {
           "name": "r_min",
@@ -28847,6 +28960,7 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
+          "label": "Inner Radius (px)",
           "doc": "Inner exclusion radius in pixels around center"
         },
         {
@@ -28861,13 +28975,20 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
+          "label": "Outer Radius (px)",
           "doc": "Outer inclusion radius in pixels around center (0 = unbounded)"
         },
         {
           "name": "baseline_mode",
           "type": "\"min\"|\"mean\"|\"none\"",
           "default": "\"min\"",
-          "required": false
+          "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Baseline Mode",
+          "doc": "Intensity baseline subtraction: min (strictly affine exposure-invariant), mean (zero-mean), or none (raw JEX formula)"
         },
         {
           "name": "radial_power",
@@ -28881,7 +29002,8 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
-          "doc": "Optional radial weighting exponent p in r^p (0 = uniform)"
+          "label": "Radial Weight Power",
+          "doc": "Optional radial weighting exponent p in r^p (0 = uniform pixel weighting; >0 emphasizes outer rim)"
         }
       ]
     },
@@ -28918,25 +29040,34 @@
           "name": "img",
           "type": "fia_image(1ch)",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Single-channel image whose mirrored pixel pairs are correlated"
         },
         {
           "name": "angles_deg",
           "type": "num[]",
           "default": null,
-          "required": true
+          "required": true,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Mirror Angles (deg)",
+          "doc": "One or more mirror-line angles in degrees clockwise from +x passing through center"
         },
         {
           "name": "center",
           "type": "c(x,y)|NULL",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Optional reflection origin c(x, y) in pixels (NULL uses intensity-weighted center of mass)"
         },
         {
           "name": "mask",
           "type": "fia_mask|NULL",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Optional binary mask or label image restricting evaluated pixels"
         },
         {
           "name": "r_min",
@@ -28950,6 +29081,7 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
+          "label": "Inner Radius (px)",
           "doc": "Inner exclusion radius in pixels around center"
         },
         {
@@ -28964,26 +29096,39 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
+          "label": "Outer Radius (px)",
           "doc": "Outer inclusion radius in pixels around center (0 = unbounded)"
         },
         {
           "name": "metric",
           "type": "\"spearman\"|\"pearson\"|\"l1_centered\"",
           "default": "\"spearman\"",
-          "required": false
+          "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Similarity Metric",
+          "doc": "Exposure-invariant paired similarity: spearman (rank correlation, matches JEX), pearson (linear), or l1_centered (robust L1)"
         },
         {
           "name": "paired_inside_only",
           "type": "lgl",
           "default": "FALSE",
           "required": false,
-          "doc": "TRUE requires both pixel and its reflection to lie inside the mask/annulus; FALSE matches JEX union pairing"
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Both Reflected Inside",
+          "doc": "TRUE requires both a pixel and its mirror reflection to lie inside the mask/annulus; FALSE matches JEX union pairing"
         },
         {
           "name": "weights",
           "type": "fia_image(1ch)|NULL",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Optional continuous per-pixel weight image for weighted correlation"
         }
       ]
     },
@@ -29013,25 +29158,34 @@
           "name": "img",
           "type": "fia_image(1ch)",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Single-channel image whose rotated pixel pairs are correlated"
         },
         {
           "name": "folds",
           "type": "int[]",
           "default": "c(2L, 3L, 4L, 6L)",
-          "required": false
+          "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Rotational Folds",
+          "doc": "One or more integer fold orders m (correlates I(r, theta) with I(r, theta + 360/m))"
         },
         {
           "name": "center",
           "type": "c(x,y)|NULL",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Optional rotation origin c(x, y) in pixels (NULL uses intensity-weighted center of mass)"
         },
         {
           "name": "mask",
           "type": "fia_mask|NULL",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Optional binary mask or label image restricting evaluated pixels"
         },
         {
           "name": "r_min",
@@ -29045,6 +29199,7 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
+          "label": "Inner Radius (px)",
           "doc": "Inner exclusion radius in pixels around center"
         },
         {
@@ -29059,19 +29214,27 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
+          "label": "Outer Radius (px)",
           "doc": "Outer inclusion radius in pixels around center (0 = unbounded)"
         },
         {
           "name": "metric",
           "type": "\"spearman\"|\"pearson\"|\"l1_centered\"",
           "default": "\"spearman\"",
-          "required": false
+          "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Similarity Metric",
+          "doc": "Exposure-invariant paired similarity: spearman, pearson, or l1_centered"
         },
         {
           "name": "weights",
           "type": "fia_image(1ch)|NULL",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Optional continuous per-pixel weight image"
         }
       ]
     },
@@ -29118,19 +29281,22 @@
           "name": "img",
           "type": "fia_image(1ch)",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Single-channel image analyzed for m-fold angular, reflectional, and rotational symmetry"
         },
         {
           "name": "mask",
           "type": "fia_mask|NULL",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Optional binary mask or label image restricting evaluated pixels"
         },
         {
           "name": "center",
           "type": "c(x,y)|NULL",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Optional polar origin c(x, y) in pixels (NULL uses intensity-weighted center of mass)"
         },
         {
           "name": "max_fold",
@@ -29144,7 +29310,8 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
-          "doc": "Maximum fold symmetry order to compute"
+          "label": "Max Fold Order",
+          "doc": "Maximum fold symmetry order m to compute (evaluates harmonics, m reflection axes, and C_m rotation for 1..max_fold)"
         },
         {
           "name": "r_min",
@@ -29158,6 +29325,7 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
+          "label": "Inner Radius (px)",
           "doc": "Inner exclusion radius in pixels around center"
         },
         {
@@ -29172,25 +29340,43 @@
           "strict_max": false,
           "excl_min": false,
           "excl_max": false,
+          "label": "Outer Radius (px)",
           "doc": "Outer inclusion radius in pixels around center (0 = unbounded)"
         },
         {
           "name": "metric",
           "type": "\"spearman\"|\"pearson\"|\"l1_centered\"",
           "default": "\"spearman\"",
-          "required": false
+          "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Similarity Metric",
+          "doc": "Exposure-invariant correlation metric: spearman (JEX default), pearson, or l1_centered"
         },
         {
           "name": "baseline_mode",
           "type": "\"min\"|\"mean\"|\"none\"",
           "default": "\"min\"",
-          "required": false
+          "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Baseline Mode",
+          "doc": "Harmonic baseline subtraction: min (strictly affine exposure-invariant), mean, or none"
         },
         {
           "name": "paired_inside_only",
           "type": "lgl",
           "default": "FALSE",
           "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Both Reflected Inside",
           "doc": "TRUE requires both reflected points inside mask/annulus; FALSE matches JEX union pairing"
         }
       ]
@@ -29217,25 +29403,34 @@
           "name": "img",
           "type": "fia_image(1ch)",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Single-channel intensity image measured over each labeled region"
         },
         {
           "name": "labels",
           "type": "fia_labels|fia_mask",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Region label image (or binary mask) defining the objects to measure"
         },
         {
           "name": "center",
           "type": "c(x,y)|NULL",
           "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Optional fixed reference point c(x, y) in pixels (NULL measures radial spread around each region's own geometric centroid)"
         },
         {
           "name": "subtract_min",
           "type": "lgl",
           "default": "TRUE",
-          "required": false
+          "required": false,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Subtract Region Min",
+          "doc": "TRUE subtracts each label's minimum intensity so the radial localization ratio is strictly invariant to positive affine exposure scaling I -> a*I + b"
         }
       ]
     },
@@ -29251,26 +29446,26 @@
         {
           "name": "wall_map",
           "type": "fia_image(1ch)",
-          "doc": "Annular wall-likelihood evidence map"
+          "doc": "Annular smooth-autofluorescence wall-likelihood evidence map [0..1]"
         },
         {
           "name": "var_weights",
           "type": "fia_image(1ch)",
-          "doc": "Local inverse-variance smoothness weights"
+          "doc": "Local inverse-variance smoothness weights [0..1]"
         },
         {
           "name": "above_bg",
           "type": "fia_image(1ch)",
-          "doc": "Smooth above-exterior-background floor gate"
+          "doc": "Smooth above-exterior-background floor gate [0..1]"
         },
         {
           "name": "ext_mask",
           "type": "fia_mask",
-          "doc": "Exterior background reference donut mask"
+          "doc": "Exterior heat-block background reference donut mask"
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, tube_circle<fia_blob_snap_result|list>, var_radius<num = 2>, var_scale<num = 2>, r_in_frac<num = 0.56>, r_out_frac<num = 0.94>, r_in<num|NULL = NULL>, r_out<num|NULL = NULL>, floor_mad_mult<num = 2.5>, floor_soft_mad<num = 1.5>, ext_gap_frac<num = 0.05>, ext_width_frac<num = 0.10>",
+      "inputs_sig": "img<fia_image(1ch)>, tube_circle<fia_blob_snap_result|list>, var_radius<num = 2>, var_scale<num = 2>, r_in_frac<num = 0.56>, r_out_frac<num = 0.94>, floor_mad_mult<num = 2.5>, opts<json|NULL = NULL>",
       "params": [
         "img",
         "tube_circle",
@@ -29278,25 +29473,23 @@
         "var_scale",
         "r_in_frac",
         "r_out_frac",
-        "r_in",
-        "r_out",
         "floor_mad_mult",
-        "floor_soft_mad",
-        "ext_gap_frac",
-        "ext_width_frac"
+        "opts"
       ],
       "params_detailed": [
         {
           "name": "img",
           "type": "fia_image(1ch)",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Single-channel fluorescence image of the tube bottom"
         },
         {
           "name": "tube_circle",
           "type": "fia_blob_snap_result|list",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Detected tube hole circle from fia_snap_circle() providing center and radius R"
         },
         {
           "name": "var_radius",
@@ -29305,7 +29498,10 @@
           "required": false,
           "min": 1,
           "max": 15,
-          "step": 0.5
+          "step": 0.5,
+          "strict_min": true,
+          "label": "Smoothness Radius (px)",
+          "doc": "Circular disk radius in pixels for measuring local intensity SD; smooth autofluorescent plastic has low local SD and high weight"
         },
         {
           "name": "var_scale",
@@ -29314,7 +29510,10 @@
           "required": false,
           "min": 0.25,
           "max": 6,
-          "step": 0.25
+          "step": 0.25,
+          "strict_min": true,
+          "label": "Smoothness Sharpness",
+          "doc": "Inverse-variance weight sharpness exponent (higher suppresses textured fluid edges more strongly while highlighting smooth plastic dividers)"
         },
         {
           "name": "r_in_frac",
@@ -29323,7 +29522,10 @@
           "required": false,
           "min": 0,
           "max": 0.9,
-          "step": 0.02
+          "step": 0.02,
+          "strict_min": true,
+          "label": "Inner Annulus (frac R)",
+          "doc": "Inner radius of the divider search annulus as a fraction of R (excludes dark central magnet cavity and blur); automatically inherited by fia_align_radial_dividers()"
         },
         {
           "name": "r_out_frac",
@@ -29332,19 +29534,10 @@
           "required": false,
           "min": 0.2,
           "max": 1.0,
-          "step": 0.02
-        },
-        {
-          "name": "r_in",
-          "type": "num|NULL",
-          "default": "NULL",
-          "required": false
-        },
-        {
-          "name": "r_out",
-          "type": "num|NULL",
-          "default": "NULL",
-          "required": false
+          "step": 0.02,
+          "strict_min": true,
+          "label": "Outer Annulus (frac R)",
+          "doc": "Outer radius of the divider search annulus as a fraction of R (stays inside the heat-block hole rim)"
         },
         {
           "name": "floor_mad_mult",
@@ -29353,34 +29546,17 @@
           "required": false,
           "min": 0,
           "max": 10,
-          "step": 0.25
+          "step": 0.25,
+          "strict_min": true,
+          "label": "Background Floor (MAD)",
+          "doc": "Minimum autofluorescence elevation above exterior heat-block median (in exterior MAD units; strictly exposure-invariant). Sigmoid softness auto-scales as 0.6 * floor_mad_mult."
         },
         {
-          "name": "floor_soft_mad",
-          "type": "num",
-          "default": "1.5",
+          "name": "opts",
+          "type": "json|NULL",
+          "default": "NULL",
           "required": false,
-          "min": 0.25,
-          "max": 6,
-          "step": 0.25
-        },
-        {
-          "name": "ext_gap_frac",
-          "type": "num",
-          "default": "0.05",
-          "required": false,
-          "min": 0.01,
-          "max": 0.3,
-          "step": 0.01
-        },
-        {
-          "name": "ext_width_frac",
-          "type": "num",
-          "default": "0.10",
-          "required": false,
-          "min": 0.02,
-          "max": 0.4,
-          "step": 0.02
+          "doc": "Optional named list of advanced overrides (r_in, r_out in px, floor_soft_mad, ext_gap_frac, ext_width_frac)."
         }
       ]
     },
@@ -29389,7 +29565,7 @@
       "cpp_name": "fia_detect_well_beads",
       "header": "radon.hpp",
       "type": "workflow",
-      "doc": "Exposure-invariant per-well bead-packet presence detection, dust-resistant Open->Close Otsu / FWHM / snap segmentation, and bead-free fluorescence quantification.",
+      "doc": "Exposure-invariant 2-predictor (Bead-vs-Plastic + Dark-vs-Variable-Fluid) per-well bead-packet segmentation and bead-free fluorescence quantification.",
       "return_type": "fia_well_beads_result",
       "return_tag": "fia_well_beads_result",
       "return_fields": [
@@ -29406,17 +29582,32 @@
         {
           "name": "fluid_labels",
           "type": "fia_labels",
-          "doc": "Bead-free well fluid labels for fluorescence quantification"
+          "doc": "Bead-free well fluid labels for downstream fluorescence quantification"
+        },
+        {
+          "name": "bead_score_map",
+          "type": "fia_image(1ch)",
+          "doc": "Combined 2-predictor Bead Likelihood Score [0..1] (Predictor 1 * Predictor 2)"
+        },
+        {
+          "name": "plastic_score_map",
+          "type": "fia_image(1ch)",
+          "doc": "Predictor 1: fluid-agnostic Bead-vs-Plastic probability [0..1] (anchored to dividers + wall_map)"
+        },
+        {
+          "name": "fluid_score_map",
+          "type": "fia_image(1ch)",
+          "doc": "Predictor 2: per-well Dark-vs-Variable-Fluid probability [0..1]"
+        },
+        {
+          "name": "bead_clean_map",
+          "type": "fia_image(1ch)",
+          "doc": "Well-clamped grayscale-opened normalized [0..100] map for inspecting dust-line erasure"
         },
         {
           "name": "darkness_map",
           "type": "fia_image(1ch)",
           "doc": "Exposure-invariant per-well normalized darkness map [0..1]"
-        },
-        {
-          "name": "bead_clean_map",
-          "type": "fia_image(1ch)",
-          "doc": "Well-clamped grayscale-opened normalized [0..100] map for inspecting dust erasure"
         },
         {
           "name": "bead_rois",
@@ -29435,81 +29626,59 @@
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, well_labels<fia_labels>, tube_circle<fia_blob_snap_result|list>, divider_labels<fia_labels|NULL = NULL>, ext_median<num|NULL = NULL>, ext_mad<num|NULL = NULL>, method<\"threshold_otsu\"|\"hybrid\"|\"blob_snap\"|\"threshold_fwhm\"|\"threshold\" = \"threshold_otsu\">, dust_radius<int = 3L>, trim_radius<int = 4L>, otsu_mult<num = 0.85>, fwhm_alpha<num = 0.42>, core_dark_frac<num = 0.55>, fringe_dark_frac<num = 0.42>, min_contrast_mad<num = 3.0>, min_well_snr<num = 4.0>, min_contrast_abs<num = 0>, min_bead_area_frac<num = 0.008>, max_outer_dist_px<num = 16>, allow_multi_component<lgl = TRUE>, snap_max_radius_frac<num = 0.33>, snap_handle_spacing<num = 4>, snap_grad_sigma<num = 0.4>, snap_multi_seed<int = 1L>, snap_seed_jitter_px<num = 4>, snap_combine<\"median\"|\"union\"|\"intersection\" = \"median\">, fluid_bead_margin<int = 3L>, quantile_lo<num = 0.65>, quantile_hi<num = 0.90>, ext_gap_frac<num = 0.05>, ext_width_frac<num = 0.10>",
+      "inputs_sig": "img<fia_image(1ch)>, wells<fia_sector_wells_result|fia_labels>, tube_circle<fia_blob_snap_result|list>, wall_ev<fia_wall_evidence_result|fia_image|NULL = NULL>, method<\"threshold_otsu\"|\"hybrid\"|\"blob_snap\"|\"threshold_fwhm\"|\"threshold\" = \"threshold_otsu\">, dust_radius<int = 3L>, trim_radius<int = 4L>, otsu_mult<num = 0.85>, plastic_weight<num = 1.0>, consensus_weight<num = 0.5>, min_bead_area_frac<num = 0.008>, max_outer_dist_px<num = 16>, fluid_bead_margin<int = 3L>, opts<json|NULL = NULL>",
       "params": [
         "img",
-        "well_labels",
+        "wells",
         "tube_circle",
-        "divider_labels",
-        "ext_median",
-        "ext_mad",
+        "wall_ev",
         "method",
         "dust_radius",
         "trim_radius",
         "otsu_mult",
-        "fwhm_alpha",
-        "core_dark_frac",
-        "fringe_dark_frac",
-        "min_contrast_mad",
-        "min_well_snr",
-        "min_contrast_abs",
+        "plastic_weight",
+        "consensus_weight",
         "min_bead_area_frac",
         "max_outer_dist_px",
-        "allow_multi_component",
-        "snap_max_radius_frac",
-        "snap_handle_spacing",
-        "snap_grad_sigma",
-        "snap_multi_seed",
-        "snap_seed_jitter_px",
-        "snap_combine",
         "fluid_bead_margin",
-        "quantile_lo",
-        "quantile_hi",
-        "ext_gap_frac",
-        "ext_width_frac"
+        "opts"
       ],
       "params_detailed": [
         {
           "name": "img",
           "type": "fia_image(1ch)",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Raw single-channel fluorescence image"
         },
         {
-          "name": "well_labels",
-          "type": "fia_labels",
+          "name": "wells",
+          "type": "fia_sector_wells_result|fia_labels",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Result of fia_make_sector_wells() (provides both well_labels and divider_labels for plastic discrimination) or a bare well_labels map"
         },
         {
           "name": "tube_circle",
           "type": "fia_blob_snap_result|list",
           "default": null,
-          "required": true
+          "required": true,
+          "doc": "Detected tube circle from fia_snap_circle() (provides outer rim center and radius R)"
         },
         {
-          "name": "divider_labels",
-          "type": "fia_labels|NULL",
+          "name": "wall_ev",
+          "type": "fia_wall_evidence_result|fia_image|NULL",
           "default": "NULL",
-          "required": false
-        },
-        {
-          "name": "ext_median",
-          "type": "num|NULL",
-          "default": "NULL",
-          "required": false
-        },
-        {
-          "name": "ext_mad",
-          "type": "num|NULL",
-          "default": "NULL",
-          "required": false
+          "required": false,
+          "doc": "Optional fia_wall_evidence_map() result supplying smooth plastic wall_map plus exterior median & MAD (auto-computed if omitted)"
         },
         {
           "name": "method",
           "type": "\"threshold_otsu\"|\"hybrid\"|\"blob_snap\"|\"threshold_fwhm\"|\"threshold\"",
           "default": "\"threshold_otsu\"",
-          "required": false
+          "required": false,
+          "label": "Segmentation Method",
+          "doc": "Primary bead segmentation mode: threshold_otsu (default: 2-predictor Bead-vs-Plastic * Fluid-Otsu score + Open->Close), hybrid (blob_snap with 2-predictor fallback), blob_snap, threshold_fwhm, or threshold (diffuse hysteresis)"
         },
         {
           "name": "dust_radius",
@@ -29519,7 +29688,9 @@
           "min": 0,
           "max": 15,
           "step": 1,
-          "strict_min": true
+          "strict_min": true,
+          "label": "Dust Line Radius (px)",
+          "doc": "Circular pixel radius for well-clamped grayscale opening (erases thin bright dust/fiber lines up to 2*dust_radius px wide without blurring edges) and post-trim binary closing to seal narrow cracks (0 = disabled)"
         },
         {
           "name": "trim_radius",
@@ -29529,7 +29700,9 @@
           "min": 0,
           "max": 15,
           "step": 1,
-          "strict_min": true
+          "strict_min": true,
+          "label": "Edge Trim Radius (px)",
+          "doc": "Circular pixel radius for binary opening (min->max) that trims thin dark meniscus/shoulder arms along divider walls and breaks perimeter rings (0 = disabled)"
         },
         {
           "name": "otsu_mult",
@@ -29538,61 +29711,35 @@
           "required": false,
           "min": 0.4,
           "max": 1.5,
-          "step": 0.05
+          "step": 0.05,
+          "strict_min": true,
+          "label": "Fluid Threshold Factor",
+          "doc": "Multiplicative adjustment on Predictor 2's per-well exposure-invariant Otsu cutoff separating dark objects from variable fluid (higher expands into dimmer fringe; lower tightens to dark core)"
         },
         {
-          "name": "fwhm_alpha",
+          "name": "plastic_weight",
           "type": "num",
-          "default": "0.42",
-          "required": false,
-          "min": 0.15,
-          "max": 0.8,
-          "step": 0.02
-        },
-        {
-          "name": "core_dark_frac",
-          "type": "num",
-          "default": "0.55",
-          "required": false,
-          "min": 0.1,
-          "max": 0.95,
-          "step": 0.05
-        },
-        {
-          "name": "fringe_dark_frac",
-          "type": "num",
-          "default": "0.42",
-          "required": false,
-          "min": 0.05,
-          "max": 0.9,
-          "step": 0.05
-        },
-        {
-          "name": "min_contrast_mad",
-          "type": "num",
-          "default": "3.0",
-          "required": false,
-          "min": 0.5,
-          "max": 15,
-          "step": 0.5
-        },
-        {
-          "name": "min_well_snr",
-          "type": "num",
-          "default": "4.0",
-          "required": false,
-          "min": 0.5,
-          "max": 20,
-          "step": 0.5
-        },
-        {
-          "name": "min_contrast_abs",
-          "type": "num",
-          "default": "0",
+          "default": "1.0",
           "required": false,
           "min": 0,
-          "max": 100,
-          "step": 1
+          "max": 3,
+          "step": 0.1,
+          "strict_min": true,
+          "label": "Plastic Rejection Weight",
+          "doc": "Strength of Predictor 1 (Bead vs Autofluorescent Plastic, anchored to exterior floor + divider plastic + wall_map, completely independent of fluid intensity). 0 = pure fluid Otsu; 1 = calibrated rejection; >1 = stricter rejection for defocused plastic shoulders."
+        },
+        {
+          "name": "consensus_weight",
+          "type": "num",
+          "default": "0.5",
+          "required": false,
+          "min": 0,
+          "max": 1,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": true,
+          "label": "Well Consensus Weight",
+          "doc": "Mix between independent per-well plastic/bead classification (0) and tube-wide consensus across all wells in concert (1). Fluid brightness (Predictor 2) always adapts independently per well."
         },
         {
           "name": "min_bead_area_frac",
@@ -29601,7 +29748,10 @@
           "required": false,
           "min": 0.001,
           "max": 0.2,
-          "step": 0.002
+          "step": 0.002,
+          "strict_min": true,
+          "label": "Min Bead Area (frac well)",
+          "doc": "Minimum dark component area as a fraction of the well's pixel area required to call a bead packet present (rejects tiny specks and empty wells)"
         },
         {
           "name": "max_outer_dist_px",
@@ -29610,65 +29760,10 @@
           "required": false,
           "min": 2,
           "max": 80,
-          "step": 2
-        },
-        {
-          "name": "allow_multi_component",
-          "type": "lgl",
-          "default": "TRUE",
-          "required": false
-        },
-        {
-          "name": "snap_max_radius_frac",
-          "type": "num",
-          "default": "0.33",
-          "required": false,
-          "min": 0.05,
-          "max": 0.6,
-          "step": 0.02
-        },
-        {
-          "name": "snap_handle_spacing",
-          "type": "num",
-          "default": "4",
-          "required": false,
-          "min": 2,
-          "max": 20,
-          "step": 1
-        },
-        {
-          "name": "snap_grad_sigma",
-          "type": "num",
-          "default": "0.4",
-          "required": false,
-          "min": 0.1,
-          "max": 4,
-          "step": 0.1
-        },
-        {
-          "name": "snap_multi_seed",
-          "type": "int",
-          "default": "1L",
-          "required": false,
-          "min": 1,
-          "max": 9,
-          "step": 1,
-          "strict_min": true
-        },
-        {
-          "name": "snap_seed_jitter_px",
-          "type": "num",
-          "default": "4",
-          "required": false,
-          "min": 1,
-          "max": 30,
-          "step": 1
-        },
-        {
-          "name": "snap_combine",
-          "type": "\"median\"|\"union\"|\"intersection\"",
-          "default": "\"median\"",
-          "required": false
+          "step": 2,
+          "strict_min": true,
+          "label": "Max Rim Distance (px)",
+          "doc": "Maximum radial distance in pixels from the well's outer rim for a dark component to qualify as a magnet-pulled bead packet (rejects inner cavity shadows)"
         },
         {
           "name": "fluid_bead_margin",
@@ -29677,43 +29772,17 @@
           "required": false,
           "min": 0,
           "max": 20,
-          "step": 1
+          "step": 1,
+          "strict_min": true,
+          "label": "Fluid Exclusion Margin (px)",
+          "doc": "Dilation radius in pixels excluded around detected beads before measuring bead-free fluid fluorescence in fluid_labels"
         },
         {
-          "name": "quantile_lo",
-          "type": "num",
-          "default": "0.65",
+          "name": "opts",
+          "type": "json|NULL",
+          "default": "NULL",
           "required": false,
-          "min": 0,
-          "max": 0.95,
-          "step": 0.05
-        },
-        {
-          "name": "quantile_hi",
-          "type": "num",
-          "default": "0.90",
-          "required": false,
-          "min": 0.05,
-          "max": 1.0,
-          "step": 0.05
-        },
-        {
-          "name": "ext_gap_frac",
-          "type": "num",
-          "default": "0.05",
-          "required": false,
-          "min": 0.01,
-          "max": 0.3,
-          "step": 0.01
-        },
-        {
-          "name": "ext_width_frac",
-          "type": "num",
-          "default": "0.10",
-          "required": false,
-          "min": 0.02,
-          "max": 0.4,
-          "step": 0.02
+          "doc": "Optional named list of secondary/micro-tuning overrides (divider_labels, ext_median, ext_mad, fwhm_alpha, core_dark_frac, fringe_dark_frac, min_contrast_mad, min_well_snr, min_contrast_abs, allow_multi_component, snap_max_radius_frac, snap_handle_spacing, snap_grad_sigma, snap_multi_seed, snap_seed_jitter_px, snap_combine, quantile_lo, quantile_hi, ext_gap_frac, ext_width_frac)."
         }
       ]
     },

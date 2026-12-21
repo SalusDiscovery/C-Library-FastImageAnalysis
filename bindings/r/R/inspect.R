@@ -1624,15 +1624,19 @@ function showToast(msg) {
 
 function showParamTip(anchorEl, tp) {
   const pop = document.getElementById("fiaParamTip");
-  if (!pop || !tp || !tp.doc) return;
+  const hasLabelAlias = tp && tp.display_name && tp.display_name !== tp.name;
+  if (!pop || !tp || (!tp.doc && !hasLabelAlias)) return;
   pop.innerHTML = "";
   const hdr = document.createElement("div");
   hdr.className = "tip-hdr";
-  hdr.textContent = (tp.fn_name ? (tp.fn_name + " :: ") : "") + tp.name;
-  const body = document.createElement("div");
-  body.textContent = tp.doc;
+  const codeId = (tp.fn_name ? (tp.fn_name + " :: ") : "") + tp.name;
+  hdr.textContent = hasLabelAlias ? (tp.display_name + "  [" + codeId + "]") : codeId;
   pop.appendChild(hdr);
-  pop.appendChild(body);
+  if (tp.doc) {
+    const body = document.createElement("div");
+    body.textContent = tp.doc;
+    pop.appendChild(body);
+  }
   if (tp.range_hint) {
     const rng = document.createElement("div");
     rng.className = "tip-rng";
@@ -1794,12 +1798,14 @@ function renderParamPanel() {
     const head = document.createElement("div");
     head.className = "param-head";
     const lbl = document.createElement("span");
-    lbl.className = "param-lbl" + (tp.doc ? " has-tip" : "");
+    const dispLabel = (tp.display_name && String(tp.display_name).length > 0) ? tp.display_name : tp.name;
+    const hasTip = Boolean(tp.doc) || (dispLabel !== tp.name);
+    lbl.className = "param-lbl" + (hasTip ? " has-tip" : "");
     if (pend) { const d = document.createElement("span"); d.className = "pdot"; lbl.appendChild(d); }
     else if (tuned) { const d = document.createElement("span"); d.className = "pdot tuned"; lbl.appendChild(d); }
-    lbl.appendChild(document.createTextNode(tp.name));
-    if (tp.doc) {
-      lbl.title = tp.doc;
+    lbl.appendChild(document.createTextNode(dispLabel));
+    if (hasTip) {
+      lbl.title = tp.doc ? (tp.name + ": " + tp.doc) : tp.name;
       const q = document.createElement("span");
       q.className = "param-tip-q";
       q.textContent = "?";
