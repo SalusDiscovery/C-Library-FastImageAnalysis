@@ -45,56 +45,11 @@ wf <- fia_workflow("tube_6well_bead_pipeline") +
   fia_step("beads",   fia_detect_well_beads(g, wells, tube, wall_ev,
                                             method = "threshold_otsu",
                                             dust_radius = 3L,
-                                            trim_radius = 4L,
+                                            trim_radius = 0L,
                                             otsu_mult = 0.85,
-                                            plastic_weight = 1.0,
-                                            consensus_weight = 0.5,
+                                            plastic_weight = 0.5,
                                             min_bead_area_frac = 0.008,
                                             max_outer_dist_px = 16,
-                                            fluid_bead_margin = 3L))
-
-# ----------------------------------------------------------------------------
-# 3. Single-image interactive debugging via fia_inspect()
-#    Inspect every step: g -> tube -> wall_ev (wall_map/var_weights/above_bg)
-#    -> pose (sinogram_wall/sinogram_edge/divider_rois) -> wells (well_labels/rois)
-#    -> beads (bead_labels/bead_diffuse_labels/fluid_labels/darkness_map/summary)
-# ----------------------------------------------------------------------------
-if (interactive() && nrow(files_dt) > 0L) {
-  run1 <- fia_run(wf, img = files_dt$path[1L])
-  fia_inspect(run1)
-}
-
-# ----------------------------------------------------------------------------
-# 4. Batch run across an entire dataset folder + inspectable results table
-# ----------------------------------------------------------------------------
-if (nrow(files_dt) > 0L) {
-  runs <- lapply(seq_len(nrow(files_dt)), function(i) fia_run(wf, img = files_dt$path[i]))
-  all_wells_dt <- rbindlist(lapply(seq_along(runs), function(i) {
-    r <- runs[[i]]
-    dt <- copy(r$beads$summary)
-    dt[, `:=`(
-      file = files_dt$file[i],
-      tube_cx = r$tube$circle_center_img[1L],
-      tube_cy = r$tube$circle_center_img[2L],
-      tube_R = r$tube$circle_radius,
-      pose_angle_deg = r$pose$angle_deg,
-      pose_dx = r$pose$shift_dx,
-      pose_dy = r$pose$shift_dy,
-      pose_snr = r$pose$peak_to_median_snr
-    )]
-    dt
-  }), fill = TRUE)
-
-  print(all_wells_dt[, .(
-    file, well_id, bead_present, snap_status,
-    bead_area_snap, bead_area_diffuse, fluid_qmean,
-    divider_autofluor, fluid_norm_to_divider
-  )])
-
-  # Interactive multi-image browser (step through all files + overlays!)
-  if (interactive()) {
-    inspect_dt <- copy(files_dt)
-    inspect_dt[, run := runs]
-    fia_inspect(inspect_dt)
-  }
-}
+                                            fluid_bead_margin = 3L)) +
+runs <- files_dt[, fia_run_dt(wf, img=path, include_run=T), by=.(file)]
+fia_inspect(runs)

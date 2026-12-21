@@ -15302,7 +15302,7 @@
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, wells<fia_sector_wells_result|fia_labels>, tube_circle<fia_blob_snap_result|list>, wall_ev<fia_wall_evidence_result|fia_image|NULL = NULL>, method<\"threshold_otsu\"|\"hybrid\"|\"blob_snap\"|\"threshold_fwhm\"|\"threshold\" = \"threshold_otsu\">, dust_radius<int = 3L>, trim_radius<int = 4L>, otsu_mult<num = 0.85>, plastic_weight<num = 1.0>, consensus_weight<num = 0.5>, min_bead_area_frac<num = 0.008>, max_outer_dist_px<num = 16>, fluid_bead_margin<int = 3L>, opts<json|NULL = NULL>",
+      "inputs_sig": "img<fia_image(1ch)>, wells<fia_sector_wells_result|fia_labels>, tube_circle<fia_blob_snap_result|list>, wall_ev<fia_wall_evidence_result|fia_image|NULL = NULL>, method<\"threshold_otsu\"|\"hybrid\"|\"blob_snap\"|\"threshold_fwhm\"|\"threshold\" = \"threshold_otsu\">, dust_radius<int = 3L>, trim_radius<int = 0L>, otsu_mult<num = 0.85>, plastic_weight<num = 0.5>, min_bead_area_frac<num = 0.008>, max_outer_dist_px<num = 16>, fluid_bead_margin<int = 3L>, opts<json|NULL = NULL>",
       "params": [
         "img",
         "wells",
@@ -15313,7 +15313,6 @@
         "trim_radius",
         "otsu_mult",
         "plastic_weight",
-        "consensus_weight",
         "min_bead_area_frac",
         "max_outer_dist_px",
         "fluid_bead_margin",
@@ -15371,14 +15370,14 @@
         {
           "name": "trim_radius",
           "type": "int",
-          "default": "4L",
+          "default": "0L",
           "required": false,
           "min": 0,
           "max": 15,
           "step": 1,
           "strict_min": true,
           "label": "Edge Trim Radius (px)",
-          "doc": "Circular pixel radius for binary opening (min->max) that trims thin dark meniscus/shoulder arms along divider walls and breaks perimeter rings (0 = disabled)"
+          "doc": "Circular pixel radius for binary opening (min->max) that trims thin dark meniscus/shoulder arms along divider walls and breaks perimeter rings (0 = disabled by default)"
         },
         {
           "name": "otsu_mult",
@@ -15395,27 +15394,14 @@
         {
           "name": "plastic_weight",
           "type": "num",
-          "default": "1.0",
+          "default": "0.5",
           "required": false,
           "min": 0,
           "max": 3,
           "step": 0.1,
           "strict_min": true,
           "label": "Plastic Rejection Weight",
-          "doc": "Strength of Predictor 1 (Bead vs Autofluorescent Plastic, anchored to exterior floor + divider plastic + wall_map, completely independent of fluid intensity). 0 = pure fluid Otsu; 1 = calibrated rejection; >1 = stricter rejection for defocused plastic shoulders."
-        },
-        {
-          "name": "consensus_weight",
-          "type": "num",
-          "default": "0.5",
-          "required": false,
-          "min": 0,
-          "max": 1,
-          "step": 0.05,
-          "strict_min": true,
-          "strict_max": true,
-          "label": "Well Consensus Weight",
-          "doc": "Mix between independent per-well plastic/bead classification (0) and tube-wide consensus across all wells in concert (1). Fluid brightness (Predictor 2) always adapts independently per well."
+          "doc": "Strength of Predictor 1 (Bead vs Autofluorescent Plastic, anchored to exterior floor + flanking divider plastic + wall_map, completely independent of fluid intensity). 0 = pure fluid Otsu; 0.5 = default; >=1 = stricter rejection for defocused plastic shoulders."
         },
         {
           "name": "min_bead_area_frac",
@@ -15451,7 +15437,7 @@
           "step": 1,
           "strict_min": true,
           "label": "Fluid Exclusion Margin (px)",
-          "doc": "Dilation radius in pixels excluded around detected beads before measuring bead-free fluid fluorescence in fluid_labels"
+          "doc": "Exclusion margin in pixels applied to BOTH the well walls (erodes well_labels inward) and detected beads (dilates bead_labels outward) before measuring bead-free fluid fluorescence in fluid_labels"
         },
         {
           "name": "opts",
@@ -29626,7 +29612,7 @@
         }
       ],
       "primary_input_type": "fia_image(1ch)",
-      "inputs_sig": "img<fia_image(1ch)>, wells<fia_sector_wells_result|fia_labels>, tube_circle<fia_blob_snap_result|list>, wall_ev<fia_wall_evidence_result|fia_image|NULL = NULL>, method<\"threshold_otsu\"|\"hybrid\"|\"blob_snap\"|\"threshold_fwhm\"|\"threshold\" = \"threshold_otsu\">, dust_radius<int = 3L>, trim_radius<int = 4L>, otsu_mult<num = 0.85>, plastic_weight<num = 1.0>, consensus_weight<num = 0.5>, min_bead_area_frac<num = 0.008>, max_outer_dist_px<num = 16>, fluid_bead_margin<int = 3L>, opts<json|NULL = NULL>",
+      "inputs_sig": "img<fia_image(1ch)>, wells<fia_sector_wells_result|fia_labels>, tube_circle<fia_blob_snap_result|list>, wall_ev<fia_wall_evidence_result|fia_image|NULL = NULL>, method<\"threshold_otsu\"|\"hybrid\"|\"blob_snap\"|\"threshold_fwhm\"|\"threshold\" = \"threshold_otsu\">, dust_radius<int = 3L>, trim_radius<int = 0L>, otsu_mult<num = 0.85>, plastic_weight<num = 0.5>, min_bead_area_frac<num = 0.008>, max_outer_dist_px<num = 16>, fluid_bead_margin<int = 3L>, opts<json|NULL = NULL>",
       "params": [
         "img",
         "wells",
@@ -29637,7 +29623,6 @@
         "trim_radius",
         "otsu_mult",
         "plastic_weight",
-        "consensus_weight",
         "min_bead_area_frac",
         "max_outer_dist_px",
         "fluid_bead_margin",
@@ -29695,14 +29680,14 @@
         {
           "name": "trim_radius",
           "type": "int",
-          "default": "4L",
+          "default": "0L",
           "required": false,
           "min": 0,
           "max": 15,
           "step": 1,
           "strict_min": true,
           "label": "Edge Trim Radius (px)",
-          "doc": "Circular pixel radius for binary opening (min->max) that trims thin dark meniscus/shoulder arms along divider walls and breaks perimeter rings (0 = disabled)"
+          "doc": "Circular pixel radius for binary opening (min->max) that trims thin dark meniscus/shoulder arms along divider walls and breaks perimeter rings (0 = disabled by default)"
         },
         {
           "name": "otsu_mult",
@@ -29719,27 +29704,14 @@
         {
           "name": "plastic_weight",
           "type": "num",
-          "default": "1.0",
+          "default": "0.5",
           "required": false,
           "min": 0,
           "max": 3,
           "step": 0.1,
           "strict_min": true,
           "label": "Plastic Rejection Weight",
-          "doc": "Strength of Predictor 1 (Bead vs Autofluorescent Plastic, anchored to exterior floor + divider plastic + wall_map, completely independent of fluid intensity). 0 = pure fluid Otsu; 1 = calibrated rejection; >1 = stricter rejection for defocused plastic shoulders."
-        },
-        {
-          "name": "consensus_weight",
-          "type": "num",
-          "default": "0.5",
-          "required": false,
-          "min": 0,
-          "max": 1,
-          "step": 0.05,
-          "strict_min": true,
-          "strict_max": true,
-          "label": "Well Consensus Weight",
-          "doc": "Mix between independent per-well plastic/bead classification (0) and tube-wide consensus across all wells in concert (1). Fluid brightness (Predictor 2) always adapts independently per well."
+          "doc": "Strength of Predictor 1 (Bead vs Autofluorescent Plastic, anchored to exterior floor + flanking divider plastic + wall_map, completely independent of fluid intensity). 0 = pure fluid Otsu; 0.5 = default; >=1 = stricter rejection for defocused plastic shoulders."
         },
         {
           "name": "min_bead_area_frac",
@@ -29775,7 +29747,7 @@
           "step": 1,
           "strict_min": true,
           "label": "Fluid Exclusion Margin (px)",
-          "doc": "Dilation radius in pixels excluded around detected beads before measuring bead-free fluid fluorescence in fluid_labels"
+          "doc": "Exclusion margin in pixels applied to BOTH the well walls (erodes well_labels inward) and detected beads (dilates bead_labels outward) before measuring bead-free fluid fluorescence in fluid_labels"
         },
         {
           "name": "opts",

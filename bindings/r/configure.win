@@ -1,0 +1,58 @@
+#!/bin/sh
+set -e
+
+if [ "${RFIA_IN_CONFIGURE:-0}" = "1" ]; then
+  exit 0
+fi
+export RFIA_IN_CONFIGURE=1
+
+echo "[rfia configure.win] Scanning fia::tools C++17 headers and generating Rcpp wrappers..."
+
+if [ ! -d "../../tools/include/fia/tools" ]; then
+  echo "ERROR: Could not find C-Library-FastImageAnalysis/tools/include/fia/tools relative to bindings/r." >&2
+  echo "If installing from GitHub via remotes/devtools, pass build = FALSE so the parent C++ sources stay intact:" >&2
+  echo '  remotes::install_github("SalusDiscovery/C-Library-FastImageAnalysis", subdir = "bindings/r", build = FALSE)' >&2
+  exit 1
+fi
+
+find_python3() {
+  for cand in "${PYTHON:-}" python3 python; do
+    if [ -n "$cand" ] && command -v "$cand" >/dev/null 2>&1; then
+      if "$cand" -c "import sys; raise SystemExit(0 if sys.version_info[0] == 3 else 1)" >/dev/null 2>&1; then
+        printf '%s\n' "$cand"
+        return 0
+      fi
+    fi
+  done
+  return 1
+}
+
+PYTHON_BIN="$(find_python3 || true)"
+if [ -z "$PYTHON_BIN" ]; then
+  echo "ERROR: Python 3 is required during rfia package build to auto-wrap fia::tools headers." >&2
+  echo "Set the PYTHON environment variable or ensure python3/python is on PATH." >&2
+  exit 1
+fi
+
+echo "[rfia configure.win] Using Python: $PYTHON_BIN"
+"$PYTHON_BIN" tools/autogen_rfia.py
+
+echo "[rfia configure.win] Running Rcpp::compileAttributes('.')..."
+R_BIN=""
+if [ -n "${R_HOME:-}" ]; then
+  if [ -x "${R_HOME}/bin/x64/Rscript.exe" ]; then
+    R_BIN="${R_HOME}/bin/x64/Rscript.exe"
+  elif [ -x "${R_HOME}/bin/Rscript.exe" ]; then
+    R_BIN="${R_HOME}/bin/Rscript.exe"
+  fi
+fi
+if [ -z "$R_BIN" ]; then
+  R_BIN="Rscript"
+fi
+
+"$R_BIN" -e 'Rcpp::compileAttributes(".")'
+
+echo "[rfia configure.win] Updating R/custom Rd help pages (if roxygen2 is available)..."
+"$R_BIN" -e 'if (requireNamespace("roxygen2", quietly = TRUE)) suppressWarnings(roxygen2::roxygenise(".", roclets = "rd", load_code = roxygen2::load_source))'
+
+echo "[rfia configure.win] Done!"

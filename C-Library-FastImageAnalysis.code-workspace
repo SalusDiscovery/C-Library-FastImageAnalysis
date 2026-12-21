@@ -4,13 +4,13 @@
 			"path": "."
 		},
 		{
-			"path": "../R-Package-USBCamera"
-		},
-		{
 			"path": "../Chrome-Ext-LFACapture"
 		},
 		{
 			"path": "../Chrome-Ext-LFAPhoneCapture"
+		},
+		{
+			"path": "../R-Package-USBCamera"
 		}
 	],
 	"settings": {}

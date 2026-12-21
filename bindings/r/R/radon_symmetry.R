@@ -648,11 +648,9 @@ fia_wall_evidence_map <- function(img,
 #' \enumerate{
 #'   \item \strong{Predictor 1 (Bead vs. Autofluorescent Plastic — fluid-intensity-agnostic):}
 #'     Anchors each grayscale-opened pixel strictly to the exterior black floor (`ext_median`) and
-#'     autofluorescent plastic divider intensity (`divider_labels`), combined with smooth plastic
+#'     flanking autofluorescent plastic divider intensity (`divider_labels`), combined with smooth plastic
 #'     evidence (`wall_ev$wall_map`), divider-wall proximity, and an outer-rim radial prior.
-#'     Controlled by `plastic_weight` (`0` disables, `1` calibrated default) and `consensus_weight`
-#'     (`0` = per-well independent, `1` = tube-wide consensus across all wells in concert,
-#'     `0..1` = convex blend).
+#'     Controlled by `plastic_weight` (`0` disables, `0.5` default, `>1` stricter rejection).
 #'   \item \strong{Predictor 2 (Dark Object vs. Variable Fluid):}
 #'     Adapts independently per well via exposure-invariant Otsu (`* otsu_mult`), handling large
 #'     well-to-well variation in fluorescence (including dim unamplified droplets).
@@ -667,13 +665,12 @@ fia_wall_evidence_map <- function(img,
 #' @param wall_ev Optional `fia_wall_evidence_result` from `fia_wall_evidence_map()` (supplies `wall_map`, `ext_median`, `ext_mad`), or a bare `fia_image` wall map.
 #' @param method Primary `bead_labels` segmentation mode: `"threshold_otsu"` (default: 2-predictor score + Open->Close), `"hybrid"` (`blob_snap` with 2-predictor fallback), `"blob_snap"`, `"threshold_fwhm"`, or `"threshold"` (diffuse hysteresis).
 #' @param dust_radius Circular pixel radius (`0L` disables; default `3L`) for well-clamped grayscale opening (erases bright dust lines up to `2 * dust_radius` px wide) and post-trim binary closing.
-#' @param trim_radius Circular pixel radius (`0L` disables; default `4L`) for binary opening trimming thin dark meniscus/divider arms.
+#' @param trim_radius Circular pixel radius (`0L` default = disabled) for binary opening trimming thin dark meniscus/divider arms.
 #' @param otsu_mult Multiplicative adjustment on Predictor 2's per-well exposure-invariant Otsu cutoff (default `0.85`).
-#' @param plastic_weight Strength of Predictor 1 (Bead vs. Plastic; `0` = pure fluid Otsu, `1.0` = calibrated default, `>1` = stricter plastic rejection for defocused images).
-#' @param consensus_weight Mix `[0..1]` between independent per-well Predictor 1 (`0`) and tube-wide consensus across all wells (`1`); default `0.5`.
+#' @param plastic_weight Strength of Predictor 1 (Bead vs. Plastic; `0` = pure fluid Otsu, `0.5` = default, `>=1` = stricter plastic rejection for defocused images).
 #' @param min_bead_area_frac Minimum bead area as a fraction of the well's pixel area required to call a bead packet present (default `0.008`).
 #' @param max_outer_dist_px Maximum radial distance in pixels from the well's outer rim for a dark component to qualify as a magnet-pulled bead packet (default `16`).
-#' @param fluid_bead_margin Dilation radius in pixels excluded around detected beads when building `fluid_labels` (default `3L`).
+#' @param fluid_bead_margin Exclusion margin in pixels applied to BOTH the well perimeter (erodes `well_labels`) and detected beads (dilates `bead_labels`) when building `fluid_labels` (default `3L`).
 #' @param opts Optional named list of secondary/micro-tuning overrides (`divider_labels`, `ext_median`, `ext_mad`, `fwhm_alpha`, `core_dark_frac`, `fringe_dark_frac`, `min_contrast_mad`, `min_well_snr`, `min_contrast_abs`, `allow_multi_component`, `snap_max_radius_frac`, `snap_handle_spacing`, `snap_grad_sigma`, `snap_multi_seed`, `snap_seed_jitter_px`, `snap_combine`, `quantile_lo`, `quantile_hi`, `ext_gap_frac`, `ext_width_frac`).
 #' @return A `fia_well_beads_result` (`fia_result`) list with `bead_labels`, `bead_diffuse_labels`, `fluid_labels`, `bead_score_map`, `plastic_score_map`, `fluid_score_map`, `bead_clean_map`, `darkness_map`, `bead_rois`, `seed_rois`, and `summary` (`data.table`).
 #' @export
@@ -683,10 +680,9 @@ fia_detect_well_beads <- function(img,
                                   wall_ev = NULL,
                                   method = c("threshold_otsu", "hybrid", "blob_snap", "threshold_fwhm", "threshold"),
                                   dust_radius = 3L,
-                                  trim_radius = 4L,
+                                  trim_radius = 0L,
                                   otsu_mult = 0.85,
-                                  plastic_weight = 1.0,
-                                  consensus_weight = 0.5,
+                                  plastic_weight = 0.5,
                                   min_bead_area_frac = 0.008,
                                   max_outer_dist_px = 16,
                                   fluid_bead_margin = 3L,
@@ -745,7 +741,6 @@ fia_detect_well_beads <- function(img,
   trim_radius <- max(0L, as.integer(round(trim_radius)))
   fluid_bead_margin <- max(0L, as.integer(round(fluid_bead_margin)))
   pw_exp <- max(0.0, as.numeric(plastic_weight))
-  cw <- min(max(as.numeric(consensus_weight), 0.0), 1.0)
 
   geom <- .fia_resolve_circle_geom(tube_circle, "fia_detect_well_beads")
   cx <- geom$center[1L]
@@ -788,12 +783,10 @@ fia_detect_well_beads <- function(img,
 
   # ==========================================================================
   # Pass 1: Gather per-well grayscale-opened ROIs, per-well fluid refs, and
-  #         FLUID-AGNOSTIC plastic/bead prototypes (local + tube-wide consensus)
+  #         FLUID-AGNOSTIC flanking plastic/bead prototypes
   # ==========================================================================
   roi_pad <- max(12L, dust_radius + trim_radius + 4L)
   per_well <- vector("list", n_wells)
-  all_div_raw <- numeric(0)
-  all_u_bead <- numeric(0)
   div_medians <- stats::setNames(rep(NA_real_, n_wells), as.character(well_ids))
 
   for (idx in seq_along(well_ids)) {
@@ -852,12 +845,10 @@ fia_detect_well_beads <- function(img,
         i_div_loc <- stats::median(d_vals)
         sd_div_loc <- max(stats::mad(d_vals, constant = 1.4826), ext_mad)
         div_medians[as.character(wid)] <- i_div_loc
-        all_div_raw <- c(all_div_raw, d_vals)
         dspan_loc <- max(i_div_loc - ext_median, 2.0 * ext_mad)
         outer_op <- op_raw[w_roi & rr_roi >= r_mid_w]
         u_q <- (stats::quantile(outer_op, 0.10, names = FALSE) - ext_median) / dspan_loc
         mu_b_loc <- min(max(u_q, 0.0), 0.55)
-        if (u_q < 0.70) all_u_bead <- c(all_u_bead, max(u_q, 0.0))
       }
     }
 
@@ -871,11 +862,7 @@ fia_detect_well_beads <- function(img,
     )
   }
 
-  # Tube-wide consensus plastic & bead prototypes (strictly exposure-invariant, fluid-agnostic!)
-  has_div <- length(all_div_raw) >= 10L
-  i_div_cons <- if (has_div) stats::median(all_div_raw) else NA_real_
-  sd_div_cons <- if (has_div) max(stats::mad(all_div_raw, constant = 1.4826), ext_mad) else NA_real_
-  mu_b_cons <- if (length(all_u_bead) > 0L) min(max(stats::median(all_u_bead), 0.0), 0.55) else 0.25
+  has_div <- any(is.finite(div_medians))
 
   # Predictor 1 evaluator: P(Bead vs Autofluorescent Plastic) in plastic-referenced space U_div
   eval_p_vs_plastic <- function(op_raw, wm_roi, dd_roi, r_frac, i_div, sd_div, mu_b) {
@@ -944,11 +931,9 @@ fia_detect_well_beads <- function(img,
     dd_roi <- if (!is.null(dist_div)) dist_div[r0:r1, c0:c1, drop = FALSE] else NULL
     r_frac <- pmin(pmax((r_max_w - rr_roi) / max(r_max_w - r_min_w, 1.0), 0.0), 1.0)
 
-    # Predictor 1: Fluid-agnostic Bead vs. Plastic (independent, consensus, convex blend)
+    # Predictor 1: Fluid-agnostic Bead vs. Plastic (independent per well, anchored to flanking dividers)
     if (has_div && is.finite(pw$i_div_loc)) {
-      p_pl_indep <- eval_p_vs_plastic(op_raw, wm_roi, dd_roi, r_frac, pw$i_div_loc, pw$sd_div_loc, pw$mu_b_loc)
-      p_pl_cons  <- eval_p_vs_plastic(op_raw, wm_roi, dd_roi, r_frac, i_div_cons, sd_div_cons, mu_b_cons)
-      p_vs_plastic_raw <- (1.0 - cw) * p_pl_indep + cw * p_pl_cons
+      p_vs_plastic_raw <- eval_p_vs_plastic(op_raw, wm_roi, dd_roi, r_frac, pw$i_div_loc, pw$sd_div_loc, pw$mu_b_loc)
       p_vs_plastic_eff <- if (pw_exp <= 0.0) matrix(1.0, nrow = rh, ncol = rw) else (pmax(p_vs_plastic_raw, 0.0) ^ pw_exp)
     } else {
       p_vs_plastic_raw <- matrix(1.0, nrow = rh, ncol = rw)
@@ -1314,12 +1299,18 @@ fia_detect_well_beads <- function(img,
   bead_labels_fia <- as_fia_labels(bead_primary_mat)
   bead_diffuse_fia <- as_fia_labels(bead_diffuse_mat)
 
-  # Build bead-free fluid_labels = well_labels - dilate(primary_beads, fluid_bead_margin)
-  if (fluid_bead_margin > 0L && any(bead_primary_mat > 0L)) {
-    bead_bin <- fia_mask_to_binary(bead_labels_fia, 0L)
-    bead_dil <- fia_mask_dilate(bead_bin, radius = as.integer(fluid_bead_margin), shape = "disk")
-    fluid_labels_fia <- fia_mask_subtract(well_labels, bead_dil)
-    fia_release(bead_bin, bead_dil)
+  # Build fluid_labels = erode(well_labels, fluid_bead_margin) - dilate(primary_beads, fluid_bead_margin)
+  # Ensures clean exclusion margin from BOTH the well walls and any detected bead packets!
+  if (fluid_bead_margin > 0L) {
+    well_eroded <- fia_mask_erode(well_labels, radius = as.integer(fluid_bead_margin), shape = "disk")
+    if (any(bead_primary_mat > 0L)) {
+      bead_bin <- fia_mask_to_binary(bead_labels_fia, 0L)
+      bead_dil <- fia_mask_dilate(bead_bin, radius = as.integer(fluid_bead_margin), shape = "disk")
+      fluid_labels_fia <- fia_mask_subtract(well_eroded, bead_dil)
+      fia_release(bead_bin, bead_dil, well_eroded)
+    } else {
+      fluid_labels_fia <- well_eroded
+    }
   } else {
     fluid_labels_fia <- fia_mask_subtract(well_labels, bead_labels_fia)
   }
@@ -1328,7 +1319,10 @@ fia_detect_well_beads <- function(img,
 
   # Downstream bright-pixel quantile mean, shape/intensity stats, & radial localization on RAW unmodified img
   if (n_wells > 0L) {
-    feats <- fia_features() + fia_feat_quantile_mean(quantile_lo, quantile_hi, name = "qmean")
+    feats <- fia_features() +
+      fia_feat_shape("area") +
+      fia_feat_intensity(c("median", "q75", "q90")) +
+      fia_feat_quantile_mean(quantile_lo, quantile_hi, name = "qmean")
     f_stats <- fia_measure_regions(img, fluid_labels_fia, features = feats)
     rl_dt <- fia_radial_localization(img, fluid_labels_fia, center = c(cx, cy), subtract_min = TRUE)
 

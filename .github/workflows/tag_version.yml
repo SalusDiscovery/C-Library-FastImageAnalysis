@@ -4,53 +4,199 @@ on:
   push:
     branches:
       - '**'
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
   auto-tag:
-    if: ${{ github.actor != 'github-actions[bot]' && !contains(github.event.head_commit.message, '[skip ci]') }}
+    if: ${{ github.event_name == 'push' && github.actor != 'github-actions[bot]' && !contains(github.event.head_commit.message, '[skip ci]') }}
     uses: Salus-Discovery/.github/.github/workflows/universal_tag.yml@main
     with:
       initial_seed_version: 'v1.0.0'
 
   sync-version:
     needs: auto-tag
-    if: ${{ github.actor != 'github-actions[bot]' && !contains(github.event.head_commit.message, '[skip ci]') && github.ref_name == github.event.repository.default_branch }}
+    if: ${{ always() && (github.event_name == 'workflow_dispatch' || (needs.auto-tag.result == 'success' && github.actor != 'github-actions[bot]' && !contains(github.event.head_commit.message, '[skip ci]') && github.ref_name == github.event.repository.default_branch)) }}
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      should_release_win: ${{ steps.meta.outputs.should_release_win }}
+      wasm_changed: ${{ steps.changes.outputs.wasm_changed }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Sync VERSION & CMakeLists.txt to Git Tag
+      - name: Detect tag, version, and #release flag
+        id: meta
         shell: bash
         run: |
           set -euo pipefail
           git fetch --tags --force
 
           TAG=$(git tag --points-at HEAD | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
+          if [ -z "$TAG" ] && [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
+          fi
+
           if [ -z "$TAG" ]; then
-            echo "No release tag vX.Y.Z on HEAD. Skipping version sync."
+            echo "No release tag vX.Y.Z found. Skipping version sync."
+            echo "tag=" >> "$GITHUB_OUTPUT"
+            echo "version=" >> "$GITHUB_OUTPUT"
+            echo "should_release_win=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
           PKG_VER="${TAG#v}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${PKG_VER}" >> "$GITHUB_OUTPUT"
+
+          SHOULD_REL="false"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            SHOULD_REL="true"
+          else
+            # Check HEAD commit and any commits in the push range for case-insensitive #release
+            BEFORE="${{ github.event.before }}"
+            COMMIT_MSGS=""
+            if [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+              COMMIT_MSGS=$(git log --format=%B "${BEFORE}..HEAD")
+            else
+              COMMIT_MSGS=$(git log -1 --format=%B HEAD)
+            fi
+            if printf '%s\n' "$COMMIT_MSGS" | grep -iqE '(^|[[:space:]])#release([[:space:]]|$|[^a-zA-Z0-9_])'; then
+              SHOULD_REL="true"
+            fi
+          fi
+
+          echo "should_release_win=${SHOULD_REL}" >> "$GITHUB_OUTPUT"
+          echo "Detected tag=${TAG}, version=${PKG_VER}, should_release_win=${SHOULD_REL}"
+
+      - name: Check whether WASM sources changed
+        id: changes
+        if: ${{ steps.meta.outputs.tag != '' && github.event_name == 'push' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          CHANGED="false"
+          if [ ! -f wasm/dist/manifest.json ] || ! ls wasm/dist/*.wasm >/dev/null 2>&1; then
+            CHANGED="true"
+          else
+            TAG="${{ steps.meta.outputs.tag }}"
+            PREV_TAG=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | grep -B1 -x "$TAG" | head -n 1 || true)
+            if [ -z "$PREV_TAG" ] || [ "$PREV_TAG" = "$TAG" ]; then
+              CHANGED="true"
+            elif ! git diff --quiet "$PREV_TAG" HEAD -- tools/ computers/ wasm/src/ wasm/js/ Makefile; then
+              CHANGED="true"
+            fi
+          fi
+          echo "wasm_changed=${CHANGED}" >> "$GITHUB_OUTPUT"
+          echo "wasm_changed=${CHANGED}"
+
+      - name: Sync VERSION, CMakeLists.txt & bindings/r/DESCRIPTION
+        if: ${{ steps.meta.outputs.tag != '' && github.event_name == 'push' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          PKG_VER="${{ steps.meta.outputs.version }}"
           echo "$PKG_VER" > VERSION
           if [ -f CMakeLists.txt ]; then
             sed -i -E "s/(project\(FastImageAnalysis VERSION )[0-9]+\.[0-9]+\.[0-9]+/\1${PKG_VER}/" CMakeLists.txt
           fi
+          if [ -f bindings/r/DESCRIPTION ]; then
+            sed -i -E "s/^Version: .*/Version: ${PKG_VER}/" bindings/r/DESCRIPTION
+          fi
 
-          if git diff --quiet; then
-            echo "VERSION and CMakeLists.txt already match ${PKG_VER}."
+      - name: Setup Emscripten SDK
+        if: ${{ steps.meta.outputs.tag != '' && github.event_name == 'push' && steps.changes.outputs.wasm_changed == 'true' }}
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 'latest'
+
+      - name: Build WASM artifacts and manifest
+        if: ${{ steps.meta.outputs.tag != '' && github.event_name == 'push' && steps.changes.outputs.wasm_changed == 'true' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          make wasm_manifest
+          ls -lh wasm/dist/
+
+      - name: Commit synced version files & WASM artifacts and move tag
+        if: ${{ steps.meta.outputs.tag != '' && github.event_name == 'push' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.meta.outputs.tag }}"
+          PKG_VER="${{ steps.meta.outputs.version }}"
+
+          git add VERSION CMakeLists.txt bindings/r/DESCRIPTION wasm/dist/ 2>/dev/null || true
+
+          if git diff --cached --quiet; then
+            echo "VERSION, CMakeLists.txt, DESCRIPTION, and wasm/dist already match ${PKG_VER}."
             exit 0
           fi
 
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add VERSION CMakeLists.txt
           git commit -m "Bump library version to ${PKG_VER} [skip ci]"
           git tag -f -a "$TAG" -m "Automated tag ${TAG} [skip ci]"
           git push origin "HEAD:${{ github.ref_name }}"
           git push origin "$TAG" --force
+
+  build-rfia-windows:
+    needs: sync-version
+    if: ${{ needs.sync-version.outputs.tag != '' && (needs.sync-version.outputs.should_release_win == 'true' || github.event_name == 'workflow_dispatch') }}
+    runs-on: windows-latest
+    steps:
+      - name: Checkout synced tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.sync-version.outputs.tag }}
+          fetch-depth: 0
+
+      - name: Setup R 4.6
+        uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: '4.6'
+          use-public-rspm: true
+
+      - name: Setup Python 3
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install R package dependencies
+        shell: Rscript {0}
+        run: |
+          install.packages(c("Rcpp", "data.table", "jsonlite"), repos = "https://cloud.r-project.org")
+
+      - name: Build rfia Windows binary (.zip)
+        shell: bash
+        run: |
+          set -euo pipefail
+          PKG_VER="${{ needs.sync-version.outputs.version }}"
+          R_MINOR=$(Rscript -e 'cat(paste0(R.version$major, ".", strsplit(R.version$minor, "\\.")[[1]][1]))')
+          ASSET_NAME="rfia_${PKG_VER}_win-x86_64_R${R_MINOR}.zip"
+          echo "ASSET_NAME=${ASSET_NAME}" >> "$GITHUB_ENV"
+
+          mkdir -p build/release
+          cd build/release
+          R CMD INSTALL --build --no-multiarch ../../bindings/r
+
+          BUILT_ZIP=$(ls -1 rfia_*.zip | head -n 1)
+          if [ -z "$BUILT_ZIP" ]; then
+            echo "ERROR: Expected built rfia_*.zip not found." >&2
+            exit 1
+          fi
+          mv "$BUILT_ZIP" "$ASSET_NAME"
+          ls -lh "$ASSET_NAME"
+
+      - name: Upload Windows binary to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.sync-version.outputs.tag }}
+          name: "FastImageAnalysis ${{ needs.sync-version.outputs.tag }}"
+          body: "Automated Windows R 4.6 binary release for `rfia` (${{ needs.sync-version.outputs.tag }})."
+          files: build/release/${{ env.ASSET_NAME }}

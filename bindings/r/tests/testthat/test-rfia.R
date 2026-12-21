@@ -2054,11 +2054,10 @@ test_that("Radon alignment, symmetry suite, sector wells & bead detection are ex
   expect_lt(max(abs(b1$summary$bead_area_snap - b_hi$summary$bead_area_snap)), 15)
   expect_lt(max(abs(b1$summary$fluid_norm_to_divider - b_hi$summary$fluid_norm_to_divider)), 0.05)
 
-  # Consensus weight [0, 1] and fluid-agnostic plastic rejection (including dim unamplified well!)
-  b_cw0 <- fia_detect_well_beads(g1, wells1, tube1, we1, consensus_weight = 0.0)
-  b_cw1 <- fia_detect_well_beads(g1, wells1, tube1, we1, consensus_weight = 1.0)
-  expect_identical(b_cw0$summary$bead_present, c(TRUE, FALSE, TRUE, FALSE, TRUE, FALSE))
-  expect_identical(b_cw1$summary$bead_present, c(TRUE, FALSE, TRUE, FALSE, TRUE, FALSE))
+  # Verify fluid_bead_margin erodes well walls even in empty (no-bead) wells as well as around beads!
+  b_m0 <- fia_detect_well_beads(g1, wells1, tube1, we1, fluid_bead_margin = 0L)
+  expect_true(all(b1$summary$fluid_area[c(2, 4, 6)] < b_m0$summary$fluid_area[c(2, 4, 6)]))
+  expect_true(all(b1$summary$fluid_area[c(1, 3, 5)] < b_m0$summary$fluid_area[c(1, 3, 5)]))
 
   # Rounded sector-well corners in pixel units + multi-seed consensus snapping via opts
   wells_rnd <- fia_make_sector_wells(g1, tube1, pose1,
@@ -2113,16 +2112,16 @@ test_that("Radon alignment, symmetry suite, sector wells & bead detection are ex
     fia_step("wall_ev", fia_wall_evidence_map(g, tube1, floor_mad_mult = 2.5)) +
     fia_step("pose",    fia_align_radial_dividers(wall_ev, g, tube1, divider_width_frac = 0.20)) +
     fia_step("wells",   fia_make_sector_wells(g, tube1, pose, corner_radius_px = 12)) +
-    fia_step("beads",   fia_detect_well_beads(g, wells, tube1, wall_ev, plastic_weight = 1.0, consensus_weight = 0.5))
+    fia_step("beads",   fia_detect_well_beads(g, wells, tube1, wall_ev, plastic_weight = 0.5, trim_radius = 0L))
   tps_beads <- rfia:::.extract_tunable_params(wf_tip$steps[[5L]]$expr, step_id = "beads", include_defaults = TRUE)
   tp_names <- vapply(tps_beads, `[[`, character(1L), "name")
   tp_disps <- vapply(tps_beads, `[[`, character(1L), "display_name")
   tp_docs  <- vapply(tps_beads, `[[`, character(1L), "doc")
   expect_true("plastic_weight" %in% tp_names)
-  expect_true("consensus_weight" %in% tp_names)
+  expect_false("consensus_weight" %in% tp_names)
   expect_true(all(nzchar(tp_docs)))
   expect_identical(tp_disps[match("plastic_weight", tp_names)], "Plastic Rejection Weight")
-  expect_identical(tp_disps[match("consensus_weight", tp_names)], "Well Consensus Weight")
+  expect_identical(tp_disps[match("fluid_bead_margin", tp_names)], "Fluid Exclusion Margin (px)")
   # Also verify C++ @param(name=...) propagated to autogen grayscale morphology tool
   e_go <- rfia:::.fia_tool_entry("fia_filter_gray_open")
   p_go_r <- Filter(function(p) identical(p$name, "radius"), e_go$params_detailed)[[1L]]

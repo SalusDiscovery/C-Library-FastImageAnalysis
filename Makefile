@@ -22,11 +22,26 @@ WASM_FLAGS     := -std=c++17 -O3 -Itools/include -Icomputers/lfa/include \
                   -sEXPORTED_FUNCTIONS=$(WASM_EXPORTS) \
                   -sEXPORTED_RUNTIME_METHODS="['UTF8ToString','stringToUTF8','lengthBytesUTF8','HEAPU8','HEAPF32']"
 
-.PHONY: all test test_tools test_sim test_lfa wasm test_wasm eval_corpus eval_guided eval_burst docs serve clean
+.PHONY: all test test_tools test_sim test_lfa wasm wasm_manifest test_wasm eval_corpus eval_guided eval_burst docs serve clean
 
 all: $(TEST_TOOLS_BIN) $(TEST_SIM_BIN) $(TEST_LFA_BIN)
 
 wasm: $(WASM_OUT_JS)
+
+wasm_manifest: wasm
+	@python3 -c 'import datetime, hashlib, json, pathlib, subprocess; \
+		root = pathlib.Path("."); \
+		dist = root / "wasm" / "dist"; \
+		js = root / "wasm" / "js"; \
+		ver = (root / "VERSION").read_text().strip() if (root / "VERSION").exists() else "0.0.0"; \
+		sha = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(); \
+		em_ver = subprocess.check_output(["em++", "--version"], text=True).splitlines()[0].strip(); \
+		modules = sorted(p.stem for p in dist.glob("*.wasm") if (dist / f"{p.stem}.js").exists()); \
+		files = {}; \
+		[files.setdefault(p.relative_to(root / "wasm").as_posix(), hashlib.sha256(p.read_bytes()).hexdigest()) for d in (dist, js) if d.exists() for p in sorted(d.rglob("*")) if p.is_file() and p.name not in ("manifest.json", ".DS_Store") and not p.name.endswith(".map")]; \
+		manifest = {"schema_version": 1, "version": ver, "source_commit_sha": sha, "emscripten_version": em_ver, "built_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "modules": modules, "files": files}; \
+		(dist / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n"); \
+		print(f"Wrote wasm/dist/manifest.json (v{ver}, {len(modules)} module(s), {len(files)} file(s))")'
 
 $(WASM_OUT_JS): $(TOOLS_SRCS) $(LFA_SRCS) $(wildcard tools/include/fia/tools/*.hpp) $(wildcard computers/lfa/include/fia/computers/*.hpp) wasm/src/lfa_wasm_api.cpp
 	@mkdir -p $(dir $@)

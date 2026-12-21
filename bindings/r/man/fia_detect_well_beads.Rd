@@ -11,10 +11,9 @@ fia_detect_well_beads(
   wall_ev = NULL,
   method = c("threshold_otsu", "hybrid", "blob_snap", "threshold_fwhm", "threshold"),
   dust_radius = 3L,
-  trim_radius = 4L,
+  trim_radius = 0L,
   otsu_mult = 0.85,
-  plastic_weight = 1,
-  consensus_weight = 0.5,
+  plastic_weight = 0.5,
   min_bead_area_frac = 0.008,
   max_outer_dist_px = 16,
   fluid_bead_margin = 3L,
@@ -34,19 +33,17 @@ fia_detect_well_beads(
 
 \item{dust_radius}{Circular pixel radius (\code{0L} disables; default \code{3L}) for well-clamped grayscale opening (erases bright dust lines up to \code{2 * dust_radius} px wide) and post-trim binary closing.}
 
-\item{trim_radius}{Circular pixel radius (\code{0L} disables; default \code{4L}) for binary opening trimming thin dark meniscus/divider arms.}
+\item{trim_radius}{Circular pixel radius (\code{0L} default = disabled) for binary opening trimming thin dark meniscus/divider arms.}
 
 \item{otsu_mult}{Multiplicative adjustment on Predictor 2's per-well exposure-invariant Otsu cutoff (default \code{0.85}).}
 
-\item{plastic_weight}{Strength of Predictor 1 (Bead vs. Plastic; \code{0} = pure fluid Otsu, \code{1.0} = calibrated default, \verb{>1} = stricter plastic rejection for defocused images).}
-
-\item{consensus_weight}{Mix \verb{[0..1]} between independent per-well Predictor 1 (\code{0}) and tube-wide consensus across all wells (\code{1}); default \code{0.5}.}
+\item{plastic_weight}{Strength of Predictor 1 (Bead vs. Plastic; \code{0} = pure fluid Otsu, \code{0.5} = default, \verb{>=1} = stricter plastic rejection for defocused images).}
 
 \item{min_bead_area_frac}{Minimum bead area as a fraction of the well's pixel area required to call a bead packet present (default \code{0.008}).}
 
 \item{max_outer_dist_px}{Maximum radial distance in pixels from the well's outer rim for a dark component to qualify as a magnet-pulled bead packet (default \code{16}).}
 
-\item{fluid_bead_margin}{Dilation radius in pixels excluded around detected beads when building \code{fluid_labels} (default \code{3L}).}
+\item{fluid_bead_margin}{Exclusion margin in pixels applied to BOTH the well perimeter (erodes \code{well_labels}) and detected beads (dilates \code{bead_labels}) when building \code{fluid_labels} (default \code{3L}).}
 
 \item{opts}{Optional named list of secondary/micro-tuning overrides (\code{divider_labels}, \code{ext_median}, \code{ext_mad}, \code{fwhm_alpha}, \code{core_dark_frac}, \code{fringe_dark_frac}, \code{min_contrast_mad}, \code{min_well_snr}, \code{min_contrast_abs}, \code{allow_multi_component}, \code{snap_max_radius_frac}, \code{snap_handle_spacing}, \code{snap_grad_sigma}, \code{snap_multi_seed}, \code{snap_seed_jitter_px}, \code{snap_combine}, \code{quantile_lo}, \code{quantile_hi}, \code{ext_gap_frac}, \code{ext_width_frac}).}
 }
@@ -59,11 +56,9 @@ variable well fluid using two decoupled, strictly affine exposure-invariant pred
 \enumerate{
 \item \strong{Predictor 1 (Bead vs. Autofluorescent Plastic — fluid-intensity-agnostic):}
 Anchors each grayscale-opened pixel strictly to the exterior black floor (\code{ext_median}) and
-autofluorescent plastic divider intensity (\code{divider_labels}), combined with smooth plastic
+flanking autofluorescent plastic divider intensity (\code{divider_labels}), combined with smooth plastic
 evidence (\code{wall_ev$wall_map}), divider-wall proximity, and an outer-rim radial prior.
-Controlled by \code{plastic_weight} (\code{0} disables, \code{1} calibrated default) and \code{consensus_weight}
-(\code{0} = per-well independent, \code{1} = tube-wide consensus across all wells in concert,
-\verb{0..1} = convex blend).
+Controlled by \code{plastic_weight} (\code{0} disables, \code{0.5} default, \verb{>1} stricter rejection).
 \item \strong{Predictor 2 (Dark Object vs. Variable Fluid):}
 Adapts independently per well via exposure-invariant Otsu (\verb{* otsu_mult}), handling large
 well-to-well variation in fluorescence (including dim unamplified droplets).

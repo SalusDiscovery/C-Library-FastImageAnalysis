@@ -14,9 +14,7 @@ tests/bin/
 # Downloaded third-party datasets (reproducible via tests/corpus/ manifest)
 test_data/
 
-# Compiled WASM artifacts (keep wasm/dist/.gitkeep if desired, or track releases explicitly)
-wasm/dist/*.wasm
-wasm/dist/*.js
+# Compiled WASM artifacts (CI builds & commits wasm/dist/*.{js,wasm} and manifest.json on main)
 wasm/dist/*.wasm.map
 
 # Python / R / Node / OS cruft
