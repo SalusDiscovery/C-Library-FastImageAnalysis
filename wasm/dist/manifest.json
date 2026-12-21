@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "version": "1.1.9",
+  "version": "1.1.10",
   "source_commit_sha": "94fb4853739773537a6a13357c5476ac0079e1bd",
-  "emscripten_version": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 7.0.1-git",
-  "built_at": "2026-12-21T20:58:46Z",
+  "emscripten_version": "emcc (Emscripten gcc/clang-like replacement + linker emulating GNU ld) 7.0.5 (8a4769663e53a3b44b1da03809cb079b45e032a4)",
+  "built_at": "2026-12-21T20:55:39Z",
   "modules": [
     "lfa_computer"
   ],
   "files": {
-    "dist/lfa_computer.js": "99b561813d46d1693ee7a70eb02fe944078ef5466daa31bfeb67c87b730ea9c8",
-    "dist/lfa_computer.wasm": "876875651144ee86b905bec23e1c2cec2c50195a1ec5c775db811a955f44f01c",
+    "dist/lfa_computer.js": "fa957a944c08f12751febc0338956db153d7f5f246cce73a3d33b6174883d1ee",
+    "dist/lfa_computer.wasm": "71f90bad742352f2d456308442ce98dbdfe1ae1e836d8739ef3c4720bebb80fd",
     "js/fia-camera-source.js": "ba36d3fe63c3d928e4522d4c003209a3534c29de8addfc71c06f7571ce57a9ea",
     "js/fia-overlay.js": "6c13b73b905f4250d74fbfa3ff0480722297f0ab8cc73a686a0b7fb71c158c5f",
     "js/fia-plot.js": "640258f77338f5c2a0f644f6f1cd869cee5db44df6840d98d8f72c4e7cbe0da0",
