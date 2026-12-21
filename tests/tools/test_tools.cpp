@@ -2244,6 +2244,24 @@ void testSymmetryAndRadonAlignment() {
     EXPECT_TRUE(wstats[0].centroid_y < hole_c.y - 50.0f);
     EXPECT_TRUE(wstats[1].centroid_x > hole_c.x + 40.0f && wstats[1].centroid_y < hole_c.y);
     EXPECT_TRUE(wstats[3].centroid_y > hole_c.y + 50.0f);
+
+    // Rounded corners (fillet radius = 0.06 * R_hole) must strictly trim corners AND match analytical well_rois!
+    scfg.corner_radius = 0.06f * R_hole;
+    auto sw_round = buildSectorWells(TW, TH, hole_c, R_hole, al1.center_img, al1.angle_deg, scfg);
+    EXPECT_TRUE(sw_round.valid && sw_round.n_wells == 6 && sw_round.well_rois.size() == 6);
+    auto wstats_r = measureRegions(ph1.first, sw_round.well_labels);
+    EXPECT_TRUE(wstats_r.size() == 6);
+    auto poly_lbl = roisToLabels(sw_round.well_rois, TW, TH);
+    int inter_px = 0, union_px = 0;
+    for (size_t i = 0; i < sw_round.well_labels.size(); ++i) {
+        const bool a = sw_round.well_labels.data[i] > 0;
+        const bool b = poly_lbl.data[i] > 0;
+        if (a && b) ++inter_px;
+        if (a || b) ++union_px;
+    }
+    const double round_iou = (union_px > 0) ? (static_cast<double>(inter_px) / static_cast<double>(union_px)) : 0.0;
+    EXPECT_TRUE(wstats_r[0].area < wstats[0].area && wstats_r[0].area > 0.75 * wstats[0].area);
+    EXPECT_TRUE(round_iou > 0.97);
 }
 
 } // namespace

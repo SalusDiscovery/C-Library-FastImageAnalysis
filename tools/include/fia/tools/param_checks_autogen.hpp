@@ -377,6 +377,10 @@ inline bool validate(const SectorWellsConfig& cfg, std::string* err = nullptr) {
         if (err) *err = detail::formatParamError("SectorWellsConfig.well_margin_px", ">= 0", static_cast<double>(cfg.well_margin_px));
         return false;
     }
+    if (!(std::isfinite(static_cast<double>(cfg.corner_radius)) && (static_cast<double>(cfg.corner_radius) >= 0))) {
+        if (err) *err = detail::formatParamError("SectorWellsConfig.corner_radius", ">= 0", static_cast<double>(cfg.corner_radius));
+        return false;
+    }
     if (!(std::isfinite(static_cast<double>(cfg.divider_inset_px)) && (static_cast<double>(cfg.divider_inset_px) >= 0))) {
         if (err) *err = detail::formatParamError("SectorWellsConfig.divider_inset_px", ">= 0", static_cast<double>(cfg.divider_inset_px));
         return false;

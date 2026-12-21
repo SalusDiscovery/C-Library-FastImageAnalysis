@@ -2044,5 +2044,23 @@ test_that("Radon alignment, symmetry suite, sector wells & bead detection are ex
   expect_lt(max(abs(b1$summary$bead_area_snap - b_hi$summary$bead_area_snap)), 15)
   expect_lt(max(abs(b1$summary$fluid_norm_to_divider - b_hi$summary$fluid_norm_to_divider)), 0.05)
 
+  # Rounded sector-well corners in relative R units + multi-seed consensus snapping
+  wells_rnd <- fia_make_sector_wells(g1, tube1, pose1, n_lines = 3L, divider_width_frac = 0.20,
+                                     inner_radius_frac = 0.58, corner_radius_frac = 0.06,
+                                     numbering_start_deg = -90, clockwise = TRUE)
+  expect_true(isTRUE(wells_rnd$valid) && wells_rnd$n_wells == 6L)
+  expect_lt(sum(as.matrix(wells_rnd$well_labels) > 0L), sum(as.matrix(wells1$well_labels) > 0L))
+
+  b_med <- fia_detect_well_beads(g1, wells_rnd$well_labels, tube1, divider_labels = wells_rnd$divider_labels,
+                                 ext_median = we1$ext_median, ext_mad = we1$ext_mad,
+                                 snap_multi_seed = 5L, snap_seed_jitter_frac = 0.02, snap_combine = "median")
+  b_uni <- fia_detect_well_beads(g1, wells_rnd$well_labels, tube1, divider_labels = wells_rnd$divider_labels,
+                                 ext_median = we1$ext_median, ext_mad = we1$ext_mad,
+                                 snap_multi_seed = 5L, snap_seed_jitter_frac = 0.02, snap_combine = "union")
+  expect_identical(b_med$summary$bead_present, c(TRUE, FALSE, TRUE, FALSE, TRUE, FALSE))
+  expect_identical(b_uni$summary$bead_present, c(TRUE, FALSE, TRUE, FALSE, TRUE, FALSE))
+  expect_true(all(b_med$summary$snap_n_valid[c(1, 3, 5)] >= 3L))
+  expect_true(all(b_uni$summary$bead_area_snap[c(1, 3, 5)] >= b_med$summary$bead_area_snap[c(1, 3, 5)]))
+
   fia_release(im1, im2, g1, g_lo, g_hi)
 })

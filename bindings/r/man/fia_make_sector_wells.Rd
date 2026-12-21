@@ -13,11 +13,13 @@ fia_make_sector_wells(
   inner_radius_frac = 0.58,
   outer_inset_frac = 0.02,
   well_margin_frac = 0.01,
+  corner_radius_frac = 0,
   divider_inset_frac = 0.02,
   divider_width = NULL,
   inner_radius = NULL,
   outer_inset_px = NULL,
   well_margin_px = NULL,
+  corner_radius_px = NULL,
   divider_inset_px = NULL,
   numbering_start_deg = -90,
   clockwise = TRUE,
@@ -42,6 +44,8 @@ fia_make_sector_wells(
 \item{outer_inset_frac, outer_inset_px}{Outer rim inset as fraction of \code{R} (default \code{0.02}, ~4 px at R=200) or pixels.}
 
 \item{well_margin_frac, well_margin_px}{Extra inward safety margin from each divider face as fraction of \code{R} (default \code{0.01}) or pixels.}
+
+\item{corner_radius_frac, corner_radius_px}{Circular fillet radius for rounding all 4 internal corners of each well as fraction of \code{R} (default \code{0} = sharp corners; e.g., \code{0.06} for molded rounded corners) or pixels.}
 
 \item{divider_inset_frac, divider_inset_px}{Inward trim for \code{divider_labels} to sample pure flat plastic core (default \code{0.02}).}
 

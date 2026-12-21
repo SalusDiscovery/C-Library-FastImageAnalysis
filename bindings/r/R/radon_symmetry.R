@@ -278,6 +278,7 @@ fia_align_radial_dividers <- function(wall_evidence,
 #' @param inner_radius_frac,inner_radius Inner cavity exclusion radius as fraction of `R` (default `0.58`) or pixels.
 #' @param outer_inset_frac,outer_inset_px Outer rim inset as fraction of `R` (default `0.02`, ~4 px at R=200) or pixels.
 #' @param well_margin_frac,well_margin_px Extra inward safety margin from each divider face as fraction of `R` (default `0.01`) or pixels.
+#' @param corner_radius_frac,corner_radius_px Circular fillet radius for rounding all 4 internal corners of each well as fraction of `R` (default `0` = sharp corners; e.g., `0.06` for molded rounded corners) or pixels.
 #' @param divider_inset_frac,divider_inset_px Inward trim for `divider_labels` to sample pure flat plastic core (default `0.02`).
 #' @param numbering_start_deg Canonical angle of Well 1 in degrees CW from `+x` (`-90` = top / 12 o'clock).
 #' @param clockwise Logical; `TRUE` (default) numbers wells clockwise (`1` top -> `2` upper-right -> ...).
@@ -293,11 +294,13 @@ fia_make_sector_wells <- function(dim,
                                   inner_radius_frac = 0.58,
                                   outer_inset_frac = 0.02,
                                   well_margin_frac = 0.01,
+                                  corner_radius_frac = 0,
                                   divider_inset_frac = 0.02,
                                   divider_width = NULL,
                                   inner_radius = NULL,
                                   outer_inset_px = NULL,
                                   well_margin_px = NULL,
+                                  corner_radius_px = NULL,
                                   divider_inset_px = NULL,
                                   numbering_start_deg = -90,
                                   clockwise = TRUE,
@@ -337,6 +340,7 @@ fia_make_sector_wells <- function(dim,
   cfg$inner_radius <- .fia_resolve_len_px(inner_radius, inner_radius_frac, R, "inner_radius", "fia_make_sector_wells")
   cfg$outer_inset_px <- .fia_resolve_len_px(outer_inset_px, outer_inset_frac, R, "outer_inset", "fia_make_sector_wells")
   cfg$well_margin_px <- .fia_resolve_len_px(well_margin_px, well_margin_frac, R, "well_margin", "fia_make_sector_wells")
+  cfg$corner_radius <- .fia_resolve_len_px(corner_radius_px, corner_radius_frac, R, "corner_radius", "fia_make_sector_wells")
   cfg$divider_inset_px <- .fia_resolve_len_px(divider_inset_px, divider_inset_frac, R, "divider_inset", "fia_make_sector_wells")
   cfg$numbering_start_deg <- as.numeric(numbering_start_deg)
   cfg$clockwise <- isTRUE(clockwise)
@@ -623,6 +627,9 @@ fia_wall_evidence_map <- function(img,
 #' @param snap_max_radius_frac Maximum `fia_snap_blob_from_seed()` radius as fraction of `R` (default `0.33`, ~65 px at R=200).
 #' @param snap_handle_spacing Spline handle spacing in pixels for `fia_snap_blob_from_seed()` (default `4`).
 #' @param snap_grad_sigma Gradient sigma in pixels for `fia_snap_blob_from_seed()` (default `0.4`).
+#' @param snap_multi_seed Number of seed locations per bead packet (`1L` default = single deepest core seed; `> 1L`, e.g. `3L` or `5L`, adds nearby seeds strictly inside the dark core along tangential/radial offsets to better probe crescent corners).
+#' @param snap_seed_jitter_frac Offset radius for extra nearby seeds as fraction of `R` (default `0.02`, ~4 px at R=200; automatically pulled inward if needed to stay strictly inside the dark core).
+#' @param snap_combine How to combine valid non-leaked multi-seed snaps when `snap_multi_seed > 1L`: `"median"` (default, pixelwise majority vote >= 50%), `"union"` (OR of valid snaps to reach deep into corners), or `"intersection"` (strict consensus).
 #' @param fluid_bead_margin Dilation margin (px) excluded around detected beads before measuring bead-free fluid fluorescence (default `3L`).
 #' @param quantile_lo,quantile_hi Quantile range `[lo, hi]` for bright-pixel fluid quantile mean (default `[0.65, 0.90]`).
 #' @param ext_gap_frac,ext_width_frac Exterior donut geometry (used only when `ext_median` / `ext_mad` are `NULL`).
@@ -645,6 +652,9 @@ fia_detect_well_beads <- function(img,
                                   snap_max_radius_frac = 0.33,
                                   snap_handle_spacing = 4,
                                   snap_grad_sigma = 0.4,
+                                  snap_multi_seed = 1L,
+                                  snap_seed_jitter_frac = 0.02,
+                                  snap_combine = c("median", "union", "intersection"),
                                   fluid_bead_margin = 3L,
                                   quantile_lo = 0.65,
                                   quantile_hi = 0.90,
@@ -654,6 +664,8 @@ fia_detect_well_beads <- function(img,
   if (inherits(well_labels, "fia_file_ref")) well_labels <- fia_load(well_labels)
   if (inherits(divider_labels, "fia_file_ref")) divider_labels <- fia_load(divider_labels)
   method <- match.arg(method)
+  snap_combine <- match.arg(snap_combine)
+  snap_multi_seed <- max(1L, as.integer(round(snap_multi_seed)))
 
   geom <- .fia_resolve_circle_geom(tube_circle, "fia_detect_well_beads")
   cx <- geom$center[1L]
@@ -720,7 +732,7 @@ fia_detect_well_beads <- function(img,
     if (well_area < 20L) {
       rows[[idx]] <- data.table::data.table(
         well_id = wid, well_area = well_area, bead_present = FALSE,
-        snap_status = "empty_well", bead_area = 0L, bead_area_frac = 0,
+        snap_status = "empty_well", snap_n_valid = 0L, bead_area = 0L, bead_area_frac = 0,
         bead_area_snap = 0L, bead_area_snap_frac = 0,
         bead_area_diffuse = 0L, bead_area_diffuse_frac = 0,
         bead_core_intensity = NA_real_, bead_contrast_ratio = 0,
@@ -757,6 +769,7 @@ fia_detect_well_beads <- function(img,
 
     bead_present <- FALSE
     snap_status <- "none"
+    snap_n_valid <- 0L
     seed_xy <- c(NA_real_, NA_real_)
     core_intensity <- NA_real_
     contrast_ratio <- 0
@@ -842,50 +855,122 @@ fia_detect_well_beads <- function(img,
 
         # 3) Exposure-invariant per-well affine normalization [ext_median, i_fluid] -> [0, 100]
         #    before calling fia_snap_blob_from_seed() so snap boundary is 100% exposure-independent!
+        #    When snap_multi_seed > 1, also seed nearby offsets strictly inside best_core_mat
+        #    (tangential wing directions first to better probe crescent corners) and combine valid snaps.
+        seed_pts <- list(seed_xy)
+        if (snap_multi_seed > 1L) {
+          jitter_px <- max(1.5, snap_seed_jitter_frac * R)
+          # Radial & tangential unit vectors at primary seed relative to tube center
+          r_vec <- c(sx - cx, sy - cy)
+          r_len <- sqrt(sum(r_vec^2))
+          ur <- if (r_len > 1e-6) r_vec / r_len else c(1, 0)
+          ut <- c(-ur[2L], ur[1L])
+
+          n_extra <- snap_multi_seed - 1L
+          if (n_extra == 1L) {
+            cand_dirs <- list(ut)
+          } else if (n_extra == 2L) {
+            cand_dirs <- list(ut, -ut)
+          } else {
+            angs <- seq(0, 2 * pi, length.out = n_extra + 1L)[seq_len(n_extra)]
+            cand_dirs <- lapply(angs, function(a) cos(a) * ut + sin(a) * ur)
+          }
+          for (ei in seq_along(cand_dirs)) {
+            dir_v <- cand_dirs[[ei]]
+            # Pull inward along dir_v if needed so every extra seed sits strictly inside best_core_mat
+            placed <- NULL
+            for (frac_step in c(1.0, 0.75, 0.5, 0.25)) {
+              px <- sx + frac_step * jitter_px * dir_v[1L]
+              py <- sy + frac_step * jitter_px * dir_v[2L]
+              ix <- as.integer(round(px)) + 1L
+              iy <- as.integer(round(py)) + 1L
+              if (ix >= 1L && ix <= W && iy >= 1L && iy <= H && best_core_mat[iy, ix] == 1L) {
+                placed <- c(as.numeric(px), as.numeric(py))
+                break
+              }
+            }
+            if (!is.null(placed)) {
+              seed_pts[[length(seed_pts) + 1L]] <- placed
+              seed_rois_list[[length(seed_rois_list) + 1L]] <- fia_roi_point(
+                placed[1L], placed[2L], id = wid, label = paste0("seed_", wid, "_", ei),
+                role = "bead_seed_extra", color = "#38bdf8"
+              )
+            }
+          }
+        }
+
         scale_fac <- 100.0 / fluid_span
         img_norm_sub <- fia_math_subtract(img, ext_median)
         img_norm <- fia_math_multiply(img_norm_sub, scale_fac)
         fia_release(img_norm_sub)
 
-        snap_res <- tryCatch(
-          fia_snap_blob_from_seed(
-            img_norm, seed = seed_xy, polarity = "start_dark",
-            max_radius = snap_max_rad_px,
-            handle_spacing = snap_handle_spacing,
-            grad_sigma = snap_grad_sigma
-          ),
-          error = function(e) list(valid = FALSE)
-        )
+        valid_masks <- list()
+        last_fail_status <- "snap_failed"
+        for (sp_pt in seed_pts) {
+          snap_res <- tryCatch(
+            fia_snap_blob_from_seed(
+              img_norm, seed = sp_pt, polarity = "start_dark",
+              max_radius = snap_max_rad_px,
+              handle_spacing = snap_handle_spacing,
+              grad_sigma = snap_grad_sigma
+            ),
+            error = function(e) list(valid = FALSE)
+          )
+          if (isTRUE(snap_res$valid) && !is.null(snap_res$contour_img) && nrow(snap_res$contour_img) >= 3L) {
+            poly_roi <- fia_roi_polygon(
+              snap_res$contour_img, id = wid, label = paste0("bead_", wid), role = "bead", color = "#ef4444"
+            )
+            snap_mask_fia <- fia_rois_to_mask(poly_roi, width = W, height = H)
+            snap_raw <- as.matrix(snap_mask_fia) > 0L
+            fia_release(snap_mask_fia)
+            # Clip strictly to well k mask (removes any expansion past outer tube wall or divider walls!)
+            cand_sel <- snap_raw & in_w
+            a_s <- as.integer(sum(cand_sel))
+            # Sanity guard: ensure snapped blob didn't collapse to 0 or explode over the entire bright fluid
+            if (a_s >= min_area_px && a_s <= 0.85 * well_area) {
+              snap_med <- stats::median(m[cand_sel])
+              if ((i_fluid - snap_med) / fluid_span >= 0.30) {
+                valid_masks[[length(valid_masks) + 1L]] <- cand_sel
+              } else {
+                last_fail_status <- "snap_leaked"
+              }
+            } else {
+              last_fail_status <- "snap_area_rejected"
+            }
+          } else {
+            last_fail_status <- "snap_failed"
+          }
+        }
         fia_release(img_norm)
 
+        snap_n_valid <- length(valid_masks)
         snap_ok <- FALSE
         snap_sel <- matrix(FALSE, nrow = H, ncol = W)
-        if (isTRUE(snap_res$valid) && !is.null(snap_res$contour_img) && nrow(snap_res$contour_img) >= 3L) {
-          poly_roi <- fia_roi_polygon(
-            snap_res$contour_img, id = wid, label = paste0("bead_", wid), role = "bead", color = "#ef4444"
-          )
-          snap_mask_fia <- fia_rois_to_mask(poly_roi, width = W, height = H)
-          snap_raw <- as.matrix(snap_mask_fia) > 0L
-          fia_release(snap_mask_fia)
-          # Clip strictly to well k mask (removes any expansion past outer tube wall or divider walls!)
-          snap_sel <- snap_raw & in_w
-          a_s <- as.integer(sum(snap_sel))
-          # Sanity guard: ensure snapped blob didn't collapse to 0 or explode over the entire bright fluid
-          if (a_s >= min_area_px && a_s <= 0.85 * well_area) {
-            snap_med <- stats::median(m[snap_sel])
-            if ((i_fluid - snap_med) / fluid_span >= 0.30) {
-              snap_ok <- TRUE
-              area_snap <- a_s
-              bead_snap_mat[snap_sel] <- wid
-              snap_status <- "snapped"
+        if (snap_n_valid >= 1L) {
+          if (snap_n_valid == 1L) {
+            snap_sel <- valid_masks[[1L]]
+          } else {
+            vote_mat <- Reduce(`+`, lapply(valid_masks, function(x) matrix(as.integer(x), nrow = H, ncol = W)))
+            if (snap_combine == "union") {
+              snap_sel <- (vote_mat >= 1L)
+            } else if (snap_combine == "intersection") {
+              snap_sel <- (vote_mat >= snap_n_valid)
             } else {
-              snap_status <- "snap_leaked"
+              # "median" (majority vote >= 50% of valid snaps)
+              snap_sel <- (vote_mat >= as.integer(ceiling(0.5 * snap_n_valid)))
             }
+          }
+          a_s <- as.integer(sum(snap_sel))
+          if (a_s >= min_area_px && a_s <= 0.85 * well_area) {
+            snap_ok <- TRUE
+            area_snap <- a_s
+            bead_snap_mat[snap_sel] <- wid
+            snap_status <- if (snap_multi_seed > 1L) paste0("snapped_", snap_combine) else "snapped"
           } else {
             snap_status <- "snap_area_rejected"
           }
         } else {
-          snap_status <- "snap_failed"
+          snap_status <- last_fail_status
         }
 
         # Select primary bead mask according to `method`
@@ -929,6 +1014,7 @@ fia_detect_well_beads <- function(img,
       well_area = as.integer(well_area),
       bead_present = bead_present,
       snap_status = snap_status,
+      snap_n_valid = as.integer(snap_n_valid),
       bead_area = as.integer(area_primary),
       bead_area_frac = area_primary / well_area,
       bead_area_snap = as.integer(area_snap),

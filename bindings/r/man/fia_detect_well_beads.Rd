@@ -22,6 +22,9 @@ fia_detect_well_beads(
   snap_max_radius_frac = 0.33,
   snap_handle_spacing = 4,
   snap_grad_sigma = 0.4,
+  snap_multi_seed = 1L,
+  snap_seed_jitter_frac = 0.02,
+  snap_combine = c("median", "union", "intersection"),
   fluid_bead_margin = 3L,
   quantile_lo = 0.65,
   quantile_hi = 0.9,
@@ -61,6 +64,12 @@ fia_detect_well_beads(
 \item{snap_handle_spacing}{Spline handle spacing in pixels for \code{fia_snap_blob_from_seed()} (default \code{4}).}
 
 \item{snap_grad_sigma}{Gradient sigma in pixels for \code{fia_snap_blob_from_seed()} (default \code{0.4}).}
+
+\item{snap_multi_seed}{Number of seed locations per bead packet (\code{1L} default = single deepest core seed; \verb{> 1L}, e.g. \code{3L} or \code{5L}, adds nearby seeds strictly inside the dark core along tangential/radial offsets to better probe crescent corners).}
+
+\item{snap_seed_jitter_frac}{Offset radius for extra nearby seeds as fraction of \code{R} (default \code{0.02}, ~4 px at R=200; automatically pulled inward if needed to stay strictly inside the dark core).}
+
+\item{snap_combine}{How to combine valid non-leaked multi-seed snaps when \code{snap_multi_seed > 1L}: \code{"median"} (default, pixelwise majority vote >= 50\%), \code{"union"} (OR of valid snaps to reach deep into corners), or \code{"intersection"} (strict consensus).}
 
 \item{fluid_bead_margin}{Dilation margin (px) excluded around detected beads before measuring bead-free fluid fluorescence (default \code{3L}).}
 

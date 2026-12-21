@@ -43,6 +43,7 @@ wf <- fia_workflow("tube_6well_bead_pipeline") +
                                             inner_radius_frac = 0.58,
                                             outer_inset_frac = 0.02,
                                             well_margin_frac = 0.01,
+                                            corner_radius_frac = 0.06,
                                             numbering_start_deg = -90,
                                             clockwise = TRUE)) +
   fia_step("beads",   fia_detect_well_beads(g, wells$well_labels, tube,
@@ -59,6 +60,9 @@ wf <- fia_workflow("tube_6well_bead_pipeline") +
                                             snap_max_radius_frac = 0.33,
                                             snap_handle_spacing = 4,
                                             snap_grad_sigma = 0.4,
+                                            snap_multi_seed = 1L,      # Set 3L or 5L to multi-seed near core & combine via snap_combine
+                                            snap_seed_jitter_frac = 0.02,
+                                            snap_combine = "median",   # "median" (majority vote), "union" (max corner reach), or "intersection"
                                             fluid_bead_margin = 3L,
                                             quantile_lo = 0.65,
                                             quantile_hi = 0.90))

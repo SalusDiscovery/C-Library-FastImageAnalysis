@@ -1602,13 +1602,14 @@ inline fia::tools::SectorWellsConfig sector_wells_config_from_r(SEXP x) {
     fia::tools::SectorWellsConfig cfg;
     if (Rf_isNull(x)) return cfg;
     Rcpp::List opts = as_config_list(x);
-    static const std::set<std::string> kAllowed = {"n_lines", "divider_width", "inner_radius", "outer_inset_px", "well_margin_px", "divider_inset_px", "numbering_start_deg", "clockwise", "ext_donut_gap_px", "ext_donut_width_px"};
+    static const std::set<std::string> kAllowed = {"n_lines", "divider_width", "inner_radius", "outer_inset_px", "well_margin_px", "corner_radius", "divider_inset_px", "numbering_start_deg", "clockwise", "ext_donut_gap_px", "ext_donut_width_px"};
     validate_opt_keys(opts, kAllowed, "SectorWellsConfig");
     get_opt(opts, "n_lines", cfg.n_lines);
     get_opt(opts, "divider_width", cfg.divider_width);
     get_opt(opts, "inner_radius", cfg.inner_radius);
     get_opt(opts, "outer_inset_px", cfg.outer_inset_px);
     get_opt(opts, "well_margin_px", cfg.well_margin_px);
+    get_opt(opts, "corner_radius", cfg.corner_radius);
     get_opt(opts, "divider_inset_px", cfg.divider_inset_px);
     get_opt(opts, "numbering_start_deg", cfg.numbering_start_deg);
     get_opt(opts, "clockwise", cfg.clockwise);
@@ -1626,6 +1627,7 @@ inline Rcpp::List sector_wells_config_to_r(const fia::tools::SectorWellsConfig& 
     out["inner_radius"] = v.inner_radius;
     out["outer_inset_px"] = v.outer_inset_px;
     out["well_margin_px"] = v.well_margin_px;
+    out["corner_radius"] = v.corner_radius;
     out["divider_inset_px"] = v.divider_inset_px;
     out["numbering_start_deg"] = v.numbering_start_deg;
     out["clockwise"] = v.clockwise;
@@ -1642,6 +1644,7 @@ inline Rcpp::List vec_sector_wells_config_to_dt(const std::vector<fia::tools::Se
     Rcpp::NumericVector col_inner_radius(n);
     Rcpp::NumericVector col_outer_inset_px(n);
     Rcpp::NumericVector col_well_margin_px(n);
+    Rcpp::NumericVector col_corner_radius(n);
     Rcpp::NumericVector col_divider_inset_px(n);
     Rcpp::NumericVector col_numbering_start_deg(n);
     Rcpp::LogicalVector col_clockwise(n);
@@ -1653,6 +1656,7 @@ inline Rcpp::List vec_sector_wells_config_to_dt(const std::vector<fia::tools::Se
         col_inner_radius[i] = static_cast<double>(vec[static_cast<size_t>(i)].inner_radius);
         col_outer_inset_px[i] = static_cast<double>(vec[static_cast<size_t>(i)].outer_inset_px);
         col_well_margin_px[i] = static_cast<double>(vec[static_cast<size_t>(i)].well_margin_px);
+        col_corner_radius[i] = static_cast<double>(vec[static_cast<size_t>(i)].corner_radius);
         col_divider_inset_px[i] = static_cast<double>(vec[static_cast<size_t>(i)].divider_inset_px);
         col_numbering_start_deg[i] = static_cast<double>(vec[static_cast<size_t>(i)].numbering_start_deg);
         col_clockwise[i] = vec[static_cast<size_t>(i)].clockwise ? 1 : 0;
@@ -1665,6 +1669,7 @@ inline Rcpp::List vec_sector_wells_config_to_dt(const std::vector<fia::tools::Se
     cols["inner_radius"] = col_inner_radius;
     cols["outer_inset_px"] = col_outer_inset_px;
     cols["well_margin_px"] = col_well_margin_px;
+    cols["corner_radius"] = col_corner_radius;
     cols["divider_inset_px"] = col_divider_inset_px;
     cols["numbering_start_deg"] = col_numbering_start_deg;
     cols["clockwise"] = col_clockwise;

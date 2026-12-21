@@ -166,6 +166,7 @@ struct SectorWellsConfig {
     float inner_radius = 116.0f;      // @param(min=0, max=2000, step=1, strict_min=T) Inner cavity exclusion radius (centered on divider_center)
     float outer_inset_px = 4.0f;      // @param(min=0, max=100, step=0.5, strict_min=T) Radial inset from outer_radius (centered on outer_center)
     float well_margin_px = 2.0f;      // @param(min=0, max=50, step=0.5, strict_min=T) Extra inward safety margin from each divider wall face
+    float corner_radius = 0.0f;       // @param(min=0, max=200, step=0.5, strict_min=T) Circular fillet radius in pixels for rounding all 4 internal corners of each sector well (0 = sharp)
     float divider_inset_px = 4.0f;    // @param(min=0, max=50, step=0.5, strict_min=T) Inward trim on divider_labels to stay purely on flat plastic core
     float numbering_start_deg = -90.0f; // @param(min=-180, max=180, step=15) Canonical angle of Well 1 (-90 = 12 o'clock / top in image coords)
     bool clockwise = true;            // TRUE numbers wells clockwise (1 at top -> 2 upper-right -> ...); FALSE counter-clockwise

@@ -1157,12 +1157,24 @@ SectorWellsResult buildSectorWells(
 
     // Build ordered well definitions (well index w = 0..n_wells-1 -> label_id = w + 1)
     struct SectorGeom {
-        int label_id;
-        double a1_rad; // leading (CCW in image coords) bounding spoke angle
-        double a2_rad; // trailing (CW in image coords) bounding spoke angle
-        double mid_deg;
-        float n1x, n1y; // inward normal from spoke a1
-        float n2x, n2y; // inward normal from spoke a2
+        int label_id = 0;
+        double a1_rad = 0.0; // leading (CCW in image coords) bounding spoke angle
+        double a2_rad = 0.0; // trailing (CW in image coords) bounding spoke angle
+        double mid_deg = 0.0;
+        float t1x = 0.0f, t1y = 0.0f;
+        float t2x = 0.0f, t2y = 0.0f;
+        float n1x = 0.0f, n1y = 0.0f; // inward normal from spoke a1
+        float n2x = 0.0f, n2y = 0.0f; // inward normal from spoke a2
+
+        // Analytical rounded-corner fillet geometry (active when rc > 0.25)
+        float rc = 0.0f;
+        float rc2 = 0.0f;
+        bool single_inner_tip = false;
+        Point2f q1_out = {}, q2_out = {}, q1_in = {}, q2_in = {};
+        float mo1x = 0.0f, mo1y = 0.0f; // wall-1 side normal of outer radius through q1_out
+        float mo2x = 0.0f, mo2y = 0.0f; // wall-2 side normal of outer radius through q2_out
+        float md1x = 0.0f, md1y = 0.0f; // wall-1 side normal of inner radius through q1_in
+        float md2x = 0.0f, md2y = 0.0f; // wall-2 side normal of inner radius through q2_in
     };
     struct SpokeGeom {
         int label_id;
@@ -1170,6 +1182,20 @@ SectorWellsResult buildSectorWells(
         float tx, ty;
         float nx, ny;
     };
+
+    const float center_shift = std::hypot(divider_center.x - outer_center.x, divider_center.y - outer_center.y);
+    float eff_rc = std::max(0.0f, cfg.corner_radius);
+    if (eff_rc > 0.0f) {
+        const float rc_max_rad = 0.5f * (r_outer_eff - r_in - center_shift - 1.0f);
+        float rc_max = rc_max_rad;
+        if (N >= 2) {
+            const float sin_half = static_cast<float>(std::sin(0.5 * sector_deg * kDegToRad));
+            const float rc_max_ang = (r_outer_eff - center_shift - 1.0f - (well_half_offset / sin_half)) / (1.0f + 1.0f / sin_half);
+            rc_max = std::min(rc_max, rc_max_ang);
+        }
+        eff_rc = std::min(eff_rc, std::max(0.0f, rc_max));
+        if (eff_rc < 0.25f) eff_rc = 0.0f;
+    }
 
     std::vector<SectorGeom> sectors(static_cast<size_t>(n_wells));
     std::vector<SpokeGeom> spokes(static_cast<size_t>(n_wells));
@@ -1187,13 +1213,72 @@ SectorWellsResult buildSectorWells(
         sg.a1_rad = a1_deg * kDegToRad;
         sg.a2_rad = a2_deg * kDegToRad;
         sg.mid_deg = mid_deg;
+        sg.t1x = static_cast<float>(std::cos(sg.a1_rad));
+        sg.t1y = static_cast<float>(std::sin(sg.a1_rad));
+        sg.t2x = static_cast<float>(std::cos(sg.a2_rad));
+        sg.t2y = static_cast<float>(std::sin(sg.a2_rad));
         // In image coords (+x right, +y down, angles CW):
         // spoke a1 -> clockwise-inward normal is (-sin(a1), cos(a1))
         // spoke a2 -> counter-clockwise-inward normal is (+sin(a2), -cos(a2))
-        sg.n1x = static_cast<float>(-std::sin(sg.a1_rad));
-        sg.n1y = static_cast<float>(std::cos(sg.a1_rad));
-        sg.n2x = static_cast<float>(std::sin(sg.a2_rad));
-        sg.n2y = static_cast<float>(-std::cos(sg.a2_rad));
+        sg.n1x = -sg.t1y;
+        sg.n1y = sg.t1x;
+        sg.n2x = sg.t2y;
+        sg.n2y = -sg.t2x;
+
+        if (eff_rc > 0.0f && N >= 2) {
+            sg.rc = eff_rc;
+            sg.rc2 = eff_rc * eff_rc;
+            const float h_in = well_half_offset + eff_rc;
+            const Point2f o1_in{divider_center.x + h_in * sg.n1x, divider_center.y + h_in * sg.n1y};
+            const Point2f o2_in{divider_center.x + h_in * sg.n2x, divider_center.y + h_in * sg.n2y};
+            const Point2f t1{sg.t1x, sg.t1y};
+            const Point2f t2{sg.t2x, sg.t2y};
+
+            const float r_out_in = r_outer_eff - eff_rc;
+            const float t1_out = rayCircleForwardT(o1_in, t1, outer_center, r_out_in);
+            const float t2_out = rayCircleForwardT(o2_in, t2, outer_center, r_out_in);
+            sg.q1_out = {o1_in.x + t1_out * sg.t1x, o1_in.y + t1_out * sg.t1y};
+            sg.q2_out = {o2_in.x + t2_out * sg.t2x, o2_in.y + t2_out * sg.t2y};
+
+            // Radial unit vectors from outer_center to q1_out and q2_out
+            const float ro1_len = std::max(1e-6f, std::hypot(sg.q1_out.x - outer_center.x, sg.q1_out.y - outer_center.y));
+            const float ro1x = (sg.q1_out.x - outer_center.x) / ro1_len;
+            const float ro1y = (sg.q1_out.y - outer_center.y) / ro1_len;
+            // CCW perpendicular (+ry, -rx) points toward wall 1; CW perpendicular (-ry, +rx) points toward wall 2
+            sg.mo1x = ro1y;
+            sg.mo1y = -ro1x;
+
+            const float ro2_len = std::max(1e-6f, std::hypot(sg.q2_out.x - outer_center.x, sg.q2_out.y - outer_center.y));
+            const float ro2x = (sg.q2_out.x - outer_center.x) / ro2_len;
+            const float ro2y = (sg.q2_out.y - outer_center.y) / ro2_len;
+            sg.mo2x = -ro2y;
+            sg.mo2y = ro2x;
+
+            const float r_in_out = r_in + eff_rc;
+            const float t_arc = (r_in_out > h_in) ? std::sqrt(r_in_out * r_in_out - h_in * h_in) : 0.0f;
+            const float t_vtx = h_in / static_cast<float>(std::tan(0.5 * (sg.a2_rad - sg.a1_rad)));
+            if (t_vtx >= t_arc || r_in <= 1e-3f) {
+                sg.single_inner_tip = true;
+                sg.q1_in = {o1_in.x + t_vtx * sg.t1x, o1_in.y + t_vtx * sg.t1y};
+                sg.q2_in = sg.q1_in;
+            } else {
+                sg.single_inner_tip = false;
+                sg.q1_in = {o1_in.x + t_arc * sg.t1x, o1_in.y + t_arc * sg.t1y};
+                sg.q2_in = {o2_in.x + t_arc * sg.t2x, o2_in.y + t_arc * sg.t2y};
+                const float rd1_len = std::max(1e-6f, std::hypot(sg.q1_in.x - divider_center.x, sg.q1_in.y - divider_center.y));
+                const float rd1x = (sg.q1_in.x - divider_center.x) / rd1_len;
+                const float rd1y = (sg.q1_in.y - divider_center.y) / rd1_len;
+                sg.md1x = rd1y;
+                sg.md1y = -rd1x;
+
+                const float rd2_len = std::max(1e-6f, std::hypot(sg.q2_in.x - divider_center.x, sg.q2_in.y - divider_center.y));
+                const float rd2x = (sg.q2_in.x - divider_center.x) / rd2_len;
+                const float rd2y = (sg.q2_in.y - divider_center.y) / rd2_len;
+                sg.md2x = -rd2y;
+                sg.md2y = rd2x;
+            }
+        }
+
         sectors[static_cast<size_t>(w_idx)] = sg;
         res.well_center_angles_deg[static_cast<size_t>(w_idx)] = static_cast<float>(mid_deg);
 
@@ -1241,7 +1326,7 @@ SectorWellsResult buildSectorWells(
             const float rd2 = dx_d * dx_d + dy_d * dy_d;
             if (rd2 < r_in2) continue;
 
-            // Check well sectors
+            // Check well sectors (with exact analytical corner rounding when sg.rc > 0)
             int hit_well = 0;
             for (const auto& sg : sectors) {
                 const float d1 = dx_d * sg.n1x + dy_d * sg.n1y;
@@ -1253,7 +1338,55 @@ SectorWellsResult buildSectorWells(
                 } else {
                     const float d2 = dx_d * sg.n2x + dy_d * sg.n2y;
                     if (d1 >= well_half_offset && d2 >= well_half_offset) {
-                        hit_well = sg.label_id;
+                        bool in_rounded = true;
+                        if (sg.rc > 0.0f) {
+                            const float px = static_cast<float>(x);
+                            const float py = static_cast<float>(y);
+                            // Outer corner 1
+                            {
+                                const float ux = px - sg.q1_out.x;
+                                const float uy = py - sg.q1_out.y;
+                                if ((ux * sg.t1x + uy * sg.t1y) > 0.0f && (ux * sg.mo1x + uy * sg.mo1y) > 0.0f) {
+                                    if (ux * ux + uy * uy > sg.rc2) in_rounded = false;
+                                }
+                            }
+                            // Outer corner 2
+                            if (in_rounded) {
+                                const float ux = px - sg.q2_out.x;
+                                const float uy = py - sg.q2_out.y;
+                                if ((ux * sg.t2x + uy * sg.t2y) > 0.0f && (ux * sg.mo2x + uy * sg.mo2y) > 0.0f) {
+                                    if (ux * ux + uy * uy > sg.rc2) in_rounded = false;
+                                }
+                            }
+                            // Inner corner(s)
+                            if (in_rounded) {
+                                if (sg.single_inner_tip) {
+                                    const float ux = px - sg.q1_in.x;
+                                    const float uy = py - sg.q1_in.y;
+                                    if ((ux * sg.t1x + uy * sg.t1y) < 0.0f && (ux * sg.t2x + uy * sg.t2y) < 0.0f) {
+                                        if (ux * ux + uy * uy > sg.rc2) in_rounded = false;
+                                    }
+                                } else {
+                                    {
+                                        const float ux = px - sg.q1_in.x;
+                                        const float uy = py - sg.q1_in.y;
+                                        if ((ux * sg.t1x + uy * sg.t1y) < 0.0f && (ux * sg.md1x + uy * sg.md1y) > 0.0f) {
+                                            if (ux * ux + uy * uy > sg.rc2) in_rounded = false;
+                                        }
+                                    }
+                                    if (in_rounded) {
+                                        const float ux = px - sg.q2_in.x;
+                                        const float uy = py - sg.q2_in.y;
+                                        if ((ux * sg.t2x + uy * sg.t2y) < 0.0f && (ux * sg.md2x + uy * sg.md2y) > 0.0f) {
+                                            if (ux * ux + uy * uy > sg.rc2) in_rounded = false;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if (in_rounded) {
+                            hit_well = sg.label_id;
+                        }
                         break;
                     }
                 }
@@ -1276,8 +1409,27 @@ SectorWellsResult buildSectorWells(
         }
     }
 
-    // Step 3: Build analytical closed polygon ROIs for each well and each divider spoke
+    // Step 3: Build analytical closed polygon ROIs for each well (including smooth circular fillets when rc > 0) and each divider spoke
     const char* well_palette[6] = {"#22c55e", "#38bdf8", "#f59e0b", "#a855f7", "#ec4899", "#14b8a6"};
+
+    auto appendArcCW = [](std::vector<Point2f>& pts, Point2f ctr, float rad, double a_start, double a_end, int n_seg, bool include_start) {
+        while (a_end < a_start) a_end += kTwoPi;
+        const int i0 = include_start ? 0 : 1;
+        for (int i = i0; i <= n_seg; ++i) {
+            const double phi = a_start + (a_end - a_start) * static_cast<double>(i) / static_cast<double>(n_seg);
+            pts.push_back({ctr.x + rad * static_cast<float>(std::cos(phi)),
+                           ctr.y + rad * static_cast<float>(std::sin(phi))});
+        }
+    };
+    auto appendArcCCW = [](std::vector<Point2f>& pts, Point2f ctr, float rad, double a_start, double a_end, int n_seg, bool include_start) {
+        while (a_end > a_start) a_end -= kTwoPi;
+        const int i0 = include_start ? 0 : 1;
+        for (int i = i0; i <= n_seg; ++i) {
+            const double phi = a_start + (a_end - a_start) * static_cast<double>(i) / static_cast<double>(n_seg);
+            pts.push_back({ctr.x + rad * static_cast<float>(std::cos(phi)),
+                           ctr.y + rad * static_cast<float>(std::sin(phi))});
+        }
+    };
 
     for (const auto& sg : sectors) {
         Roi roi;
@@ -1287,61 +1439,97 @@ SectorWellsResult buildSectorWells(
         roi.role = "well";
         roi.color_hex = well_palette[(sg.label_id - 1) % 6];
 
-        // Parallel offset lines:
-        // Line 1: p(t) = divider_center + well_half_offset * n1 + t * t1
-        // Line 2: p(t) = divider_center + well_half_offset * n2 + t * t2
-        const Point2f t1{static_cast<float>(std::cos(sg.a1_rad)), static_cast<float>(std::sin(sg.a1_rad))};
-        const Point2f t2{static_cast<float>(std::cos(sg.a2_rad)), static_cast<float>(std::sin(sg.a2_rad))};
-        const Point2f o1{divider_center.x + well_half_offset * sg.n1x, divider_center.y + well_half_offset * sg.n1y};
-        const Point2f o2{divider_center.x + well_half_offset * sg.n2x, divider_center.y + well_half_offset * sg.n2y};
+        if (sg.rc > 0.0f && N >= 2) {
+            const float rc = sg.rc;
+            // Tangency angles around each fillet center:
+            // Wall-1 outward normal (pointing from q1 to wall 1) is -n1
+            const double ang_w1 = std::atan2(-sg.n1y, -sg.n1x);
+            // Wall-2 outward normal (pointing from q2 to wall 2) is -n2
+            const double ang_w2 = std::atan2(-sg.n2y, -sg.n2x);
+            // Outer arc tangent directions (pointing outward from outer_center through q_out)
+            const double ang_o1 = std::atan2(sg.q1_out.y - outer_center.y, sg.q1_out.x - outer_center.x);
+            const double ang_o2 = std::atan2(sg.q2_out.y - outer_center.y, sg.q2_out.x - outer_center.x);
 
-        // Inner intersection on divider_center circle of radius r_in (or vertex where the two offset lines meet if deeper!)
-        float t1_in = (r_in > well_half_offset) ? std::sqrt(r_in * r_in - well_half_offset * well_half_offset) : 0.0f;
-        float t2_in = t1_in;
-        if (N >= 2) {
-            const float t_vertex = well_half_offset / static_cast<float>(std::tan(0.5 * (sg.a2_rad - sg.a1_rad)));
-            if (t_vertex > t1_in) {
-                t1_in = t_vertex;
-                t2_in = t_vertex;
+            const int n_fillet = 6;
+            const int n_outer_arc = 14;
+            const int n_inner_arc = 8;
+
+            // 1) Outer-corner-1 fillet: CW from wall-1 tangent (ang_w1) to outer-arc tangent (ang_o1)
+            appendArcCW(roi.points, sg.q1_out, rc, ang_w1, ang_o1, n_fillet, true);
+            // 2) Outer circular arc: CW from ang_o1 to ang_o2 around outer_center
+            appendArcCW(roi.points, outer_center, r_outer_eff, ang_o1, ang_o2, n_outer_arc, false);
+            // 3) Outer-corner-2 fillet: CW from outer-arc tangent (ang_o2) to wall-2 tangent (ang_w2)
+            appendArcCW(roi.points, sg.q2_out, rc, ang_o2, ang_w2, n_fillet, false);
+            // 4) Inner corner(s):
+            if (sg.single_inner_tip) {
+                // Single rounded tip: CW from wall-2 tangent (ang_w2) to wall-1 tangent (ang_w1)
+                appendArcCW(roi.points, sg.q1_in, rc, ang_w2, ang_w1, n_fillet + 2, true);
+            } else {
+                // Inner arc tangent directions (pointing inward from q_in toward divider_center)
+                const double ang_d2_in = std::atan2(divider_center.y - sg.q2_in.y, divider_center.x - sg.q2_in.x);
+                const double ang_d1_in = std::atan2(divider_center.y - sg.q1_in.y, divider_center.x - sg.q1_in.x);
+                const double phi2_in = std::atan2(sg.q2_in.y - divider_center.y, sg.q2_in.x - divider_center.x);
+                const double phi1_in = std::atan2(sg.q1_in.y - divider_center.y, sg.q1_in.x - divider_center.x);
+
+                // Inner-corner-2 fillet: CW from wall-2 tangent (ang_w2) to inner-arc tangent (ang_d2_in)
+                appendArcCW(roi.points, sg.q2_in, rc, ang_w2, ang_d2_in, n_fillet, true);
+                // Inner circular arc: CCW from phi2_in back to phi1_in around divider_center
+                appendArcCCW(roi.points, divider_center, r_in, phi2_in, phi1_in, n_inner_arc, false);
+                // Inner-corner-1 fillet: CW from inner-arc tangent (ang_d1_in) back to wall-1 tangent (ang_w1)
+                appendArcCW(roi.points, sg.q1_in, rc, ang_d1_in, ang_w1, n_fillet, false);
             }
-        }
-        const float t1_out = rayCircleForwardT(o1, t1, outer_center, r_outer_eff);
-        const float t2_out = rayCircleForwardT(o2, t2, outer_center, r_outer_eff);
+        } else {
+            // Sharp-corner analytical polygon
+            const Point2f t1{sg.t1x, sg.t1y};
+            const Point2f t2{sg.t2x, sg.t2y};
+            const Point2f o1{divider_center.x + well_half_offset * sg.n1x, divider_center.y + well_half_offset * sg.n1y};
+            const Point2f o2{divider_center.x + well_half_offset * sg.n2x, divider_center.y + well_half_offset * sg.n2y};
 
-        if (t1_out > t1_in && t2_out > t2_in) {
-            const Point2f p1_in{o1.x + t1_in * t1.x, o1.y + t1_in * t1.y};
-            const Point2f p1_out{o1.x + t1_out * t1.x, o1.y + t1_out * t1.y};
-            const Point2f p2_out{o2.x + t2_out * t2.x, o2.y + t2_out * t2.y};
-            const Point2f p2_in{o2.x + t2_in * t2.x, o2.y + t2_in * t2.y};
-
-            // Outer arc from p1_out to p2_out around outer_center (clockwise = increasing angle)
-            const double phi1_out = std::atan2(p1_out.y - outer_center.y, p1_out.x - outer_center.x);
-            double phi2_out = std::atan2(p2_out.y - outer_center.y, p2_out.x - outer_center.x);
-            while (phi2_out <= phi1_out) phi2_out += kTwoPi;
-            const int n_arc = 16;
-            roi.points.push_back(p1_in);
-            for (int i = 0; i <= n_arc; ++i) {
-                const double phi = phi1_out + (phi2_out - phi1_out) * static_cast<double>(i) / static_cast<double>(n_arc);
-                roi.points.push_back({
-                    outer_center.x + r_outer_eff * static_cast<float>(std::cos(phi)),
-                    outer_center.y + r_outer_eff * static_cast<float>(std::sin(phi))
-                });
+            float t1_in = (r_in > well_half_offset) ? std::sqrt(r_in * r_in - well_half_offset * well_half_offset) : 0.0f;
+            float t2_in = t1_in;
+            if (N >= 2) {
+                const float t_vertex = well_half_offset / static_cast<float>(std::tan(0.5 * (sg.a2_rad - sg.a1_rad)));
+                if (t_vertex > t1_in) {
+                    t1_in = t_vertex;
+                    t2_in = t_vertex;
+                }
             }
-            // Inner arc from p2_in back to p1_in around divider_center (counter-clockwise)
-            if (r_in > 1e-3f && std::hypot(p2_in.x - p1_in.x, p2_in.y - p1_in.y) > 1.0f) {
-                const double phi1_in = std::atan2(p1_in.y - divider_center.y, p1_in.x - divider_center.x);
-                double phi2_in = std::atan2(p2_in.y - divider_center.y, p2_in.x - divider_center.x);
-                while (phi2_in <= phi1_in) phi2_in += kTwoPi;
-                const int n_in = 10;
-                for (int i = 0; i < n_in; ++i) {
-                    const double phi = phi2_in - (phi2_in - phi1_in) * static_cast<double>(i) / static_cast<double>(n_in);
+            const float t1_out = rayCircleForwardT(o1, t1, outer_center, r_outer_eff);
+            const float t2_out = rayCircleForwardT(o2, t2, outer_center, r_outer_eff);
+
+            if (t1_out > t1_in && t2_out > t2_in) {
+                const Point2f p1_in{o1.x + t1_in * t1.x, o1.y + t1_in * t1.y};
+                const Point2f p1_out{o1.x + t1_out * t1.x, o1.y + t1_out * t1.y};
+                const Point2f p2_out{o2.x + t2_out * t2.x, o2.y + t2_out * t2.y};
+                const Point2f p2_in{o2.x + t2_in * t2.x, o2.y + t2_in * t2.y};
+
+                const double phi1_out = std::atan2(p1_out.y - outer_center.y, p1_out.x - outer_center.x);
+                double phi2_out = std::atan2(p2_out.y - outer_center.y, p2_out.x - outer_center.x);
+                while (phi2_out <= phi1_out) phi2_out += kTwoPi;
+                const int n_arc = 16;
+                roi.points.push_back(p1_in);
+                for (int i = 0; i <= n_arc; ++i) {
+                    const double phi = phi1_out + (phi2_out - phi1_out) * static_cast<double>(i) / static_cast<double>(n_arc);
                     roi.points.push_back({
-                        divider_center.x + r_in * static_cast<float>(std::cos(phi)),
-                        divider_center.y + r_in * static_cast<float>(std::sin(phi))
+                        outer_center.x + r_outer_eff * static_cast<float>(std::cos(phi)),
+                        outer_center.y + r_outer_eff * static_cast<float>(std::sin(phi))
                     });
                 }
-            } else {
-                roi.points.push_back(p2_in);
+                if (r_in > 1e-3f && std::hypot(p2_in.x - p1_in.x, p2_in.y - p1_in.y) > 1.0f) {
+                    const double phi1_in = std::atan2(p1_in.y - divider_center.y, p1_in.x - divider_center.x);
+                    double phi2_in = std::atan2(p2_in.y - divider_center.y, p2_in.x - divider_center.x);
+                    while (phi2_in <= phi1_in) phi2_in += kTwoPi;
+                    const int n_in = 10;
+                    for (int i = 0; i < n_in; ++i) {
+                        const double phi = phi2_in - (phi2_in - phi1_in) * static_cast<double>(i) / static_cast<double>(n_in);
+                        roi.points.push_back({
+                            divider_center.x + r_in * static_cast<float>(std::cos(phi)),
+                            divider_center.y + r_in * static_cast<float>(std::sin(phi))
+                        });
+                    }
+                } else {
+                    roi.points.push_back(p2_in);
+                }
             }
         }
         res.well_rois.push_back(std::move(roi));
