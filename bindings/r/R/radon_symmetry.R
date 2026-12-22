@@ -554,6 +554,23 @@ fia_radial_localization <- function(img, labels, center = NULL, subtract_min = T
 #' @param opts Optional named list of advanced overrides (`r_in`, `r_out` in px, `floor_soft_mad`, `ext_gap_frac`, `ext_width_frac`).
 #' @return A `fia_wall_evidence_result` (`fia_result`) list with `wall_map`, `var_weights`, `above_bg`, `ext_mask`, `ext_median`, `ext_mad`, `r_in_px`, and `r_out_px`.
 #' @export
+.fia_robust_sd_stats <- function(sd_vals, k = 2.0, min_rel_scale = 0.20) {
+  s <- as.numeric(sd_vals)
+  s <- s[is.finite(s) & s > 0]
+  if (length(s) < 16L) return(NULL)
+  m0 <- stats::median(s)
+  mad0 <- stats::mad(s) # includes 1.4826 consistency factor
+  # Quantization guard: prevent discrete 8-bit SD buckets from collapsing scale
+  s0 <- max(mad0, min_rel_scale * m0, 1e-6)
+  z <- (s - m0) / (k * s0)
+  w <- 1 / (1 + z * z)
+  w_sum <- sum(w)
+  if (!is.finite(w_sum) || w_sum <= 0) return(NULL)
+  mu <- sum(w * s) / w_sum
+  sig <- max(sqrt(sum(w * (s - mu)^2) / w_sum), min_rel_scale * mu, 1e-6)
+  list(mu = mu, sig = sig, n = length(s))
+}
+
 fia_wall_evidence_map <- function(img,
                                   tube_circle,
                                   var_radius = 2,
@@ -581,12 +598,48 @@ fia_wall_evidence_map <- function(img,
   }
   ext_gap_frac <- if (!is.null(cfg$ext_gap_frac)) as.numeric(cfg$ext_gap_frac) else 0.05
   ext_width_frac <- if (!is.null(cfg$ext_width_frac)) as.numeric(cfg$ext_width_frac) else 0.10
+  sd_outlier_k <- if (!is.null(cfg$sd_outlier_k) && is.finite(cfg$sd_outlier_k) && cfg$sd_outlier_k > 0) {
+    as.numeric(cfg$sd_outlier_k)
+  } else {
+    2.0
+  }
+  sd_min_rel_scale <- if (!is.null(cfg$sd_min_rel_scale) && is.finite(cfg$sd_min_rel_scale) && cfg$sd_min_rel_scale > 0) {
+    as.numeric(cfg$sd_min_rel_scale)
+  } else {
+    0.20
+  }
 
   ext <- .fia_compute_exterior_stats(img, cx, cy, R, ext_gap_frac * R, ext_width_frac * R)
 
-  # Inverse-variance smoothness weights (strictly affine exposure-invariant in C++)
+  # Compute local SD via C++ variance filter (strictly positive-affine exposure-invariant)
   vw <- fia_filter_variance_weights(img, var_radius = var_radius, scale = var_scale, filter_sd_zeros = TRUE)
-  w_mat <- as.matrix(vw$weights)
+  sd_mat <- as.matrix(vw$local_sd)
+  ext_mask_mat <- as.matrix(ext$mask) > 0
+  rs <- .fia_robust_sd_stats(sd_mat[ext_mask_mat], k = sd_outlier_k, min_rel_scale = sd_min_rel_scale)
+  sd_source <- "exterior_weighted"
+  if (is.null(rs)) {
+    # If exterior ring has <16 non-zero SD pixels (e.g., clipped/constant border),
+    # apply the exact same Lorentzian-weighted estimator over the whole image.
+    rs <- .fia_robust_sd_stats(sd_mat, k = sd_outlier_k, min_rel_scale = sd_min_rel_scale)
+    sd_source <- "image_weighted"
+  }
+  if (is.null(rs)) {
+    # Completely flat image (fewer than 16 non-zero SD pixels anywhere)
+    rs <- list(mu = 0, sig = 1, n = 0L)
+    sd_source <- "flat"
+  }
+
+  inv_sig <- 1 / max(rs$sig, 1e-6)
+  z_sd <- abs(sd_mat - rs$mu) * inv_sig
+  p <- as.numeric(var_scale)
+  denom <- if (abs(p - 1.0) < 1e-6) (1 + z_sd) else (1 + z_sd^p)
+  w_mat <- 1 / denom
+  bad <- !is.finite(sd_mat) | (sd_mat <= 0) | !is.finite(w_mat)
+  w_mat[bad] <- 1e-7
+  w_mat <- pmin(pmax(w_mat, 1e-7), 1.0)
+  sd_mode <- rs$mu
+  sd_scale <- rs$sig
+
   m <- as.matrix(img)
   yy <- row(m) - 1
   xx <- col(m) - 1
@@ -605,11 +658,14 @@ fia_wall_evidence_map <- function(img,
   structure(
     list(
       wall_map = as_fia_image(wall_mat),
-      var_weights = vw$weights,
+      var_weights = as_fia_image(w_mat),
       above_bg = as_fia_image(above_mat),
       ext_mask = ext$mask,
       ext_median = ext$median,
       ext_mad = ext$mad,
+      sd_mode = sd_mode,
+      sd_scale = sd_scale,
+      sd_source = sd_source,
       r_in_px = r_in_px,
       r_out_px = r_out_px
     ),
