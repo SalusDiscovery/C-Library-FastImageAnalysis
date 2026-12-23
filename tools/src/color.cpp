@@ -1,8 +1,12 @@
 #include "fia/tools/color.hpp"
+#include "fia/tools/background.hpp"
+#include "fia/tools/filter.hpp"
 #include "fia/tools/param_checks_autogen.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <vector>
 
 namespace fia {
 namespace tools {
@@ -276,6 +280,153 @@ float computeLaplacianVariance(const ImageF32& img, Rect roi) {
     const double mean = sum / static_cast<double>(count);
     const double var = (sum_sq / static_cast<double>(count)) - mean * mean;
     return var > 0.0 ? static_cast<float>(var) : 0.0f;
+}
+
+namespace {
+
+// Linearly interpolated sample quantile matching R's type = 7 quantile() in O(N) average time.
+double quantileType7(std::vector<double> vals, double p) {
+    const size_t n = vals.size();
+    if (n == 0) return 0.0;
+    if (n == 1 || p <= 0.0) return *std::min_element(vals.begin(), vals.end());
+    if (p >= 1.0) return *std::max_element(vals.begin(), vals.end());
+    const double idx = p * static_cast<double>(n - 1);
+    const size_t lo = static_cast<size_t>(std::floor(idx));
+    const size_t hi = std::min(lo + 1, n - 1);
+    std::nth_element(vals.begin(), vals.begin() + static_cast<ptrdiff_t>(lo), vals.end());
+    const double v_lo = vals[lo];
+    if (hi == lo) return v_lo;
+    const double v_hi = *std::min_element(vals.begin() + static_cast<ptrdiff_t>(hi), vals.end());
+    const double frac = idx - static_cast<double>(lo);
+    return v_lo * (1.0 - frac) + v_hi * frac;
+}
+
+} // namespace
+
+FocusResult measureFocus(const ImageF32& img,
+                         const MaskU8* region_mask,
+                         const MaskU8* noise_mask,
+                         float noise_radius,
+                         float min_snr) {
+    FocusResult out;
+    if (img.width < 3 || img.height < 3) return out;
+    if (!validate_measureFocus(noise_radius, min_snr)) return out;
+
+    const int w = img.width;
+    const int h = img.height;
+    const float sigma = (noise_radius > 0.0f) ? (0.4f * noise_radius) : 0.0f;
+    GradientField2D gf = computeGradientField2D(img, sigma);
+    if (gf.empty()) return out;
+
+    ImageF32 gmag(w, h, 0.0f);
+    for (int y = 1; y < h - 1; ++y) {
+        const float* rx = gf.gx.row(y);
+        const float* ry = gf.gy.row(y);
+        float* gm = gmag.row(y);
+        for (int x = 1; x < w - 1; ++x) {
+            const float mag = std::hypot(rx[x], ry[x]);
+            gm[x] = std::isfinite(mag) ? mag : 0.0f;
+        }
+    }
+
+    const BackgroundNoiseResult bn = estimateBackgroundNoise(
+        gmag, noise_mask, &img, /*bg_radius=*/25.0f, /*bg_pct=*/5.0f, /*noise_k=*/1.5f);
+    const double noise_floor = (bn.source == "flat" || !std::isfinite(bn.floor))
+                                   ? 0.0
+                                   : static_cast<double>(bn.floor);
+
+    const bool has_region = (region_mask != nullptr && !region_mask->empty() &&
+                             region_mask->width == w && region_mask->height == h);
+    const bool use_auto_bg = (!has_region && !bn.bg_mask.empty() &&
+                              bn.bg_mask.width == w && bn.bg_mask.height == h);
+
+    std::vector<double> iv;
+    std::vector<double> gv;
+    const size_t approx_n = static_cast<size_t>(w - 2) * static_cast<size_t>(h - 2);
+    iv.reserve(has_region ? approx_n / 2 : approx_n);
+    gv.reserve(has_region ? approx_n / 2 : approx_n);
+
+    for (int y = 1; y < h - 1; ++y) {
+        const float* ir = img.row(y);
+        const float* gr = gmag.row(y);
+        const uint8_t* rm = has_region ? region_mask->row(y) : nullptr;
+        const uint8_t* bm = use_auto_bg ? bn.bg_mask.row(y) : nullptr;
+        for (int x = 1; x < w - 1; ++x) {
+            if (has_region && rm[x] == 0) continue;
+            if (use_auto_bg && bm[x] != 0) continue;
+            const float v = ir[x];
+            const float g = gr[x];
+            if (std::isfinite(v) && std::isfinite(g)) {
+                iv.push_back(static_cast<double>(v));
+                gv.push_back(static_cast<double>(g));
+            }
+        }
+    }
+
+    if (iv.size() < 32) return out;
+
+    const double i05 = quantileType7(iv, 0.05);
+    const double i99 = quantileType7(iv, 0.99);
+    const double in_dyn = i99 - i05;
+    if (!std::isfinite(in_dyn) || in_dyn <= 1e-6) return out;
+
+    // Top-edge gradient SNR (mean over [q95, q99.5] divided by background gradient noise floor)
+    const double g95 = quantileType7(gv, 0.95);
+    const double g995 = quantileType7(gv, 0.995);
+    double top_sum = 0.0;
+    size_t top_cnt = 0;
+    for (double g : gv) {
+        if (g >= g95 && g <= g995) {
+            top_sum += g;
+            ++top_cnt;
+        }
+    }
+    const double g_top = (top_cnt > 0) ? (top_sum / static_cast<double>(top_cnt)) : g95;
+    const double snr = (noise_floor > 1e-6) ? (g_top / noise_floor) : ((g_top > 0.0) ? 100.0 : 0.0);
+
+    // Contrast-normalized, noise-cleaned gradient vector u (units: 1/px, strictly I -> a*I + b invariant)
+    const double inv_dyn = 1.0 / in_dyn;
+    std::vector<double> u(gv.size());
+    for (size_t i = 0; i < gv.size(); ++i) {
+        const double d = gv[i] - noise_floor;
+        u[i] = (d > 0.0) ? (d * inv_dyn) : 0.0;
+    }
+
+    // Lowest histogram mode of u over [0, q99.5(u)] with 64 bins
+    const double u995 = quantileType7(u, 0.995);
+    double u_mode = 0.0;
+    if (u995 > 0.0) {
+        constexpr int kBins = 64;
+        std::array<int, kBins> counts{};
+        const double inv_bw = static_cast<double>(kBins) / u995;
+        for (double val : u) {
+            if (val <= u995) {
+                int bin = static_cast<int>(val * inv_bw);
+                if (bin >= kBins) bin = kBins - 1;
+                if (bin < 0) bin = 0;
+                ++counts[static_cast<size_t>(bin)];
+            }
+        }
+        int best_bin = 0;
+        for (int b = 1; b < kBins; ++b) {
+            if (counts[static_cast<size_t>(b)] > counts[static_cast<size_t>(best_bin)]) {
+                best_bin = b;
+            }
+        }
+        u_mode = (static_cast<double>(best_bin) + 0.5) * (u995 / static_cast<double>(kBins));
+    }
+
+    double m2_sum = 0.0;
+    for (double val : u) {
+        const double d = val - u_mode;
+        m2_sum += d * d;
+    }
+    const double focus = std::sqrt(m2_sum / static_cast<double>(u.size()));
+
+    out.focus = std::isfinite(focus) ? static_cast<float>(focus) : 0.0f;
+    out.snr = std::isfinite(snr) ? static_cast<float>(snr) : 0.0f;
+    out.low_signal = (out.snr < min_snr);
+    return out;
 }
 
 float computeSaturationFraction(const ImageF32& img, float thresh, Rect roi) {

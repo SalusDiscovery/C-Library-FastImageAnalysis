@@ -65,6 +65,36 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// fia_estimate_robust_sd_stats
+Rcpp::List fia_estimate_robust_sd_stats(SEXP local_sd, SEXP mask, double k, double min_rel_scale);
+RcppExport SEXP _rfia_fia_estimate_robust_sd_stats(SEXP local_sdSEXP, SEXP maskSEXP, SEXP kSEXP, SEXP min_rel_scaleSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type local_sd(local_sdSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type mask(maskSEXP);
+    Rcpp::traits::input_parameter< double >::type k(kSEXP);
+    Rcpp::traits::input_parameter< double >::type min_rel_scale(min_rel_scaleSEXP);
+    rcpp_result_gen = Rcpp::wrap(fia_estimate_robust_sd_stats(local_sd, mask, k, min_rel_scale));
+    return rcpp_result_gen;
+END_RCPP
+}
+// fia_estimate_background_noise
+Rcpp::List fia_estimate_background_noise(SEXP values, SEXP noise_mask, SEXP ref_img, double bg_radius, double bg_pct, double noise_k);
+RcppExport SEXP _rfia_fia_estimate_background_noise(SEXP valuesSEXP, SEXP noise_maskSEXP, SEXP ref_imgSEXP, SEXP bg_radiusSEXP, SEXP bg_pctSEXP, SEXP noise_kSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type values(valuesSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type noise_mask(noise_maskSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type ref_img(ref_imgSEXP);
+    Rcpp::traits::input_parameter< double >::type bg_radius(bg_radiusSEXP);
+    Rcpp::traits::input_parameter< double >::type bg_pct(bg_pctSEXP);
+    Rcpp::traits::input_parameter< double >::type noise_k(noise_kSEXP);
+    rcpp_result_gen = Rcpp::wrap(fia_estimate_background_noise(values, noise_mask, ref_img, bg_radius, bg_pct, noise_k));
+    return rcpp_result_gen;
+END_RCPP
+}
 // fia_interpolate_closed_bspline
 Rcpp::List fia_interpolate_closed_bspline(SEXP curve_points);
 RcppExport SEXP _rfia_fia_interpolate_closed_bspline(SEXP curve_pointsSEXP) {
@@ -1347,6 +1377,37 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// fia_compute_exterior_ring_stats
+Rcpp::List fia_compute_exterior_ring_stats(SEXP img, double cx, double cy, double radius, double ext_gap_px, double ext_width_px);
+RcppExport SEXP _rfia_fia_compute_exterior_ring_stats(SEXP imgSEXP, SEXP cxSEXP, SEXP cySEXP, SEXP radiusSEXP, SEXP ext_gap_pxSEXP, SEXP ext_width_pxSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
+    Rcpp::traits::input_parameter< double >::type cx(cxSEXP);
+    Rcpp::traits::input_parameter< double >::type cy(cySEXP);
+    Rcpp::traits::input_parameter< double >::type radius(radiusSEXP);
+    Rcpp::traits::input_parameter< double >::type ext_gap_px(ext_gap_pxSEXP);
+    Rcpp::traits::input_parameter< double >::type ext_width_px(ext_width_pxSEXP);
+    rcpp_result_gen = Rcpp::wrap(fia_compute_exterior_ring_stats(img, cx, cy, radius, ext_gap_px, ext_width_px));
+    return rcpp_result_gen;
+END_RCPP
+}
+// fia_compute_wall_evidence_map
+Rcpp::List fia_compute_wall_evidence_map(SEXP img, double cx, double cy, double radius, SEXP cfg);
+RcppExport SEXP _rfia_fia_compute_wall_evidence_map(SEXP imgSEXP, SEXP cxSEXP, SEXP cySEXP, SEXP radiusSEXP, SEXP cfgSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
+    Rcpp::traits::input_parameter< double >::type cx(cxSEXP);
+    Rcpp::traits::input_parameter< double >::type cy(cySEXP);
+    Rcpp::traits::input_parameter< double >::type radius(radiusSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type cfg(cfgSEXP);
+    rcpp_result_gen = Rcpp::wrap(fia_compute_wall_evidence_map(img, cx, cy, radius, cfg));
+    return rcpp_result_gen;
+END_RCPP
+}
 // fia_downsample_to_max_dim
 Rcpp::List fia_downsample_to_max_dim(SEXP src, int max_dim);
 RcppExport SEXP _rfia_fia_downsample_to_max_dim(SEXP srcSEXP, SEXP max_dimSEXP) {
@@ -2163,8 +2224,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // rfia_cpp_filter_weighted_mean
-Rcpp::List rfia_cpp_filter_weighted_mean(SEXP img, std::string operation, double mean_radius, double var_radius, double sub_scale, double thresh_scale, double nominal, double threshold_sigma, double darkfield, double mean_outer_radius, bool filter_sd_zeros, SEXP custom_weights, SEXP flat_field);
-RcppExport SEXP _rfia_rfia_cpp_filter_weighted_mean(SEXP imgSEXP, SEXP operationSEXP, SEXP mean_radiusSEXP, SEXP var_radiusSEXP, SEXP sub_scaleSEXP, SEXP thresh_scaleSEXP, SEXP nominalSEXP, SEXP threshold_sigmaSEXP, SEXP darkfieldSEXP, SEXP mean_outer_radiusSEXP, SEXP filter_sd_zerosSEXP, SEXP custom_weightsSEXP, SEXP flat_fieldSEXP) {
+Rcpp::List rfia_cpp_filter_weighted_mean(SEXP img, std::string operation, double mean_radius, double var_radius, double sub_scale, double thresh_scale, double nominal, double threshold_sigma, double darkfield, double mean_outer_radius, bool filter_sd_zeros, SEXP custom_weights, SEXP flat_field, bool invert_mask);
+RcppExport SEXP _rfia_rfia_cpp_filter_weighted_mean(SEXP imgSEXP, SEXP operationSEXP, SEXP mean_radiusSEXP, SEXP var_radiusSEXP, SEXP sub_scaleSEXP, SEXP thresh_scaleSEXP, SEXP nominalSEXP, SEXP threshold_sigmaSEXP, SEXP darkfieldSEXP, SEXP mean_outer_radiusSEXP, SEXP filter_sd_zerosSEXP, SEXP custom_weightsSEXP, SEXP flat_fieldSEXP, SEXP invert_maskSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -2181,7 +2242,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< bool >::type filter_sd_zeros(filter_sd_zerosSEXP);
     Rcpp::traits::input_parameter< SEXP >::type custom_weights(custom_weightsSEXP);
     Rcpp::traits::input_parameter< SEXP >::type flat_field(flat_fieldSEXP);
-    rcpp_result_gen = Rcpp::wrap(rfia_cpp_filter_weighted_mean(img, operation, mean_radius, var_radius, sub_scale, thresh_scale, nominal, threshold_sigma, darkfield, mean_outer_radius, filter_sd_zeros, custom_weights, flat_field));
+    Rcpp::traits::input_parameter< bool >::type invert_mask(invert_maskSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_filter_weighted_mean(img, operation, mean_radius, var_radius, sub_scale, thresh_scale, nominal, threshold_sigma, darkfield, mean_outer_radius, filter_sd_zeros, custom_weights, flat_field, invert_mask));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -2473,6 +2535,35 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// rfia_cpp_wall_evidence_map
+Rcpp::List rfia_cpp_wall_evidence_map(SEXP img, Rcpp::NumericVector center, double radius, Rcpp::List cfg_list);
+RcppExport SEXP _rfia_rfia_cpp_wall_evidence_map(SEXP imgSEXP, SEXP centerSEXP, SEXP radiusSEXP, SEXP cfg_listSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type center(centerSEXP);
+    Rcpp::traits::input_parameter< double >::type radius(radiusSEXP);
+    Rcpp::traits::input_parameter< Rcpp::List >::type cfg_list(cfg_listSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_wall_evidence_map(img, center, radius, cfg_list));
+    return rcpp_result_gen;
+END_RCPP
+}
+// rfia_cpp_measure_focus
+Rcpp::List rfia_cpp_measure_focus(SEXP img, SEXP region, SEXP noise_region, double noise_radius, double min_snr);
+RcppExport SEXP _rfia_rfia_cpp_measure_focus(SEXP imgSEXP, SEXP regionSEXP, SEXP noise_regionSEXP, SEXP noise_radiusSEXP, SEXP min_snrSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< SEXP >::type img(imgSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type region(regionSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type noise_region(noise_regionSEXP);
+    Rcpp::traits::input_parameter< double >::type noise_radius(noise_radiusSEXP);
+    Rcpp::traits::input_parameter< double >::type min_snr(min_snrSEXP);
+    rcpp_result_gen = Rcpp::wrap(rfia_cpp_measure_focus(img, region, noise_region, noise_radius, min_snr));
+    return rcpp_result_gen;
+END_RCPP
+}
 // fia_mem_stats
 Rcpp::List fia_mem_stats();
 RcppExport SEXP _rfia_fia_mem_stats() {
@@ -2641,6 +2732,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_rfia_fia_filter_variance_weights", (DL_FUNC) &_rfia_fia_filter_variance_weights, 4},
     {"_rfia_fia_filter_rolling_ball", (DL_FUNC) &_rfia_fia_filter_rolling_ball, 6},
     {"_rfia_fia_filter_decay_convolve", (DL_FUNC) &_rfia_fia_filter_decay_convolve, 3},
+    {"_rfia_fia_estimate_robust_sd_stats", (DL_FUNC) &_rfia_fia_estimate_robust_sd_stats, 4},
+    {"_rfia_fia_estimate_background_noise", (DL_FUNC) &_rfia_fia_estimate_background_noise, 6},
     {"_rfia_fia_interpolate_closed_bspline", (DL_FUNC) &_rfia_fia_interpolate_closed_bspline, 1},
     {"_rfia_fia_extract_channel", (DL_FUNC) &_rfia_fia_extract_channel, 4},
     {"_rfia_fia_sample_bilinear", (DL_FUNC) &_rfia_fia_sample_bilinear, 5},
@@ -2735,6 +2828,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_rfia_fia_estimate_ring_region_model", (DL_FUNC) &_rfia_fia_estimate_ring_region_model, 6},
     {"_rfia_fia_estimate_perimeter_region_model", (DL_FUNC) &_rfia_fia_estimate_perimeter_region_model, 4},
     {"_rfia_fia_precompute_sustained_step_mask_1d", (DL_FUNC) &_rfia_fia_precompute_sustained_step_mask_1d, 5},
+    {"_rfia_fia_compute_exterior_ring_stats", (DL_FUNC) &_rfia_fia_compute_exterior_ring_stats, 6},
+    {"_rfia_fia_compute_wall_evidence_map", (DL_FUNC) &_rfia_fia_compute_wall_evidence_map, 5},
     {"_rfia_fia_downsample_to_max_dim", (DL_FUNC) &_rfia_fia_downsample_to_max_dim, 2},
     {"_rfia_fia_integral_image", (DL_FUNC) &_rfia_fia_integral_image, 1},
     {"_rfia_fia_integral_rect_sum", (DL_FUNC) &_rfia_fia_integral_rect_sum, 5},
@@ -2797,7 +2892,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_rfia_rfia_cpp_math_set_image", (DL_FUNC) &_rfia_rfia_cpp_math_set_image, 4},
     {"_rfia_rfia_cpp_math_adjust", (DL_FUNC) &_rfia_rfia_cpp_math_adjust, 7},
     {"_rfia_rfia_cpp_measure_quantile_means", (DL_FUNC) &_rfia_rfia_cpp_measure_quantile_means, 5},
-    {"_rfia_rfia_cpp_filter_weighted_mean", (DL_FUNC) &_rfia_rfia_cpp_filter_weighted_mean, 13},
+    {"_rfia_rfia_cpp_filter_weighted_mean", (DL_FUNC) &_rfia_rfia_cpp_filter_weighted_mean, 14},
     {"_rfia_rfia_cpp_filter_tie_phase", (DL_FUNC) &_rfia_rfia_cpp_filter_tie_phase, 4},
     {"_rfia_fia_lfa_create", (DL_FUNC) &_rfia_fia_lfa_create, 0},
     {"_rfia_fia_lfa_configure", (DL_FUNC) &_rfia_fia_lfa_configure, 2},
@@ -2817,6 +2912,8 @@ static const R_CallMethodDef CallEntries[] = {
     {"_rfia_rfia_cpp_radial_localization", (DL_FUNC) &_rfia_rfia_cpp_radial_localization, 4},
     {"_rfia_rfia_cpp_mask_from_matrix", (DL_FUNC) &_rfia_rfia_cpp_mask_from_matrix, 1},
     {"_rfia_rfia_cpp_labels_from_matrix", (DL_FUNC) &_rfia_rfia_cpp_labels_from_matrix, 1},
+    {"_rfia_rfia_cpp_wall_evidence_map", (DL_FUNC) &_rfia_rfia_cpp_wall_evidence_map, 4},
+    {"_rfia_rfia_cpp_measure_focus", (DL_FUNC) &_rfia_rfia_cpp_measure_focus, 5},
     {"_rfia_fia_mem_stats", (DL_FUNC) &_rfia_fia_mem_stats, 0},
     {"_rfia_fia_mem_limit", (DL_FUNC) &_rfia_fia_mem_limit, 1},
     {"_rfia_rfia_cpp_release_handle", (DL_FUNC) &_rfia_rfia_cpp_release_handle, 1},

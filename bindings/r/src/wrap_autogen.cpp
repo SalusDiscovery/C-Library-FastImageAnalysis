@@ -38,6 +38,26 @@ SEXP fia_filter_decay_convolve(SEXP img, double radius = 5.0, double power = 3.5
 }
 
 // [[Rcpp::export]]
+Rcpp::List fia_estimate_robust_sd_stats(SEXP local_sd, SEXP mask = R_NilValue, double k = 2.0, double min_rel_scale = 0.20) {
+    auto _b_local_sd = fia_r::borrow_image_f32(local_sd, "local_sd");
+    std::string _perr;
+    if (!fia::tools::validate_estimateRobustSdStats(static_cast<float>(k), static_cast<float>(min_rel_scale), &_perr)) Rcpp::stop("%s", _perr.c_str());
+    auto _res = fia::tools::estimateRobustSdStats(_b_local_sd.ref(), fia_r::opt_mask_ptr(mask), static_cast<float>(k), static_cast<float>(min_rel_scale));
+    return fia_r::robust_sd_stats_to_r(_res);
+}
+
+// [[Rcpp::export]]
+Rcpp::List fia_estimate_background_noise(SEXP values, SEXP noise_mask = R_NilValue, SEXP ref_img = R_NilValue, double bg_radius = 25.0, double bg_pct = 5.0, double noise_k = 1.5) {
+    auto _b_values = fia_r::borrow_image_f32(values, "values");
+    std::unique_ptr<fia_r::ImageF32Borrow> _b_ref_img;
+    if (!Rf_isNull(ref_img)) _b_ref_img = std::make_unique<fia_r::ImageF32Borrow>(fia_r::borrow_image_f32(ref_img, "ref_img"));
+    std::string _perr;
+    if (!fia::tools::validate_estimateBackgroundNoise(static_cast<float>(bg_radius), static_cast<float>(bg_pct), static_cast<float>(noise_k), &_perr)) Rcpp::stop("%s", _perr.c_str());
+    auto _res = fia::tools::estimateBackgroundNoise(_b_values.ref(), fia_r::opt_mask_ptr(noise_mask), (_b_ref_img ? &_b_ref_img->ref() : nullptr), static_cast<float>(bg_radius), static_cast<float>(bg_pct), static_cast<float>(noise_k));
+    return fia_r::background_noise_result_to_r(_res);
+}
+
+// [[Rcpp::export]]
 Rcpp::List fia_interpolate_closed_bspline(SEXP curve_points) {
     auto _res = fia::tools::interpolateClosedBSpline(fia_r::points_from_r(curve_points));
     return fia_r::points_to_dt(_res);
@@ -749,5 +769,19 @@ Rcpp::List fia_estimate_perimeter_region_model(SEXP field, SEXP poly_rect, SEXP 
 Rcpp::IntegerVector fia_precompute_sustained_step_mask_1d(SEXP smooth_prof, double step_v, SEXP params, SEXP model, bool outward = true) {
     auto _res = fia::tools::precomputeSustainedStepMask1D(fia_r::vec_f32_from_r(smooth_prof), static_cast<float>(step_v), fia_r::snap_engine_params_from_r(params), fia_r::snap_region_model_from_r(model), outward);
     return Rcpp::IntegerVector(_res.begin(), _res.end());
+}
+
+// [[Rcpp::export]]
+Rcpp::List fia_compute_exterior_ring_stats(SEXP img, double cx, double cy, double radius, double ext_gap_px, double ext_width_px) {
+    auto _b_img = fia_r::borrow_image_f32(img, "img");
+    auto _res = fia::tools::computeExteriorRingStats(_b_img.ref(), static_cast<float>(cx), static_cast<float>(cy), static_cast<float>(radius), static_cast<float>(ext_gap_px), static_cast<float>(ext_width_px));
+    return fia_r::exterior_stats_result_to_r(_res);
+}
+
+// [[Rcpp::export]]
+Rcpp::List fia_compute_wall_evidence_map(SEXP img, double cx, double cy, double radius, SEXP cfg = R_NilValue) {
+    auto _b_img = fia_r::borrow_image_f32(img, "img");
+    auto _res = fia::tools::computeWallEvidenceMap(_b_img.ref(), static_cast<float>(cx), static_cast<float>(cy), static_cast<float>(radius), fia_r::wall_evidence_config_from_r(cfg));
+    return fia_r::wall_evidence_result_to_r(_res);
 }
 

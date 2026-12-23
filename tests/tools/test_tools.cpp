@@ -2324,6 +2324,96 @@ void testSymmetryAndRadonAlignment() {
     }
 }
 
+void testBackgroundNoiseAndMeasureFocus() {
+    using namespace fia::tools;
+    const int W = 128, H = 128;
+
+    // 1. Bright-on-dark fluorescent-like circle & bright internal beads on quantized dark background
+    fia::ImageF32 fluor(W, H, 5.0f);
+    fia::MaskU8 reg_mask(W, H, 0);
+    fia::MaskU8 noise_mask(W, H, 0);
+    for (int y = 0; y < H; ++y) {
+        for (int x = 0; x < W; ++x) {
+            const float dx = static_cast<float>(x) - 64.0f;
+            const float dy = static_cast<float>(y) - 64.0f;
+            const float r = std::hypot(dx, dy);
+            // Non-zero quantized background variation outside tube + bright outer outlier speck
+            const float bg = 5.0f + static_cast<float>((x * 7 + y * 13) % 5) * 0.4f;
+            float val = bg;
+            if (r <= 40.0f) {
+                reg_mask.at(x, y) = 1;
+                // Crisp well + bead features inside tube
+                const float spot1 = 90.0f * std::exp(-0.5f * ((dx - 12.0f)*(dx - 12.0f) + dy*dy) / 16.0f);
+                const float spot2 = 70.0f * (std::abs(dx + 12.0f) < 6.0f && std::abs(dy) < 10.0f ? 1.0f : 0.0f);
+                val = 15.0f + spot1 + spot2 + (((x * 3 + y) % 3 == 0) ? 1.0f : 0.0f);
+            } else if (r >= 46.0f && r <= 56.0f) {
+                noise_mask.at(x, y) = 1;
+            }
+            if (x == 110 && y == 110) val = 250.0f; // hot dust outlier in exterior
+            fluor.at(x, y) = val;
+        }
+    }
+
+    // Explicit noise mask & RBF auto-noise should both locate finite non-zero noise cleanly
+    auto gf0 = computeGradientField2D(fluor, 0.6f);
+    fia::ImageF32 gmag(W, H, 0.0f);
+    for (int y = 1; y < H - 1; ++y) {
+        for (int x = 1; x < W - 1; ++x) {
+            gmag.at(x, y) = std::hypot(gf0.gx.at(x, y), gf0.gy.at(x, y));
+        }
+    }
+    auto bn_mask = estimateBackgroundNoise(gmag, &noise_mask, &fluor);
+    auto bn_rbf = estimateBackgroundNoise(gmag, nullptr, &fluor);
+    EXPECT_TRUE(bn_mask.source == "mask_weighted" && bn_mask.count >= 16);
+    EXPECT_TRUE(bn_rbf.source == "rbf_weighted" && bn_rbf.count >= 16 && !bn_rbf.bg_mask.empty());
+    EXPECT_NEAR(bn_mask.mode, bn_rbf.mode, 0.5);
+
+    // Measure focus: masked & auto modes
+    auto f_sharp_m = measureFocus(fluor, &reg_mask, &noise_mask, 1.5f);
+    auto f_sharp_a = measureFocus(fluor, nullptr, nullptr, 1.5f);
+    auto f_nosmooth = measureFocus(fluor, &reg_mask, &noise_mask, 0.0f);
+    EXPECT_TRUE(!f_sharp_m.low_signal && f_sharp_m.focus > 0.01f && f_sharp_m.snr >= 2.5f);
+    EXPECT_TRUE(!f_sharp_a.low_signal && f_sharp_a.focus > 0.005f);
+    EXPECT_TRUE(f_nosmooth.focus > 0.01f);
+
+    // Strict positive-affine exposure invariance (I' = 5*I + 10)
+    fia::ImageF32 fluor_scaled(W, H, 0.0f);
+    for (size_t i = 0; i < fluor.size(); ++i) fluor_scaled.data[i] = 5.0f * fluor.data[i] + 10.0f;
+    auto f_sc_m = measureFocus(fluor_scaled, &reg_mask, &noise_mask, 1.5f);
+    auto f_sc_a = measureFocus(fluor_scaled, nullptr, nullptr, 1.5f);
+    EXPECT_NEAR(f_sc_m.focus, f_sharp_m.focus, 5e-4);
+    EXPECT_NEAR(f_sc_a.focus, f_sharp_a.focus, 5e-4);
+
+    // Strict monotonic decrease under optical Gaussian blur (0 -> 1.2 -> 2.8 px) in BOTH modes
+    auto f_blur1 = gaussianBlur2D(fluor, 1.2f, 1.2f);
+    auto f_blur2 = gaussianBlur2D(fluor, 2.8f, 2.8f);
+    auto q_b1_m = measureFocus(f_blur1, &reg_mask, &noise_mask, 1.5f);
+    auto q_b2_m = measureFocus(f_blur2, &reg_mask, &noise_mask, 1.5f);
+    auto q_b1_a = measureFocus(f_blur1, nullptr, nullptr, 1.5f);
+    auto q_b2_a = measureFocus(f_blur2, nullptr, nullptr, 1.5f);
+    EXPECT_TRUE(f_sharp_m.focus > q_b1_m.focus && q_b1_m.focus > q_b2_m.focus);
+    EXPECT_TRUE(f_sharp_a.focus > q_b1_a.focus && q_b1_a.focus > q_b2_a.focus);
+
+    // Brightfield (dark-on-bright) monotonic blur test in auto mode
+    fia::ImageF32 bf(W, H, 220.0f);
+    for (size_t i = 0; i < bf.size(); ++i) bf.data[i] = 240.0f - fluor.data[i];
+    auto bf_b1 = gaussianBlur2D(bf, 1.2f, 1.2f);
+    auto bf_b2 = gaussianBlur2D(bf, 2.8f, 2.8f);
+    auto bf_0 = measureFocus(bf, nullptr, nullptr, 1.5f);
+    auto bf_1 = measureFocus(bf_b1, nullptr, nullptr, 1.5f);
+    auto bf_2 = measureFocus(bf_b2, nullptr, nullptr, 1.5f);
+    EXPECT_TRUE(!bf_0.low_signal && bf_0.focus > bf_1.focus && bf_1.focus > bf_2.focus);
+
+    // Custom min_snr toggles low_signal cleanly without altering snr/focus
+    auto f_strict = measureFocus(fluor, &reg_mask, &noise_mask, 1.5f, f_sharp_m.snr + 1.0f);
+    EXPECT_TRUE(f_strict.low_signal && std::abs(f_strict.focus - f_sharp_m.focus) < 1e-6f);
+
+    // Flat image triggers low_signal == true
+    fia::ImageF32 flat(W, H, 42.0f);
+    auto f_flat = measureFocus(flat);
+    EXPECT_TRUE(f_flat.low_signal && f_flat.focus == 0.0f);
+}
+
 } // namespace
 
 int main() {
@@ -2341,6 +2431,7 @@ int main() {
     testLabelMorphologyAndImageMath();
     testJexPortedAlgorithms();
     testSymmetryAndRadonAlignment();
+    testBackgroundNoiseAndMeasureFocus();
 
     if (g_failures == 0) {
         std::cout << "[PASS] All fia::tools unit tests passed!\n";

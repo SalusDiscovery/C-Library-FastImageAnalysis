@@ -16,6 +16,7 @@
 #include "fia/tools/snap_engine.hpp"
 #include "fia/tools/symmetry.hpp"
 #include "fia/tools/tie.hpp"
+#include "fia/tools/tube_analysis.hpp"
 #include "fia/tools/param_checks_autogen.hpp"
 
 namespace fia_r {
@@ -393,10 +394,16 @@ inline fia::tools::VarianceWeightsResult variance_weights_result_from_r(SEXP x);
 inline Rcpp::List variance_weights_result_to_r(const fia::tools::VarianceWeightsResult& v);
 inline fia::tools::WeightedMeanResult weighted_mean_result_from_r(SEXP x);
 inline Rcpp::List weighted_mean_result_to_r(const fia::tools::WeightedMeanResult& v);
+inline fia::tools::RobustSdStats robust_sd_stats_from_r(SEXP x);
+inline Rcpp::List robust_sd_stats_to_r(const fia::tools::RobustSdStats& v);
+inline fia::tools::BackgroundNoiseResult background_noise_result_from_r(SEXP x);
+inline Rcpp::List background_noise_result_to_r(const fia::tools::BackgroundNoiseResult& v);
 inline fia::tools::BlobSnapConfig blob_snap_config_from_r(SEXP x);
 inline Rcpp::List blob_snap_config_to_r(const fia::tools::BlobSnapConfig& v);
 inline fia::tools::BlobSnapResult blob_snap_result_from_r(SEXP x);
 inline Rcpp::List blob_snap_result_to_r(const fia::tools::BlobSnapResult& v);
+inline fia::tools::FocusResult focus_result_from_r(SEXP x);
+inline Rcpp::List focus_result_to_r(const fia::tools::FocusResult& v);
 inline fia::tools::SmartFiducialConfig smart_fiducial_config_from_r(SEXP x);
 inline Rcpp::List smart_fiducial_config_to_r(const fia::tools::SmartFiducialConfig& v);
 inline fia::tools::EdgeSnapConfig edge_snap_config_from_r(SEXP x);
@@ -483,6 +490,12 @@ inline fia::tools::TieConfig tie_config_from_r(SEXP x);
 inline Rcpp::List tie_config_to_r(const fia::tools::TieConfig& v);
 inline fia::tools::TieResult tie_result_from_r(SEXP x);
 inline Rcpp::List tie_result_to_r(const fia::tools::TieResult& v);
+inline fia::tools::ExteriorStatsResult exterior_stats_result_from_r(SEXP x);
+inline Rcpp::List exterior_stats_result_to_r(const fia::tools::ExteriorStatsResult& v);
+inline fia::tools::WallEvidenceConfig wall_evidence_config_from_r(SEXP x);
+inline Rcpp::List wall_evidence_config_to_r(const fia::tools::WallEvidenceConfig& v);
+inline fia::tools::WallEvidenceResult wall_evidence_result_from_r(SEXP x);
+inline Rcpp::List wall_evidence_result_to_r(const fia::tools::WallEvidenceResult& v);
 
 inline fia::tools::VarianceWeightsResult variance_weights_result_from_r(SEXP x) {
     fia::tools::VarianceWeightsResult cfg;
@@ -520,6 +533,75 @@ inline Rcpp::List weighted_mean_result_to_r(const fia::tools::WeightedMeanResult
     out["mask"] = v.mask.empty() ? R_NilValue : Rcpp::wrap(wrap_fia_mask(fia::MaskU8(v.mask)));
     out["var_weights"] = v.var_weights.empty() ? R_NilValue : Rcpp::wrap(wrap_fia_image_f32(fia::ImageF32(v.var_weights), "m"));
     out.attr("class") = Rcpp::CharacterVector::create("fia_weighted_mean_result", "fia_result", "list");
+    return out;
+}
+
+inline fia::tools::RobustSdStats robust_sd_stats_from_r(SEXP x) {
+    fia::tools::RobustSdStats cfg;
+    if (Rf_isNull(x)) return cfg;
+    Rcpp::List opts = as_config_list(x);
+    static const std::set<std::string> kAllowed = {"mode", "scale", "count", "source"};
+    validate_opt_keys(opts, kAllowed, "RobustSdStats");
+    get_opt(opts, "mode", cfg.mode);
+    get_opt(opts, "scale", cfg.scale);
+    get_opt(opts, "count", cfg.count);
+    get_opt(opts, "source", cfg.source);
+    return cfg;
+}
+
+inline Rcpp::List robust_sd_stats_to_r(const fia::tools::RobustSdStats& v) {
+    Rcpp::List out;
+    out["mode"] = v.mode;
+    out["scale"] = v.scale;
+    out["count"] = v.count;
+    out["source"] = v.source;
+    out.attr("class") = Rcpp::CharacterVector::create("fia_robust_sd_stats", "fia_result", "list");
+    return out;
+}
+
+inline Rcpp::List vec_robust_sd_stats_to_dt(const std::vector<fia::tools::RobustSdStats>& vec) {
+    const R_xlen_t n = static_cast<R_xlen_t>(vec.size());
+    Rcpp::NumericVector col_mode(n);
+    Rcpp::NumericVector col_scale(n);
+    Rcpp::IntegerVector col_count(n);
+    Rcpp::CharacterVector col_source(n);
+    for (R_xlen_t i = 0; i < n; ++i) {
+        col_mode[i] = static_cast<double>(vec[static_cast<size_t>(i)].mode);
+        col_scale[i] = static_cast<double>(vec[static_cast<size_t>(i)].scale);
+        col_count[i] = static_cast<int>(vec[static_cast<size_t>(i)].count);
+        col_source[i] = vec[static_cast<size_t>(i)].source;
+    }
+    Rcpp::List cols;
+    cols["mode"] = col_mode;
+    cols["scale"] = col_scale;
+    cols["count"] = col_count;
+    cols["source"] = col_source;
+    return as_data_table(cols);
+}
+
+inline fia::tools::BackgroundNoiseResult background_noise_result_from_r(SEXP x) {
+    fia::tools::BackgroundNoiseResult cfg;
+    if (Rf_isNull(x)) return cfg;
+    Rcpp::List opts = as_config_list(x);
+    static const std::set<std::string> kAllowed = {"mode", "scale", "floor", "count", "source"};
+    validate_opt_keys(opts, kAllowed, "BackgroundNoiseResult");
+    get_opt(opts, "mode", cfg.mode);
+    get_opt(opts, "scale", cfg.scale);
+    get_opt(opts, "floor", cfg.floor);
+    get_opt(opts, "count", cfg.count);
+    get_opt(opts, "source", cfg.source);
+    return cfg;
+}
+
+inline Rcpp::List background_noise_result_to_r(const fia::tools::BackgroundNoiseResult& v) {
+    Rcpp::List out;
+    out["mode"] = v.mode;
+    out["scale"] = v.scale;
+    out["floor"] = v.floor;
+    out["count"] = v.count;
+    out["source"] = v.source;
+    out["bg_mask"] = v.bg_mask.empty() ? R_NilValue : Rcpp::wrap(wrap_fia_mask(fia::MaskU8(v.bg_mask)));
+    out.attr("class") = Rcpp::CharacterVector::create("fia_background_noise_result", "fia_result", "list");
     return out;
 }
 
@@ -831,6 +913,44 @@ inline Rcpp::List blob_snap_result_to_r(const fia::tools::BlobSnapResult& v) {
     out["hit_max_radius"] = v.hit_max_radius;
     out.attr("class") = Rcpp::CharacterVector::create("fia_blob_snap_result", "fia_result", "list");
     return out;
+}
+
+inline fia::tools::FocusResult focus_result_from_r(SEXP x) {
+    fia::tools::FocusResult cfg;
+    if (Rf_isNull(x)) return cfg;
+    Rcpp::List opts = as_config_list(x);
+    static const std::set<std::string> kAllowed = {"focus", "snr", "low_signal"};
+    validate_opt_keys(opts, kAllowed, "FocusResult");
+    get_opt(opts, "focus", cfg.focus);
+    get_opt(opts, "snr", cfg.snr);
+    get_opt(opts, "low_signal", cfg.low_signal);
+    return cfg;
+}
+
+inline Rcpp::List focus_result_to_r(const fia::tools::FocusResult& v) {
+    Rcpp::List out;
+    out["focus"] = v.focus;
+    out["snr"] = v.snr;
+    out["low_signal"] = v.low_signal;
+    out.attr("class") = Rcpp::CharacterVector::create("fia_focus_result", "fia_result", "list");
+    return out;
+}
+
+inline Rcpp::List vec_focus_result_to_dt(const std::vector<fia::tools::FocusResult>& vec) {
+    const R_xlen_t n = static_cast<R_xlen_t>(vec.size());
+    Rcpp::NumericVector col_focus(n);
+    Rcpp::NumericVector col_snr(n);
+    Rcpp::LogicalVector col_low_signal(n);
+    for (R_xlen_t i = 0; i < n; ++i) {
+        col_focus[i] = static_cast<double>(vec[static_cast<size_t>(i)].focus);
+        col_snr[i] = static_cast<double>(vec[static_cast<size_t>(i)].snr);
+        col_low_signal[i] = vec[static_cast<size_t>(i)].low_signal ? 1 : 0;
+    }
+    Rcpp::List cols;
+    cols["focus"] = col_focus;
+    cols["snr"] = col_snr;
+    cols["low_signal"] = col_low_signal;
+    return as_data_table(cols);
 }
 
 inline fia::tools::SmartFiducialConfig smart_fiducial_config_from_r(SEXP x) {
@@ -3137,6 +3257,144 @@ inline Rcpp::List tie_result_to_r(const fia::tools::TieResult& v) {
     out["var_mask"] = v.var_mask.empty() ? R_NilValue : Rcpp::wrap(wrap_fia_mask(fia::MaskU8(v.var_mask)));
     out["rbf_mask"] = v.rbf_mask.empty() ? R_NilValue : Rcpp::wrap(wrap_fia_mask(fia::MaskU8(v.rbf_mask)));
     out.attr("class") = Rcpp::CharacterVector::create("fia_tie_result", "fia_result", "list");
+    return out;
+}
+
+inline fia::tools::ExteriorStatsResult exterior_stats_result_from_r(SEXP x) {
+    fia::tools::ExteriorStatsResult cfg;
+    if (Rf_isNull(x)) return cfg;
+    Rcpp::List opts = as_config_list(x);
+    static const std::set<std::string> kAllowed = {"median", "mad"};
+    validate_opt_keys(opts, kAllowed, "ExteriorStatsResult");
+    get_opt(opts, "median", cfg.median);
+    get_opt(opts, "mad", cfg.mad);
+    return cfg;
+}
+
+inline Rcpp::List exterior_stats_result_to_r(const fia::tools::ExteriorStatsResult& v) {
+    Rcpp::List out;
+    out["median"] = v.median;
+    out["mad"] = v.mad;
+    out["mask"] = v.mask.empty() ? R_NilValue : Rcpp::wrap(wrap_fia_mask(fia::MaskU8(v.mask)));
+    out.attr("class") = Rcpp::CharacterVector::create("fia_exterior_stats_result", "fia_result", "list");
+    return out;
+}
+
+inline fia::tools::WallEvidenceConfig wall_evidence_config_from_r(SEXP x) {
+    fia::tools::WallEvidenceConfig cfg;
+    if (Rf_isNull(x)) return cfg;
+    Rcpp::List opts = as_config_list(x);
+    static const std::set<std::string> kAllowed = {"var_radius", "var_scale", "r_in_frac", "r_out_frac", "r_in_px", "r_out_px", "floor_mad_mult", "floor_soft_mad", "ext_gap_frac", "ext_width_frac", "sd_outlier_k", "sd_min_rel_scale"};
+    validate_opt_keys(opts, kAllowed, "WallEvidenceConfig");
+    get_opt(opts, "var_radius", cfg.var_radius);
+    get_opt(opts, "var_scale", cfg.var_scale);
+    get_opt(opts, "r_in_frac", cfg.r_in_frac);
+    get_opt(opts, "r_out_frac", cfg.r_out_frac);
+    get_opt(opts, "r_in_px", cfg.r_in_px);
+    get_opt(opts, "r_out_px", cfg.r_out_px);
+    get_opt(opts, "floor_mad_mult", cfg.floor_mad_mult);
+    get_opt(opts, "floor_soft_mad", cfg.floor_soft_mad);
+    get_opt(opts, "ext_gap_frac", cfg.ext_gap_frac);
+    get_opt(opts, "ext_width_frac", cfg.ext_width_frac);
+    get_opt(opts, "sd_outlier_k", cfg.sd_outlier_k);
+    get_opt(opts, "sd_min_rel_scale", cfg.sd_min_rel_scale);
+    std::string _perr;
+    if (!fia::tools::validate(cfg, &_perr)) Rcpp::stop("%s", _perr.c_str());
+    return cfg;
+}
+
+inline Rcpp::List wall_evidence_config_to_r(const fia::tools::WallEvidenceConfig& v) {
+    Rcpp::List out;
+    out["var_radius"] = v.var_radius;
+    out["var_scale"] = v.var_scale;
+    out["r_in_frac"] = v.r_in_frac;
+    out["r_out_frac"] = v.r_out_frac;
+    out["r_in_px"] = v.r_in_px;
+    out["r_out_px"] = v.r_out_px;
+    out["floor_mad_mult"] = v.floor_mad_mult;
+    out["floor_soft_mad"] = v.floor_soft_mad;
+    out["ext_gap_frac"] = v.ext_gap_frac;
+    out["ext_width_frac"] = v.ext_width_frac;
+    out["sd_outlier_k"] = v.sd_outlier_k;
+    out["sd_min_rel_scale"] = v.sd_min_rel_scale;
+    out.attr("class") = Rcpp::CharacterVector::create("fia_wall_evidence_config", "fia_result", "list");
+    return out;
+}
+
+inline Rcpp::List vec_wall_evidence_config_to_dt(const std::vector<fia::tools::WallEvidenceConfig>& vec) {
+    const R_xlen_t n = static_cast<R_xlen_t>(vec.size());
+    Rcpp::NumericVector col_var_radius(n);
+    Rcpp::NumericVector col_var_scale(n);
+    Rcpp::NumericVector col_r_in_frac(n);
+    Rcpp::NumericVector col_r_out_frac(n);
+    Rcpp::NumericVector col_r_in_px(n);
+    Rcpp::NumericVector col_r_out_px(n);
+    Rcpp::NumericVector col_floor_mad_mult(n);
+    Rcpp::NumericVector col_floor_soft_mad(n);
+    Rcpp::NumericVector col_ext_gap_frac(n);
+    Rcpp::NumericVector col_ext_width_frac(n);
+    Rcpp::NumericVector col_sd_outlier_k(n);
+    Rcpp::NumericVector col_sd_min_rel_scale(n);
+    for (R_xlen_t i = 0; i < n; ++i) {
+        col_var_radius[i] = static_cast<double>(vec[static_cast<size_t>(i)].var_radius);
+        col_var_scale[i] = static_cast<double>(vec[static_cast<size_t>(i)].var_scale);
+        col_r_in_frac[i] = static_cast<double>(vec[static_cast<size_t>(i)].r_in_frac);
+        col_r_out_frac[i] = static_cast<double>(vec[static_cast<size_t>(i)].r_out_frac);
+        col_r_in_px[i] = static_cast<double>(vec[static_cast<size_t>(i)].r_in_px);
+        col_r_out_px[i] = static_cast<double>(vec[static_cast<size_t>(i)].r_out_px);
+        col_floor_mad_mult[i] = static_cast<double>(vec[static_cast<size_t>(i)].floor_mad_mult);
+        col_floor_soft_mad[i] = static_cast<double>(vec[static_cast<size_t>(i)].floor_soft_mad);
+        col_ext_gap_frac[i] = static_cast<double>(vec[static_cast<size_t>(i)].ext_gap_frac);
+        col_ext_width_frac[i] = static_cast<double>(vec[static_cast<size_t>(i)].ext_width_frac);
+        col_sd_outlier_k[i] = static_cast<double>(vec[static_cast<size_t>(i)].sd_outlier_k);
+        col_sd_min_rel_scale[i] = static_cast<double>(vec[static_cast<size_t>(i)].sd_min_rel_scale);
+    }
+    Rcpp::List cols;
+    cols["var_radius"] = col_var_radius;
+    cols["var_scale"] = col_var_scale;
+    cols["r_in_frac"] = col_r_in_frac;
+    cols["r_out_frac"] = col_r_out_frac;
+    cols["r_in_px"] = col_r_in_px;
+    cols["r_out_px"] = col_r_out_px;
+    cols["floor_mad_mult"] = col_floor_mad_mult;
+    cols["floor_soft_mad"] = col_floor_soft_mad;
+    cols["ext_gap_frac"] = col_ext_gap_frac;
+    cols["ext_width_frac"] = col_ext_width_frac;
+    cols["sd_outlier_k"] = col_sd_outlier_k;
+    cols["sd_min_rel_scale"] = col_sd_min_rel_scale;
+    return as_data_table(cols);
+}
+
+inline fia::tools::WallEvidenceResult wall_evidence_result_from_r(SEXP x) {
+    fia::tools::WallEvidenceResult cfg;
+    if (Rf_isNull(x)) return cfg;
+    Rcpp::List opts = as_config_list(x);
+    static const std::set<std::string> kAllowed = {"ext_median", "ext_mad", "sd_mode", "sd_scale", "sd_source", "r_in_px", "r_out_px"};
+    validate_opt_keys(opts, kAllowed, "WallEvidenceResult");
+    get_opt(opts, "ext_median", cfg.ext_median);
+    get_opt(opts, "ext_mad", cfg.ext_mad);
+    get_opt(opts, "sd_mode", cfg.sd_mode);
+    get_opt(opts, "sd_scale", cfg.sd_scale);
+    get_opt(opts, "sd_source", cfg.sd_source);
+    get_opt(opts, "r_in_px", cfg.r_in_px);
+    get_opt(opts, "r_out_px", cfg.r_out_px);
+    return cfg;
+}
+
+inline Rcpp::List wall_evidence_result_to_r(const fia::tools::WallEvidenceResult& v) {
+    Rcpp::List out;
+    out["wall_map"] = v.wall_map.empty() ? R_NilValue : Rcpp::wrap(wrap_fia_image_f32(fia::ImageF32(v.wall_map), "m"));
+    out["var_weights"] = v.var_weights.empty() ? R_NilValue : Rcpp::wrap(wrap_fia_image_f32(fia::ImageF32(v.var_weights), "m"));
+    out["above_bg"] = v.above_bg.empty() ? R_NilValue : Rcpp::wrap(wrap_fia_image_f32(fia::ImageF32(v.above_bg), "m"));
+    out["ext_mask"] = v.ext_mask.empty() ? R_NilValue : Rcpp::wrap(wrap_fia_mask(fia::MaskU8(v.ext_mask)));
+    out["ext_median"] = v.ext_median;
+    out["ext_mad"] = v.ext_mad;
+    out["sd_mode"] = v.sd_mode;
+    out["sd_scale"] = v.sd_scale;
+    out["sd_source"] = v.sd_source;
+    out["r_in_px"] = v.r_in_px;
+    out["r_out_px"] = v.r_out_px;
+    out.attr("class") = Rcpp::CharacterVector::create("fia_wall_evidence_result", "fia_result", "list");
     return out;
 }
 

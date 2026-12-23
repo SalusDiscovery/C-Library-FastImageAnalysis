@@ -65,6 +65,27 @@ ImageF32 downsampleToMaxDim(const ImageF32& src, int max_dim, float& out_scale);
 // Focus/sharpness metric: variance of the discrete 3x3 Laplacian response inside roi (or full image).
 float computeLaplacianVariance(const ImageF32& img, Rect roi = {});
 
+// Result of exposure-invariant, noise-guarded focus measurement.
+struct FocusResult {
+    float focus = 0.0f;       // Contrast-normalized bandpass gradient RMS around background mode (1/px; higher = sharper)
+    float snr = 0.0f;         // Top-edge gradient SNR relative to background noise floor
+    bool low_signal = true;   // TRUE when signal is too weak or noisy (snr < min_snr or < 32 pixels) to trust focus
+};
+
+// Exposure-invariant, noise-guarded optical focus metric inside `region_mask` (or auto non-background
+// foreground when NULL). Normalizes noise-floored Scharr gradient magnitudes by interior contrast
+// (`I_99 - I_05`) and measures their RMS deviation around the lowest gradient mode (1/px).
+// @param img Single-channel 2D image to evaluate for optical sharpness
+// @param region_mask Optional binary mask limiting focus evaluation to a target region (NULL = auto non-background scene)
+// @param noise_mask Optional binary mask marking background pixels for noise estimation (NULL = auto lowest-5% paraboloid rolling-ball background)
+// @param noise_radius(name="Noise Filter Radius (px)", min=0, max=10, step=0.5, strict_min=T) Gaussian pre-smoothing radius in pixels (sigma = 0.4 * radius) applied before measuring edge gradients. Default 1.5 px (sigma = 0.6 px) suppresses single-pixel camera noise while keeping sharp edges intact. Set to 0 only on noise-free images; increase to 2.5-5 px on heavily grainy images (larger values blur fine features and lower the measured focus score).
+// @param min_snr(name="Low SNR Flag Thresh", min=0, max=20, step=0.5, strict_min=T) Minimum top-edge gradient SNR below which `low_signal` is flagged TRUE (default 2.5). Raise (e.g. 4-5) to flag dim early-timepoint frames more strictly; set to 0 to disable SNR flagging.
+FocusResult measureFocus(const ImageF32& img,
+                         const MaskU8* region_mask = nullptr,
+                         const MaskU8* noise_mask = nullptr,
+                         float noise_radius = 1.5f,
+                         float min_snr = 2.5f);
+
 // Glare/saturation metric: fraction of pixels >= thresh inside roi (or full image), in [0, 1].
 // @param thresh Intensity threshold at or above which pixels count as saturated
 float computeSaturationFraction(const ImageF32& img, float thresh = 252.0f, Rect roi = {});

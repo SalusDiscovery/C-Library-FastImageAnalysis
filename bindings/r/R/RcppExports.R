@@ -17,6 +17,14 @@ fia_filter_decay_convolve <- function(img, radius = 5.0, power = 3.5) {
     .Call(`_rfia_fia_filter_decay_convolve`, img, radius, power)
 }
 
+fia_estimate_robust_sd_stats <- function(local_sd, mask = NULL, k = 2.0, min_rel_scale = 0.20) {
+    .Call(`_rfia_fia_estimate_robust_sd_stats`, local_sd, mask, k, min_rel_scale)
+}
+
+fia_estimate_background_noise <- function(values, noise_mask = NULL, ref_img = NULL, bg_radius = 25.0, bg_pct = 5.0, noise_k = 1.5) {
+    .Call(`_rfia_fia_estimate_background_noise`, values, noise_mask, ref_img, bg_radius, bg_pct, noise_k)
+}
+
 fia_interpolate_closed_bspline <- function(curve_points) {
     .Call(`_rfia_fia_interpolate_closed_bspline`, curve_points)
 }
@@ -393,6 +401,14 @@ fia_precompute_sustained_step_mask_1d <- function(smooth_prof, step_v, params, m
     .Call(`_rfia_fia_precompute_sustained_step_mask_1d`, smooth_prof, step_v, params, model, outward)
 }
 
+fia_compute_exterior_ring_stats <- function(img, cx, cy, radius, ext_gap_px, ext_width_px) {
+    .Call(`_rfia_fia_compute_exterior_ring_stats`, img, cx, cy, radius, ext_gap_px, ext_width_px)
+}
+
+fia_compute_wall_evidence_map <- function(img, cx, cy, radius, cfg = NULL) {
+    .Call(`_rfia_fia_compute_wall_evidence_map`, img, cx, cy, radius, cfg)
+}
+
 #' Anti-Aliased Area-Averaged Downsampling so `max(width, height) <= max_dim`
 #' @param src A 1-channel `fia_image`.
 #' @param max_dim Target maximum dimension in pixels.
@@ -696,8 +712,8 @@ rfia_cpp_measure_quantile_means <- function(img, labels, lo_vec, hi_vec, threads
     .Call(`_rfia_rfia_cpp_measure_quantile_means`, img, labels, lo_vec, hi_vec, threads)
 }
 
-rfia_cpp_filter_weighted_mean <- function(img, operation = "subtract", mean_radius = 50.0, var_radius = 2.0, sub_scale = 2.0, thresh_scale = 0.75, nominal = 0.0, threshold_sigma = 0.0, darkfield = 0.0, mean_outer_radius = 0.0, filter_sd_zeros = TRUE, custom_weights = NULL, flat_field = NULL) {
-    .Call(`_rfia_rfia_cpp_filter_weighted_mean`, img, operation, mean_radius, var_radius, sub_scale, thresh_scale, nominal, threshold_sigma, darkfield, mean_outer_radius, filter_sd_zeros, custom_weights, flat_field)
+rfia_cpp_filter_weighted_mean <- function(img, operation = "subtract", mean_radius = 50.0, var_radius = 2.0, sub_scale = 2.0, thresh_scale = 0.75, nominal = 0.0, threshold_sigma = 0.0, darkfield = 0.0, mean_outer_radius = 0.0, filter_sd_zeros = TRUE, custom_weights = NULL, flat_field = NULL, invert_mask = FALSE) {
+    .Call(`_rfia_rfia_cpp_filter_weighted_mean`, img, operation, mean_radius, var_radius, sub_scale, thresh_scale, nominal, threshold_sigma, darkfield, mean_outer_radius, filter_sd_zeros, custom_weights, flat_field, invert_mask)
 }
 
 rfia_cpp_filter_tie_phase <- function(lo, hi, mid = NULL, cfg = NULL) {
@@ -795,6 +811,14 @@ rfia_cpp_mask_from_matrix <- function(mat) {
 
 rfia_cpp_labels_from_matrix <- function(mat) {
     .Call(`_rfia_rfia_cpp_labels_from_matrix`, mat)
+}
+
+rfia_cpp_wall_evidence_map <- function(img, center, radius, cfg_list) {
+    .Call(`_rfia_rfia_cpp_wall_evidence_map`, img, center, radius, cfg_list)
+}
+
+rfia_cpp_measure_focus <- function(img, region = NULL, noise_region = NULL, noise_radius = 1.5, min_snr = 2.5) {
+    .Call(`_rfia_rfia_cpp_measure_focus`, img, region, noise_region, noise_radius, min_snr)
 }
 
 #' Query Live C++ Heap Memory Usage and Handle Counts

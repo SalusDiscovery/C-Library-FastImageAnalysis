@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <limits>
 #include <utility>
 #include <vector>
@@ -14,6 +15,42 @@ namespace fia {
 namespace tools {
 
 namespace {
+
+// Exact median matching R's stats::median() (averages the two middle elements when even).
+double exactMedianInPlace(std::vector<double>& v) {
+    const size_t n = v.size();
+    if (n == 0) return 0.0;
+    const size_t mid = n / 2;
+    std::nth_element(v.begin(), v.begin() + static_cast<ptrdiff_t>(mid), v.end());
+    double hi = v[mid];
+    if ((n & 1u) == 1u) return hi;
+    double lo = *std::max_element(v.begin(), v.begin() + static_cast<ptrdiff_t>(mid));
+    return 0.5 * (lo + hi);
+}
+
+double exactMad(const std::vector<double>& vals, double med) {
+    if (vals.empty()) return 0.0;
+    std::vector<double> abs_dev(vals.size());
+    for (size_t i = 0; i < vals.size(); ++i) {
+        abs_dev[i] = std::abs(vals[i] - med);
+    }
+    return 1.4826 * exactMedianInPlace(abs_dev);
+}
+
+float percentileValueFast(const ImageF32& img, float pct_0_100) {
+    if (img.empty()) return 0.0f;
+    std::vector<float> vals;
+    vals.reserve(img.size());
+    for (float v : img.data) {
+        if (std::isfinite(v)) vals.push_back(v);
+    }
+    if (vals.empty()) return 0.0f;
+    const double q = std::clamp(static_cast<double>(pct_0_100) / 100.0, 0.0, 1.0);
+    const size_t idx = std::min(vals.size() - 1,
+                                static_cast<size_t>(std::lround(q * static_cast<double>(vals.size() - 1))));
+    std::nth_element(vals.begin(), vals.begin() + static_cast<ptrdiff_t>(idx), vals.end());
+    return vals[idx];
+}
 
 struct Offset2D {
     int dx;
@@ -722,6 +759,143 @@ ImageF32 decayKernelConvolve(const ImageF32& img, float radius, float power) {
         float* drow = out.row(y);
         std::copy_n(srow, w, drow);
     }
+    return out;
+}
+
+RobustSdStats estimateRobustSdStats(const ImageF32& local_sd,
+                                    const MaskU8* mask,
+                                    float k,
+                                    float min_rel_scale) {
+    RobustSdStats out;
+    if (local_sd.empty()) return out;
+
+    const bool use_mask = (mask != nullptr && !mask->empty() &&
+                           mask->width == local_sd.width && mask->height == local_sd.height);
+    const size_t n = local_sd.size();
+    std::vector<double> s;
+    s.reserve(use_mask ? n / 8 : n);
+    for (size_t i = 0; i < n; ++i) {
+        if (use_mask && mask->data[i] == 0) continue;
+        const float fv = local_sd.data[i];
+        if (std::isfinite(fv) && fv > 0.0f) {
+            s.push_back(static_cast<double>(fv));
+        }
+    }
+    if (s.size() < 16) return out;
+
+    std::vector<double> tmp = s;
+    const double m0 = exactMedianInPlace(tmp);
+    const double mad0 = exactMad(s, m0);
+    const double k_val = (std::isfinite(k) && k > 0.0f) ? static_cast<double>(k) : 2.0;
+    const double rel = (std::isfinite(min_rel_scale) && min_rel_scale > 0.0f)
+                           ? static_cast<double>(min_rel_scale)
+                           : 0.20;
+
+    // Quantization guard: prevent discrete 8-bit buckets from collapsing scale
+    const double s0 = std::max({mad0, rel * m0, 1e-6});
+    const double inv_ks0 = 1.0 / (k_val * s0);
+
+    double w_sum = 0.0;
+    double ws_sum = 0.0;
+    std::vector<double> weights(s.size(), 0.0);
+    for (size_t i = 0; i < s.size(); ++i) {
+        const double z = (s[i] - m0) * inv_ks0;
+        const double w = 1.0 / (1.0 + z * z);
+        weights[i] = w;
+        w_sum += w;
+        ws_sum += w * s[i];
+    }
+    if (!std::isfinite(w_sum) || w_sum <= 0.0) return out;
+
+    const double mu = ws_sum / w_sum;
+    double var_sum = 0.0;
+    for (size_t i = 0; i < s.size(); ++i) {
+        const double d = s[i] - mu;
+        var_sum += weights[i] * d * d;
+    }
+    const double sig = std::max({std::sqrt(std::max(0.0, var_sum / w_sum)), rel * mu, 1e-6});
+
+    out.mode = static_cast<float>(mu);
+    out.scale = static_cast<float>(sig);
+    out.count = static_cast<int>(s.size());
+    out.source = use_mask ? "mask_weighted" : "image_weighted";
+    return out;
+}
+
+BackgroundNoiseResult estimateBackgroundNoise(const ImageF32& values,
+                                              const MaskU8* noise_mask,
+                                              const ImageF32* ref_img,
+                                              float bg_radius,
+                                              float bg_pct,
+                                              float noise_k) {
+    BackgroundNoiseResult out;
+    if (values.empty()) return out;
+    if (!validate_estimateBackgroundNoise(bg_radius, bg_pct, noise_k)) return out;
+
+    const int w = values.width;
+    const int h = values.height;
+    const size_t npix = values.size();
+    const float k_safe = std::max(0.0f, noise_k);
+
+    const bool has_mask = (noise_mask != nullptr && !noise_mask->empty() &&
+                           noise_mask->width == w && noise_mask->height == h);
+    if (has_mask) {
+        RobustSdStats rs = estimateRobustSdStats(values, noise_mask, 2.0f, 0.20f);
+        if (rs.count > 0) {
+            out.mode = rs.mode;
+            out.scale = rs.scale;
+            out.floor = rs.mode + k_safe * rs.scale;
+            out.count = rs.count;
+            out.source = "mask_weighted";
+            out.bg_mask = *noise_mask;
+            return out;
+        }
+    } else {
+        const ImageF32& target = (ref_img != nullptr && !ref_img->empty() &&
+                                  ref_img->width == w && ref_img->height == h)
+                                     ? *ref_img
+                                     : values;
+        // Sliding paraboloid (exact O(W*H), no sphere singularities) finds flat/valley background
+        ImageF32 rbf_sub = rollingBallBackground(target, bg_radius,
+                                                 /*light_background=*/false,
+                                                 /*paraboloid=*/true,
+                                                 /*presmooth=*/true,
+                                                 /*create_background=*/false);
+        const float cut = percentileValueFast(rbf_sub, bg_pct);
+        MaskU8 auto_bg(w, h, 0);
+        for (size_t i = 0; i < npix; ++i) {
+            const float v = rbf_sub.data[i];
+            if (std::isfinite(v) && v <= cut) auto_bg.data[i] = 1;
+        }
+        out.bg_mask = auto_bg;
+
+        RobustSdStats rs = estimateRobustSdStats(values, &auto_bg, 2.0f, 0.20f);
+        if (rs.count > 0) {
+            out.mode = rs.mode;
+            out.scale = rs.scale;
+            out.floor = rs.mode + k_safe * rs.scale;
+            out.count = rs.count;
+            out.source = "rbf_weighted";
+            return out;
+        }
+    }
+
+    // Fallback: widen to all non-zero finite pixels before reporting flat
+    RobustSdStats rs_all = estimateRobustSdStats(values, nullptr, 2.0f, 0.20f);
+    if (rs_all.count > 0) {
+        out.mode = rs_all.mode;
+        out.scale = rs_all.scale;
+        out.floor = rs_all.mode + k_safe * rs_all.scale;
+        out.count = rs_all.count;
+        out.source = "image_weighted";
+        return out;
+    }
+
+    out.mode = 0.0f;
+    out.scale = 1.0f;
+    out.floor = 0.0f;
+    out.count = 0;
+    out.source = "flat";
     return out;
 }
 

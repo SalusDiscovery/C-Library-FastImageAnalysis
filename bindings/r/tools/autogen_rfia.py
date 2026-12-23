@@ -68,6 +68,7 @@ CUSTOM_HANDLED_FUNCS = {
     "computeRegionMean",
     "computeRegionSum",
     "computeRegionMedian",
+    "measureFocus",
     "roiToMask",
     "roisToLabels",
     # Unified polymorphic fia_mask_* family (R/mask_ops.R + wrap_custom.cpp)
@@ -190,6 +191,7 @@ R_NAME_MAP = {
     # Image QC Measurements (fia_measure_*)
     "computeLaplacianVariance": "fia_measure_sharpness",
     "computeSaturationFraction": "fia_measure_saturation",
+    "estimateBackgroundNoise": "fia_estimate_background_noise",
     # 1D Signal Processing (fia_signal_*)
     "extractLineProfile": "fia_signal_profile",
     "baselineALS": "fia_signal_baseline_als",
@@ -2077,6 +2079,25 @@ def build_custom_tools_catalog(enums: dict, structs: dict, all_field_docs: dict,
              {"name": "region", "type": "fia_mask|fia_labels|fia_roi|NULL", "default": "NULL", "required": False}],
             "num",
             cpp_name="fia::tools::computeRegionMedian",
+        ),
+        entry(
+            "fia_measure_focus", "color.hpp",
+            "Measure exposure-invariant, noise-guarded optical focus within a region (or auto non-background foreground when NULL).",
+            [{"name": "img", "type": "fia_image(1ch)", "default": None, "required": True,
+              "doc": "Single-channel image to evaluate for optical sharpness"},
+             {"name": "region", "type": "fia_mask|fia_labels|fia_roi|fia_roi_set|fia_blob_snap_result|NULL", "default": "NULL", "required": False,
+              "label": "Evaluation Region",
+              "doc": "Optional mask, labels, ROI, or fia_blob_snap_result restricting focus evaluation (NULL auto-evaluates non-background foreground pixels)"},
+             {"name": "noise_region", "type": "fia_mask|fia_labels|fia_roi|fia_roi_set|NULL", "default": "NULL", "required": False,
+              "label": "Noise Reference Region",
+              "doc": "Optional mask, labels, or ROI marking flat background for gradient noise estimation (NULL auto-samples the lowest 5% paraboloid rolling-ball background)"},
+             {"name": "noise_radius", "type": "num", "default": "1.5", "required": False},
+             {"name": "min_snr", "type": "num", "default": "2.5", "required": False}],
+            "fia_focus_result",
+            [{"name": "focus", "type": "num", "doc": "Contrast-normalized bandpass gradient RMS around background mode (1/px; higher = sharper)"},
+             {"name": "snr", "type": "num", "doc": "Top-edge gradient SNR relative to background noise floor"},
+             {"name": "low_signal", "type": "lgl", "doc": "TRUE when signal is too weak or noisy (snr < min_snr or < 32 pixels) to trust focus"}],
+            cpp_name="fia::tools::measureFocus",
         ),
         # --- Unified Polymorphic Mask & Label Operations (fia_mask_*) ---
         entry(

@@ -12,6 +12,7 @@
 #include "fia/tools/roi.hpp"
 #include "fia/tools/signal.hpp"
 #include "fia/tools/tie.hpp"
+#include "fia/tools/tube_analysis.hpp"
 
 namespace fia {
 namespace tools {
@@ -444,6 +445,18 @@ inline bool validate(const TieConfig& cfg, std::string* err = nullptr) {
     return true;
 }
 
+inline bool validate(const WallEvidenceConfig& cfg, std::string* err = nullptr) {
+    if (!(std::isfinite(static_cast<double>(cfg.var_radius)) && (static_cast<double>(cfg.var_radius) >= 1))) {
+        if (err) *err = detail::formatParamError("WallEvidenceConfig.var_radius", ">= 1", static_cast<double>(cfg.var_radius));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(cfg.var_scale)) && (static_cast<double>(cfg.var_scale) > 0))) {
+        if (err) *err = detail::formatParamError("WallEvidenceConfig.var_scale", "> 0", static_cast<double>(cfg.var_scale));
+        return false;
+    }
+    return true;
+}
+
 inline bool validate(const WeightedBGOptions& cfg, std::string* err = nullptr) {
     if (!(std::isfinite(static_cast<double>(cfg.sd_adj)) && (static_cast<double>(cfg.sd_adj) > 0))) {
         if (err) *err = detail::formatParamError("WeightedBGOptions.sd_adj", "> 0", static_cast<double>(cfg.sd_adj));
@@ -516,6 +529,34 @@ inline bool validate_decayKernelConvolve(float radius, float power, std::string*
     return true;
 }
 
+inline bool validate_estimateRobustSdStats(float k, float min_rel_scale, std::string* err = nullptr) {
+    if (!(std::isfinite(static_cast<double>(k)) && (static_cast<double>(k) > 0))) {
+        if (err) *err = detail::formatParamError("estimateRobustSdStats::k", "> 0", static_cast<double>(k));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(min_rel_scale)) && (static_cast<double>(min_rel_scale) > 0))) {
+        if (err) *err = detail::formatParamError("estimateRobustSdStats::min_rel_scale", "> 0", static_cast<double>(min_rel_scale));
+        return false;
+    }
+    return true;
+}
+
+inline bool validate_estimateBackgroundNoise(float bg_radius, float bg_pct, float noise_k, std::string* err = nullptr) {
+    if (!(std::isfinite(static_cast<double>(bg_radius)) && (static_cast<double>(bg_radius) >= 3))) {
+        if (err) *err = detail::formatParamError("estimateBackgroundNoise::bg_radius", ">= 3", static_cast<double>(bg_radius));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(bg_pct)) && (static_cast<double>(bg_pct) >= 1) && (static_cast<double>(bg_pct) <= 50))) {
+        if (err) *err = detail::formatParamError("estimateBackgroundNoise::bg_pct", "in [1, 50]", static_cast<double>(bg_pct));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(noise_k)) && (static_cast<double>(noise_k) >= 0))) {
+        if (err) *err = detail::formatParamError("estimateBackgroundNoise::noise_k", ">= 0", static_cast<double>(noise_k));
+        return false;
+    }
+    return true;
+}
+
 inline bool validate_snapBlobFromCircle(float radius, std::string* err = nullptr) {
     if (!(std::isfinite(static_cast<double>(radius)) && (static_cast<double>(radius) > 0))) {
         if (err) *err = detail::formatParamError("snapBlobFromCircle::radius", "> 0", static_cast<double>(radius));
@@ -563,6 +604,18 @@ inline bool validate_downsampleArea(int factor, std::string* err = nullptr) {
 inline bool validate_downsampleToMaxDim(int max_dim, std::string* err = nullptr) {
     if (!((static_cast<double>(max_dim) >= 1))) {
         if (err) *err = detail::formatParamError("downsampleToMaxDim::max_dim", ">= 1", static_cast<double>(max_dim));
+        return false;
+    }
+    return true;
+}
+
+inline bool validate_measureFocus(float noise_radius, float min_snr, std::string* err = nullptr) {
+    if (!(std::isfinite(static_cast<double>(noise_radius)) && (static_cast<double>(noise_radius) >= 0))) {
+        if (err) *err = detail::formatParamError("measureFocus::noise_radius", ">= 0", static_cast<double>(noise_radius));
+        return false;
+    }
+    if (!(std::isfinite(static_cast<double>(min_snr)) && (static_cast<double>(min_snr) >= 0))) {
+        if (err) *err = detail::formatParamError("measureFocus::min_snr", ">= 0", static_cast<double>(min_snr));
         return false;
     }
     return true;

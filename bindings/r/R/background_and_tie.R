@@ -73,24 +73,21 @@ fia_filter_weighted_mean <- function(
   if (inherits(flat_field, "fia_file_ref")) flat_field <- fia_load(flat_field)
   operation <- match.arg(operation)
 
-  weight_img <- NULL
-  temp_weight <- FALSE
+  weight_arg <- NULL
+  temp_mask <- FALSE
   if (!is.null(mask)) {
-    if (inherits(mask, "fia_image")) {
-      weight_img <- mask
-    } else if (inherits(mask, "fia_mask") || inherits(mask, "fia_labels") ||
-               inherits(mask, "fia_roi") || inherits(mask, "fia_roi_set")) {
-      # Build float weight image in C++: background = 1.0, foreground objects = 1e-7
-      base_w <- fia_math_set(img[1L], if (isTRUE(invert_mask)) 1e-7 else 1.0)
-      weight_img <- fia_math_set(base_w, if (isTRUE(invert_mask)) 1.0 else 1e-7, mask = mask)
-      fia_release(base_w)
-      temp_weight <- TRUE
+    if (inherits(mask, "fia_image") || inherits(mask, "fia_mask") || inherits(mask, "fia_labels")) {
+      weight_arg <- mask
+    } else if (inherits(mask, "fia_roi") || inherits(mask, "fia_roi_set")) {
+      d <- dim(img)
+      weight_arg <- fia_rois_to_mask(mask, width = as.integer(d[1L]), height = as.integer(d[2L]))
+      temp_mask <- TRUE
     } else {
       stop("fia_filter_weighted_mean(): `mask` must be NULL, fia_mask, fia_labels, fia_roi, fia_roi_set, or fia_image.",
            call. = FALSE)
     }
   }
-  on.exit(if (temp_weight && !is.null(weight_img)) fia_release(weight_img), add = TRUE)
+  on.exit(if (temp_mask && !is.null(weight_arg)) fia_release(weight_arg), add = TRUE)
 
   rfia_cpp_filter_weighted_mean(
     img,
@@ -104,8 +101,9 @@ fia_filter_weighted_mean <- function(
     darkfield         = as.numeric(darkfield),
     mean_outer_radius = as.numeric(mean_outer_radius),
     filter_sd_zeros   = isTRUE(filter_sd_zeros),
-    custom_weights    = weight_img,
-    flat_field        = flat_field
+    custom_weights    = weight_arg,
+    flat_field        = flat_field,
+    invert_mask       = isTRUE(invert_mask)
   )
 }
 

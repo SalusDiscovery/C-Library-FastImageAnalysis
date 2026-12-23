@@ -5,6 +5,7 @@
 #include "fia/tools/radon.hpp"
 #include "fia/tools/symmetry.hpp"
 #include "fia/tools/tie.hpp"
+#include "fia/tools/tube_analysis.hpp"
 
 #include <cmath>
 #include <limits>
@@ -1011,7 +1012,8 @@ Rcpp::List rfia_cpp_filter_weighted_mean(SEXP img,
                                          double mean_outer_radius = 0.0,
                                          bool filter_sd_zeros = true,
                                          SEXP custom_weights = R_NilValue,
-                                         SEXP flat_field = R_NilValue) {
+                                         SEXP flat_field = R_NilValue,
+                                         bool invert_mask = false) {
     auto b = fia_r::borrow_image_f32(img, "fia_filter_weighted_mean");
     const auto op = fia_r::weighted_mean_op_from_string(operation);
     {
@@ -1027,11 +1029,44 @@ Rcpp::List rfia_cpp_filter_weighted_mean(SEXP img,
         }
     }
     std::unique_ptr<fia_r::ImageF32Borrow> bw;
-    std::unique_ptr<fia_r::ImageF32Borrow> bff;
+    fia::ImageF32 owned_mask_weights;
+    const fia::ImageF32* custom_w_ptr = nullptr;
     if (!Rf_isNull(custom_weights)) {
-        bw = std::make_unique<fia_r::ImageF32Borrow>(
-            fia_r::borrow_image_f32(custom_weights, "fia_filter_weighted_mean"));
+        if (Rf_inherits(custom_weights, "fia_mask") || Rf_inherits(custom_weights, "fia_labels")) {
+            const int w = b.ref().width;
+            const int h = b.ref().height;
+            const float bg_w = 1.0f;
+            const float fg_w = 1e-7f;
+            owned_mask_weights = fia::ImageF32(w, h, bg_w);
+            if (Rf_inherits(custom_weights, "fia_mask")) {
+                const auto& m = fia_r::deref_raw_handle<fia::MaskU8>(custom_weights, "fia_mask");
+                if (m.width != w || m.height != h) {
+                    Rcpp::stop("Dimension mismatch in fia_filter_weighted_mean: image (%dx%d) vs mask (%dx%d)",
+                               w, h, m.width, m.height);
+                }
+                for (size_t i = 0; i < owned_mask_weights.size(); ++i) {
+                    const bool hit = (m.data[i] != 0);
+                    owned_mask_weights.data[i] = (invert_mask ? hit : !hit) ? bg_w : fg_w;
+                }
+            } else {
+                const auto& lbl = fia_r::deref_raw_handle<fia::LabelImageI32>(custom_weights, "fia_labels");
+                if (lbl.width != w || lbl.height != h) {
+                    Rcpp::stop("Dimension mismatch in fia_filter_weighted_mean: image (%dx%d) vs labels (%dx%d)",
+                               w, h, lbl.width, lbl.height);
+                }
+                for (size_t i = 0; i < owned_mask_weights.size(); ++i) {
+                    const bool hit = (lbl.data[i] > 0);
+                    owned_mask_weights.data[i] = (invert_mask ? hit : !hit) ? bg_w : fg_w;
+                }
+            }
+            custom_w_ptr = &owned_mask_weights;
+        } else {
+            bw = std::make_unique<fia_r::ImageF32Borrow>(
+                fia_r::borrow_image_f32(custom_weights, "fia_filter_weighted_mean"));
+            custom_w_ptr = &bw->ref();
+        }
     }
+    std::unique_ptr<fia_r::ImageF32Borrow> bff;
     if (!Rf_isNull(flat_field)) {
         bff = std::make_unique<fia_r::ImageF32Borrow>(
             fia_r::borrow_image_f32(flat_field, "fia_filter_weighted_mean"));
@@ -1048,7 +1083,7 @@ Rcpp::List rfia_cpp_filter_weighted_mean(SEXP img,
         static_cast<float>(darkfield),
         static_cast<float>(mean_outer_radius),
         filter_sd_zeros,
-        bw ? &bw->ref() : nullptr,
+        custom_w_ptr,
         bff ? &bff->ref() : nullptr);
     Rcpp::List out = Rcpp::List::create(
         Rcpp::Named("image") = res.image.empty() ? R_NilValue : Rcpp::wrap(fia_r::wrap_fia_image_f32(std::move(res.image), "m")),
@@ -1575,4 +1610,88 @@ SEXP rfia_cpp_labels_from_matrix(Rcpp::IntegerMatrix mat) {
         }
     }
     return fia_r::wrap_fia_labels(std::move(lbl));
+}
+
+// [[Rcpp::export]]
+Rcpp::List rfia_cpp_wall_evidence_map(SEXP img,
+                                      Rcpp::NumericVector center,
+                                      double radius,
+                                      Rcpp::List cfg_list) {
+    if (center.size() < 2) {
+        Rcpp::stop("fia_wall_evidence_map: `center` must have length 2.");
+    }
+    auto b = fia_r::borrow_image_f32(img, "fia_wall_evidence_map");
+    fia::tools::WallEvidenceConfig cfg;
+    auto has_num = [&](const char* k, float& dst) {
+        if (!cfg_list.containsElementNamed(k)) return;
+        SEXP v = cfg_list[k];
+        if (!Rf_isNull(v) && Rf_isNumeric(v) && Rf_length(v) >= 1) {
+            const double d = Rcpp::as<double>(v);
+            if (std::isfinite(d)) dst = static_cast<float>(d);
+        }
+    };
+    has_num("var_radius", cfg.var_radius);
+    has_num("var_scale", cfg.var_scale);
+    has_num("r_in_frac", cfg.r_in_frac);
+    has_num("r_out_frac", cfg.r_out_frac);
+    has_num("r_in", cfg.r_in_px);
+    has_num("r_out", cfg.r_out_px);
+    has_num("floor_mad_mult", cfg.floor_mad_mult);
+    has_num("floor_soft_mad", cfg.floor_soft_mad);
+    has_num("ext_gap_frac", cfg.ext_gap_frac);
+    has_num("ext_width_frac", cfg.ext_width_frac);
+    has_num("sd_outlier_k", cfg.sd_outlier_k);
+    has_num("sd_min_rel_scale", cfg.sd_min_rel_scale);
+
+    auto res = fia::tools::computeWallEvidenceMap(
+        b.ref(),
+        static_cast<float>(center[0]),
+        static_cast<float>(center[1]),
+        static_cast<float>(radius),
+        cfg);
+
+    Rcpp::List out = Rcpp::List::create(
+        Rcpp::Named("wall_map") = fia_r::wrap_fia_image_f32(std::move(res.wall_map), "m"),
+        Rcpp::Named("var_weights") = fia_r::wrap_fia_image_f32(std::move(res.var_weights), "m"),
+        Rcpp::Named("above_bg") = fia_r::wrap_fia_image_f32(std::move(res.above_bg), "m"),
+        Rcpp::Named("ext_mask") = fia_r::wrap_fia_mask(std::move(res.ext_mask)),
+        Rcpp::Named("ext_median") = static_cast<double>(res.ext_median),
+        Rcpp::Named("ext_mad") = static_cast<double>(res.ext_mad),
+        Rcpp::Named("sd_mode") = static_cast<double>(res.sd_mode),
+        Rcpp::Named("sd_scale") = static_cast<double>(res.sd_scale),
+        Rcpp::Named("sd_source") = res.sd_source,
+        Rcpp::Named("r_in_px") = static_cast<double>(res.r_in_px),
+        Rcpp::Named("r_out_px") = static_cast<double>(res.r_out_px)
+    );
+    out.attr("class") = Rcpp::CharacterVector::create("fia_wall_evidence_result", "fia_result", "list");
+    return out;
+}
+
+// [[Rcpp::export]]
+Rcpp::List rfia_cpp_measure_focus(SEXP img,
+                                  SEXP region = R_NilValue,
+                                  SEXP noise_region = R_NilValue,
+                                  double noise_radius = 1.5,
+                                  double min_snr = 2.5) {
+    auto b = fia_r::borrow_image_f32(img, "fia_measure_focus");
+    std::string perr;
+    if (!fia::tools::validate_measureFocus(static_cast<float>(noise_radius),
+                                           static_cast<float>(min_snr), &perr)) {
+        Rcpp::stop("%s", perr.c_str());
+    }
+    fia::MaskU8 reg_buf;
+    fia::MaskU8 ns_buf;
+    const fia::MaskU8* reg_ptr = resolve_opt_mask(region, reg_buf);
+    const fia::MaskU8* ns_ptr = resolve_opt_mask(noise_region, ns_buf);
+
+    auto res = fia::tools::measureFocus(
+        b.ref(), reg_ptr, ns_ptr, static_cast<float>(noise_radius), static_cast<float>(min_snr));
+
+    Rcpp::List out = Rcpp::List::create(
+        Rcpp::Named("focus") = static_cast<double>(res.focus),
+        Rcpp::Named("snr") = static_cast<double>(res.snr),
+        Rcpp::Named("low_signal") = res.low_signal
+    );
+    out.attr("class") = Rcpp::CharacterVector::create("fia_focus_result", "fia_result", "list");
+    return out;
 }

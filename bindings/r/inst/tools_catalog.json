@@ -14,7 +14,8 @@
     "signal.hpp",
     "snap_engine.hpp",
     "symmetry.hpp",
-    "tie.hpp"
+    "tie.hpp",
+    "tube_analysis.hpp"
   ],
   "enums": {
     "BlobInitMode": [
@@ -132,6 +133,7 @@
   "structs": [
     "AngularHarmonicRow",
     "AngularHarmonicsResult",
+    "BackgroundNoiseResult",
     "BaselineALSResult",
     "BlobSnapConfig",
     "BlobSnapResult",
@@ -139,6 +141,8 @@
     "CorridorEdgeResult",
     "EdgeSnapConfig",
     "EsdOutlierResult",
+    "ExteriorStatsResult",
+    "FocusResult",
     "FourSideEdgeResult",
     "LabelScalarRow",
     "LineFitResult",
@@ -159,6 +163,7 @@
     "RegionMeasureConfig",
     "RegionStats",
     "RidgeCandidate",
+    "RobustSdStats",
     "RotationalFoldRow",
     "SectorWellsConfig",
     "SectorWellsResult",
@@ -173,6 +178,8 @@
     "TieConfig",
     "TieResult",
     "VarianceWeightsResult",
+    "WallEvidenceConfig",
+    "WallEvidenceResult",
     "WeightedBGOptions",
     "WeightedMeanResult",
     "WeightedMeanSubResult",
@@ -263,6 +270,57 @@
           "cpp_type": "float",
           "default": 0.0,
           "doc": ""
+        }
+      ],
+      "meta_fields": []
+    },
+    "BackgroundNoiseResult": {
+      "r_class": "fia_background_noise_result",
+      "doc": "Result of estimateBackgroundNoise().",
+      "tabular": false,
+      "columnar": false,
+      "fields": [
+        {
+          "name": "mode",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Robust Lorentzian-weighted background center"
+        },
+        {
+          "name": "scale",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 1.0,
+          "doc": "Robust Lorentzian-weighted background scale (with quantization floor)"
+        },
+        {
+          "name": "floor",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Suggested background noise cutoff (mode + noise_k * scale)"
+        },
+        {
+          "name": "count",
+          "type": "int",
+          "cpp_type": "int",
+          "default": 0,
+          "doc": "Number of non-zero finite samples used"
+        },
+        {
+          "name": "source",
+          "type": "chr",
+          "cpp_type": "std::string",
+          "default": null,
+          "doc": "\"mask_weighted\", \"rbf_weighted\", \"image_weighted\", or \"flat\""
+        },
+        {
+          "name": "bg_mask",
+          "type": "fia_mask",
+          "cpp_type": "MaskU8",
+          "default": null,
+          "doc": "Resolved binary background mask (0/1) when located automatically"
         }
       ],
       "meta_fields": []
@@ -1647,6 +1705,66 @@
           "doc": "Number of flagged upper outliers (0..max_outliers)"
         }
       ]
+    },
+    "ExteriorStatsResult": {
+      "r_class": "fia_exterior_stats_result",
+      "doc": "Result of sampling intensity background statistics from an annulus outside a circle.",
+      "tabular": false,
+      "columnar": false,
+      "fields": [
+        {
+          "name": "median",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        },
+        {
+          "name": "mad",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 1e-06,
+          "doc": ""
+        },
+        {
+          "name": "mask",
+          "type": "fia_mask",
+          "cpp_type": "MaskU8",
+          "default": null,
+          "doc": "1 inside [R + ext_gap_px, R + ext_gap_px + ext_width_px]"
+        }
+      ],
+      "meta_fields": []
+    },
+    "FocusResult": {
+      "r_class": "fia_focus_result",
+      "doc": "Result of exposure-invariant, noise-guarded focus measurement.",
+      "tabular": true,
+      "columnar": false,
+      "fields": [
+        {
+          "name": "focus",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Contrast-normalized bandpass gradient RMS around background mode (1/px; higher = sharper)"
+        },
+        {
+          "name": "snr",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Top-edge gradient SNR relative to background noise floor"
+        },
+        {
+          "name": "low_signal",
+          "type": "lgl",
+          "cpp_type": "bool",
+          "default": true,
+          "doc": "TRUE when signal is too weak or noisy (snr < min_snr or < 32 pixels) to trust focus"
+        }
+      ],
+      "meta_fields": []
     },
     "FourSideEdgeResult": {
       "r_class": "fia_four_side_edge_result",
@@ -3218,6 +3336,43 @@
       ],
       "meta_fields": []
     },
+    "RobustSdStats": {
+      "r_class": "fia_robust_sd_stats",
+      "doc": "Result of Lorentzian-weighted robust noise estimation on finite non-zero values.",
+      "tabular": true,
+      "columnar": false,
+      "fields": [
+        {
+          "name": "mode",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Robust Lorentzian-weighted center of non-zero finite samples"
+        },
+        {
+          "name": "scale",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 1.0,
+          "doc": "Robust Lorentzian-weighted SD with quantization floor"
+        },
+        {
+          "name": "count",
+          "type": "int",
+          "cpp_type": "int",
+          "default": 0,
+          "doc": "Number of non-zero finite samples used"
+        },
+        {
+          "name": "source",
+          "type": "chr",
+          "cpp_type": "std::string",
+          "default": null,
+          "doc": "\"mask_weighted\", \"image_weighted\", or \"flat\""
+        }
+      ],
+      "meta_fields": []
+    },
     "RotationalFoldRow": {
       "r_class": "fia_rotational_fold_row",
       "doc": "",
@@ -4395,6 +4550,220 @@
       ],
       "meta_fields": []
     },
+    "WallEvidenceConfig": {
+      "r_class": "fia_wall_evidence_config",
+      "doc": "Configuration for computeWallEvidenceMap() (strictly positive-affine exposure-invariant).",
+      "tabular": true,
+      "columnar": false,
+      "fields": [
+        {
+          "name": "var_radius",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 2.0,
+          "doc": "Local SD disk radius (px)",
+          "min": 1.0,
+          "max": 25.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "var_scale",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 2.0,
+          "doc": "Lorentzian sharpness exponent p",
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false
+        },
+        {
+          "name": "r_in_frac",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.56,
+          "doc": "Inner annulus fraction of tube radius R",
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.02,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "r_out_frac",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.94,
+          "doc": "Outer annulus fraction of tube radius R",
+          "min": 0.2,
+          "max": 1.2,
+          "step": 0.02,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "r_in_px",
+          "type": "num",
+          "cpp_type": "float",
+          "default": -1.0,
+          "doc": "Optional explicit inner radius in px (>= 0 overrides r_in_frac)"
+        },
+        {
+          "name": "r_out_px",
+          "type": "num",
+          "cpp_type": "float",
+          "default": -1.0,
+          "doc": "Optional explicit outer radius in px (>= 0 overrides r_out_frac)"
+        },
+        {
+          "name": "floor_mad_mult",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 2.5,
+          "doc": "Background floor multiplier in exterior MAD units",
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.1,
+          "strict_min": false,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false
+        },
+        {
+          "name": "floor_soft_mad",
+          "type": "num",
+          "cpp_type": "float",
+          "default": -1.0,
+          "doc": "Sigmoid softness in MAD units (< 0 auto-uses max(0.6 * floor_mad_mult, 0.75))"
+        },
+        {
+          "name": "ext_gap_frac",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.05,
+          "doc": "Exterior ring inner gap as fraction of R"
+        },
+        {
+          "name": "ext_width_frac",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.1,
+          "doc": "Exterior ring radial width as fraction of R"
+        },
+        {
+          "name": "sd_outlier_k",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 2.0,
+          "doc": "Lorentzian outlier rejection scale multiplier k"
+        },
+        {
+          "name": "sd_min_rel_scale",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.2,
+          "doc": "Minimum relative SD scale floor (quantization guard for 8-bit images)"
+        }
+      ],
+      "meta_fields": []
+    },
+    "WallEvidenceResult": {
+      "r_class": "fia_wall_evidence_result",
+      "doc": "Output of computeWallEvidenceMap().",
+      "tabular": false,
+      "columnar": false,
+      "fields": [
+        {
+          "name": "wall_map",
+          "type": "fia_image(1ch)",
+          "cpp_type": "ImageF32",
+          "default": null,
+          "doc": ""
+        },
+        {
+          "name": "var_weights",
+          "type": "fia_image(1ch)",
+          "cpp_type": "ImageF32",
+          "default": null,
+          "doc": ""
+        },
+        {
+          "name": "above_bg",
+          "type": "fia_image(1ch)",
+          "cpp_type": "ImageF32",
+          "default": null,
+          "doc": ""
+        },
+        {
+          "name": "ext_mask",
+          "type": "fia_mask",
+          "cpp_type": "MaskU8",
+          "default": null,
+          "doc": ""
+        },
+        {
+          "name": "ext_median",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        },
+        {
+          "name": "ext_mad",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 1e-06,
+          "doc": ""
+        },
+        {
+          "name": "sd_mode",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        },
+        {
+          "name": "sd_scale",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 1.0,
+          "doc": ""
+        },
+        {
+          "name": "sd_source",
+          "type": "chr",
+          "cpp_type": "std::string",
+          "default": null,
+          "doc": ""
+        },
+        {
+          "name": "r_in_px",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        },
+        {
+          "name": "r_out_px",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        }
+      ],
+      "meta_fields": []
+    },
     "WeightedBGOptions": {
       "r_class": "fia_weighted_bg_options",
       "doc": "",
@@ -4875,6 +5244,240 @@
           "excl_min": true,
           "excl_max": false,
           "doc": "Radial falloff exponent p in 1 / (1 + (r / R)^p)"
+        }
+      ]
+    },
+    {
+      "r_name": "fia_estimate_robust_sd_stats",
+      "cpp_name": "fia::tools::estimateRobustSdStats",
+      "header": "background.hpp",
+      "type": "workflow",
+      "doc": "Robust Cauchy/Lorentzian-weighted center and scale on finite non-zero values (e.g. local SD or gradient magnitude). Optionally restricts sampling to `mask > 0`. Returns count == 0 when fewer than 16 valid samples exist.",
+      "return_type": "RobustSdStats",
+      "return_tag": "json(mode<num>, scale<num>, count<int>, source<chr>)",
+      "return_fields": [
+        {
+          "name": "mode",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Robust Lorentzian-weighted center of non-zero finite samples"
+        },
+        {
+          "name": "scale",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 1.0,
+          "doc": "Robust Lorentzian-weighted SD with quantization floor"
+        },
+        {
+          "name": "count",
+          "type": "int",
+          "cpp_type": "int",
+          "default": 0,
+          "doc": "Number of non-zero finite samples used"
+        },
+        {
+          "name": "source",
+          "type": "chr",
+          "cpp_type": "std::string",
+          "default": null,
+          "doc": "\"mask_weighted\", \"image_weighted\", or \"flat\""
+        }
+      ],
+      "return_meta_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "local_sd<fia_image(1ch)>, mask<fia_mask = NULL>, k<num = 2.0>, min_rel_scale<num = 0.20>",
+      "params": [
+        "local_sd",
+        "mask",
+        "k",
+        "min_rel_scale"
+      ],
+      "params_detailed": [
+        {
+          "name": "local_sd",
+          "type": "fia_image(1ch)",
+          "cpp_type": "const ImageF32&",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "mask",
+          "type": "fia_mask",
+          "cpp_type": "const MaskU8*",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "k",
+          "type": "num",
+          "cpp_type": "float",
+          "default": "2.0",
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false,
+          "label": "Outlier Rejection Width (MAD)",
+          "doc": "Cauchy weighting width multiplier around the initial median"
+        },
+        {
+          "name": "min_rel_scale",
+          "type": "num",
+          "cpp_type": "float",
+          "default": "0.20",
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false,
+          "label": "Quantization Floor Ratio",
+          "doc": "Minimum relative scale floor (scale >= min_rel_scale * mode) preventing quantized 8-bit collapse"
+        }
+      ]
+    },
+    {
+      "r_name": "fia_estimate_background_noise",
+      "cpp_name": "fia::tools::estimateBackgroundNoise",
+      "header": "background.hpp",
+      "type": "workflow",
+      "doc": "Estimate robust background noise from `values` inside `noise_mask`, or automatically locate background pixels via the lowest `bg_pct`% of a sliding-paraboloid rolling-ball subtraction on `ref_img` (defaults to `values` when NULL), then run estimateRobustSdStats().",
+      "return_type": "BackgroundNoiseResult",
+      "return_tag": "list(mode<num>, scale<num>, floor<num>, count<int>, source<chr>, bg_mask<fia_mask>)",
+      "return_fields": [
+        {
+          "name": "mode",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Robust Lorentzian-weighted background center"
+        },
+        {
+          "name": "scale",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 1.0,
+          "doc": "Robust Lorentzian-weighted background scale (with quantization floor)"
+        },
+        {
+          "name": "floor",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Suggested background noise cutoff (mode + noise_k * scale)"
+        },
+        {
+          "name": "count",
+          "type": "int",
+          "cpp_type": "int",
+          "default": 0,
+          "doc": "Number of non-zero finite samples used"
+        },
+        {
+          "name": "source",
+          "type": "chr",
+          "cpp_type": "std::string",
+          "default": null,
+          "doc": "\"mask_weighted\", \"rbf_weighted\", \"image_weighted\", or \"flat\""
+        },
+        {
+          "name": "bg_mask",
+          "type": "fia_mask",
+          "cpp_type": "MaskU8",
+          "default": null,
+          "doc": "Resolved binary background mask (0/1) when located automatically"
+        }
+      ],
+      "return_meta_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "values<fia_image(1ch)>, noise_mask<fia_mask = NULL>, ref_img<fia_image(1ch) = NULL>, bg_radius<num = 25.0>, bg_pct<num = 5.0>, noise_k<num = 1.5>",
+      "params": [
+        "values",
+        "noise_mask",
+        "ref_img",
+        "bg_radius",
+        "bg_pct",
+        "noise_k"
+      ],
+      "params_detailed": [
+        {
+          "name": "values",
+          "type": "fia_image(1ch)",
+          "cpp_type": "const ImageF32&",
+          "default": null,
+          "required": true,
+          "doc": "Single-channel image or derived map (e.g., gradient magnitude, local SD) whose background noise stats are measured"
+        },
+        {
+          "name": "noise_mask",
+          "type": "fia_mask",
+          "cpp_type": "const MaskU8*",
+          "default": "NULL",
+          "required": false,
+          "doc": "Optional binary mask marking background reference pixels (NULL = auto sliding-paraboloid lowest bg_pct%)"
+        },
+        {
+          "name": "ref_img",
+          "type": "fia_image(1ch)",
+          "cpp_type": "const ImageF32*",
+          "default": "NULL",
+          "required": false,
+          "doc": "Optional reference image used to locate flat/dark background when noise_mask is NULL (NULL = uses `values`)"
+        },
+        {
+          "name": "bg_radius",
+          "type": "num",
+          "cpp_type": "float",
+          "default": "25.0",
+          "required": false,
+          "min": 3.0,
+          "max": 150.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Background Ball Radius (px)",
+          "doc": "Sliding-paraboloid radius in pixels (larger than target features) used to identify background when noise_mask is NULL; increase for larger objects"
+        },
+        {
+          "name": "bg_pct",
+          "type": "num",
+          "cpp_type": "float",
+          "default": "5.0",
+          "required": false,
+          "min": 1.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Background Percentile (%)",
+          "doc": "Lowest percentage of paraboloid rolling-ball residual pixels sampled as background when noise_mask is NULL"
+        },
+        {
+          "name": "noise_k",
+          "type": "num",
+          "cpp_type": "float",
+          "default": "1.5",
+          "required": false,
+          "min": 0.0,
+          "max": 6.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Noise Floor Multiplier (SD)",
+          "doc": "Multiplier setting floor = mode + noise_k * scale (higher raises the noise floor conservatively)"
         }
       ]
     },
@@ -11081,6 +11684,229 @@
           "required": false
         }
       ]
+    },
+    {
+      "r_name": "fia_compute_exterior_ring_stats",
+      "cpp_name": "fia::tools::computeExteriorRingStats",
+      "header": "tube_analysis.hpp",
+      "type": "workflow",
+      "doc": "Sample median, MAD (1.4826-scaled with IQR fallback), and annulus mask outside circle (cx, cy, radius).",
+      "return_type": "ExteriorStatsResult",
+      "return_tag": "list(median<num>, mad<num>, mask<fia_mask>)",
+      "return_fields": [
+        {
+          "name": "median",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        },
+        {
+          "name": "mad",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 1e-06,
+          "doc": ""
+        },
+        {
+          "name": "mask",
+          "type": "fia_mask",
+          "cpp_type": "MaskU8",
+          "default": null,
+          "doc": "1 inside [R + ext_gap_px, R + ext_gap_px + ext_width_px]"
+        }
+      ],
+      "return_meta_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, cx<num>, cy<num>, radius<num>, ext_gap_px<num>, ext_width_px<num>",
+      "params": [
+        "img",
+        "cx",
+        "cy",
+        "radius",
+        "ext_gap_px",
+        "ext_width_px"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "cpp_type": "const ImageF32&",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "cx",
+          "type": "num",
+          "cpp_type": "float",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "cy",
+          "type": "num",
+          "cpp_type": "float",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "num",
+          "cpp_type": "float",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "ext_gap_px",
+          "type": "num",
+          "cpp_type": "float",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "ext_width_px",
+          "type": "num",
+          "cpp_type": "float",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_compute_wall_evidence_map",
+      "cpp_name": "fia::tools::computeWallEvidenceMap",
+      "header": "tube_analysis.hpp",
+      "type": "workflow",
+      "doc": "Compute exposure-invariant tube wall evidence map (smoothness weights * above-background gate) completely in C++17 (zero-copy for rfia and directly reusable from WASM).",
+      "return_type": "WallEvidenceResult",
+      "return_tag": "list(wall_map<fia_image(1ch)>, var_weights<fia_image(1ch)>, above_bg<fia_image(1ch)>, ext_mask<fia_mask>, ext_median<num>, ext_mad<num>, sd_mode<num>, sd_scale<num>, ...)",
+      "return_fields": [
+        {
+          "name": "wall_map",
+          "type": "fia_image(1ch)",
+          "cpp_type": "ImageF32",
+          "default": null,
+          "doc": ""
+        },
+        {
+          "name": "var_weights",
+          "type": "fia_image(1ch)",
+          "cpp_type": "ImageF32",
+          "default": null,
+          "doc": ""
+        },
+        {
+          "name": "above_bg",
+          "type": "fia_image(1ch)",
+          "cpp_type": "ImageF32",
+          "default": null,
+          "doc": ""
+        },
+        {
+          "name": "ext_mask",
+          "type": "fia_mask",
+          "cpp_type": "MaskU8",
+          "default": null,
+          "doc": ""
+        },
+        {
+          "name": "ext_median",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        },
+        {
+          "name": "ext_mad",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 1e-06,
+          "doc": ""
+        },
+        {
+          "name": "sd_mode",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        },
+        {
+          "name": "sd_scale",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 1.0,
+          "doc": ""
+        },
+        {
+          "name": "sd_source",
+          "type": "chr",
+          "cpp_type": "std::string",
+          "default": null,
+          "doc": ""
+        },
+        {
+          "name": "r_in_px",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        },
+        {
+          "name": "r_out_px",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        }
+      ],
+      "return_meta_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, cx<num>, cy<num>, radius<num>, cfg<json = NULL>",
+      "params": [
+        "img",
+        "cx",
+        "cy",
+        "radius",
+        "cfg"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "cpp_type": "const ImageF32&",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "cx",
+          "type": "num",
+          "cpp_type": "float",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "cy",
+          "type": "num",
+          "cpp_type": "float",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "num",
+          "cpp_type": "float",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "cfg",
+          "type": "json",
+          "cpp_type": "const WallEvidenceConfig&",
+          "default": "NULL",
+          "required": false,
+          "config_struct": "WallEvidenceConfig"
+        }
+      ]
     }
   ],
   "custom_tools": [
@@ -11533,6 +12359,96 @@
           "type": "fia_mask|fia_labels|fia_roi|NULL",
           "default": "NULL",
           "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_measure_focus",
+      "cpp_name": "fia::tools::measureFocus",
+      "header": "color.hpp",
+      "type": "workflow",
+      "doc": "Measure exposure-invariant, noise-guarded optical focus within a region (or auto non-background foreground when NULL).",
+      "return_type": "fia_focus_result",
+      "return_tag": "fia_focus_result",
+      "return_fields": [
+        {
+          "name": "focus",
+          "type": "num",
+          "doc": "Contrast-normalized bandpass gradient RMS around background mode (1/px; higher = sharper)"
+        },
+        {
+          "name": "snr",
+          "type": "num",
+          "doc": "Top-edge gradient SNR relative to background noise floor"
+        },
+        {
+          "name": "low_signal",
+          "type": "lgl",
+          "doc": "TRUE when signal is too weak or noisy (snr < min_snr or < 32 pixels) to trust focus"
+        }
+      ],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, region<fia_mask|fia_labels|fia_roi|fia_roi_set|fia_blob_snap_result|NULL = NULL>, noise_region<fia_mask|fia_labels|fia_roi|fia_roi_set|NULL = NULL>, noise_radius<num = 1.5>, min_snr<num = 2.5>",
+      "params": [
+        "img",
+        "region",
+        "noise_region",
+        "noise_radius",
+        "min_snr"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "default": null,
+          "required": true,
+          "doc": "Single-channel image to evaluate for optical sharpness"
+        },
+        {
+          "name": "region",
+          "type": "fia_mask|fia_labels|fia_roi|fia_roi_set|fia_blob_snap_result|NULL",
+          "default": "NULL",
+          "required": false,
+          "label": "Evaluation Region",
+          "doc": "Optional mask, labels, ROI, or fia_blob_snap_result restricting focus evaluation (NULL auto-evaluates non-background foreground pixels)"
+        },
+        {
+          "name": "noise_region",
+          "type": "fia_mask|fia_labels|fia_roi|fia_roi_set|NULL",
+          "default": "NULL",
+          "required": false,
+          "label": "Noise Reference Region",
+          "doc": "Optional mask, labels, or ROI marking flat background for gradient noise estimation (NULL auto-samples the lowest 5% paraboloid rolling-ball background)"
+        },
+        {
+          "name": "noise_radius",
+          "type": "num",
+          "default": "1.5",
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Noise Filter Radius (px)",
+          "doc": "Gaussian pre-smoothing radius in pixels (sigma = 0.4 * radius) applied before measuring edge gradients. Default 1.5 px (sigma = 0.6 px) suppresses single-pixel camera noise while keeping sharp edges intact. Set to 0 only on noise-free images; increase to 2.5-5 px on heavily grainy images (larger values blur fine features and lower the measured focus score)."
+        },
+        {
+          "name": "min_snr",
+          "type": "num",
+          "default": "2.5",
+          "required": false,
+          "min": 0.0,
+          "max": 20.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Low SNR Flag Thresh",
+          "doc": "Minimum top-edge gradient SNR below which `low_signal` is flagged TRUE (default 2.5). Raise (e.g. 4-5) to flag dim early-timepoint frames more strictly; set to 0 to disable SNR flagging."
         }
       ]
     },
@@ -19191,6 +20107,240 @@
       ]
     },
     {
+      "r_name": "fia_estimate_robust_sd_stats",
+      "cpp_name": "fia::tools::estimateRobustSdStats",
+      "header": "background.hpp",
+      "type": "workflow",
+      "doc": "Robust Cauchy/Lorentzian-weighted center and scale on finite non-zero values (e.g. local SD or gradient magnitude). Optionally restricts sampling to `mask > 0`. Returns count == 0 when fewer than 16 valid samples exist.",
+      "return_type": "RobustSdStats",
+      "return_tag": "json(mode<num>, scale<num>, count<int>, source<chr>)",
+      "return_fields": [
+        {
+          "name": "mode",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Robust Lorentzian-weighted center of non-zero finite samples"
+        },
+        {
+          "name": "scale",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 1.0,
+          "doc": "Robust Lorentzian-weighted SD with quantization floor"
+        },
+        {
+          "name": "count",
+          "type": "int",
+          "cpp_type": "int",
+          "default": 0,
+          "doc": "Number of non-zero finite samples used"
+        },
+        {
+          "name": "source",
+          "type": "chr",
+          "cpp_type": "std::string",
+          "default": null,
+          "doc": "\"mask_weighted\", \"image_weighted\", or \"flat\""
+        }
+      ],
+      "return_meta_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "local_sd<fia_image(1ch)>, mask<fia_mask = NULL>, k<num = 2.0>, min_rel_scale<num = 0.20>",
+      "params": [
+        "local_sd",
+        "mask",
+        "k",
+        "min_rel_scale"
+      ],
+      "params_detailed": [
+        {
+          "name": "local_sd",
+          "type": "fia_image(1ch)",
+          "cpp_type": "const ImageF32&",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "mask",
+          "type": "fia_mask",
+          "cpp_type": "const MaskU8*",
+          "default": "NULL",
+          "required": false
+        },
+        {
+          "name": "k",
+          "type": "num",
+          "cpp_type": "float",
+          "default": "2.0",
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false,
+          "label": "Outlier Rejection Width (MAD)",
+          "doc": "Cauchy weighting width multiplier around the initial median"
+        },
+        {
+          "name": "min_rel_scale",
+          "type": "num",
+          "cpp_type": "float",
+          "default": "0.20",
+          "required": false,
+          "min": 0.0,
+          "max": 1.0,
+          "step": 0.05,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": true,
+          "excl_max": false,
+          "label": "Quantization Floor Ratio",
+          "doc": "Minimum relative scale floor (scale >= min_rel_scale * mode) preventing quantized 8-bit collapse"
+        }
+      ]
+    },
+    {
+      "r_name": "fia_estimate_background_noise",
+      "cpp_name": "fia::tools::estimateBackgroundNoise",
+      "header": "background.hpp",
+      "type": "workflow",
+      "doc": "Estimate robust background noise from `values` inside `noise_mask`, or automatically locate background pixels via the lowest `bg_pct`% of a sliding-paraboloid rolling-ball subtraction on `ref_img` (defaults to `values` when NULL), then run estimateRobustSdStats().",
+      "return_type": "BackgroundNoiseResult",
+      "return_tag": "list(mode<num>, scale<num>, floor<num>, count<int>, source<chr>, bg_mask<fia_mask>)",
+      "return_fields": [
+        {
+          "name": "mode",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Robust Lorentzian-weighted background center"
+        },
+        {
+          "name": "scale",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 1.0,
+          "doc": "Robust Lorentzian-weighted background scale (with quantization floor)"
+        },
+        {
+          "name": "floor",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": "Suggested background noise cutoff (mode + noise_k * scale)"
+        },
+        {
+          "name": "count",
+          "type": "int",
+          "cpp_type": "int",
+          "default": 0,
+          "doc": "Number of non-zero finite samples used"
+        },
+        {
+          "name": "source",
+          "type": "chr",
+          "cpp_type": "std::string",
+          "default": null,
+          "doc": "\"mask_weighted\", \"rbf_weighted\", \"image_weighted\", or \"flat\""
+        },
+        {
+          "name": "bg_mask",
+          "type": "fia_mask",
+          "cpp_type": "MaskU8",
+          "default": null,
+          "doc": "Resolved binary background mask (0/1) when located automatically"
+        }
+      ],
+      "return_meta_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "values<fia_image(1ch)>, noise_mask<fia_mask = NULL>, ref_img<fia_image(1ch) = NULL>, bg_radius<num = 25.0>, bg_pct<num = 5.0>, noise_k<num = 1.5>",
+      "params": [
+        "values",
+        "noise_mask",
+        "ref_img",
+        "bg_radius",
+        "bg_pct",
+        "noise_k"
+      ],
+      "params_detailed": [
+        {
+          "name": "values",
+          "type": "fia_image(1ch)",
+          "cpp_type": "const ImageF32&",
+          "default": null,
+          "required": true,
+          "doc": "Single-channel image or derived map (e.g., gradient magnitude, local SD) whose background noise stats are measured"
+        },
+        {
+          "name": "noise_mask",
+          "type": "fia_mask",
+          "cpp_type": "const MaskU8*",
+          "default": "NULL",
+          "required": false,
+          "doc": "Optional binary mask marking background reference pixels (NULL = auto sliding-paraboloid lowest bg_pct%)"
+        },
+        {
+          "name": "ref_img",
+          "type": "fia_image(1ch)",
+          "cpp_type": "const ImageF32*",
+          "default": "NULL",
+          "required": false,
+          "doc": "Optional reference image used to locate flat/dark background when noise_mask is NULL (NULL = uses `values`)"
+        },
+        {
+          "name": "bg_radius",
+          "type": "num",
+          "cpp_type": "float",
+          "default": "25.0",
+          "required": false,
+          "min": 3.0,
+          "max": 150.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Background Ball Radius (px)",
+          "doc": "Sliding-paraboloid radius in pixels (larger than target features) used to identify background when noise_mask is NULL; increase for larger objects"
+        },
+        {
+          "name": "bg_pct",
+          "type": "num",
+          "cpp_type": "float",
+          "default": "5.0",
+          "required": false,
+          "min": 1.0,
+          "max": 50.0,
+          "step": 1.0,
+          "strict_min": true,
+          "strict_max": true,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Background Percentile (%)",
+          "doc": "Lowest percentage of paraboloid rolling-ball residual pixels sampled as background when noise_mask is NULL"
+        },
+        {
+          "name": "noise_k",
+          "type": "num",
+          "cpp_type": "float",
+          "default": "1.5",
+          "required": false,
+          "min": 0.0,
+          "max": 6.0,
+          "step": 0.25,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Noise Floor Multiplier (SD)",
+          "doc": "Multiplier setting floor = mode + noise_k * scale (higher raises the noise floor conservatively)"
+        }
+      ]
+    },
+    {
       "r_name": "fia_interpolate_closed_bspline",
       "cpp_name": "fia::tools::interpolateClosedBSpline",
       "header": "blob_snap.hpp",
@@ -25395,6 +26545,229 @@
       ]
     },
     {
+      "r_name": "fia_compute_exterior_ring_stats",
+      "cpp_name": "fia::tools::computeExteriorRingStats",
+      "header": "tube_analysis.hpp",
+      "type": "workflow",
+      "doc": "Sample median, MAD (1.4826-scaled with IQR fallback), and annulus mask outside circle (cx, cy, radius).",
+      "return_type": "ExteriorStatsResult",
+      "return_tag": "list(median<num>, mad<num>, mask<fia_mask>)",
+      "return_fields": [
+        {
+          "name": "median",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        },
+        {
+          "name": "mad",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 1e-06,
+          "doc": ""
+        },
+        {
+          "name": "mask",
+          "type": "fia_mask",
+          "cpp_type": "MaskU8",
+          "default": null,
+          "doc": "1 inside [R + ext_gap_px, R + ext_gap_px + ext_width_px]"
+        }
+      ],
+      "return_meta_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, cx<num>, cy<num>, radius<num>, ext_gap_px<num>, ext_width_px<num>",
+      "params": [
+        "img",
+        "cx",
+        "cy",
+        "radius",
+        "ext_gap_px",
+        "ext_width_px"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "cpp_type": "const ImageF32&",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "cx",
+          "type": "num",
+          "cpp_type": "float",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "cy",
+          "type": "num",
+          "cpp_type": "float",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "num",
+          "cpp_type": "float",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "ext_gap_px",
+          "type": "num",
+          "cpp_type": "float",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "ext_width_px",
+          "type": "num",
+          "cpp_type": "float",
+          "default": null,
+          "required": true
+        }
+      ]
+    },
+    {
+      "r_name": "fia_compute_wall_evidence_map",
+      "cpp_name": "fia::tools::computeWallEvidenceMap",
+      "header": "tube_analysis.hpp",
+      "type": "workflow",
+      "doc": "Compute exposure-invariant tube wall evidence map (smoothness weights * above-background gate) completely in C++17 (zero-copy for rfia and directly reusable from WASM).",
+      "return_type": "WallEvidenceResult",
+      "return_tag": "list(wall_map<fia_image(1ch)>, var_weights<fia_image(1ch)>, above_bg<fia_image(1ch)>, ext_mask<fia_mask>, ext_median<num>, ext_mad<num>, sd_mode<num>, sd_scale<num>, ...)",
+      "return_fields": [
+        {
+          "name": "wall_map",
+          "type": "fia_image(1ch)",
+          "cpp_type": "ImageF32",
+          "default": null,
+          "doc": ""
+        },
+        {
+          "name": "var_weights",
+          "type": "fia_image(1ch)",
+          "cpp_type": "ImageF32",
+          "default": null,
+          "doc": ""
+        },
+        {
+          "name": "above_bg",
+          "type": "fia_image(1ch)",
+          "cpp_type": "ImageF32",
+          "default": null,
+          "doc": ""
+        },
+        {
+          "name": "ext_mask",
+          "type": "fia_mask",
+          "cpp_type": "MaskU8",
+          "default": null,
+          "doc": ""
+        },
+        {
+          "name": "ext_median",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        },
+        {
+          "name": "ext_mad",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 1e-06,
+          "doc": ""
+        },
+        {
+          "name": "sd_mode",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        },
+        {
+          "name": "sd_scale",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 1.0,
+          "doc": ""
+        },
+        {
+          "name": "sd_source",
+          "type": "chr",
+          "cpp_type": "std::string",
+          "default": null,
+          "doc": ""
+        },
+        {
+          "name": "r_in_px",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        },
+        {
+          "name": "r_out_px",
+          "type": "num",
+          "cpp_type": "float",
+          "default": 0.0,
+          "doc": ""
+        }
+      ],
+      "return_meta_fields": [],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, cx<num>, cy<num>, radius<num>, cfg<json = NULL>",
+      "params": [
+        "img",
+        "cx",
+        "cy",
+        "radius",
+        "cfg"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "cpp_type": "const ImageF32&",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "cx",
+          "type": "num",
+          "cpp_type": "float",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "cy",
+          "type": "num",
+          "cpp_type": "float",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "radius",
+          "type": "num",
+          "cpp_type": "float",
+          "default": null,
+          "required": true
+        },
+        {
+          "name": "cfg",
+          "type": "json",
+          "cpp_type": "const WallEvidenceConfig&",
+          "default": "NULL",
+          "required": false,
+          "config_struct": "WallEvidenceConfig"
+        }
+      ]
+    },
+    {
       "r_name": "fia_read_image",
       "cpp_name": "wrap_io::fia_read_image",
       "header": "io",
@@ -25843,6 +27216,96 @@
           "type": "fia_mask|fia_labels|fia_roi|NULL",
           "default": "NULL",
           "required": false
+        }
+      ]
+    },
+    {
+      "r_name": "fia_measure_focus",
+      "cpp_name": "fia::tools::measureFocus",
+      "header": "color.hpp",
+      "type": "workflow",
+      "doc": "Measure exposure-invariant, noise-guarded optical focus within a region (or auto non-background foreground when NULL).",
+      "return_type": "fia_focus_result",
+      "return_tag": "fia_focus_result",
+      "return_fields": [
+        {
+          "name": "focus",
+          "type": "num",
+          "doc": "Contrast-normalized bandpass gradient RMS around background mode (1/px; higher = sharper)"
+        },
+        {
+          "name": "snr",
+          "type": "num",
+          "doc": "Top-edge gradient SNR relative to background noise floor"
+        },
+        {
+          "name": "low_signal",
+          "type": "lgl",
+          "doc": "TRUE when signal is too weak or noisy (snr < min_snr or < 32 pixels) to trust focus"
+        }
+      ],
+      "primary_input_type": "fia_image(1ch)",
+      "inputs_sig": "img<fia_image(1ch)>, region<fia_mask|fia_labels|fia_roi|fia_roi_set|fia_blob_snap_result|NULL = NULL>, noise_region<fia_mask|fia_labels|fia_roi|fia_roi_set|NULL = NULL>, noise_radius<num = 1.5>, min_snr<num = 2.5>",
+      "params": [
+        "img",
+        "region",
+        "noise_region",
+        "noise_radius",
+        "min_snr"
+      ],
+      "params_detailed": [
+        {
+          "name": "img",
+          "type": "fia_image(1ch)",
+          "default": null,
+          "required": true,
+          "doc": "Single-channel image to evaluate for optical sharpness"
+        },
+        {
+          "name": "region",
+          "type": "fia_mask|fia_labels|fia_roi|fia_roi_set|fia_blob_snap_result|NULL",
+          "default": "NULL",
+          "required": false,
+          "label": "Evaluation Region",
+          "doc": "Optional mask, labels, ROI, or fia_blob_snap_result restricting focus evaluation (NULL auto-evaluates non-background foreground pixels)"
+        },
+        {
+          "name": "noise_region",
+          "type": "fia_mask|fia_labels|fia_roi|fia_roi_set|NULL",
+          "default": "NULL",
+          "required": false,
+          "label": "Noise Reference Region",
+          "doc": "Optional mask, labels, or ROI marking flat background for gradient noise estimation (NULL auto-samples the lowest 5% paraboloid rolling-ball background)"
+        },
+        {
+          "name": "noise_radius",
+          "type": "num",
+          "default": "1.5",
+          "required": false,
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Noise Filter Radius (px)",
+          "doc": "Gaussian pre-smoothing radius in pixels (sigma = 0.4 * radius) applied before measuring edge gradients. Default 1.5 px (sigma = 0.6 px) suppresses single-pixel camera noise while keeping sharp edges intact. Set to 0 only on noise-free images; increase to 2.5-5 px on heavily grainy images (larger values blur fine features and lower the measured focus score)."
+        },
+        {
+          "name": "min_snr",
+          "type": "num",
+          "default": "2.5",
+          "required": false,
+          "min": 0.0,
+          "max": 20.0,
+          "step": 0.5,
+          "strict_min": true,
+          "strict_max": false,
+          "excl_min": false,
+          "excl_max": false,
+          "label": "Low SNR Flag Thresh",
+          "doc": "Minimum top-edge gradient SNR below which `low_signal` is flagged TRUE (default 2.5). Raise (e.g. 4-5) to flag dim early-timepoint frames more strictly; set to 0 to disable SNR flagging."
         }
       ]
     },

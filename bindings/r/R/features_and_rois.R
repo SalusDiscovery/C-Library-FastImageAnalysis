@@ -628,3 +628,106 @@ fia_measure_sum <- function(img, region = NULL) {
   if (is.null(region) || inherits(region, "fia_mask")) return(dt$sum[1])
   dt
 }
+
+.fia_resolve_region_mask <- function(region, img, arg_name = "region", fn_name = "fia_measure_focus") {
+  if (is.null(region)) return(list(obj = NULL, temp = FALSE))
+  if (inherits(region, "fia_mask") || inherits(region, "fia_labels")) {
+    return(list(obj = region, temp = FALSE))
+  }
+  if (inherits(region, "fia_sector_wells_result")) {
+    return(list(obj = region$well_labels, temp = FALSE))
+  }
+  if (inherits(region, "fia_wall_evidence_result")) {
+    return(list(obj = region$ext_mask, temp = FALSE))
+  }
+  if (inherits(region, "fia_blob_snap_result")) {
+    d <- dim(img)
+    w <- as.integer(d[1L]); h <- as.integer(d[2L])
+    if (!isTRUE(region$valid)) {
+      return(list(obj = fia_mask_from_matrix(matrix(0L, nrow = h, ncol = w)), temp = TRUE))
+    }
+    roi <- if (!is.null(region$circle_radius) && is.finite(region$circle_radius) &&
+               region$circle_radius > 0 && length(region$circle_center_img) >= 2L) {
+      fia_roi_circle(region$circle_center_img[1L], region$circle_center_img[2L], region$circle_radius)
+    } else if (!is.null(region$contour_img) && nrow(region$contour_img) >= 3L) {
+      fia_roi_polygon(region$contour_img)
+    } else {
+      return(list(obj = fia_mask_from_matrix(matrix(0L, nrow = h, ncol = w)), temp = TRUE))
+    }
+    m <- fia_rois_to_mask(roi, width = w, height = h)
+    return(list(obj = m, temp = TRUE))
+  }
+  if (inherits(region, "fia_roi") || inherits(region, "fia_roi_set")) {
+    d <- dim(img)
+    m <- fia_rois_to_mask(region, width = as.integer(d[1L]), height = as.integer(d[2L]))
+    return(list(obj = m, temp = TRUE))
+  }
+  stop(fn_name, "(): `", arg_name,
+       "` must be NULL, fia_mask, fia_labels, fia_roi, fia_roi_set, or fia_blob_snap_result.",
+       call. = FALSE)
+}
+
+#' Exposure-Invariant Optical Focus Quality Metric
+#'
+#' Measures edge sharpness in physical inverse-pixel units (`1/px`) inside `region` (or
+#' automatically across non-background foreground pixels when `region = NULL`). Normalizes
+#' noise-floored Scharr gradient magnitudes by interior contrast (`I_99 - I_05`) and computes
+#' their RMS deviation around the lowest gradient mode, making it invariant to positive affine
+#' exposure changes (`I -> a*I + b`) and assay brightening.
+#'
+#' @param img Single-channel `fia_image` (or `fia_file_ref`).
+#' @param region Optional `fia_mask`, `fia_labels` (e.g., `wells$well_labels`), `fia_roi`,
+#'   `fia_roi_set`, `fia_blob_snap_result` (e.g., from `fia_snap_circle()`),
+#'   `fia_sector_wells_result`, or `NULL` (default: automatically evaluates non-background
+#'   foreground pixels outside the lowest 5% rolling-ball background). To strictly exclude the
+#'   outer wall perimeter after `fia_snap_circle()`, pass `fia_roi_circle(..., 0.88 * tube$circle_radius)`
+#'   or `wells`.
+#' @param noise_region Optional `fia_mask`, `fia_labels`, `fia_roi`, `fia_roi_set`,
+#'   `fia_wall_evidence_result` (`$ext_mask`), or `NULL` (default: auto-locates background via
+#'   the lowest 5% of a sliding-paraboloid rolling-ball subtraction and estimates noise with a
+#'   quantization-safe Lorentzian estimator).
+#' @param noise_radius Noise Filter Radius (px) (`0..10`, default `1.5`, where Gaussian
+#'   `sigma = 0.4 * noise_radius = 0.6 px`). Suppresses single-pixel camera noise while keeping
+#'   fine edges intact. Set to `0` only on noise-free images; increase to `2.5..5` px on
+#'   heavily grainy images (larger radii blur fine details and lower the measured focus score).
+#' @param min_snr Low SNR Flag Thresh (`0..20`, default `2.5`). Minimum top-edge gradient SNR
+#'   below which `low_signal` is flagged `TRUE`. Raise (e.g. `4..5`) to flag dim early frames
+#'   more strictly; set to `0` to disable SNR flagging.
+#' @return A `fia_focus_result` (`fia_result`) named list with fields:
+#' \describe{
+#'   \item{`focus`}{Mode-centered contrast-normalized bandpass gradient RMS (`1/px`; higher = sharper).}
+#'   \item{`snr`}{Foreground top-edge gradient SNR relative to background noise floor.}
+#'   \item{`low_signal`}{`TRUE` when `snr < min_snr` or fewer than 32 pixels were evaluated.}
+#' }
+#' @examples
+#' \dontrun{
+#' # Auto mode (no ROIs required)
+#' qc <- fia_measure_focus(img$g)
+#'
+#' # Tube well interior with exterior noise reference
+#' qc_wells <- fia_measure_focus(g, region = wells$well_labels, noise_region = wall_ev$ext_mask)
+#' }
+#' @export
+fia_measure_focus <- function(img,
+                              region = NULL,
+                              noise_region = NULL,
+                              noise_radius = 1.5,
+                              min_snr = 2.5) {
+  if (inherits(img, "fia_file_ref")) img <- fia_load(img)
+  if (inherits(region, "fia_file_ref")) region <- fia_load(region)
+  if (inherits(noise_region, "fia_file_ref")) noise_region <- fia_load(noise_region)
+
+  reg_res <- .fia_resolve_region_mask(region, img, "region", "fia_measure_focus")
+  on.exit(if (isTRUE(reg_res$temp) && !is.null(reg_res$obj)) fia_release(reg_res$obj), add = TRUE)
+
+  ns_res <- .fia_resolve_region_mask(noise_region, img, "noise_region", "fia_measure_focus")
+  on.exit(if (isTRUE(ns_res$temp) && !is.null(ns_res$obj)) fia_release(ns_res$obj), add = TRUE)
+
+  rfia_cpp_measure_focus(
+    img,
+    region       = reg_res$obj,
+    noise_region = ns_res$obj,
+    noise_radius = as.numeric(noise_radius)[1L],
+    min_snr      = as.numeric(min_snr)[1L]
+  )
+}

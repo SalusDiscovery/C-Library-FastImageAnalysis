@@ -2,6 +2,8 @@
 
 #include "fia/tools/types.hpp"
 
+#include <string>
+
 namespace fia {
 namespace tools {
 
@@ -90,6 +92,49 @@ ImageF32 rollingBallBackground(const ImageF32& img,
 ImageF32 decayKernelConvolve(const ImageF32& img,
                              float radius = 5.0f,
                              float power = 3.5f);
+
+// Result of Lorentzian-weighted robust noise estimation on finite non-zero values.
+struct RobustSdStats {
+    float mode = 0.0f;           // Robust Lorentzian-weighted center of non-zero finite samples
+    float scale = 1.0f;          // Robust Lorentzian-weighted SD with quantization floor
+    int count = 0;               // Number of non-zero finite samples used
+    std::string source;          // "mask_weighted", "image_weighted", or "flat"
+};
+
+// Robust Cauchy/Lorentzian-weighted center and scale on finite non-zero values (e.g. local SD or gradient magnitude).
+// Optionally restricts sampling to `mask > 0`. Returns count == 0 when fewer than 16 valid samples exist.
+// @param k(name="Outlier Rejection Width (MAD)", min>0, max=10, step=0.25) Cauchy weighting width multiplier around the initial median
+// @param min_rel_scale(name="Quantization Floor Ratio", min>0, max=1, step=0.05) Minimum relative scale floor (scale >= min_rel_scale * mode) preventing quantized 8-bit collapse
+RobustSdStats estimateRobustSdStats(const ImageF32& local_sd,
+                                    const MaskU8* mask = nullptr,
+                                    float k = 2.0f,
+                                    float min_rel_scale = 0.20f);
+
+// Result of estimateBackgroundNoise().
+struct BackgroundNoiseResult {
+    float mode = 0.0f;           // Robust Lorentzian-weighted background center
+    float scale = 1.0f;          // Robust Lorentzian-weighted background scale (with quantization floor)
+    float floor = 0.0f;          // Suggested background noise cutoff (mode + noise_k * scale)
+    int count = 0;               // Number of non-zero finite samples used
+    std::string source;          // "mask_weighted", "rbf_weighted", "image_weighted", or "flat"
+    MaskU8 bg_mask;              // Resolved binary background mask (0/1) when located automatically
+};
+
+// Estimate robust background noise from `values` inside `noise_mask`, or automatically locate
+// background pixels via the lowest `bg_pct`% of a sliding-paraboloid rolling-ball subtraction on
+// `ref_img` (defaults to `values` when NULL), then run estimateRobustSdStats().
+// @param values Single-channel image or derived map (e.g., gradient magnitude, local SD) whose background noise stats are measured
+// @param noise_mask Optional binary mask marking background reference pixels (NULL = auto sliding-paraboloid lowest bg_pct%)
+// @param ref_img Optional reference image used to locate flat/dark background when noise_mask is NULL (NULL = uses `values`)
+// @param bg_radius(name="Background Ball Radius (px)", min=3, max=150, step=1, strict_min=T) Sliding-paraboloid radius in pixels (larger than target features) used to identify background when noise_mask is NULL; increase for larger objects
+// @param bg_pct(name="Background Percentile (%)", min=1, max=50, step=1, strict=T) Lowest percentage of paraboloid rolling-ball residual pixels sampled as background when noise_mask is NULL
+// @param noise_k(name="Noise Floor Multiplier (SD)", min=0, max=6, step=0.25, strict_min=T) Multiplier setting floor = mode + noise_k * scale (higher raises the noise floor conservatively)
+BackgroundNoiseResult estimateBackgroundNoise(const ImageF32& values,
+                                              const MaskU8* noise_mask = nullptr,
+                                              const ImageF32* ref_img = nullptr,
+                                              float bg_radius = 25.0f,
+                                              float bg_pct = 5.0f,
+                                              float noise_k = 1.5f);
 
 } // namespace tools
 } // namespace fia

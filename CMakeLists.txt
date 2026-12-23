@@ -24,6 +24,7 @@ add_library(fia_tools STATIC
     tools/src/tie.cpp
     tools/src/symmetry.cpp
     tools/src/radon.cpp
+    tools/src/tube_analysis.cpp
 )
 
 target_include_directories(fia_tools PUBLIC
